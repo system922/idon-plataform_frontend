@@ -57,92 +57,8 @@
   }
 }
 
-/* ── Estadísticas ── */
-.crm-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
-}
-
-@media (max-width: 1024px) {
-  .crm-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (max-width: 640px) {
-  .crm-stats-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.crm-stat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: var(--space-5);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  transition: var(--transition);
-  box-shadow: var(--shadow-sm);
-}
-
-.crm-stat-card:hover {
-  border-color: var(--border-primary);
-  transform: translateY(-2px);
-  box-shadow: var(--shadow-md);
-}
-
-.crm-stat-card .stat-icon {
-  width: 52px;
-  height: 52px;
-  border-radius: var(--radius-md);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.crm-stat-card .stat-icon.total {
-  background: var(--purple-bg);
-  color: var(--purple);
-}
-
-.crm-stat-card .stat-icon.active {
-  background: var(--success-bg);
-  color: var(--success);
-}
-
-.crm-stat-card .stat-icon.new {
-  background: var(--info-bg);
-  color: var(--info);
-}
-
-.crm-stat-card .stat-icon.orders {
-  background: var(--primary-bg);
-  color: var(--primary);
-}
-
-.crm-stat-card .stat-info {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.crm-stat-card .stat-value {
-  font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-extrabold);
-  color: var(--text-primary);
-  line-height: 1.2;
-}
-
-.crm-stat-card .stat-label {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
-  margin-top: var(--space-1);
+.crm-customers-kpis {
+  margin-bottom: var(--space-4);
 }
 
 /* ── Header Actions ── */
@@ -255,10 +171,6 @@
 }
 
 @media (max-width: 640px) {
-  .crm-stats-grid {
-    grid-template-columns: 1fr;
-  }
-
   .header-actions {
     flex-direction: column;
     width: 100%;

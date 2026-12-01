@@ -7,8 +7,7 @@ import { useAlert } from '../../components/ConfirmContext';
 import { 
   Plus, Edit2, Trash2, X, 
   Mail, Phone, CreditCard, 
-  Users, UserCheck, UserPlus, ShoppingBag, 
-  CheckCircle, AlertCircle
+  Users, CheckCircle, AlertCircle
 } from 'react-feather';
 import { FiRefreshCw as FiRefreshCwIcon } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api'; 
@@ -580,10 +579,10 @@ export default function CrmCustomers() {
   const safeCustomers = Array.isArray(customers) ? customers : [];
   
   const statsData = [
-    { label: 'Total clientes', value: stats?.total_customers || totalCustomers || 0, icon: <Users size={24} />, color: 'total' },
-    { label: 'Activos', value: stats?.active_customers || safeCustomers.filter(c => c.is_active !== false).length, icon: <UserCheck size={24} />, color: 'active' },
-    { label: 'Nuevos (30 días)', value: stats?.new_last_30_days || 0, icon: <UserPlus size={24} />, color: 'new' },
-    { label: 'Con compras', value: stats?.customers_with_orders || safeCustomers.filter(c => (c.total_orders || 0) > 0).length, icon: <ShoppingBag size={24} />, color: 'orders' },
+    { label: 'Total clientes', value: stats?.total_customers || totalCustomers || 0 },
+    { label: 'Activos', value: stats?.active_customers || safeCustomers.filter(c => c.is_active !== false).length },
+    { label: 'Nuevos (30 días)', value: stats?.new_last_30_days || 0 },
+    { label: 'Con compras', value: stats?.customers_with_orders || safeCustomers.filter(c => (c.total_orders || 0) > 0).length },
   ];
 
   const filteredCustomers = search 
@@ -765,19 +764,14 @@ export default function CrmCustomers() {
         )}
 
         {/* Estadísticas */}
-        <div className="crm-stats-grid">
+        <section className="rd-kpi-strip crm-customers-kpis" aria-label="Resumen de clientes">
           {statsData.map(s => (
-            <div key={s.label} className="crm-stat-card">
-              <div className={`stat-icon ${s.color}`}>
-                {s.icon}
-              </div>
-              <div className="stat-info">
-                <div className="stat-value">{s.value}</div>
-                <div className="stat-label">{s.label}</div>
-              </div>
+            <div key={s.label} className="rd-kpi">
+              <div className="rd-kpi-label">{s.label}</div>
+              <div className="rd-kpi-value">{s.value}</div>
             </div>
           ))}
-        </div>
+        </section>
 
         {/* Tabla de clientes */}
         <Table
