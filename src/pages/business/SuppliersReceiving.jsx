@@ -2182,7 +2182,7 @@ export default function PurchaseReceipts() {
   if (loading) {
     return (
       <PageTemplate
-        title="RECEPCIÓN DE MERCADERÍA"
+        title="Recepción de mercadería"
         subtitle="Gestión de recepciones de compras"
         theme="business"
         loading={false}
@@ -2203,7 +2203,7 @@ export default function PurchaseReceipts() {
 
   return (
     <PageTemplate
-      title="RECEPCIÓN DE MERCADERÍA"
+      title="Recepción de mercadería"
       subtitle="Gestión de recepciones de compras"
       theme="business"
       loading={loading}

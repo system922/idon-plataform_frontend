@@ -2,6 +2,10 @@
   padding: var(--space-0);
 }
 
+.reports-inventory-container .rd-kpi-strip {
+  margin-bottom: var(--space-4);
+}
+
 .inventory-stats-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));

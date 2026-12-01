@@ -1,9 +1,8 @@
 import React from 'react';
 import { 
-  Users, UserCheck, Award, Star, User, PlusCircle, 
-  UserPlus, Repeat, Calendar, TrendingUp, 
+  Users, Award, Star, User, PlusCircle,
   Target, PieChart as FeatherPieChart, 
-  Activity, Zap, Hash, DollarSign, ShoppingBag
+  Activity, Zap, DollarSign, ShoppingBag
 } from 'react-feather';
 import {
   PieChart as RePieChart,
@@ -19,25 +18,20 @@ import {
   CartesianGrid
 } from 'recharts';
 
-function KPICard({ icon: Icon, value, label, subtitle, change, changeLabel, color }) {
+function KPICard({ value, label, subtitle, change, changeLabel }) {
   const hasChange = change !== undefined && change !== null;
   const isPositive = hasChange ? change >= 0 : false;
 
   return (
-    <div className="summary-card">
-      <div className="summary-icon" style={{ background: `${color}15`, color }}>
-        <Icon size={24} />
-      </div>
-      <div className="summary-info">
-        <span className="summary-value">{value}</span>
-        <span className="summary-label">{label}</span>
-        {subtitle && <span className="summary-sub">{subtitle}</span>}
-        {hasChange && (
-          <span className="summary-sub" style={{ color: isPositive ? '#34d399' : '#f87171' }}>
-            {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || 'vs mes anterior'}
-          </span>
-        )}
-      </div>
+    <div className="rd-kpi">
+      <div className="rd-kpi-label">{label}</div>
+      <div className="rd-kpi-value">{value}</div>
+      {subtitle && <div className="rd-kpi-meta">{subtitle}</div>}
+      {hasChange && (
+        <div className={`rd-kpi-meta crm-kpi-change ${isPositive ? 'positive' : 'negative'}`}>
+          {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || 'vs mes anterior'}
+        </div>
+      )}
     </div>
   );
 }
@@ -288,34 +282,27 @@ export default function TabClientes({ data, formatUtils, COLORS, onSelectCustome
     <>
       {/* ── KPIs ── */}
       {summary && (
-        <div className="analytics-summary-grid">
+        <section className="rd-kpi-strip" aria-label="Resumen de clientes">
           <KPICard
-            icon={Users}
             value={formatUtils.number(summary.total_customers)}
             label="Total Clientes"
             change={8}
             changeLabel="vs mes anterior"
-            color={COLORS.primary}
           />
           <KPICard
-            icon={UserCheck}
             value={formatUtils.number(summary.active_customers)}
             label="Clientes Activos"
             subtitle={`${((summary.active_customers / summary.total_customers) * 100).toFixed(0)}% del total`}
             change={5}
             changeLabel="vs mes anterior"
-            color={COLORS.success}
           />
           <KPICard
-            icon={UserPlus}
             value={formatUtils.number(summary.new_customers || 0)}
             label="Nuevos Clientes"
             change={12}
             changeLabel="vs mes anterior"
-            color={COLORS.info}
           />
           <KPICard
-            icon={Repeat}
             value={summary.total_customers > 0 ?
               `${((summary.active_customers / summary.total_customers) * 100).toFixed(0)}%` :
               '0%'
@@ -323,9 +310,8 @@ export default function TabClientes({ data, formatUtils, COLORS, onSelectCustome
             label="Tasa de Retención"
             change={3}
             changeLabel="vs mes anterior"
-            color={COLORS.purple}
           />
-        </div>
+        </section>
       )}
 
       {/* ── DOS GRÁFICOS ── */}

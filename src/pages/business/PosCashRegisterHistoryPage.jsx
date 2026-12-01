@@ -13,12 +13,7 @@ import {
   FiLock,
   FiUnlock,
   FiUser,
-  FiMail,
-  FiCheckCircle,
-  FiXCircle,
-  FiClock,
-  FiUsers,
-  FiCalendar
+  FiUsers
 } from 'react-icons/fi';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -57,17 +52,6 @@ const formatDateOnly = (dateStr) => {
   });
 };
 
-const formatTime = (dateStr) => {
-  if (!dateStr) return '-';
-  const d = new Date(dateStr);
-  if (isNaN(d.getTime())) return '-';
-  return d.toLocaleTimeString('es-EC', {
-    timeZone: 'America/Guayaquil',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};
-
 // ─── Opciones de filtro por fecha ──────────────────────────────────────────
 
 const dateFilterOptions = [
@@ -100,7 +84,7 @@ export default function CashRegisterAuditPage() {
   }, [user]);
 
   // ── Estados ──
-  const [activeTab, setActiveTab] = useState('cards');
+  const [activeTab, setActiveTab] = useState('status');
   const [openings, setOpenings] = useState([]);
   const [closings, setClosings] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -115,12 +99,12 @@ export default function CashRegisterAuditPage() {
   const [customEndDate, setCustomEndDate] = useState('');
   const [filterUser, setFilterUser] = useState('');
   
-  // Filtros para tarjetas
-  const [cardDateFilter, setCardDateFilter] = useState('today');
-  const [cardShowCustomDate, setCardShowCustomDate] = useState(false);
-  const [cardCustomStartDate, setCardCustomStartDate] = useState('');
-  const [cardCustomEndDate, setCardCustomEndDate] = useState('');
-  const [cardFilterUser, setCardFilterUser] = useState('');
+  // Filtros para estado de caja
+  const [statusDateFilter, setStatusDateFilter] = useState('today');
+  const [statusShowCustomDate, setStatusShowCustomDate] = useState(false);
+  const [statusCustomStartDate, setStatusCustomStartDate] = useState('');
+  const [statusCustomEndDate, setStatusCustomEndDate] = useState('');
+  const [statusFilterUser, setStatusFilterUser] = useState('');
   
   // Paginación
   const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -272,29 +256,29 @@ export default function CashRegisterAuditPage() {
     return result.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
   }, [closings, searchTerm, dateFilter, customStartDate, customEndDate, filterUser]);
 
-  // ── Filtrar tarjetas (Estado de Caja) ───────────────────────────────────
+  // ── Filtrar estado de caja ──────────────────────────────────────────────
 
-  const filteredCards = useMemo(() => {
+  const filteredStatus = useMemo(() => {
     let openingsList = [...openings];
     let closingsList = [...closings];
 
     // Aplicar filtro de fecha a las aperturas
-    if (cardDateFilter !== 'all') {
+    if (statusDateFilter !== 'all') {
       openingsList = openingsList.filter(o => 
-        getDateFilter(o.date || o.created_at, cardDateFilter, cardCustomStartDate, cardCustomEndDate)
+        getDateFilter(o.date || o.created_at, statusDateFilter, statusCustomStartDate, statusCustomEndDate)
       );
     }
 
     // Aplicar filtro de fecha a los cierres
-    if (cardDateFilter !== 'all') {
+    if (statusDateFilter !== 'all') {
       closingsList = closingsList.filter(c => 
-        getDateFilter(c.closing_date || c.created_at, cardDateFilter, cardCustomStartDate, cardCustomEndDate)
+        getDateFilter(c.closing_date || c.created_at, statusDateFilter, statusCustomStartDate, statusCustomEndDate)
       );
     }
 
     // Aplicar filtro de usuario a las aperturas
-    if (cardFilterUser.trim()) {
-      const term = cardFilterUser.toLowerCase();
+    if (statusFilterUser.trim()) {
+      const term = statusFilterUser.toLowerCase();
       openingsList = openingsList.filter(o =>
         o.user_name?.toLowerCase().includes(term) ||
         o.user_id?.toLowerCase().includes(term) ||
@@ -312,7 +296,7 @@ export default function CashRegisterAuditPage() {
     openingsList = openingsList.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
 
     return { openings: openingsList, closings: closingsList };
-  }, [openings, closings, cardDateFilter, cardCustomStartDate, cardCustomEndDate, cardFilterUser]);
+  }, [openings, closings, statusDateFilter, statusCustomStartDate, statusCustomEndDate, statusFilterUser]);
 
   // ── Handlers ──────────────────────────────────────────────────────────
 
@@ -331,12 +315,12 @@ export default function CashRegisterAuditPage() {
     setShowCustomDate(false);
   };
 
-  const clearCardFilters = () => {
-    setCardFilterUser('');
-    setCardDateFilter('today');
-    setCardCustomStartDate('');
-    setCardCustomEndDate('');
-    setCardShowCustomDate(false);
+  const clearStatusFilters = () => {
+    setStatusFilterUser('');
+    setStatusDateFilter('today');
+    setStatusCustomStartDate('');
+    setStatusCustomEndDate('');
+    setStatusShowCustomDate(false);
   };
 
   // ── Botón de refrescar (headerAction) ─────────────────────────────────
@@ -525,139 +509,101 @@ export default function CashRegisterAuditPage() {
     }
   ];
 
-  // ─── Renderizar tarjetas ──────────────────────────────────────────────
+  const statusRows = useMemo(() => {
+    const closingsByUser = new Map();
+    filteredStatus.closings.forEach(closing => {
+      closingsByUser.set(closing.closing_user_id, closing);
+    });
 
-  const renderCards = () => {
-    const { openings: openingsList, closings: closingsList } = filteredCards;
-    
-    if (!openingsList || openingsList.length === 0) {
-      return (
-        <div className="cash-audit-empty-cards">
-          <FiUsers size={48} />
-          <p>No hay aperturas registradas para el filtro seleccionado</p>
+    return filteredStatus.openings.map(opening => ({
+      ...opening,
+      closing: closingsByUser.get(opening.user_id) || null,
+    }));
+  }, [filteredStatus]);
+
+  const statusColumns = [
+    {
+      accessor: 'user_name',
+      label: 'Usuario',
+      render: (item) => (
+        <div className="cash-audit-status-user">
+          <strong>{item.user_name || 'Desconocido'}</strong>
+          <span>{item.user_email || 'Sin correo'}</span>
         </div>
-      );
+      )
+    },
+    {
+      accessor: 'created_at',
+      label: 'Apertura',
+      render: (item) => formatDate(item.date || item.created_at)
+    },
+    {
+      accessor: 'closing',
+      label: 'Cierre',
+      render: (item) => item.closing
+        ? formatDate(item.closing.closing_date || item.closing.created_at)
+        : <span className="cash-audit-status-muted">—</span>
+    },
+    {
+      accessor: 'total_inicial',
+      label: 'Monto inicial',
+      align: 'right',
+      render: (item) => <span className="cash-audit-status-amount">{money(item.total_inicial)}</span>
+    },
+    {
+      accessor: 'status',
+      label: 'Estado',
+      render: (item) => (
+        <span className={`cash-audit-status-label ${item.closing ? 'is-closed' : 'is-pending'}`}>
+          <span className="cash-audit-status-dot" aria-hidden="true" />
+          {item.closing ? 'Cerrado' : 'Pendiente'}
+        </span>
+      )
     }
+  ];
 
-    const closingsMap = {};
-    if (closingsList) {
-      closingsList.forEach(c => {
-        closingsMap[c.closing_user_id] = c;
-      });
-    }
+  // ─── Toolbar de estado de caja ─────────────────────────────────────────
 
-    return (
-      <div className="cash-audit-cards-grid">
-        {openingsList.map((opening) => {
-          const hasClosing = !!closingsMap[opening.user_id];
-          const closing = closingsMap[opening.user_id] || null;
-          const isComplete = hasClosing;
-          
-          return (
-            <div 
-              key={opening.id} 
-              className={`cash-audit-card ${isComplete ? 'cash-audit-card-complete' : 'cash-audit-card-pending'}`}
-            >
-              <div className="cash-audit-card-header">
-                <div className="cash-audit-card-user">
-                  <FiUser size={20} />
-                  <span className="cash-audit-card-user-name">{opening.user_name || 'Desconocido'}</span>
-                </div>
-                <div className="cash-audit-card-status">
-                  {isComplete ? (
-                    <span className="cash-audit-status-badge cash-audit-status-success">
-                      <FiCheckCircle size={16} />
-                      Completado
-                    </span>
-                  ) : (
-                    <span className="cash-audit-status-badge cash-audit-status-warning">
-                      <FiClock size={16} />
-                      Pendiente
-                    </span>
-                  )}
-                </div>
-              </div>
-              
-              <div className="cash-audit-card-body">
-                <div className="cash-audit-card-info">
-                  <span className="cash-audit-card-label">Apertura</span>
-                  <span className="cash-audit-card-value">{formatTime(opening.created_at)}</span>
-                  <span className="cash-audit-card-amount">{money(opening.total_inicial)}</span>
-                </div>
-                
-                {hasClosing && closing ? (
-                  <div className="cash-audit-card-info cash-audit-card-closing">
-                    <span className="cash-audit-card-label">Cierre</span>
-                    <span className="cash-audit-card-value">{formatTime(closing.created_at)}</span>
-                    <span className="cash-audit-card-amount">{money(closing.total_counted)}</span>
-                    <span className={`cash-audit-card-diff ${closing.diff_total >= 0 ? 'cash-audit-card-positive' : 'cash-audit-card-negative'}`}>
-                      {closing.diff_total >= 0 ? '+' : ''}{money(closing.diff_total)}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="cash-audit-card-info cash-audit-card-no-closing">
-                    <span className="cash-audit-card-label">Cierre</span>
-                    <span className="cash-audit-card-value cash-audit-card-pending-text">
-                      <FiXCircle size={14} />
-                      No ha cerrado
-                    </span>
-                  </div>
-                )}
-              </div>
-              
-              {opening.user_email && (
-                <div className="cash-audit-card-footer">
-                  <FiMail size={12} />
-                  <span>{opening.user_email}</span>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-    );
-  };
-
-  // ─── Toolbar para tarjetas ─────────────────────────────────────────────
-
-  const cardToolbar = (
+  const statusToolbar = (
     <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
         <div style={{ width: 'auto', minWidth: '160px' }}>
           <CustomCombobox
             options={dateFilterOptions}
-            value={cardDateFilter}
+            value={statusDateFilter}
             onChange={(value) => {
-              setCardDateFilter(value);
+              setStatusDateFilter(value);
               if (value === 'custom') {
-                setCardShowCustomDate(true);
+                setStatusShowCustomDate(true);
               } else {
-                setCardShowCustomDate(false);
-                setCardCustomStartDate('');
-                setCardCustomEndDate('');
+                setStatusShowCustomDate(false);
+                setStatusCustomStartDate('');
+                setStatusCustomEndDate('');
               }
             }}
             placeholder="Filtrar por fecha..."
             filterable={false}
             forceDropup={false}
-            size="md"
+            size="sm"
+            className="cash-audit-compact-combobox"
           />
         </div>
         <div style={{ width: '200px' }}>
           <Input
             type="text"
-            value={cardFilterUser}
-            onChange={setCardFilterUser}
-            size="md"
+            value={statusFilterUser}
+            onChange={setStatusFilterUser}
+            size="sm"
+            className="cash-audit-compact-input"
             placeholder="Filtrar por usuario..."
           />
         </div>
-        {(cardFilterUser || cardDateFilter !== 'today') && (
+        {(statusFilterUser || statusDateFilter !== 'today') && (
           <IconTextButton
             variant=""
             size="sm"
             icon={<FiX size={14} />}
-            onClick={clearCardFilters}
+            onClick={clearStatusFilters}
           >
             Limpiar filtros
           </IconTextButton>
@@ -665,7 +611,7 @@ export default function CashRegisterAuditPage() {
       </div>
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-          {filteredCards.openings?.length || 0} aperturas
+          {filteredStatus.openings?.length || 0} aperturas
         </span>
       </div>
     </div>
@@ -692,7 +638,8 @@ export default function CashRegisterAuditPage() {
           placeholder="Filtrar por fecha..."
           filterable={false}
           forceDropup={false}
-          size="md"
+          size="sm"
+          className="cash-audit-compact-combobox"
         />
       </div>
       <div style={{ width: '200px' }}>
@@ -700,7 +647,8 @@ export default function CashRegisterAuditPage() {
           type="text"
           value={filterUser}
           onChange={setFilterUser}
-          size="md"
+          size="sm"
+          className="cash-audit-compact-input"
           placeholder="Filtrar por usuario..."
         />
       </div>
@@ -722,13 +670,13 @@ export default function CashRegisterAuditPage() {
   const tabs = (
     <div className="cash-audit-tabs">
       <button
-        className={`cash-audit-tab-btn ${activeTab === 'cards' ? 'cash-audit-tab-active' : ''}`}
-        onClick={() => setActiveTab('cards')}
+        className={`cash-audit-tab-btn ${activeTab === 'status' ? 'cash-audit-tab-active' : ''}`}
+        onClick={() => setActiveTab('status')}
       >
         <FiUsers size={14} />
-        Estado de Caja
+        Estado de caja
         <span className="cash-audit-tab-badge">
-          {filteredCards.openings?.length || 0}
+          {filteredStatus.openings?.length || 0}
         </span>
       </button>
       <button
@@ -757,12 +705,29 @@ export default function CashRegisterAuditPage() {
   // ── Render ──────────────────────────────────────────────────────────────
 
   const renderContent = () => {
-    if (activeTab === 'cards') {
+    if (activeTab === 'status') {
       return (
-        <>
-          {cardToolbar}
-          {renderCards()}
-        </>
+        <Table
+          data={statusRows}
+          columns={statusColumns}
+          keyField="id"
+          title="Estado de caja"
+          subtitle={`${statusRows.length} ${statusRows.length === 1 ? 'registro' : 'registros'}`}
+          toolbar={statusToolbar}
+          searchable={false}
+          pagination={true}
+          itemsPerPage={itemsPerPage}
+          itemsPerPageOptions={[10, 15, 25, 50]}
+          onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
+          loading={loading}
+          emptyMessage="No hay aperturas registradas para el filtro seleccionado"
+          striped={false}
+          hoverable={true}
+          bordered={false}
+          compact={true}
+          className="cash-audit-status-table"
+          tableClassName="cash-audit-data-table"
+        />
       );
     }
 
@@ -801,11 +766,12 @@ export default function CashRegisterAuditPage() {
 
   return (
     <PageTemplate
-      title="CUADRE DE CAJA"
+      title="Cuadre de caja"
       subtitle="Historial completo de aperturas y cierres de caja"
       theme="business"
       loading={loading}
       headerAction={refreshButton}
+      className="cash-audit-page"
     >
       {error && (
         <div className="cash-audit-alert cash-audit-alert-error">
@@ -879,15 +845,15 @@ export default function CashRegisterAuditPage() {
         </div>
       )}
 
-      {/* Modal de fechas personalizadas para tarjetas */}
-      {cardShowCustomDate && (
-        <div className="cash-audit-modal-overlay" onClick={() => setCardShowCustomDate(false)}>
+      {/* Modal de fechas personalizadas para estado de caja */}
+      {statusShowCustomDate && (
+        <div className="cash-audit-modal-overlay" onClick={() => setStatusShowCustomDate(false)}>
           <div className="cash-audit-modal-box" onClick={e => e.stopPropagation()}>
             <div className="cash-audit-modal-header">
               <h2>Seleccionar fechas</h2>
               <button 
                 type="button" 
-                onClick={() => setCardShowCustomDate(false)} 
+                onClick={() => setStatusShowCustomDate(false)}
                 className="cash-audit-modal-close"
               >
                 ×
@@ -898,36 +864,36 @@ export default function CashRegisterAuditPage() {
                 <div className="cash-audit-date-range-inputs">
                   <input
                     type="date"
-                    value={cardCustomStartDate}
-                    onChange={(e) => setCardCustomStartDate(e.target.value)}
+                    value={statusCustomStartDate}
+                    onChange={(e) => setStatusCustomStartDate(e.target.value)}
                     placeholder="Fecha inicial"
                     className="cash-audit-date-input"
                   />
                   <span className="cash-audit-date-range-sep">a</span>
                   <input
                     type="date"
-                    value={cardCustomEndDate}
-                    onChange={(e) => setCardCustomEndDate(e.target.value)}
+                    value={statusCustomEndDate}
+                    onChange={(e) => setStatusCustomEndDate(e.target.value)}
                     placeholder="Fecha final"
                     className="cash-audit-date-input"
                   />
                 </div>
                 <div className="cash-audit-date-range-actions">
                   <button 
-                    onClick={() => setCardShowCustomDate(false)} 
+                    onClick={() => setStatusShowCustomDate(false)}
                     className="cash-audit-btn-cancel"
                   >
                     Cancelar
                   </button>
                   <button 
                     onClick={() => {
-                      if (cardCustomStartDate && cardCustomEndDate) {
-                        setCardDateFilter('custom');
-                        setCardShowCustomDate(false);
+                      if (statusCustomStartDate && statusCustomEndDate) {
+                        setStatusDateFilter('custom');
+                        setStatusShowCustomDate(false);
                       }
                     }} 
                     className="cash-audit-btn-apply" 
-                    disabled={!cardCustomStartDate || !cardCustomEndDate}
+                    disabled={!statusCustomStartDate || !statusCustomEndDate}
                   >
                     Aplicar
                   </button>

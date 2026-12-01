@@ -504,7 +504,7 @@ export default function AccountingBalance() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="BALANCE GENERAL"
+      title="Balance general"
       subtitle="Estado de Resultados - Pérdidas y Ganancias"
       theme="business"
       loading={loading}

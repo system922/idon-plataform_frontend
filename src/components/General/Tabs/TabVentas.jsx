@@ -1,7 +1,6 @@
 import React from 'react';
 import {
-  TrendingUp, Calendar, Clock, DollarSign, 
-  ShoppingBag, 
+  TrendingUp, Calendar, Clock,
   BarChart2, Activity, Zap
 } from 'react-feather';
 import {
@@ -20,23 +19,18 @@ import {
   ReferenceLine
 } from 'recharts';
 
-function KPICard({ icon: Icon, value, label, change, changeLabel, color }) {
+function KPICard({ value, label, change, changeLabel }) {
   const isPositive = change >= 0;
 
   return (
-    <div className="summary-card">
-      <div className="summary-icon" style={{ background: `${color}15`, color }}>
-        <Icon size={24} />
-      </div>
-      <div className="summary-info">
-        <span className="summary-value">{value}</span>
-        <span className="summary-label">{label}</span>
-        {change !== undefined && (
-          <span className="summary-sub" style={{ color: isPositive ? '#34d399' : '#f87171' }}>
-            {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || 'vs anterior'}
-          </span>
-        )}
-      </div>
+    <div className="rd-kpi">
+      <div className="rd-kpi-label">{label}</div>
+      <div className="rd-kpi-value">{value}</div>
+      {change !== undefined && (
+        <div className={`rd-kpi-meta crm-kpi-change ${isPositive ? 'positive' : 'negative'}`}>
+          {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || 'vs anterior'}
+        </div>
+      )}
     </div>
   );
 }
@@ -524,29 +518,23 @@ export default function TabVentas({ data, formatUtils, COLORS, timeRange, setTim
   return (
     <>
       {summary && (
-        <div className="analytics-summary-grid">
+        <section className="rd-kpi-strip rd-kpi-strip-3" aria-label="Resumen de ventas">
           <KPICard
-            icon={DollarSign}
             value={formatUtils.currency(summary.total_revenue)}
             label="Ventas totales"
             change={12}
-            color={COLORS.success}
           />
           <KPICard
-            icon={ShoppingBag}
             value={formatUtils.number(summary.total_orders)}
             label="Órdenes"
             change={15}
-            color={COLORS.info}
           />
           <KPICard
-            icon={DollarSign}
             value={formatUtils.currency(summary.avg_ticket)}
             label="Ticket promedio"
             change={-5}
-            color={COLORS.warning}
           />
-        </div>
+        </section>
       )}
 
       {/* ── TENDENCIA DE VENTAS ── */}

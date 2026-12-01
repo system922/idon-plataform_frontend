@@ -1496,7 +1496,7 @@ export default function PosCheckoutPage() {
 
   return (
     <PageTemplate 
-      title="COBRAR ORDEN" 
+      title="Cobrar orden"
       subtitle="Cobrar órdenes, imprimir recibo y abrir caja" 
       backButton
     >

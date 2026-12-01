@@ -252,7 +252,10 @@ export default function InventoryCategoriesPage() {
               <span className="category-status-badge"> INACTIVO</span>
             )}
             {item.description && (
-              <span className="category-description">{item.description}</span>
+              <>
+                {' '}
+                <span className="category-description">{item.description}</span>
+              </>
             )}
           </div>
         </div>
@@ -376,7 +379,7 @@ export default function InventoryCategoriesPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="CATEGORÍAS DE PRODUCTOS"
+        title="Categorías de productos"
         subtitle="Cargando categorías..."
         loading={false}
         error={error}
@@ -399,7 +402,7 @@ export default function InventoryCategoriesPage() {
 
   return (
     <PageTemplate
-      title="CATEGORÍAS DE PRODUCTOS"
+      title="Categorías de productos"
       subtitle={`${activeCategories} activas · ${inactiveCategories} inactivas · ${totalProducts} productos en total`}
       loading={isLoading}
       error={error}

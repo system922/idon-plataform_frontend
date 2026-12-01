@@ -10,6 +10,43 @@ import PageTemplate from '../../components/PageTemplate';
 import { fetchWithAuth } from '../../config/api';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 
+const SRI_SKELETON_SECTIONS = [
+  { title: 'Logo del negocio', rows: 2 },
+  { title: 'Firma Electrónica', rows: 3 },
+  { title: 'Secuenciales SRI', rows: 4 },
+  { title: 'Ambiente SRI', rows: 1 },
+];
+
+function AccountingSriSkeleton() {
+  const renderSection = ({ title, rows }) => (
+    <section className="cfg-panel" key={title}>
+      <header className="cfg-panel-header">
+        <div className="cfg-panel-heading">
+          <span className="cfg-panel-icon" />
+          <span className="cfg-skeleton-title" />
+        </div>
+      </header>
+      <dl className="cfg-details">
+        {Array.from({ length: rows }, (_, index) => (
+          <div className="cfg-row" key={index}>
+            <dt><span className="cfg-skeleton-label" /></dt>
+            <dd><span className="cfg-skeleton-value" /></dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+
+  return (
+    <div className="cfg-settings cfg-skeleton" aria-hidden="true">
+      <div className="cfg-settings-grid">
+        {SRI_SKELETON_SECTIONS.slice(0, 2).map(renderSection)}
+      </div>
+      {SRI_SKELETON_SECTIONS.slice(2).map(renderSection)}
+    </div>
+  );
+}
+
 export default function AccountingSriPage() {
   const { user } = useSession(); 
   const [loading, setLoading] = useState(true);
@@ -203,7 +240,7 @@ export default function AccountingSriPage() {
   const refreshButton = (
     <button
       onClick={handleRefresh}
-      className="dashboard-refresh-btn-header"
+      className="dashboard-refresh-btn-header cfg-refresh-btn"
       disabled={refreshing}
       title="Actualizar datos"
     >
@@ -216,9 +253,11 @@ export default function AccountingSriPage() {
 
   return (
     <PageTemplate
-      title="INTEGRACIÓN SRI"
+      title="Integración SRI"
       subtitle="Logo, firma electrónica y secuenciales para facturación electrónica"
+      className="cfg-settings-template"
       loading={loading}
+      loadingContent={<AccountingSriSkeleton />}
       error={error}
       onRetry={load}
       headerAction={refreshButton}
@@ -236,13 +275,17 @@ export default function AccountingSriPage() {
         </div>
       )}
 
+      <div className="cfg-settings">
+        <div className="cfg-settings-grid">
       {/* ── Logo ── */}
-      <div className="sri-card">
-        <div className="sri-card-header">
-          <span className="sri-card-header-icon" style={{ color: 'var(--text-primary)' }}>
-            <FiImage size={16} />
-          </span>
-          <span className="sri-card-title">Logo del negocio</span>
+      <div className="sri-card cfg-panel">
+        <div className="sri-card-header cfg-panel-header">
+          <div className="cfg-panel-heading">
+            <span className="sri-card-header-icon cfg-panel-icon">
+              <FiImage size={16} />
+            </span>
+            <span className="sri-card-title cfg-panel-title">Logo del negocio</span>
+          </div>
         </div>
 
         <div className="sri-card-body">
@@ -308,12 +351,14 @@ export default function AccountingSriPage() {
       </div>
 
       {/* ── Firma Electrónica ── */}
-      <div className="sri-card">
-        <div className="sri-card-header">
-          <span className="sri-card-header-icon" style={{ color: 'var(--text-primary)' }}>
-            <FiLock size={16} />
-          </span>
-          <span className="sri-card-title">Firma Electrónica · Certificado .p12</span>
+      <div className="sri-card cfg-panel">
+        <div className="sri-card-header cfg-panel-header">
+          <div className="cfg-panel-heading">
+            <span className="sri-card-header-icon cfg-panel-icon">
+              <FiLock size={16} />
+            </span>
+            <span className="sri-card-title cfg-panel-title">Firma Electrónica · Certificado .p12</span>
+          </div>
         </div>
 
         <div className="sri-card-body" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
@@ -387,14 +432,17 @@ export default function AccountingSriPage() {
           </div>
         </div>
       </div>
+        </div>
 
       {/* ── Secuenciales ── */}
-      <div className="sri-card">
-        <div className="sri-card-header">
-          <span className="sri-card-header-icon" style={{ color: 'var(--text-primary)' }}>
-            <FiHash size={16} />
-          </span>
-          <span className="sri-card-title">Secuenciales SRI · Numeración de comprobantes</span>
+      <div className="sri-card cfg-panel">
+        <div className="sri-card-header cfg-panel-header">
+          <div className="cfg-panel-heading">
+            <span className="sri-card-header-icon cfg-panel-icon">
+              <FiHash size={16} />
+            </span>
+            <span className="sri-card-title cfg-panel-title">Secuenciales SRI · Numeración de comprobantes</span>
+          </div>
         </div>
 
         <div style={{ padding: 'var(--space-2) 0' }}>
@@ -499,12 +547,14 @@ export default function AccountingSriPage() {
       </div>
 
       {/* ── Ambiente ── */}
-      <div className="sri-card">
-        <div className="sri-card-header">
-          <span className="sri-card-header-icon" style={{ color: 'var(--purple)' }}>
-            <FiShield size={16} />
-          </span>
-          <span className="sri-card-title">Ambiente SRI</span>
+      <div className="sri-card cfg-panel">
+        <div className="sri-card-header cfg-panel-header">
+          <div className="cfg-panel-heading">
+            <span className="sri-card-header-icon cfg-panel-icon">
+              <FiShield size={16} />
+            </span>
+            <span className="sri-card-title cfg-panel-title">Ambiente SRI</span>
+          </div>
         </div>
 
         <div className="sri-ambiente-row">
@@ -563,6 +613,7 @@ export default function AccountingSriPage() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </PageTemplate>
   );

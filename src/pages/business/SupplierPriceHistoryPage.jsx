@@ -6,6 +6,7 @@ import {
   FiBarChart2, FiShoppingBag
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import { fetchWithAuth } from '../../config/api';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
@@ -467,10 +468,11 @@ export default function SupplierPriceHistoryPage() {
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="PRECIOS POR PROVEEDOR"
+      title="Precios por proveedor"
       subtitle="Consulta y administra los precios de compra por proveedor y producto"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton kpiCount={0} variant="table" />}
       headerAction={refreshButton}
     >
       {/* Mensaje de error */}

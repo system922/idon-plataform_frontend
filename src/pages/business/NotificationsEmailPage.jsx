@@ -710,7 +710,7 @@ export default function NotificationsEmailPage() {
 
   return (
     <PageTemplate
-      title="NOTIFICACIONES POR EMAIL"
+      title="Notificaciones por email"
       subtitle="Gestión de plantillas y envío de correos electrónicos"
       theme="business"
       loading={loading}

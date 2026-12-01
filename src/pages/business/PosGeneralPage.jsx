@@ -22,6 +22,8 @@ import Input from '../../components/General/Input';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import SearchInput from '../../components/General/SearchInput';
 
+const PRODUCTS_PAGE_SIZE = 12;
+
 export default function PosGeneralPage() {
   const { selectedBusiness, user } = useSession();
   const location = useLocation();
@@ -388,7 +390,8 @@ export default function PosGeneralPage() {
         const taxPct = typeof p.is_taxable === 'boolean'
           ? (p.is_taxable ? ivaRateGlobal : 0)
           : Number(p.is_taxable) || 0;
-        return { ...p, selling_price: price, tax_rate: taxPct,
+        return { ...p, name: p.name || p.product_name || p.nombre || p.nombre_producto || '',
+          selling_price: price, tax_rate: taxPct,
           iva_amount: p.is_active && taxPct > 0 ? redondear(calculatePVP(p) - price) : 0,
           stock: p.stock != null ? Number(p.stock) : null,
           category_id: p.category_id || null,
@@ -460,6 +463,15 @@ export default function PosGeneralPage() {
       String(p.barcode || '').toLowerCase().includes(q) || String(p.sku || '').toLowerCase().includes(q);
     return matchCat && matchSearch;
   });
+  const visibleProducts = filteredProducts.slice(0, PRODUCTS_PAGE_SIZE);
+
+  const handleProductSearchChange = (value) => {
+    setSearchQuery(value);
+  };
+
+  const handleCategoryChange = (value) => {
+    setSelectedCategory(value ? Number(value) : null);
+  };
 
   // ── Carrito ──
   const addToCart = (product) => {
@@ -1144,7 +1156,7 @@ export default function PosGeneralPage() {
 
   // ── Render ──
   return (
-    <PageTemplate title="POS GENERAL" subtitle="Escanea, cobra y asocia vendedor" className="pos-retail-template pos-general-template">
+    <PageTemplate title="POS General" subtitle="Escanea, cobra y asocia vendedor" className="pos-retail-template pos-general-template">
       <div className="retail-pos-wrapper pos-general-wrapper">
         <div className={`retail-mobile-tabs${receivableToCollect ? ' pos-general-hidden' : ''}`}>
           <button className={`retail-mobile-tab${mobileTab === 'catalog' ? ' active' : ''}`} onClick={() => setMobileTab('catalog')}>
@@ -1162,19 +1174,19 @@ export default function PosGeneralPage() {
             <div className="retail-search-row">
               <SearchInput ref={barcodeRef} value={barcodeInput} onChange={handleBarcodeChange} onSearch={handleBarcodeSubmit}
                 placeholder="Ej: 7855555475209" icon={<FiHash size={18} />} size="sm" clearable autoFocus className="retail-barcode-input" />
-              <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Buscar producto..."
+              <SearchInput value={searchQuery} onChange={handleProductSearchChange} placeholder="Buscar producto..."
                 icon={<FiSearch size={18} />} size="sm" clearable className="retail-search-input" />
             </div>
 
             <CustomCombobox options={[{ value: '', label: 'Todas las categorías' },
               ...categories.map(cat => ({ value: String(cat.id), label: cat.name }))]}
               value={selectedCategory !== null ? String(selectedCategory) : ''}
-              onChange={(val) => setSelectedCategory(val ? Number(val) : null)} placeholder="Categoría" />
+              onChange={handleCategoryChange} placeholder="Categoría" />
 
             <div className="retail-product-grid">
               {filteredProducts.length === 0 ? (
                 <div className="retail-empty-state">No se encontraron productos</div>
-              ) : filteredProducts.map(product => (
+              ) : visibleProducts.map(product => (
                 <button key={product.id} className="retail-product-card" onClick={() => addToCart(product)}>
                   <div className="retail-product-name">{product.name}</div>
                   {product.code && <div className="retail-product-code">{product.barcode}</div>}
@@ -1195,7 +1207,7 @@ export default function PosGeneralPage() {
               <div className="rcp-header">
                 <div className="rcp-header-left">
                   <span className="rcp-title">Facturación</span>
-                  {cart.length > 0 && <span className="rcp-count">{cart.reduce((s,i)=>s+i.quantity,0)} items</span>}
+                  {cart.length > 0 && <span className="rcp-count">({cart.reduce((s,i)=>s+i.quantity,0)} ítems)</span>}
                 </div>
                 <OpenDrawerButton />
               </div>
@@ -1238,14 +1250,7 @@ export default function PosGeneralPage() {
                 </div>
 
                 {/* Colaborador */}
-                <div className={receivableToCollect ? 'pos-general-receivable-collaborator' : ''} style={{
-                  display: 'flex', alignItems: 'center', gap: '8px', flexWrap: receivableToCollect ? 'nowrap' : 'wrap',
-                  background: receivableToCollect ? 'transparent' : 'var(--bg-tertiary, #f8fafc)',
-                  border: receivableToCollect ? 'none' : '1px solid var(--border-color, #E2E8F0)',
-                  borderRadius: receivableToCollect ? 0 : 'var(--radius-sm, 6px)',
-                  padding: receivableToCollect ? 0 : '8px 10px',
-                  marginTop: receivableToCollect ? 0 : '8px', marginBottom: receivableToCollect ? 0 : '4px',
-                }}>
+                <div className={`pos-general-collaborator-row${receivableToCollect ? ' pos-general-receivable-collaborator' : ''}`}>
                   <FiUser size={15} style={{ color: 'var(--text-muted, #94a3b8)', flexShrink: 0 }} />
                   <span style={{ fontSize: 'var(--font-size-sm, 12px)', fontWeight: 600, color: 'var(--text-secondary, #4A5568)', whiteSpace: 'nowrap' }}>
                     Colaborador
@@ -1271,10 +1276,11 @@ export default function PosGeneralPage() {
                       disabled={Boolean(receivableToCollect && receivableOrder?.collaborator_id)}
                     />
                   </div>
-                  {!receivableToCollect && <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+                  {!receivableToCollect && <div className="pos-general-sale-mode">
                     <IconTextButton
                       variant={!modoPorCobrar ? 'primary' : 'secondary'}
                       size="md"
+                      className="pos-general-normal-mode"
                       onClick={() => setModoPorCobrar(false)}
                       outline={modoPorCobrar}
                       disabled={printLoading || cart.length === 0}
@@ -1284,6 +1290,7 @@ export default function PosGeneralPage() {
                     <IconTextButton
                       variant={modoPorCobrar ? 'primary' : 'secondary'}
                       size="md"
+                      className="pos-general-receivable-mode"
                       onClick={() => setModoPorCobrar(true)}
                       outline={!modoPorCobrar}
                       disabled={printLoading || cart.length === 0}
@@ -1295,13 +1302,8 @@ export default function PosGeneralPage() {
               </div>
 
               {/* Descuentos */}
-              <div className={receivableToCollect ? 'pos-general-hidden' : ''} style={{ background: 'var(--bg-tertiary, #f8fafc)', border: '1px solid var(--border-color, #E2E8F0)',
-                borderRadius: 'var(--radius-sm, 6px)', marginBottom: '12px', marginTop: '5px', overflow: 'hidden' }}>
-                <div onClick={() => setShowDiscounts(p => !p)} style={{
-                  fontSize: 'var(--font-size-sm, 13px)', fontWeight: 'var(--font-weight-semibold, 600)',
-                  padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', userSelect: 'none',
-                  borderBottom: showDiscounts ? '1px solid var(--border-color, #E2E8F0)' : 'none',
-                }}>
+              <div className={`pos-general-discounts${receivableToCollect ? ' pos-general-hidden' : ''}`}>
+                <div className={`pos-general-discounts-toggle${showDiscounts ? ' expanded' : ''}`} onClick={() => setShowDiscounts(p => !p)}>
                   <FiPercent size={14} /> DESCUENTOS Y CUPONES
                   {(appliedDiscount || appliedCouponRef.current) && (
                     <span style={{ marginLeft: 'auto', color: 'var(--success, #10b981)', fontWeight: 700, fontSize: 11 }}>
@@ -1334,9 +1336,9 @@ export default function PosGeneralPage() {
                               setCouponVersion(v => v + 1);
                             }} style={{
                               padding: '8px 10px', borderRadius: 6, textAlign: 'center', cursor: 'pointer',
-                              border: isSel ? '2px solid var(--success, #10b981)' : '1px solid var(--border-color, #E2E8F0)',
-                              background: isSel ? 'rgba(16,185,129,0.15)' : '#fff',
-                              color: isSel ? 'var(--success, #10b981)' : '#4A5568',
+                              border: isSel ? '1px solid var(--accent, var(--primary))' : '1px solid var(--border, var(--border-color))',
+                              background: isSel ? 'var(--accent-soft, var(--primary-bg))' : 'var(--bg-card)',
+                              color: isSel ? 'var(--accent, var(--primary))' : 'var(--text-secondary)',
                               fontSize: 12, fontWeight: 600,
                             }}>
                               <div>{label}</div>
@@ -1358,8 +1360,8 @@ export default function PosGeneralPage() {
                             <div key={item.product_id} onClick={() => setCouponSelectedItemIds(prev =>
                               prev.includes(item.product_id) ? prev.filter(id => id !== item.product_id) : [...prev, item.product_id])}
                               style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderRadius: 6, cursor: 'pointer',
-                                background: checked ? 'rgba(99,102,241,0.15)' : '#fff', marginBottom: 4,
-                                border: `1px solid ${checked ? '#6366f1' : '#E2E8F0'}` }}>
+                                background: checked ? 'var(--accent-soft, var(--primary-bg))' : 'var(--bg-card)', marginBottom: 4,
+                                border: `1px solid ${checked ? 'var(--accent, var(--primary))' : 'var(--border, var(--border-color))'}` }}>
                               <input type="checkbox" checked={checked} readOnly />
                               <span style={{ flex: 1 }}>{item.quantity}× {item.product_name}</span>
                             </div>
@@ -1428,7 +1430,17 @@ export default function PosGeneralPage() {
                       <button className="rcp-qty-btn" onClick={() => updateQty(item.product_id, 1)}><FiPlus size={12} /></button>
                     </div>}
                     <span className="rcp-item-total">{fmt(item.line_total || (item.selling_price * item.quantity))}</span>
-                    {!receivableToCollect && <IconTextButton variant="danger" size="sm" icon={<FiTrash2 size={13} />} onClick={() => removeFromCart(item.product_id)} />}
+                    {!receivableToCollect && (
+                      <button
+                        type="button"
+                        className="rcp-remove-item"
+                        onClick={() => removeFromCart(item.product_id)}
+                        aria-label={`Eliminar ${item.product_name}`}
+                        title="Eliminar producto"
+                      >
+                        <FiTrash2 size={14} />
+                      </button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -1499,6 +1511,7 @@ export default function PosGeneralPage() {
                       clienteNombre={clienteNombre}
                       clienteEmail={clienteEmail}
                       enableDueDate
+                      compact
                     />
                   ) : (
                     <>

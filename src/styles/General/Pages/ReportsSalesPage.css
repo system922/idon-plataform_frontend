@@ -10,6 +10,10 @@
   flex-wrap: wrap;
 }
 
+.reports-sales-kpis {
+  margin-bottom: var(--space-4);
+}
+
 .source-badge {
   display: inline-flex;
   align-items: center;

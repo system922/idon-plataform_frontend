@@ -4,6 +4,7 @@ import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import ExcelJS from 'exceljs';
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import ReportPdfButton from '../../components/ReportPdfButton';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
@@ -13,7 +14,7 @@ import { fetchWithAuth } from '../../config/api';
 import {
   Home, FileText, RefreshCw,
   Download,
-  Eye, Clock, AlertCircle, CheckCircle, CreditCard, X, Plus,
+  Eye, AlertCircle, CreditCard, X, Plus,
   Truck, Zap, Server
 } from 'react-feather';
 
@@ -905,26 +906,20 @@ export default function AccountingPayablePage() {
 
   // ─── Estadísticas ──────────────────────────────────────────────────────────
   const stats = useMemo(() => [
-    { 
-      label: 'Por Pagar', 
-      value: formatCurrency(summary?.total_pending || 0), 
-      icon: <Clock size={20} />, 
-      color: 'var(--warning)', 
-      subtext: `${summary?.pending_count || 0} facturas` 
+    {
+      label: 'Por Pagar',
+      value: formatCurrency(summary?.total_pending || 0),
+      subtext: `${summary?.pending_count || 0} facturas`
     },
-    { 
-      label: 'Vencidas', 
-      value: formatCurrency(summary?.total_overdue || 0), 
-      icon: <AlertCircle size={20} />, 
-      color: 'var(--danger)', 
-      subtext: `${summary?.overdue_count || 0} facturas` 
+    {
+      label: 'Vencidas',
+      value: formatCurrency(summary?.total_overdue || 0),
+      subtext: `${summary?.overdue_count || 0} facturas`
     },
-    { 
-      label: 'Pagadas', 
-      value: formatCurrency(summary?.total_paid || 0), 
-      icon: <CheckCircle size={20} />, 
-      color: 'var(--success)', 
-      subtext: `${summary?.paid_count || 0} facturas` 
+    {
+      label: 'Pagadas',
+      value: formatCurrency(summary?.total_paid || 0),
+      subtext: `${summary?.paid_count || 0} facturas`
     },
   ], [summary]);
 
@@ -1030,37 +1025,24 @@ export default function AccountingPayablePage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="CUENTAS POR PAGAR"
+      title="Cuentas por pagar"
       subtitle="Gestión de obligaciones con proveedores"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton kpiCount={3} variant="table" />}
       error={error}
       onRetry={loadPayables}
       headerAction={refreshButton}
     >
-      {/* Estadísticas */}
-      <div className="stat-cards-row">
-        {stats.map((stat, index) => {
-          const borderColor = index === 1 ? 'var(--danger)' : index === 0 ? 'var(--warning)' : 'var(--success)';
-          const iconBackground = index === 1 ? 'var(--danger-bg)' : 'var(--bg-primary)';
-          const iconColor = index === 1 ? 'var(--danger)' : index === 0 ? 'var(--warning)' : 'var(--success)';
-
-          return (
-            <div key={stat.label} className="stat-card" style={{ borderLeft: `4px solid ${borderColor}` }}>
-              <div className="stat-card-icon" style={{ background: iconBackground }}>
-                {React.cloneElement(stat.icon, { color: iconColor })}
-              </div>
-              <div>
-                <div className="stat-card-label">{stat.label}</div>
-                <div className="stat-card-value" style={{ color: index === 1 ? 'var(--danger)' : 'var(--text-primary)' }}>
-                  {stat.value}
-                </div>
-                <div className="stat-card-subtext">{stat.subtext}</div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+      <section className="rd-kpi-strip rd-kpi-strip-3 payable-kpi-strip" aria-label="Resumen de cuentas por pagar">
+        {stats.map(stat => (
+          <div className="rd-kpi" key={stat.label}>
+            <div className="rd-kpi-label">{stat.label}</div>
+            <div className="rd-kpi-value">{stat.value}</div>
+            <div className="rd-kpi-meta">{stat.subtext}</div>
+          </div>
+        ))}
+      </section>
 
       {/* Tabla */}
       <Table

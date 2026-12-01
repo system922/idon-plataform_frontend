@@ -554,7 +554,7 @@ export default function ReportsAdvanced() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="REPORTES AVANZADOS"
+      title="Reportes avanzados"
       subtitle="Análisis de ventas, gastos y rentabilidad"
       theme="business"
       loading={loading}

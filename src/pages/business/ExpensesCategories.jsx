@@ -514,7 +514,7 @@ export default function PurchasesCategories() {
   if (loading) {
     return (
       <PageTemplate
-        title="CATEGORÍAS DE GASTOS"
+        title="Categorías de gastos"
         subtitle="Gestiona las categorías para clasificar tus gastos operativos"
         theme="business"
         loading={false}
@@ -538,7 +538,7 @@ export default function PurchasesCategories() {
   // ============================================================
   return (
     <PageTemplate
-      title="CATEGORÍAS DE GASTOS"
+      title="Categorías de gastos"
       subtitle="Gestiona las categorías para clasificar tus gastos operativos"
       theme="business"
       loading={loading}

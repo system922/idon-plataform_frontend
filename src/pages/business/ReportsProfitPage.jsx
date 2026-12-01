@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import Table from '../../components/General/Table';
 import { ButtonGroup } from '../../components/General/Button';
 import SearchInput from '../../components/General/SearchInput';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import {
-  TrendingUp, TrendingDown, DollarSign,
   AlertCircle, Check
 } from 'react-feather';
 import { FiRefreshCw, FiPackage } from 'react-icons/fi';
@@ -867,10 +867,11 @@ export default function ReportsProfit() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="REPORTE DE GANANCIAS"
+      title="Reporte de ganancias"
       subtitle="Análisis de ventas, costos y rentabilidad"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton variant="chart" />}
       headerAction={refreshButton}
     >
       <div className="reports-advanced-container custom-dashboard">
@@ -886,20 +887,28 @@ export default function ReportsProfit() {
         )}
 
         {/* FILTROS */}
-        <div className="filters-bar">
+        <div className="filters-bar reports-profit-filters">
           <div className="filter-group">
             <label>Agrupar por</label>
-            <select value={groupBy} onChange={(e) => setGroupBy(e.target.value)}>
-              <option value="day">Día</option>
-              <option value="month">Mes</option>
-              <option value="year">Año</option>
-            </select>
+            <CustomCombobox
+              options={[
+                { value: 'day', label: 'Día' },
+                { value: 'month', label: 'Mes' },
+                { value: 'year', label: 'Año' },
+              ]}
+              value={groupBy}
+              onChange={setGroupBy}
+              filterable={false}
+              forceDropup={false}
+              className="reports-profit-groupby-select"
+            />
           </div>
 
           {(groupBy === 'day' || groupBy === 'month') && (
             <div className="filter-group">
               <label>{groupBy === 'month' ? 'Mes Desde' : 'Fecha Desde'}</label>
               <input
+                className="reports-profit-date-input"
                 type={groupBy === 'month' ? 'month' : 'date'}
                 value={groupBy === 'month' ? dateRange.from?.slice(0, 7) : dateRange.from}
                 onChange={(e) => {
@@ -924,6 +933,7 @@ export default function ReportsProfit() {
             <div className="filter-group">
               <label>{groupBy === 'month' ? 'Mes Hasta' : 'Fecha Hasta'}</label>
               <input
+                className="reports-profit-date-input"
                 type={groupBy === 'month' ? 'month' : 'date'}
                 value={groupBy === 'month' ? dateRange.to?.slice(0, 7) : dateRange.to}
                 onChange={(e) => {
@@ -946,22 +956,23 @@ export default function ReportsProfit() {
           {groupBy === 'year' && (
             <div className="filter-group">
               <label>Año</label>
-              <select value={selectedYear} onChange={(e) => setSelectedYear(e.target.value)}>
-                {Array.from({ length: 10 }, (_, i) => {
+              <CustomCombobox
+                options={Array.from({ length: 10 }, (_, i) => {
                   const year = new Date().getFullYear() - i;
-                  return (
-                    <option key={year} value={year.toString()}>
-                      {year}
-                    </option>
-                  );
+                  return { value: year.toString(), label: year.toString() };
                 })}
-              </select>
+                value={selectedYear}
+                onChange={setSelectedYear}
+                filterable={false}
+                forceDropup={false}
+                className="reports-profit-year-select"
+              />
             </div>
           )}
 
           {/* Filtro de categoría (solo afecta a la tabla de productos) */}
-          <div className="filter-group" style={{ minWidth: 160 }}>
-            <label>Categoría (productos)</label>
+          <div className="filter-group">
+            <label>Categorías</label>
             <CustomCombobox
               options={[
                 { value: '', label: 'Todas las categorías' },
@@ -971,99 +982,34 @@ export default function ReportsProfit() {
               onChange={(val) => setFilterCategory(val || null)}
               placeholder="Todas las categorías"
               filterable={true}
-              style={{ minWidth: 150 }}
+              className="reports-profit-category-select"
             />
           </div>
         </div>
 
         {/* KPIs */}
         {data && (
-          <div className="stat-cards-row">
-            <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-              <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-                <TrendingUp size={24} color="var(--text-primary)" />
-              </div>
-              <div>
-                <div className="stat-card-label">Ventas Totales</div>
-                <div className="stat-card-value">${totals.totalVentas.toFixed(2)}</div>
-              </div>
+          <section className="rd-kpi-strip" aria-label="Resumen del reporte de ganancias">
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Ventas Totales</div>
+              <div className="rd-kpi-value">${totals.totalVentas.toFixed(2)}</div>
             </div>
 
-            <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-              <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-                <TrendingDown size={24} color="var(--text-primary)" />
-              </div>
-              <div>
-                <div className="stat-card-label">Costo de Ventas (FIFO)</div>
-                <div className="stat-card-value">${totals.totalCosto.toFixed(2)}</div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Costo de Ventas (FIFO)</div>
+              <div className="rd-kpi-value">${totals.totalCosto.toFixed(2)}</div>
             </div>
 
-            <div
-              className="stat-card"
-              style={{
-                borderLeft: `4px solid ${totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)'}`,
-              }}
-            >
-              <div
-                className="stat-card-icon"
-                style={{
-                  background: totals.gananciaNeta >= 0 ? 'var(--bg-success)' : 'var(--bg-danger)',
-                }}
-              >
-                <DollarSign
-                  size={24}
-                  color={totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)'}
-                />
-              </div>
-              <div>
-                <div className="stat-card-label">Ganancia Neta</div>
-                <div
-                  className="stat-card-value"
-                  style={{ color: totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)' }}
-                >
-                  ${totals.gananciaNeta.toFixed(2)}
-                </div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Ganancia Neta</div>
+              <div className="rd-kpi-value">${totals.gananciaNeta.toFixed(2)}</div>
             </div>
 
-            <div
-              className="stat-card"
-              style={{
-                borderLeft: `4px solid ${totals.margen >= 0 ? 'var(--success)' : 'var(--danger)'}`,
-              }}
-            >
-              <div
-                className="stat-card-icon"
-                style={{
-                  background: totals.margen >= 0 ? 'var(--bg-success)' : 'var(--bg-danger)',
-                }}
-              >
-                <TrendingUp
-                  size={24}
-                  color={totals.margen >= 0 ? 'var(--success)' : 'var(--danger)'}
-                />
-              </div>
-              <div>
-                <div className="stat-card-label">Margen de Ganancia</div>
-                <div
-                  className="stat-card-value"
-                  style={{ color: totals.margen >= 0 ? 'var(--success)' : 'var(--danger)' }}
-                >
-                  {totals.margen.toFixed(1)}%
-                </div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Margen de Ganancia</div>
+              <div className="rd-kpi-value">{totals.margen.toFixed(1)}%</div>
             </div>
-          </div>
-        )}
-
-        {loading && (
-          <div className="dashboard-loading">
-            <div className="spinner"></div>
-            <p style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>
-              Cargando reporte...
-            </p>
-          </div>
+          </section>
         )}
 
         {!loading && data && (

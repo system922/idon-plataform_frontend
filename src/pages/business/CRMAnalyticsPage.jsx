@@ -104,7 +104,7 @@ export const formatUtils = {
 // ─── SKELETON ──────────────────────────────────────────────────────────────────
 
 const CrmAnalyticsSkeleton = () => (
-  <div className="crm-analytics-container">
+  <div className="crm-analytics-container" aria-busy="true">
     {/* Skeleton para Tabs */}
     <div className="crm-tabs-skeleton">
       {[1, 2, 3, 4, 5].map(i => (
@@ -117,16 +117,21 @@ const CrmAnalyticsSkeleton = () => (
 
     {/* Skeleton para contenido */}
     <div className="tab-content-skeleton">
-      {/* Stats cards */}
-      <div className="skeleton-stats-grid">
-        {[1, 2, 3, 4].map(i => (
-          <div key={i} className="skeleton-stat-card">
-            <div className="skeleton-line" style={{ width: '40%' }} />
-            <div className="skeleton-line skeleton-number" style={{ width: '60%', height: '32px' }} />
-            <div className="skeleton-line" style={{ width: '30%' }} />
+      <section className="rd-kpi-strip crm-analytics-kpis crm-analytics-kpis-skeleton" aria-label="Resumen de clientes" aria-hidden="true">
+        {[1, 2, 3, 4, 5].map(i => (
+          <div key={i} className="rd-kpi">
+            <div className="rd-kpi-label">
+              <div className="skeleton-line" style={{ width: '60%' }} />
+            </div>
+            <div className="rd-kpi-value">
+              <div className="skeleton-line skeleton-number" style={{ width: '70%' }} />
+            </div>
+            <div className="rd-kpi-meta">
+              <div className="skeleton-line" style={{ width: '80%' }} />
+            </div>
           </div>
         ))}
-      </div>
+      </section>
 
       {/* Gráficos */}
       <div className="skeleton-charts-grid">
@@ -164,21 +169,8 @@ const CrmAnalyticsSkeleton = () => (
         border-radius: 8px;
       }
 
-      .skeleton-stats-grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-        gap: 16px;
+      .crm-analytics-kpis-skeleton {
         margin-bottom: 24px;
-      }
-
-      .skeleton-stat-card {
-        padding: 20px 24px;
-        background: var(--bg-card);
-        border-radius: 12px;
-        border: 1px solid var(--border-color);
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
       }
 
       .skeleton-charts-grid {
@@ -253,20 +245,12 @@ const CrmAnalyticsSkeleton = () => (
           gap: 16px;
         }
 
-        .skeleton-stats-grid {
-          grid-template-columns: 1fr 1fr;
-        }
-
         .skeleton-bars {
           height: 120px;
         }
       }
 
       @media (max-width: 480px) {
-        .skeleton-stats-grid {
-          grid-template-columns: 1fr;
-        }
-
         .skeleton-tab {
           padding: 6px 10px;
         }
@@ -432,7 +416,7 @@ export default function CrmAnalytics() {
   if (loading) {
     return (
       <PageTemplate
-        title="ANALÍTICA DE CLIENTES"
+        title="Analítica de clientes"
         subtitle="Dashboard completo de comportamiento y tendencias"
         loading={false}
         headerAction={refreshButton}
@@ -445,7 +429,7 @@ export default function CrmAnalytics() {
   if (error) {
     return (
       <PageTemplate
-        title="ANALÍTICA DE CLIENTES"
+        title="Analítica de clientes"
         subtitle="Error al cargar los datos"
         error={error}
         onRetry={loadAllData}
@@ -455,7 +439,7 @@ export default function CrmAnalytics() {
 
   return (
     <PageTemplate
-      title="ANALÍTICA DE CLIENTES"
+      title="Analítica de clientes"
       subtitle="Dashboard completo de comportamiento y tendencias"
       headerAction={refreshButton}
     >

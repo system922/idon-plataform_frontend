@@ -2,13 +2,14 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import Table from '../../components/General/Table';
 import Modal from '../../components/General/Modal';
 import { ButtonGroup } from '../../components/General/Button';
 import SearchInput from '../../components/General/SearchInput';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import {
-  TrendingUp, TrendingDown, DollarSign, Award,
+  Award,
   AlertCircle, Check
 } from 'react-feather';
 import { FiRefreshCw } from 'react-icons/fi';
@@ -574,10 +575,11 @@ export default function ReportsCollaborators() {
   // ─── Render ──────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="REPORTES POR COLABORADOR"
+      title="Reportes por colaborador"
       subtitle="Desempeño individual del equipo de ventas"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton variant="ranking" />}
       headerAction={refreshButton}
     >
       <div className="reports-advanced-container custom-dashboard">
@@ -606,58 +608,27 @@ export default function ReportsCollaborators() {
 
         {/* KPIs */}
         {data && (
-          <div className="stat-cards-row">
-            <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-              <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-                <TrendingUp size={24} color="var(--text-primary)" />
-              </div>
-              <div>
-                <div className="stat-card-label">Ventas Totales</div>
-                <div className="stat-card-value">${totals.totalVentas.toFixed(2)}</div>
-              </div>
+          <section className="rd-kpi-strip" aria-label="Resumen por colaborador">
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Ventas Totales</div>
+              <div className="rd-kpi-value">${totals.totalVentas.toFixed(2)}</div>
             </div>
 
-            <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-              <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-                <TrendingDown size={24} color="var(--text-primary)" />
-              </div>
-              <div>
-                <div className="stat-card-label">Costo de Ventas (FIFO)</div>
-                <div className="stat-card-value">${totals.totalCosto.toFixed(2)}</div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Costo de Ventas (FIFO)</div>
+              <div className="rd-kpi-value">${totals.totalCosto.toFixed(2)}</div>
             </div>
 
-            <div className="stat-card" style={{ borderLeft: `4px solid ${totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)'}` }}>
-              <div className="stat-card-icon" style={{ background: totals.gananciaNeta >= 0 ? 'var(--bg-success)' : 'var(--bg-danger)' }}>
-                <DollarSign size={24} color={totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)'} />
-              </div>
-              <div>
-                <div className="stat-card-label">Ganancia Neta</div>
-                <div className="stat-card-value" style={{ color: totals.gananciaNeta >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                  ${totals.gananciaNeta.toFixed(2)}
-                </div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Ganancia Neta</div>
+              <div className="rd-kpi-value">${totals.gananciaNeta.toFixed(2)}</div>
             </div>
 
-            <div className="stat-card" style={{ borderLeft: `4px solid ${totals.margen >= 0 ? 'var(--success)' : 'var(--danger)'}` }}>
-              <div className="stat-card-icon" style={{ background: totals.margen >= 0 ? 'var(--bg-success)' : 'var(--bg-danger)' }}>
-                <TrendingUp size={24} color={totals.margen >= 0 ? 'var(--success)' : 'var(--danger)'} />
-              </div>
-              <div>
-                <div className="stat-card-label">Margen de Ganancia</div>
-                <div className="stat-card-value" style={{ color: totals.margen >= 0 ? 'var(--success)' : 'var(--danger)' }}>
-                  {totals.margen.toFixed(1)}%
-                </div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Margen de Ganancia</div>
+              <div className="rd-kpi-value">{totals.margen.toFixed(1)}%</div>
             </div>
-          </div>
-        )}
-
-        {loading && (
-          <div className="dashboard-loading">
-            <div className="spinner"></div>
-            <p style={{ marginTop: '16px', color: 'var(--text-secondary)' }}>Cargando reporte...</p>
-          </div>
+          </section>
         )}
 
         {!loading && data && (

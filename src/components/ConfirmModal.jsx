@@ -1,7 +1,7 @@
 import React from 'react';
 import Modal from './General/Modal';
 import { IconTextButton, ButtonGroup } from './General/Button';
-import { X, CheckCircle, Trash2 } from 'react-feather';
+import { X, AlertTriangle, CheckCircle, Trash2 } from 'react-feather';
 import { useState } from 'react';
 
 // ─── HOOK useConfirm ─────────────────────────────────────────────
@@ -42,6 +42,7 @@ const ConfirmModal = ({
   confirmText = 'Confirmar',
   cancelText = 'Cancelar',
   danger = false,
+  type = '',
   onConfirm,
   onCancel,
 }) => {
@@ -94,7 +95,11 @@ const ConfirmModal = ({
           <IconTextButton
             variant={danger ? 'danger' : 'primary'}
             size="md"
-            icon={danger ? <Trash2 size={14} /> : <CheckCircle size={14} />}
+            icon={type === 'warning'
+              ? <AlertTriangle size={14} />
+              : danger
+                ? <Trash2 size={14} />
+                : <CheckCircle size={14} />}
             onClick={onConfirm}
           >
             {confirmText}

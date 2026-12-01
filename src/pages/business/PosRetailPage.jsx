@@ -1023,7 +1023,7 @@ export default function PosRetailPage() {
   // ── RENDER ────────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="POS RETAIL"
+      title="POS retail"
       subtitle="Escanea o busca productos y cobra al instante"
       className="pos-retail-template"
     >

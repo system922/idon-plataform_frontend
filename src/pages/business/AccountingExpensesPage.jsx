@@ -458,7 +458,7 @@ export default function AccountingExpensesPage() {
 
   return (
     <PageTemplate
-      title="PAGOS - GASTOS"
+      title="Pagos - gastos"
       subtitle="Gestión y control de gastos contables"
       theme="business"
       loading={loading}

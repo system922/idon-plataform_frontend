@@ -371,46 +371,26 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
   return (
     <>
       {/* ── KPIs ── */}
-      <div className="analytics-summary-grid">
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.primary}15`, color: COLORS.primary }}>
-            <Users size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">{sortedCustomers.length}</span>
-            <span className="summary-label">Clientes en ranking</span>
+      <section className="rd-kpi-strip" aria-label="Resumen del ranking">
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Clientes en ranking</div>
+          <div className="rd-kpi-value">{sortedCustomers.length}</div>
+        </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total facturado</div>
+          <div className="rd-kpi-value">{formatUtils.currency(totalSpent)}</div>
+        </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total órdenes</div>
+          <div className="rd-kpi-value">{formatUtils.number(totalOrders)}</div>
+        </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Promedio por cliente</div>
+          <div className="rd-kpi-value">
+            {sortedCustomers.length > 0 ? formatUtils.currency(totalSpent / sortedCustomers.length) : '$0'}
           </div>
         </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.success}15`, color: COLORS.success }}>
-            <DollarSign size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">{formatUtils.currency(totalSpent)}</span>
-            <span className="summary-label">Total facturado</span>
-          </div>
-        </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.info}15`, color: COLORS.info }}>
-            <ShoppingBag size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">{formatUtils.number(totalOrders)}</span>
-            <span className="summary-label">Total órdenes</span>
-          </div>
-        </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.warning}15`, color: COLORS.warning }}>
-            <TrendingUp size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">
-              {sortedCustomers.length > 0 ? formatUtils.currency(totalSpent / sortedCustomers.length) : '$0'}
-            </span>
-            <span className="summary-label">Promedio por cliente</span>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* ── CONTROLES ── */}
       <div className="analytics-section" style={{ marginBottom: '20px' }}>

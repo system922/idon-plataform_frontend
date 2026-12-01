@@ -10,6 +10,7 @@ import {
   FiAlertTriangle
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import ReportPdfButton from '../../components/ReportPdfButton';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
@@ -1046,10 +1047,11 @@ export default function AccountingReceivablePage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="CUENTAS POR COBRAR"
+      title="Cuentas por cobrar"
       subtitle="Gestión de créditos y cobranzas a clientes"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton variant="table" />}
       headerAction={refreshButton}
     >
       {error && (
@@ -1058,44 +1060,24 @@ export default function AccountingReceivablePage() {
         </div>
       )}
 
-      <div className="stat-cards-row">
-        <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-            <FiDollarSign size={24} color="var(--text-primary)" />
-          </div>
-          <div>
-            <div className="stat-card-label">Total por cobrar</div>
-            <div className="stat-card-value" style={{ color: 'var(--text-primary)' }}>${stats.total_receivable.toFixed(2)}</div>
-          </div>
+      <section className="rd-kpi-strip" aria-label="Resumen de cuentas por cobrar">
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total por cobrar</div>
+          <div className="rd-kpi-value">${stats.total_receivable.toFixed(2)}</div>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-            <FiCheckCircle size={24} color="var(--text-primary)" />
-          </div>
-          <div>
-            <div className="stat-card-label">Pagado</div>
-            <div className="stat-card-value" style={{ color: 'var(--text-primary)' }}>${stats.total_paid.toFixed(2)}</div>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Pagado</div>
+          <div className="rd-kpi-value">${stats.total_paid.toFixed(2)}</div>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="stat-card-icon" style={{ background: 'var(--bg-primary)' }}>
-            <FiClock size={24} color="var(--text-primary)" />
-          </div>
-          <div>
-            <div className="stat-card-label">Pendiente</div>
-            <div className="stat-card-value" style={{ color: 'var(--text-primary)' }}>${stats.total_pending.toFixed(2)}</div>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Pendiente</div>
+          <div className="rd-kpi-value">${stats.total_pending.toFixed(2)}</div>
         </div>
-        <div className="stat-card" style={{ borderLeft: '4px solid var(--danger)' }}>
-          <div className="stat-card-icon" style={{ background: 'var(--danger-bg)' }}>
-            <FiAlertTriangle size={24} color="var(--text-primary)" />
-          </div>
-          <div>
-            <div className="stat-card-label">Vencido</div>
-            <div className="stat-card-value" style={{ color: 'var(--danger)' }}>${stats.total_overdue.toFixed(2)}</div>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Vencido</div>
+          <div className="rd-kpi-value">${stats.total_overdue.toFixed(2)}</div>
         </div>
-      </div>
+      </section>
 
       {/* Tabla */}
       <Table

@@ -103,7 +103,14 @@
 }
 
 /* ── TAB CONTENT ── */
-.tab-content {
+.crm-analytics-container > .tab-content {
+  display: block;
+  flex: initial;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  overflow: visible;
+  margin-top: 16px;
   animation: fadeIn 0.3s ease;
 }
 
@@ -844,6 +851,91 @@
   }
 }
 
+.crm-analytics-container .crm-analytics-kpis {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+}
+
+.crm-analytics-container .tab-content > .rd-kpi-strip {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 16px;
+}
+
+.crm-analytics-container .crm-analytics-kpis .rd-kpi {
+  border-right: 1px solid var(--border-color);
+}
+
+.crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(5n) {
+  border-right: 0;
+}
+
+.crm-analytics-container .crm-kpi-change.positive {
+  color: var(--success);
+}
+
+.crm-analytics-container .crm-kpi-change.negative {
+  color: var(--danger);
+}
+
+@media (max-width: 1024px) {
+  .crm-analytics-container .crm-analytics-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(-n + 3) {
+    border-bottom: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 768px) {
+  .crm-analytics-container .crm-analytics-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(3n) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(odd) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(even) {
+    border-right: 0;
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:nth-child(-n + 4) {
+    border-bottom: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 480px) {
+  .crm-analytics-container .crm-analytics-kpis {
+    grid-template-columns: 1fr;
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:not(:last-child) {
+    border-right: 0;
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .crm-analytics-container .crm-analytics-kpis .rd-kpi:last-child {
+    border-right: 0;
+  }
+}
 
 /* ── RECHARTS TOOLTIP ── */
 .recharts-tooltip {

@@ -2,13 +2,14 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import Table from '../../components/General/Table';
 import { ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import Modal from '../../components/General/Modal';
 import {
-  FiRefreshCw, FiPackage, FiAlertCircle, FiCheck,
-  FiTrendingUp, FiDollarSign, FiEye, FiCalendar, FiChevronDown
+  FiRefreshCw, FiPackage, FiAlertCircle,
+  FiEye, FiCalendar, FiChevronDown
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
@@ -955,10 +956,11 @@ export default function ReportsInventoryPage() {
   // ─── Render ──────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="REPORTES DE INVENTARIO"
+      title="Reportes de inventario"
       subtitle="Kardex e inventarios realizados"
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton kpiCount={3} variant="table" />}
       headerAction={refreshButton}
     >
       <div className="reports-inventory-container">
@@ -969,35 +971,20 @@ export default function ReportsInventoryPage() {
           </div>
         )}
 
-        <div className="inventory-stats-grid">
-          <div className="stat-card-mini">
-            <div className="stat-card-mini-icon" style={{ background: 'rgba(59,130,246,0.1)', color: '#3b82f6' }}>
-              <FiTrendingUp size={20} />
-            </div>
-            <div>
-              <div className="stat-card-mini-label">Movimientos totales</div>
-              <div className="stat-card-mini-value">{fmtNumber(stats.totalMovements)}</div>
-            </div>
+        <section className="rd-kpi-strip rd-kpi-strip-3" aria-label="Resumen de inventario">
+          <div className="rd-kpi">
+            <div className="rd-kpi-label">Movimientos totales</div>
+            <div className="rd-kpi-value">{fmtNumber(stats.totalMovements)}</div>
           </div>
-          <div className="stat-card-mini">
-            <div className="stat-card-mini-icon" style={{ background: 'rgba(34,197,94,0.1)', color: '#22c55e' }}>
-              <FiCheck size={20} />
-            </div>
-            <div>
-              <div className="stat-card-mini-label">Inventarios realizados</div>
-              <div className="stat-card-mini-value">{fmtNumber(stats.totalInventories)}</div>
-            </div>
+          <div className="rd-kpi">
+            <div className="rd-kpi-label">Inventarios realizados</div>
+            <div className="rd-kpi-value">{fmtNumber(stats.totalInventories)}</div>
           </div>
-          <div className="stat-card-mini">
-            <div className="stat-card-mini-icon" style={{ background: 'rgba(139,92,246,0.1)', color: '#8b5cf6' }}>
-              <FiDollarSign size={20} />
-            </div>
-            <div>
-              <div className="stat-card-mini-label">Productos</div>
-              <div className="stat-card-mini-value">{fmtNumber(stats.totalProducts)}</div>
-            </div>
+          <div className="rd-kpi">
+            <div className="rd-kpi-label">Productos</div>
+            <div className="rd-kpi-value">{fmtNumber(stats.totalProducts)}</div>
           </div>
-        </div>
+        </section>
 
         <div className="inventory-tabs">
           <button className={`inventory-tab ${activeTab === 'kardex' ? 'active' : ''}`} onClick={() => setActiveTab('kardex')}>

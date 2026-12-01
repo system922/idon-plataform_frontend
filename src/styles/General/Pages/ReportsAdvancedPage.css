@@ -13,28 +13,40 @@
 .reports-advanced-container .filters-bar {
   display: flex !important;
   flex-wrap: wrap !important;
-  gap: 0px !important;
-  align-items: flex-end !important;
-  padding: 10px 10px !important;
-  margin-bottom: 5px !important;
-  background: var(--bg-card, #ffffff) !important;
-  border: 1px solid var(--border-color, #E2E8F0) !important;
-  border-radius: var(--radius, 16px) !important;
-  box-shadow: var(--shadow-sm, 0 1px 2px rgba(0,0,0,0.05)) !important;
+  gap: 24px !important;
+  align-items: center !important;
+  justify-content: flex-end !important;
+  padding: 0 0 16px !important;
+  margin-bottom: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
   width: 100% !important;
   max-width: 100% !important;
-  height: 90px;
+  height: auto;
   box-sizing: border-box !important;
+}
+
+.reports-advanced-container .rd-kpi-strip {
+  margin-bottom: 16px;
 }
 
 .reports-advanced-container .filter-group {
   display: flex !important;
-  flex-direction: column !important;
-  gap: 6px !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
   flex: 1 1 140px !important;
   min-width: 120px !important;
-  max-width: 220px !important;
+  max-width: 260px !important;
   box-sizing: border-box;
+}
+
+.reports-advanced-container .filter-group label {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  margin: 0;
 }
 
 .reports-advanced-container .filter-group input,
@@ -42,6 +54,40 @@
   width: 100% !important;
   min-width: 0 !important;          /* Permite que se encoja */
   box-sizing: border-box;
+}
+
+.reports-advanced-container .reports-profit-filters > .filter-group {
+  flex: 0 0 auto !important;
+  min-width: 0 !important;
+  max-width: none !important;
+}
+
+.reports-advanced-container .reports-profit-filters .reports-profit-groupby-select,
+.reports-advanced-container .reports-profit-filters .reports-profit-year-select {
+  width: 160px !important;
+  min-width: 160px !important;
+}
+
+.reports-advanced-container .reports-profit-filters > .filter-group > input {
+  width: 160px !important;
+  min-width: 160px !important;
+}
+
+.reports-advanced-container .reports-profit-filters .reports-profit-date-input {
+  height: 40px;
+  padding: 8px 12px;
+  background: #f8fafc;
+  border: 2px solid #e8edf3;
+  border-radius: 8px;
+  color: #1a2332;
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+}
+
+.reports-advanced-container .reports-profit-filters .reports-profit-category-select {
+  width: 160px !important;
+  min-width: 160px !important;
 }
 
 /* ─── Tarjetas de KPIs ────────────────────────────────────────── */
@@ -82,16 +128,23 @@
 }
 
 /* ─── Responsive ───────────────────────────────────────────────── */
+@media (max-width: 1200px) {
+  .reports-advanced-container .reports-profit-filters {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+}
+
 @media (max-width: 992px) {
   .reports-advanced-container .filters-bar {
-    gap: 12px !important;
-    padding: 14px 16px !important;
+    gap: 16px !important;
+    padding: 0 0 14px !important;
   }
   
   .reports-advanced-container .filter-group {
     flex: 1 1 120px !important;
     min-width: 100px !important;
-    max-width: 180px !important;
+    max-width: 240px !important;
   }
 }
 
@@ -101,22 +154,40 @@
   }
 
   .reports-advanced-container .filters-bar {
-    flex-direction: column !important;
+    flex-direction: row !important;
     align-items: stretch !important;
-    gap: 12px !important;
-    padding: 14px !important;
+    gap: 16px !important;
+    padding: 0 0 14px !important;
   }
 
   .reports-advanced-container .filter-group {
-    min-width: unset !important;
-    max-width: unset !important;
-    width: 100% !important;
-    flex: 1 1 auto !important;
+    min-width: 220px !important;
+    max-width: 260px !important;
+    width: auto !important;
+    flex: 1 1 220px !important;
+  }
+
+  .reports-advanced-container .reports-profit-filters > .filter-group {
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
   }
 
   .reports-advanced-container .filter-group input,
   .reports-advanced-container .filter-group select {
     width: 100% !important;
+  }
+
+  .reports-advanced-container .reports-profit-filters > .filter-group > input {
+    width: 160px !important;
+    min-width: 160px !important;
+  }
+
+  .reports-advanced-container .reports-profit-filters .reports-profit-groupby-select,
+  .reports-advanced-container .reports-profit-filters .reports-profit-year-select,
+  .reports-advanced-container .reports-profit-filters .reports-profit-category-select {
+    width: 160px !important;
+    min-width: 160px !important;
   }
 
   .reports-advanced-container .stat-cards-row {
@@ -164,7 +235,7 @@
   }
 
   .reports-advanced-container .filters-bar {
-    padding: 10px 12px !important;
+    padding: 0 0 12px !important;
     gap: 10px !important;
   }
 
@@ -221,7 +292,7 @@
 /* ─── Ajustes para sidebar expandido ──────────────────────────── */
 .sidebar-expanded .reports-advanced-container .filters-bar {
   gap: 10px !important;
-  padding: 12px 14px !important;
+  padding: 0 0 12px !important;
 }
 
 .sidebar-expanded .reports-advanced-container .filter-group {

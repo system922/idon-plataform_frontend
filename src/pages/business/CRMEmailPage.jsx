@@ -13,6 +13,7 @@ import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
 import SearchInput from '../../components/General/SearchInput';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import '../../styles/CrmEmail.css';
 
 // ── Marcadores para identificar plantilla simple ─────────────────────────────
@@ -627,9 +628,19 @@ export default function CrmEmail() {
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="EMAIL MARKETING"
+      title="Email marketing"
       subtitle="Crea y envía campañas de email a tus clientes"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={4}
+          title="Campañas de Email"
+          subtitle="Cargando campañas..."
+          toolbarWidth={150}
+          columnWidths={['2fr', '1fr', '1fr', '2fr']}
+        />
+      }
       headerAction={refreshButton}
     >
       <div className="crm-email-container">

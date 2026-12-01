@@ -593,7 +593,7 @@ export default function RolesPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="ROLES Y PERMISOS"
+        title="Roles y permisos"
         subtitle="Define a qué módulos y funcionalidades puede acceder cada usuario"
         theme="business"
         loading={false}
@@ -614,7 +614,7 @@ export default function RolesPage() {
 
   return (
     <PageTemplate
-      title="ROLES Y PERMISOS"
+      title="Roles y permisos"
       subtitle="Define a qué módulos y funcionalidades puede acceder cada usuario"
       theme="business"
       loading={loading}

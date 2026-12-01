@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSession } from '../../context/SessionContext';
 import {
-  FiCalendar, FiChevronDown, FiRefreshCw, FiAlertCircle, FiTrendingUp,
+  FiCalendar, FiChevronDown, FiRefreshCw, FiAlertCircle,
   FiDollarSign, FiShoppingCart, FiX, FiUser, FiFileText, FiEye
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
 import { fetchWithAuth } from '../../config/api';
@@ -13,20 +14,14 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────────
-function SummaryCard({ title, value, icon, color, subtitle, loading }) {
+function SummaryCard({ title, value, loading }) {
   return (
-    <div className="report-product-card">
-      <div className="report-product-card-icon" style={{ color }}>
-        {icon}
-      </div>
-      <div className="report-product-card-content">
-        <div className="report-product-card-title">{title}</div>
+    <div className="rd-kpi" aria-busy={loading}>
+      <div className="rd-kpi-label">{title}</div>
+      <div className="rd-kpi-value">
         {loading ? (
-          <div className="report-product-card-value skeleton-loading">Cargando...</div>
-        ) : (
-          <div className="report-product-card-value">{value ?? '0'}</div>
-        )}
-        {subtitle && <div className="report-product-card-subtitle">{subtitle}</div>}
+          <span className="report-skeleton-block report-skeleton-value-inline" aria-hidden="true" />
+        ) : value ?? '0'}
       </div>
     </div>
   );
@@ -134,7 +129,11 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
       }
     >
       {loading && (
-        <div className="detail-loading">Cargando detalle...</div>
+        <div className="report-detail-skeleton" aria-label="Cargando detalle" aria-busy="true">
+          {[1, 2, 3, 4, 5, 6].map(item => (
+            <span className="report-skeleton-block" key={item} />
+          ))}
+        </div>
       )}
 
       {error && (
@@ -741,7 +740,7 @@ export default function ReportsSalesPage() {
         return (
           <span>
             {loadingInvoices && !factura ? (
-              <span className="loading-dots">Cargando...</span>
+              <span className="report-skeleton-block report-skeleton-inline" aria-hidden="true" />
             ) : (
               factura
             )}
@@ -871,10 +870,11 @@ export default function ReportsSalesPage() {
 
   return (
     <PageTemplate
-      title="REPORTE DE VENTAS"
+      title="Reporte de ventas"
       subtitle={`${stats.total_facturas || 0} facturas • ${formatCurrency(stats.total_ingresos || 0)} en total`}
       theme="business"
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton variant="table" />}
       headerAction={headerActions}
     >
       {error && (
@@ -883,36 +883,28 @@ export default function ReportsSalesPage() {
         </div>
       )}
 
-      <div className="report-summary-grid">
+      <section className="rd-kpi-strip reports-sales-kpis" aria-label="Resumen de ventas">
         <SummaryCard
           title="Total Facturas"
           value={(stats.total_facturas || 0).toLocaleString()}
-          icon={<FiFileText size={24} />}
-          color="var(--text-primary)"
           loading={loadingStats}
         />
         <SummaryCard
           title="Ingresos Totales"
           value={formatCurrency(stats.total_ingresos || 0)}
-          icon={<FiDollarSign size={24} />}
-          color="var(--text-primary)"
           loading={loadingStats}
         />
         <SummaryCard
           title="Ticket Promedio"
           value={formatCurrency(stats.ticket_promedio || 0)}
-          icon={<FiTrendingUp size={24} />}
-          color="var(--text-primary)"
           loading={loadingStats}
         />
         <SummaryCard
           title="Clientes Únicos"
           value={(stats.clientes_unicos || 0).toLocaleString()}
-          icon={<FiUser size={24} />}
-          color="var(--text-primary)"
           loading={loadingStats}
         />
-      </div>
+      </section>
 
       <div className="report-table-container">
         <Table

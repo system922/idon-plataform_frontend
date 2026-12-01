@@ -951,7 +951,7 @@ export default function CoreAuditLog() {
   if (loading) {
     return (
       <PageTemplate
-        title="AUDITORÍA DEL NEGOCIO"
+        title="Auditoría del Negocio"
         subtitle="Registro completo de todas las acciones del sistema"
         theme="business"
         loading={false}
@@ -973,7 +973,7 @@ export default function CoreAuditLog() {
   return (
     <>
       <PageTemplate
-        title="AUDITORÍA DEL NEGOCIO"
+        title="Auditoría del Negocio"
         subtitle="Registro completo de todas las acciones del sistema"
         theme="business"
         loading={loading}

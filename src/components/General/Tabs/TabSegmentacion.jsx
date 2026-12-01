@@ -454,50 +454,30 @@ export default function TabSegmentacion({ data, formatUtils, COLORS }) {
   return (
     <>
       {/* ── KPIs DE SEGMENTACIÓN ── */}
-      <div className="analytics-summary-grid">
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.primary}15`, color: COLORS.primary }}>
-            <Users size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">{formatUtils.number(total)}</span>
-            <span className="summary-label">Total Clientes</span>
+      <section className="rd-kpi-strip" aria-label="Resumen de segmentación">
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total Clientes</div>
+          <div className="rd-kpi-value">{formatUtils.number(total)}</div>
+        </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Clientes VIP</div>
+          <div className="rd-kpi-value">
+            {formatUtils.number(sortedSegments.find(s => s.segment === 'vip')?.count || 0)}
           </div>
         </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.success}15`, color: COLORS.success }}>
-            <Award size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">
-              {formatUtils.number(sortedSegments.find(s => s.segment === 'vip')?.count || 0)}
-            </span>
-            <span className="summary-label">Clientes VIP</span>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Nuevos Clientes</div>
+          <div className="rd-kpi-value">
+            {formatUtils.number(sortedSegments.find(s => s.segment === 'nuevo')?.count || 0)}
           </div>
         </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.warning}15`, color: COLORS.warning }}>
-            <TrendingUp size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">
-              {formatUtils.number(sortedSegments.find(s => s.segment === 'nuevo')?.count || 0)}
-            </span>
-            <span className="summary-label">Nuevos Clientes</span>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Frecuencia Promedio</div>
+          <div className="rd-kpi-value">
+            {sortedSegments.reduce((sum, s) => sum + (Number(s.avg_frequency) || 0), 0).toFixed(1)}x
           </div>
         </div>
-        <div className="summary-card">
-          <div className="summary-icon" style={{ background: `${COLORS.info}15`, color: COLORS.info }}>
-            <Activity size={24} />
-          </div>
-          <div className="summary-info">
-            <span className="summary-value">
-              {sortedSegments.reduce((sum, s) => sum + (Number(s.avg_frequency) || 0), 0).toFixed(1)}x
-            </span>
-            <span className="summary-label">Frecuencia Promedio</span>
-          </div>
-        </div>
-      </div>
+      </section>
 
       {/* ── PRIMERA FILA: DONA + RADAR ── */}
       <div className="analytics-two-columns">

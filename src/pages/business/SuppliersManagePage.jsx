@@ -403,7 +403,7 @@ export default function InventorySuppliersPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="PROVEEDORES"
+        title="Proveedores"
         subtitle="Gestión de proveedores del negocio"
         theme="business"
         loading={false}
@@ -425,7 +425,7 @@ export default function InventorySuppliersPage() {
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="PROVEEDORES"
+      title="Proveedores"
       subtitle="Gestión de proveedores del negocio"
       theme="business"
       loading={loading}

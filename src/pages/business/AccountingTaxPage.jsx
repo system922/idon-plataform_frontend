@@ -391,7 +391,7 @@ export default function AccountingTax() {
 
   return (
     <PageTemplate
-      title="GESTIÓN DE IMPUESTOS"
+      title="Gestión de impuestos"
       subtitle="Administración de obligaciones fiscales e integración SRI"
       theme="business"
       loading={refreshing}

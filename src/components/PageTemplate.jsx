@@ -23,6 +23,7 @@ import Logo from './Logo';
  * @param {React.ReactNode} children - Contenido de la página
  * @param {React.ReactNode} headerAction - Botones/acciones en el header (opcional)
  * @param {boolean} loading - Estado de carga
+ * @param {React.ReactNode} loadingContent - Contenido de carga personalizado (opcional)
  * @param {string} error - Mensaje de error (opcional)
  * @param {function} onRetry - Callback para reintentar (opcional)
  * @param {string} theme - Tema visual: "admin" | "business" | "default"
@@ -34,6 +35,7 @@ const PageTemplate = ({
   children,
   headerAction,
   loading = false,
+  loadingContent = null,
   error = null,
   onRetry,
   theme = 'default',
@@ -83,11 +85,13 @@ const PageTemplate = ({
 
       {/* LOADING STATE */}
       {loading ? (
-        <div className="page-template-loading">
-          <Logo size="sm" />
-          <div className="page-template-spinner"></div>
-          <p>Cargando...</p>
-        </div>
+        loadingContent || (
+          <div className="page-template-loading">
+            <Logo size="sm" />
+            <div className="page-template-spinner"></div>
+            <p>Cargando...</p>
+          </div>
+        )
       ) : (
         /* CONTENT */
         <div className="page-template-content">{children}</div>

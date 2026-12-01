@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  DollarSign, UserCheck, ShoppingBag, CreditCard,
+  DollarSign,
   Award, TrendingUp, Calendar, Star,
   Users, PieChart, Repeat,
   Target, User, PlusCircle, Award as AwardIcon, 
@@ -27,25 +27,19 @@ import {
 } from 'recharts';
 
 // ── SUBCOMPONENTES ──
-function KPICard({ icon: Icon, value, label, subtitle, change, changeLabel, color }) {
+function KPICard({ value, label, change, changeLabel }) {
   const hasChange = change !== undefined && change !== null;
   const isPositive = hasChange ? change >= 0 : false;
 
   return (
-    <div className="summary-card">
-      <div className="summary-icon" style={{ background: `${color}15`, color }}>
-        <Icon size={24} />
-      </div>
-      <div className="summary-info">
-        <span className="summary-value">{value}</span>
-        <span className="summary-label">{label}</span>
-        {subtitle && <span className="summary-sub">{subtitle}</span>}
-        {hasChange && (
-          <span className={`summary-sub`} style={{ color: isPositive ? '#34d399' : '#f87171' }}>
-            {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || (isPositive ? 'vs anterior' : 'vs anterior')}
-          </span>
-        )}
-      </div>
+    <div className="rd-kpi">
+      <div className="rd-kpi-label">{label}</div>
+      <div className="rd-kpi-value">{value}</div>
+      {hasChange && (
+        <div className={`rd-kpi-meta crm-kpi-change ${isPositive ? 'positive' : 'negative'}`}>
+          {isPositive ? '↑' : '↓'} {Math.abs(change)}% {changeLabel || 'vs anterior'}
+        </div>
+      )}
     </div>
   );
 }
@@ -558,49 +552,39 @@ export default function TabResumen({ data, formatUtils, COLORS, timeRange, setTi
     <>
       {/* ── KPIs ── */}
       {summary && (
-        <div className="analytics-summary-grid">
+        <section className="rd-kpi-strip crm-analytics-kpis" aria-label="Resumen de clientes">
           <KPICard
-            icon={DollarSign}
             value={formatUtils.currency(summary.total_revenue)}
             label="Ventas del período"
             change={12}
             changeLabel="vs mes anterior"
-            color={COLORS.success}
           />
           <KPICard
-            icon={UserCheck}
             value={formatUtils.number(summary.active_customers)}
             label="Clientes activos"
             change={8}
             changeLabel="vs mes anterior"
-            color={COLORS.primary}
           />
           <KPICard
-            icon={ShoppingBag}
             value={formatUtils.number(summary.total_orders)}
             label="Órdenes"
             change={15}
             changeLabel="vs mes anterior"
-            color={COLORS.info}
           />
           <KPICard
-            icon={CreditCard}
             value={formatUtils.currency(summary.avg_ticket)}
             label="Ticket promedio"
             change={-5}
             changeLabel="vs mes anterior"
-            color={COLORS.warning}
           />
           <KPICard
-            icon={UserCheck}
             value={summary.total_customers > 0 ?
               `${((summary.active_customers / summary.total_customers) * 100).toFixed(0)}%` :
               '0%'
             }
             label="Retención"
-            color={COLORS.success}
           />
-        </div>
+        </section>
       )}
 
       {/* ── GRÁFICO PRINCIPAL ── */}

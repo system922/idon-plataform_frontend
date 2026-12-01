@@ -653,10 +653,10 @@ export default function InventoryAdjustmentsPage() {
 
   // ─── Estadísticas ──────────────────────────────────────────────────────
   const stats = [
-    { label: 'Total productos', value: products.length, color: '#ff8c42' },
-    { label: 'Con movimientos', value: products.filter(p => movements.some(m => m.product_id === p.id)).length, color: '#3b82f6' },
-    { label: 'Sin movimientos', value: products.filter(p => !movements.some(m => m.product_id === p.id)).length, color: '#9ca3af' },
-    { label: 'Stock bajo', value: products.filter(p => p.stock <= p.min_stock).length, color: '#ef4444' },
+    { label: 'Total productos', value: products.length },
+    { label: 'Con movimientos', value: products.filter(p => movements.some(m => m.product_id === p.id)).length },
+    { label: 'Sin movimientos', value: products.filter(p => !movements.some(m => m.product_id === p.id)).length },
+    { label: 'Stock bajo', value: products.filter(p => p.stock <= p.min_stock).length },
   ];
 
   // ─── Modal Footer ──────────────────────────────────────────────────────
@@ -713,7 +713,7 @@ export default function InventoryAdjustmentsPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="AJUSTES DE INVENTARIO"
+        title="Ajustes de inventario"
         subtitle="Kardex de productos y ajustes de stock"
         loading={false}
         error={error}
@@ -737,7 +737,7 @@ export default function InventoryAdjustmentsPage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="AJUSTES DE INVENTARIO"
+      title="Ajustes de inventario"
       subtitle="Kardex de productos y ajustes de stock"
       loading={loading}
       error={error}
@@ -746,15 +746,14 @@ export default function InventoryAdjustmentsPage() {
       headerAction={refreshButton}
     >
       <div className="adjustments-page">
-        {/* Stats */}
-        <div className="adjustments-stats">
-          {stats.map(s => (
-            <div key={s.label} className="adjustments-stat">
-              <div className="adjustments-stat-value" style={{ color: s.color }}>{s.value}</div>
-              <div className="adjustments-stat-label">{s.label}</div>
+        <section className="rd-kpi-strip" aria-label="Resumen de inventario">
+          {stats.map(stat => (
+            <div key={stat.label} className="rd-kpi">
+              <div className="rd-kpi-label">{stat.label}</div>
+              <div className="rd-kpi-value">{stat.value}</div>
             </div>
           ))}
-        </div>
+        </section>
 
         {/* Tabla Kardex de productos */}
         <Table

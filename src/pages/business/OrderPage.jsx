@@ -494,7 +494,7 @@ export default function TakeOrderPageNew() {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <PageTemplate 
-      title="NUEVA ORDEN" 
+      title="Nueva orden"
       subtitle="Tomar órdenes y enviar a cocina"
       >
       <div className="takeorder-shell">

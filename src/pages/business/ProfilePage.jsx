@@ -147,7 +147,7 @@ export default function ProfilePage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="MI PERFIL"
+      title="Mi perfil"
       subtitle="Visualiza y edita tu información personal"
       loading={loading}
       error={error}

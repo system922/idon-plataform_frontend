@@ -690,7 +690,7 @@ export default function InvoiceReprintPage() {
   // ─── RENDER ──────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="REIMPRESIÓN DE FACTURAS"
+      title="Reimpresión de facturas"
       subtitle={`${stats.total_facturas || 0} facturas • ${fmt(stats.total_ingresos || 0)} en total`}
       theme="business"
       loading={loading}

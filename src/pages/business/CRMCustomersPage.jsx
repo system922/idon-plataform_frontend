@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSession } from '../../context/SessionContext'; 
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import { 
@@ -743,9 +744,10 @@ export default function CrmCustomers() {
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="GESTIÓN DE CLIENTES"
+      title="Gestión de clientes"
       subtitle={`${totalCustomers} clientes registrados`}
       loading={loading}
+      loadingContent={<ReportLoadingSkeleton kpiCount={4} variant="table" />}
       error={error}
       onRetry={handleRefresh}
       headerAction={

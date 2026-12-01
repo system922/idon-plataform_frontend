@@ -13,6 +13,7 @@ import {
 import { fetchWithAuth } from '../../config/api'; // ✅ CORREGIDO
 import { consultarDocumento } from '../../utils/ecuadorApi';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import SearchInput from '../../components/General/SearchInput';
@@ -829,9 +830,19 @@ export default function EmployeesManagePage() {
 
   return (
     <PageTemplate
-      title="COLABORADORES/AS"
+      title="Colaboradores/as"
       subtitle="Gestiona y administra tu personal fácilmente"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={8}
+          title="Listado de colaboradores"
+          subtitle="Cargando colaboradores..."
+          toolbarWidth={170}
+          columnWidths={['1.5fr', '1fr', '1fr', '1.2fr', '1.5fr', '1fr', '0.8fr', '1fr']}
+        />
+      }
       error={error}
       onRetry={handleRefresh}
       theme="business"

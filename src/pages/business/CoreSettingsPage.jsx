@@ -5,7 +5,7 @@ import { fetchWithAuth } from '../../config/api';
 import {
   FiRefreshCw, FiAlertCircle,
   FiEdit2, FiSave, FiX, FiCheck,
-  FiGlobe, FiPhone, FiMail, FiMapPin, FiFileText, FiPrinter
+  FiMapPin, FiFileText, FiPrinter
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
@@ -24,33 +24,31 @@ const EINV_SYNC = {
 const SETTINGS_GROUPS = [
   {
     group: 'Identidad del negocio',
-    icon: <FiFileText size={16} />,
-    color: 'var(--primary)',
+    icon: <FiFileText size={14} />,
     className: 'identity',
     fields: [
-      { key: 'company_name', label: 'Razón social', icon: <FiFileText size={14} /> },
-      { key: 'trade_name',   label: 'Nombre comercial', icon: <FiFileText size={14} /> },
-      { key: 'ruc',          label: 'RUC / NIT', icon: <FiFileText size={14} /> },
+      { key: 'company_name', label: 'Razón social' },
+      { key: 'trade_name',   label: 'Nombre comercial' },
+      { key: 'ruc',          label: 'RUC / NIT' },
     ],
   },
   {
     group: 'Contacto y ubicación',
-    icon: <FiMapPin size={16} />,
-    color: 'var(--primary)',
+    icon: <FiMapPin size={14} />,
     className: 'contact',
     fields: [
-      { key: 'address', label: 'Dirección', icon: <FiMapPin size={14} /> },
-      { key: 'city',    label: 'Ciudad',    icon: <FiGlobe  size={14} /> },
-      { key: 'country', label: 'País',      icon: <FiGlobe  size={14} /> },
-      { key: 'phone',   label: 'Teléfono',  icon: <FiPhone  size={14} /> },
-      { key: 'email',   label: 'Email',     icon: <FiMail   size={14} /> },
+      { key: 'address', label: 'Dirección' },
+      { key: 'city',    label: 'Ciudad' },
+      { key: 'country', label: 'País' },
+      { key: 'phone',   label: 'Teléfono' },
+      { key: 'email',   label: 'Email' },
     ],
   },
 ];
 
 const PRINTERS = [
-  { key: 'printer_main',   label: 'Impresora principal (Caja)', color: '#f59e0b' },
-  { key: 'printer_ticket', label: 'Impresora tickets',          color: '#f59e0b' },
+  { key: 'printer_main',   label: 'Impresora principal (Caja)' },
+  { key: 'printer_ticket', label: 'Impresora tickets' },
 ];
 
 const parsePrinter = value => {
@@ -60,126 +58,55 @@ const parsePrinter = value => {
 // ─── SKELETON COMPONENT ──────────────────────────────────────────────────────
 
 const SettingsSkeleton = () => (
-  <div className="settings-skeleton">
-    {/* Skeleton para las tarjetas */}
-    <div className="settings-grid">
-      {[1, 2].map(i => (
-        <div key={i} className="settings-card skeleton-card">
-          <div className="settings-card-header skeleton-header">
-            <div className="skeleton-line skeleton-title" style={{ width: '60%' }} />
-            <div className="skeleton-btn" />
-          </div>
-          {[1, 2, 3].map(j => (
-            <div key={j} className="settings-field-row skeleton-field">
-              <div className="settings-field-label">
-                <div className="skeleton-line" style={{ width: '30%' }} />
-              </div>
-              <div className="skeleton-line skeleton-value" style={{ width: '50%' }} />
+  <div className="cfg-settings cfg-skeleton" aria-hidden="true">
+    <div className="cfg-settings-grid">
+      {SETTINGS_GROUPS.map(({ group, icon, className, fields }) => (
+        <section className={`cfg-panel ${className}`} key={group}>
+          <header className="cfg-panel-header">
+            <div className="cfg-panel-heading">
+              <span className="cfg-panel-icon">{icon}</span>
+              <span className="cfg-skeleton-title" />
             </div>
-          ))}
-        </div>
+            <span className="cfg-skeleton-button" />
+          </header>
+          <dl className="cfg-details">
+            {fields.map(({ key }) => (
+              <div className="cfg-row" key={key}>
+                <dt><span className="cfg-skeleton-label" /></dt>
+                <dd><span className="cfg-skeleton-value" /></dd>
+              </div>
+            ))}
+          </dl>
+        </section>
       ))}
     </div>
 
-    {/* Skeleton para impresoras */}
-    <div className="settings-card printer-section skeleton-card">
-      <div className="settings-card-header skeleton-header">
-        <div className="skeleton-line skeleton-title" style={{ width: '40%' }} />
-      </div>
-      <div className="printer-list">
-        {[1, 2].map(i => (
-          <div key={i} className="printer-card skeleton-printer">
-            <div className="printer-card-header">
-              <div className="skeleton-line" style={{ width: '35%' }} />
-              <div className="skeleton-btn" />
+    <section className="cfg-panel cfg-printing-panel">
+      <header className="cfg-panel-header">
+        <div className="cfg-panel-heading">
+          <span className="cfg-panel-icon"><FiPrinter size={14} /></span>
+          <h2 className="cfg-panel-title">Impresión</h2>
+        </div>
+      </header>
+      <div className="cfg-printer-grid">
+        {PRINTERS.map(({ key }) => (
+          <div className="cfg-printer-column" key={key}>
+            <div className="cfg-printer-header">
+              <span className="cfg-skeleton-subtitle" />
+              <span className="cfg-skeleton-button" />
             </div>
-            <div className="printer-fields">
-              {[1, 2, 3].map(j => (
-                <div key={j} className="printer-field">
-                  <div className="skeleton-line" style={{ width: '25%' }} />
-                  <div className="skeleton-line" style={{ width: '45%' }} />
+            <div className="cfg-printer-fields">
+              {[1, 2, 3].map(field => (
+                <div className="cfg-printer-row" key={field}>
+                  <span className="cfg-skeleton-label" />
+                  <span className="cfg-skeleton-value" />
                 </div>
               ))}
             </div>
           </div>
         ))}
       </div>
-    </div>
-
-    <style>{`
-      .settings-skeleton {
-        animation: fadeIn 0.3s ease;
-      }
-
-      .skeleton-card {
-        animation: pulse 1.5s ease-in-out infinite;
-      }
-
-      .skeleton-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 12px 16px;
-      }
-
-      .skeleton-line {
-        height: 16px;
-        background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
-        background-size: 200% 100%;
-        border-radius: 4px;
-        animation: shimmer 1.5s ease-in-out infinite;
-      }
-
-      .skeleton-title {
-        height: 20px;
-        border-radius: 4px;
-      }
-
-      .skeleton-btn {
-        width: 80px;
-        height: 32px;
-        background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
-        background-size: 200% 100%;
-        border-radius: 6px;
-        animation: shimmer 1.5s ease-in-out infinite;
-      }
-
-      .skeleton-field {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 10px 16px;
-      }
-
-      .skeleton-value {
-        height: 14px;
-        border-radius: 4px;
-      }
-
-      .skeleton-printer {
-        padding: 16px;
-        border-bottom: 1px solid #e2e8f0;
-      }
-
-      .skeleton-printer:last-child {
-        border-bottom: none;
-      }
-
-      @keyframes shimmer {
-        0% { background-position: 200% 0; }
-        100% { background-position: -200% 0; }
-      }
-
-      @keyframes pulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.6; }
-      }
-
-      @keyframes fadeIn {
-        from { opacity: 0; }
-        to { opacity: 1; }
-      }
-    `}</style>
+    </section>
   </div>
 );
 
@@ -353,7 +280,7 @@ export default function SettingsPage() {
   const refreshButton = (
     <button 
       onClick={handleRefresh} 
-      className="dashboard-refresh-btn-header"
+      className="dashboard-refresh-btn-header cfg-refresh-btn"
       disabled={refreshing}
       title="Actualizar datos"
     >
@@ -366,8 +293,9 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="CONFIGURACIÓN"
+        title="Configuración"
         subtitle="Datos generales y configuración del negocio"
+        className="cfg-settings-template"
         loading={false}
         headerAction={refreshButton}
       >
@@ -378,8 +306,9 @@ export default function SettingsPage() {
 
   return (
     <PageTemplate
-      title="CONFIGURACIÓN"
+      title="Configuración"
       subtitle="Datos generales y configuración del negocio"
+      className="cfg-settings-template"
       loading={loading}
       error={error}
       onRetry={load}
@@ -392,114 +321,27 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {/* ── Grupos normales ── */}
-      <div className="settings-grid">
-        {SETTINGS_GROUPS.map(({ group, icon, color, className, fields }) => {
-          const isEditing = editingGroup === group;
-          
-          return (
-            <div key={group} className={`settings-card ${className}`}>
-              <div className="settings-card-header" style={{ background: 'var(--bg-tertiary)' }}>
-                <div className="settings-card-header-left">
-                  <span style={{ color: 'var(--text-primary)' }}>{icon}</span>
-                  <span className="settings-card-title" style={{ color: 'var(--text-primary)' }}>{group}</span>
-                </div>
-                <div className="settings-card-header-right">
-                  {isEditing ? (
-                    <ButtonGroup>
-                      <IconTextButton
-                        variant=""
-                        size="sm"
-                        icon={<FiX size={13} />}
-                        onClick={cancelGroupEdit}
-                        disabled={!!saving[group]}
-                      >
-                        Cancelar
-                      </IconTextButton>
-                      <IconTextButton
-                        variant="success"
-                        size="sm"
-                        icon={<FiSave size={13} />}
-                        onClick={() => saveGroupEdit(group, fields)}
-                        disabled={!!saving[group]}
-                        loading={!!saving[group]}
-                      >
-                        Guardar
-                      </IconTextButton>
-                    </ButtonGroup>
-                  ) : (
-                    <IconTextButton
-                      variant="success"
-                      size="sm"
-                      icon={<FiEdit2 size={13} />}
-                      onClick={() => startGroupEdit(group, fields)}
-                      disabled={!!saving[group]}
-                    >
-                      Editar
-                    </IconTextButton>
-                  )}
-                </div>
-              </div>
-
-              {fields.map(({ key, label, icon: fieldIcon }) => (
-                <div className="settings-field-row" key={key}>
-                  <div className="settings-field-label">
-                    <span style={{ color: 'rgba(255,255,255,0.3)' }}>{fieldIcon}</span>
-                    <span>{label}</span>
-                  </div>
-
-                  {isEditing ? (
-                    <Input
-                      value={groupValues[key] ?? ''}
-                      onChange={(value) => handleGroupFieldChange(key, value)}
-                      placeholder={`Ingrese ${label}`}
-                      size="sm"
-                      variant="bordered"
-                      autoFocus={fields[0].key === key}
-                      disabled={!!saving[group]}
-                    />
-                  ) : (
-                    <span className="settings-value" style={{ color: settings[key] ? 'var(--text-primary)' : '#bbb' }}>
-                      {settings[key] || '— sin configurar —'}
-                    </span>
-                  )}
-                </div>
-              ))}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* ── Impresoras ── */}
-      <div className="settings-card printer-section">
-        <div className="settings-card-header printer-header" style={{ background: 'var(--bg-tertiary)' }}>
-          <div className="settings-card-header-left">
-            <span style={{ color: 'var(--text-primary)' }}><FiPrinter size={16} /></span>
-            <span className="settings-card-title" style={{ color: 'var(--text-primary)' }}>IMPRESIÓN</span>
-          </div>
-        </div>
-
-        <div className="printer-list">
-          {PRINTERS.map(({ key, label }) => {
-            const valueObj = parsePrinter(settings[key]);
-            const editing  = printerEdit?.key === key;
+      <div className="cfg-settings">
+        <div className="cfg-settings-grid">
+          {SETTINGS_GROUPS.map(({ group, icon, className, fields }) => {
+            const isEditing = editingGroup === group;
 
             return (
-              <div className="printer-card" key={key}>
-                <div className="printer-card-header">
-                  <div className="printer-card-title">
-                    <FiPrinter size={16} color="var(--text-primary)" />
-                    <b style={{ color: 'var(--text-primary)', fontSize: 16 }}>{label}</b>
+              <section key={group} className={`cfg-panel ${className}`}>
+                <header className="cfg-panel-header">
+                  <div className="cfg-panel-heading">
+                    <span className="cfg-panel-icon">{icon}</span>
+                    <h2 className="cfg-panel-title">{group}</h2>
                   </div>
-                  <div className="printer-card-actions">
-                    {editing ? (
+                  <div className="cfg-panel-actions">
+                    {isEditing ? (
                       <ButtonGroup>
                         <IconTextButton
                           variant=""
                           size="sm"
                           icon={<FiX size={13} />}
-                          onClick={cancelPrinterEdit}
-                          disabled={saving[key]}
+                          onClick={cancelGroupEdit}
+                          disabled={!!saving[group]}
                         >
                           Cancelar
                         </IconTextButton>
@@ -507,59 +349,147 @@ export default function SettingsPage() {
                           variant="success"
                           size="sm"
                           icon={<FiSave size={13} />}
-                          onClick={savePrinterEdit}
-                          disabled={saving[key]}
-                          loading={saving[key]}
+                          onClick={() => saveGroupEdit(group, fields)}
+                          disabled={!!saving[group]}
+                          loading={!!saving[group]}
                         >
                           Guardar
                         </IconTextButton>
                       </ButtonGroup>
                     ) : (
                       <IconTextButton
-                        variant="success"
+                        variant="secondary"
+                        ghost
                         size="sm"
                         icon={<FiEdit2 size={13} />}
-                        onClick={() => startPrinterEdit(key)}
-                        disabled={saving[key]}
+                        className="cfg-edit-btn"
+                        onClick={() => startGroupEdit(group, fields)}
+                        disabled={!!saving[group]}
                       >
                         Editar
                       </IconTextButton>
                     )}
                   </div>
-                </div>
+                </header>
 
-                <div className="printer-fields">
-                  {['name', 'width', 'footer'].map(field => (
-                    <div key={field} className="printer-field">
-                      <label>
-                        {{ name: 'NOMBRE:', width: 'ANCHO DE PAPEL:', footer: 'PIE DE IMPRESIÓN:' }[field]}
-                      </label>
-                      {editing ? (
-                        <Input
-                          type={field === 'width' ? 'number' : 'text'}
-                          value={printerEdit.value[field] ?? ''}
-                          onChange={value => onPrinterFieldChange(field, value)}
-                          placeholder={
-                            field === 'name' ? 'Nombre de la impresora' :
-                            field === 'width' ? 'Ancho en mm' :
-                            'Texto del pie de impresión'
-                          }
-                          size="sm"
-                          variant="bordered"
-                          disabled={saving[key]}
-                        />
-                      ) : (
-                        <span className="printer-value" style={{ color: valueObj[field] ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
-                          {valueObj[field] ?? '— sin configurar —'}
-                        </span>
-                      )}
+                <dl className="cfg-details">
+                  {fields.map(({ key, label }) => (
+                    <div className="cfg-row" key={key}>
+                      <dt>{label}</dt>
+                      <dd>
+                        {isEditing ? (
+                          <Input
+                            value={groupValues[key] ?? ''}
+                            onChange={value => handleGroupFieldChange(key, value)}
+                            placeholder={`Ingrese ${label}`}
+                            size="sm"
+                            variant="bordered"
+                            autoFocus={fields[0].key === key}
+                            disabled={!!saving[group]}
+                          />
+                        ) : (
+                          <span className={settings[key] ? 'cfg-value' : 'cfg-value cfg-value-empty'}>
+                            {settings[key] || '— sin configurar —'}
+                          </span>
+                        )}
+                      </dd>
                     </div>
                   ))}
-                </div>
-              </div>
+                </dl>
+              </section>
             );
           })}
         </div>
+
+        <section className="cfg-panel cfg-printing-panel">
+          <header className="cfg-panel-header">
+            <div className="cfg-panel-heading">
+              <span className="cfg-panel-icon"><FiPrinter size={14} /></span>
+              <h2 className="cfg-panel-title">Impresión</h2>
+            </div>
+          </header>
+
+          <div className="cfg-printer-grid">
+            {PRINTERS.map(({ key, label }) => {
+              const valueObj = parsePrinter(settings[key]);
+              const editing = printerEdit?.key === key;
+
+              return (
+                <div className="cfg-printer-column" key={key}>
+                  <div className="cfg-printer-header">
+                    <h3 className="cfg-printer-title">{label}</h3>
+                    <div className="cfg-printer-actions">
+                      {editing ? (
+                        <ButtonGroup>
+                          <IconTextButton
+                            variant=""
+                            size="sm"
+                            icon={<FiX size={13} />}
+                            onClick={cancelPrinterEdit}
+                            disabled={saving[key]}
+                          >
+                            Cancelar
+                          </IconTextButton>
+                          <IconTextButton
+                            variant="success"
+                            size="sm"
+                            icon={<FiSave size={13} />}
+                            onClick={savePrinterEdit}
+                            disabled={saving[key]}
+                            loading={saving[key]}
+                          >
+                            Guardar
+                          </IconTextButton>
+                        </ButtonGroup>
+                      ) : (
+                        <IconTextButton
+                          variant="secondary"
+                          ghost
+                          size="sm"
+                          icon={<FiEdit2 size={13} />}
+                          className="cfg-edit-btn"
+                          onClick={() => startPrinterEdit(key)}
+                          disabled={saving[key]}
+                        >
+                          Editar
+                        </IconTextButton>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="cfg-printer-fields">
+                    {['name', 'width', 'footer'].map(field => (
+                      <div key={field} className="cfg-printer-row">
+                        <label className="cfg-printer-label">
+                          {{ name: 'NOMBRE:', width: 'ANCHO DE PAPEL:', footer: 'PIE DE IMPRESIÓN:' }[field]}
+                        </label>
+                        {editing ? (
+                          <Input
+                            type={field === 'width' ? 'number' : 'text'}
+                            value={printerEdit.value[field] ?? ''}
+                            onChange={value => onPrinterFieldChange(field, value)}
+                            placeholder={
+                              field === 'name' ? 'Nombre de la impresora' :
+                              field === 'width' ? 'Ancho en mm' :
+                              'Texto del pie de impresión'
+                            }
+                            size="sm"
+                            variant="bordered"
+                            disabled={saving[key]}
+                          />
+                        ) : (
+                          <span className={valueObj[field] ? 'cfg-value' : 'cfg-value cfg-value-empty'}>
+                            {valueObj[field] || '— sin configurar —'}
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
       </div>
     </PageTemplate>
   );

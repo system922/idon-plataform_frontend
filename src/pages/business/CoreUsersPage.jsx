@@ -409,7 +409,7 @@ export default function CoreUsersPage() {
   if (loading) {
   return (
     <PageTemplate
-      title="USUARIOS"
+      title="Usuarios"
       subtitle="Gestión de usuarios y roles del negocio"
       loading={false}
       error={error}
@@ -433,7 +433,7 @@ export default function CoreUsersPage() {
   // ✅ SI HAY DATOS, MOSTRAR TABLA NORMAL
   return (
     <PageTemplate
-      title="USUARIOS"
+      title="Usuarios"
       subtitle="Gestión de usuarios y roles del negocio"
       loading={loading}
       error={error}

@@ -215,7 +215,7 @@ export default function AccountingClosing() {
 
   return (
     <PageTemplate
-      title="CIERRE CONTABLE"
+      title="Cierre contable"
       subtitle="Cierre mensual de ejercicios contables"
       theme="business"
       loading={isClosing}

@@ -524,7 +524,7 @@ export default function AttendancePage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="CONTROL DE ASISTENCIA"
+      title="Control de asistencia"
       subtitle="Registro de entrada y salida"
       theme="business"
       loading={loading}

@@ -2,9 +2,9 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from '../../context/SessionContext'; 
 import ExcelJS from 'exceljs';
 import {
-  FiDollarSign, FiPlus, FiEdit2, FiTrash2, FiRefreshCw,
+  FiPlus, FiEdit2, FiTrash2, FiRefreshCw,
   FiAlertCircle, FiCalendar, FiChevronDown,
-  FiDownload, FiX, FiTag, FiTrendingUp
+  FiDownload, FiX
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportPdfButton from '../../components/ReportPdfButton';
@@ -38,17 +38,11 @@ const formatDate = (dateValue) => {
 const toNumber = (val) => Number(val) || 0;
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────────
-function SummaryCard({ title, value, icon, color, subtitle }) {
+function SummaryCard({ title, value }) {
   return (
-    <div className="report-product-card">
-      <div className="report-product-card-icon" style={{ color }}>
-        {icon}
-      </div>
-      <div className="report-product-card-content">
-        <div className="report-product-card-title">{title}</div>
-        <div className="report-product-card-value">{value ?? '0'}</div>
-        {subtitle && <div className="report-product-card-subtitle">{subtitle}</div>}
-      </div>
+    <div className="rd-kpi">
+      <div className="rd-kpi-label">{title}</div>
+      <div className="rd-kpi-value">{value ?? '0'}</div>
     </div>
   );
 }
@@ -863,23 +857,24 @@ export default function AccountingExpensesPage() {
   if (loading) {
     return (
       <PageTemplate
-        title="HISTORIAL DE GASTOS"
+        title="Historial de gastos"
         subtitle="Gestión y control de gastos contables"
         theme="business"
         loading={false}
         headerAction={headerActions}
       >
-        <div className="report-summary-grid">
+        <section className="rd-kpi-strip" aria-label="Resumen de gastos" aria-hidden="true">
           {[1, 2, 3, 4].map(i => (
-            <div key={i} className="report-product-card skeleton-summary-card">
-              <div className="skeleton-icon" />
-              <div className="skeleton-text">
-                <div className="skeleton-line" style={{ width: '60%' }} />
-                <div className="skeleton-line skeleton-number" style={{ width: '50%', height: '28px' }} />
+            <div key={i} className="rd-kpi">
+              <div className="rd-kpi-label">
+                <span className="skeleton-line" style={{ width: '60%' }} />
+              </div>
+              <div className="rd-kpi-value">
+                <span className="skeleton-line skeleton-number" style={{ width: '50%' }} />
               </div>
             </div>
           ))}
-        </div>
+        </section>
 
         <TableSkeleton 
           rows={5}
@@ -892,32 +887,8 @@ export default function AccountingExpensesPage() {
         />
 
         <style>{`
-          .skeleton-summary-card {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-            padding: 16px 20px;
-            background: var(--bg-card);
-            border-radius: 12px;
-            border: 1px solid var(--border-color);
-            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
-          }
-          .skeleton-icon {
-            width: 48px;
-            height: 48px;
-            border-radius: 12px;
-            background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
-            background-size: 200% 100%;
-            animation: shimmer 1.5s ease-in-out infinite;
-            flex-shrink: 0;
-          }
-          .skeleton-text {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-          }
           .skeleton-line {
+            display: block;
             height: 14px;
             background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
             background-size: 200% 100%;
@@ -940,7 +911,7 @@ export default function AccountingExpensesPage() {
   // ─── Render ────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="HISTORIAL DE GASTOS"
+      title="Historial de gastos"
       subtitle="Gestión y control de gastos contables"
       theme="business"
       loading={loading}
@@ -959,32 +930,24 @@ export default function AccountingExpensesPage() {
       )}
 
       {/* Tarjetas de resumen */}
-      <div className="report-summary-grid">
+      <section className="rd-kpi-strip" aria-label="Resumen de gastos">
         <SummaryCard
           title="Total Gastos"
           value={`$${stats.total.toFixed(2)}`}
-          icon={<FiDollarSign size={24} />}
-          color="var(--text-primary)"
         />
         <SummaryCard
           title="Promedio"
           value={`$${stats.average.toFixed(2)}`}
-          icon={<FiTrendingUp size={24} />}
-          color="var(--text-primary)"
         />
         <SummaryCard
           title="Categorías"
           value={stats.categories}
-          icon={<FiTag size={24} />}
-          color="var(--text-primary)"
         />
         <SummaryCard
           title="Cantidad Gastos"
           value={stats.count}
-          icon={<FiCalendar size={24} />}
-          color="var(--text-primary)"
         />
-      </div>
+      </section>
 
       {/* Tabla de gastos */}
       <div className="report-table-container">

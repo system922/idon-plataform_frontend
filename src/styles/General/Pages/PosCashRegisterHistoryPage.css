@@ -1297,3 +1297,238 @@
 .cash-audit-table-wrapper {
   box-shadow: inset 0 0 8px rgba(0, 0, 0, 0.02);
 }
+
+/* ─── Estilo empresarial de la vista ───────────────────────── */
+
+.cash-audit-page .page-template-header {
+  margin-bottom: 12px;
+  padding: 8px 0 12px;
+  border-bottom: 1px solid var(--border, var(--border-color, #e2e8f0));
+}
+
+.cash-audit-page .page-template-header::after {
+  display: none;
+  content: none;
+  animation: none;
+}
+
+.cash-audit-page .page-template-title {
+  font-size: 20px;
+  font-weight: 650;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+  text-transform: none;
+}
+
+.cash-audit-page .page-template-subtitle {
+  font-size: 13px;
+  letter-spacing: 0;
+}
+
+.cash-audit-page .cash-audit-tabs {
+  position: static;
+  z-index: auto;
+  gap: 20px;
+  margin: 0 0 12px;
+  padding: 0;
+  background: transparent;
+  border-bottom: 1px solid var(--border, var(--border-color, #e2e8f0));
+  border-radius: 0;
+}
+
+.cash-audit-page .cash-audit-tab-btn {
+  min-height: 38px;
+  margin-bottom: -1px;
+  padding: 8px 2px;
+  color: var(--text-secondary);
+  font-weight: 500;
+  background: transparent;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cash-audit-page .cash-audit-tab-btn:hover {
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.cash-audit-page .cash-audit-tab-active {
+  color: var(--text-primary);
+  font-weight: 600;
+  background: transparent;
+  border-bottom-color: var(--text-primary);
+  box-shadow: none;
+}
+
+.cash-audit-page .cash-audit-tab-badge,
+.cash-audit-page .cash-audit-tab-active .cash-audit-tab-badge {
+  padding: 0;
+  color: var(--text-muted);
+  background: transparent;
+  border-radius: 0;
+  font-size: 11px;
+}
+
+.cash-audit-page .table-container {
+  overflow: visible;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.cash-audit-page .table-container:hover {
+  box-shadow: none;
+}
+
+.cash-audit-page .table-header {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border, var(--border-color, #e2e8f0));
+}
+
+.cash-audit-page .table-title {
+  font-size: 15px;
+}
+
+.cash-audit-page .table-controls {
+  padding: 10px 0;
+  background: transparent;
+}
+
+.cash-audit-page .cash-audit-status-table .table-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+
+.cash-audit-page .cash-audit-data-table {
+  min-width: 680px;
+}
+
+.cash-audit-page .cash-audit-data-table .table-header-cell {
+  padding: 10px 8px;
+  color: var(--text-secondary) !important;
+  background: transparent;
+  border-bottom: 1px solid var(--border, var(--border-color, #e2e8f0));
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.cash-audit-page .cash-audit-data-table .table-cell {
+  padding: 12px 8px;
+  border-bottom: 1px solid var(--border, var(--border-color, #e2e8f0));
+}
+
+.cash-audit-page .cash-audit-data-table .table-row:last-child .table-cell {
+  border-bottom: 0;
+}
+
+.cash-audit-page .cash-audit-data-table .table-header-cell:first-child,
+.cash-audit-page .cash-audit-data-table .table-cell:first-child {
+  padding-left: 16px;
+}
+
+.cash-audit-page .cash-audit-data-table .table-header-cell:last-child,
+.cash-audit-page .cash-audit-data-table .table-cell:last-child {
+  padding-right: 16px;
+}
+
+.cash-audit-page .cash-audit-status-user {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.cash-audit-page .cash-audit-status-user strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cash-audit-page .cash-audit-status-user span {
+  overflow: hidden;
+  color: var(--text-secondary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cash-audit-page .cash-audit-status-amount {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cash-audit-page .cash-audit-status-muted {
+  color: var(--text-muted);
+}
+
+.cash-audit-page .cash-audit-status-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+.cash-audit-page .cash-audit-status-dot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 8px;
+  border-radius: 50%;
+}
+
+.cash-audit-page .cash-audit-status-label.is-pending .cash-audit-status-dot {
+  background: #f59e0b;
+}
+
+.cash-audit-page .cash-audit-status-label.is-closed .cash-audit-status-dot {
+  background: #16a34a;
+}
+
+.cash-audit-page .cash-audit-compact-combobox > div {
+  height: 32px !important;
+  padding: 0 8px !important;
+  background: var(--bg-primary) !important;
+  border: 1px solid var(--border, var(--border-color, #e2e8f0)) !important;
+  border-radius: 5px !important;
+}
+
+.cash-audit-page .cash-audit-compact-combobox input {
+  padding: 4px 0 !important;
+  font-size: 12px !important;
+}
+
+.cash-audit-page .cash-audit-compact-input .input-wrapper {
+  height: 32px;
+  min-height: 32px;
+  border: 1px solid var(--border, var(--border-color, #e2e8f0)) !important;
+  border-radius: 5px !important;
+}
+
+.cash-audit-page .cash-audit-compact-input .input-field {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .cash-audit-page .cash-audit-tabs {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+  }
+
+  .cash-audit-page .cash-audit-tab-btn {
+    min-width: max-content;
+    min-height: 38px;
+    flex: 0 0 auto;
+    justify-content: flex-start;
+    font-size: 12px;
+  }
+
+  .cash-audit-page .cash-audit-compact-combobox > div {
+    height: 32px !important;
+  }
+}

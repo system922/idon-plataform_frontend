@@ -807,7 +807,7 @@ export default function EinvoicingVoidPage() {
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="ANULACIÓN DE COMPROBANTES"
+      title="Anulación de comprobantes"
       subtitle="Anulación interna mediante nota de crédito al SRI"
       theme="business"
       loading={loading}

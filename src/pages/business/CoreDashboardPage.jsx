@@ -377,7 +377,7 @@ export default function ManagerDashboard() {
   if (loading) {
     return (
       <PageTemplate 
-        title="PANEL DE CONTROL"
+        title="Panel de control"
         subtitle="Resumen ejecutivo"
         headerAction={refreshButton}
         loading={false}
@@ -391,7 +391,7 @@ export default function ManagerDashboard() {
 
   return (
     <PageTemplate 
-      title="PANEL DE CONTROL"
+      title="Panel de control"
       subtitle="Resumen ejecutivo"
       headerAction={refreshButton}
       loading={loading}

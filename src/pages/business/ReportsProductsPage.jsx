@@ -535,7 +535,7 @@ export default function ReportsProductsPage() {
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate 
-      title="REPORTE DE PRODUCTOS" 
+      title="Reporte de productos"
       subtitle="Cantidad, ventas y margen por producto" 
       theme="business" loading={loading} 
       headerAction={headerActions}

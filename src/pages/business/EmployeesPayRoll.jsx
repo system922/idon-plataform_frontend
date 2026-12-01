@@ -839,7 +839,7 @@ export default function EmployeesPayRollPage() {
 
   return (
     <PageTemplate
-      title="NÓMINA DE COLABORADORES/AS"
+      title="Nómina de colaboradores/as"
       subtitle={periodText}
       loading={loading || isAnyActionInProgress}
       headerAction={headerActions}

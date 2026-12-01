@@ -1366,7 +1366,7 @@ export default function OrdersHistoryPage() {
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="HISTORIAL DE ÓRDENES"
+      title="Historial de órdenes"
       subtitle={`${filteredOrders.length} orden${filteredOrders.length !== 1 ? 'es' : ''} encontradas`}
       theme="business"
       loading={loadingOrders}

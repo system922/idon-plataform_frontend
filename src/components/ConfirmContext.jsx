@@ -50,7 +50,8 @@ export const useAlert = () => {
       return showConfirm({
         message,
         title,
-        danger: true,
+        type: 'warning',
+        danger: false,
         confirmText: 'Aceptar',
         cancelText: null,
         onConfirm: () => {},

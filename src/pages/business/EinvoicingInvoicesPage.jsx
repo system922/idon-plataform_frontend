@@ -7,6 +7,7 @@ import { fetchWithAuth, api } from '../../config/api';
 import '../../styles/EinvoicingInvoicesPage.css';
 import JSZip from 'jszip';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
 
@@ -805,9 +806,18 @@ export default function EinvoicingInvoicesPage() {
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="COMPROBANTES ELECTRÓNICOS"
+      title="Comprobantes electrónicos"
       subtitle="Comprobantes emitidos al SRI"
       theme="business"
+      loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={8}
+          toolbarWidth={240}
+          columnWidths={['1fr', '1fr', '2fr', '0.9fr', '0.8fr', '0.9fr', '1fr', '2fr']}
+        />
+      }
       headerAction={refreshButton}
     >
       {/* Modal Email */}
