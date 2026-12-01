@@ -2,7 +2,7 @@ import React from 'react';
 import {
   DollarSign,
   Award, TrendingUp, Calendar, Star,
-  Users, PieChart, Repeat,
+  Users, PieChart,
   Target, User, PlusCircle, Award as AwardIcon, 
   Hash, BarChart2
 } from 'react-feather';
