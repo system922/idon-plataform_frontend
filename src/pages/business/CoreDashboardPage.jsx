@@ -347,7 +347,6 @@ export default function ManagerDashboard() {
   const salesTotal     = Number(stats?.total_cobrado)  || 0;
   const ticketsCount   = Number(stats?.tickets_count)  || 0;
   const purchasesTotal = Math.abs(Number(stats?.expenses_total) || 0);
-  const pendingCount   = Number(stats?.pending_count)  || 0;
   const salesMonth     = Number(stats?.sales_month)    || 0;
   const balance        = salesTotal - purchasesTotal;
 
@@ -355,7 +354,11 @@ export default function ManagerDashboard() {
     sales:     { total: salesTotal, tickets: ticketsCount, month: salesMonth },
     purchases: { total: purchasesTotal },
     balance,
-    pending:   { count: pendingCount },
+    receivable: {
+      balance: Number(stats?.receivable_balance) || 0,
+      count: Number(stats?.receivable_count) || 0,
+      createdToday: Number(stats?.credit_sales_today) || 0,
+    },
   };
 
   const refreshButton = (

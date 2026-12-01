@@ -30,7 +30,7 @@ const RetailDashboardSkeleton = () => (
   <div className="rd-skeleton">
     {/* Skeleton para Stats Cards */}
     <div className="rd-stats-skeleton">
-      {[1, 2, 3, 4].map(i => (
+      {[1, 2, 3, 4, 5, 6].map(i => (
         <div key={i} className="rd-stat-card-skeleton">
           <div className="skeleton-icon-circle" />
           <div className="skeleton-text-block">
@@ -384,11 +384,27 @@ export default function RetailDashboardPage() {
         <div className="rd-stats">
           <StatCard
             icon={<FiTrendingUp size={24} />}
-            label="Ventas hoy"
+            label="Ventas registradas hoy"
             value={fmt(data?.total_ventas ?? 0)}
             detail={`${data?.transacciones ?? 0} transacciones`}
             color="var(--text-primary)"
             bg="rgba(16,185,129,0.16)"
+          />
+          <StatCard
+            icon={<FiDollarSign size={24} />}
+            label="Cobrado hoy"
+            value={fmt(data?.ventas_cobradas ?? 0)}
+            detail="Pagos completados hoy"
+            color="var(--text-primary)"
+            bg="rgba(16,185,129,0.16)"
+          />
+          <StatCard
+            icon={<FiCreditCard size={24} />}
+            label="Saldo por cobrar"
+            value={fmt(data?.saldo_cuentas_por_cobrar ?? 0)}
+            detail={`${data?.cuentas_por_cobrar ?? 0} cuentas abiertas`}
+            color="var(--text-primary)"
+            bg="rgba(168,85,247,0.17)"
           />
           <StatCard
             icon={<FiShoppingBag size={24} />}
@@ -449,7 +465,7 @@ export default function RetailDashboardPage() {
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {data.pagos.map(p => {
-                  const pct   = data.total_ventas > 0 ? (p.monto / data.total_ventas) * 100 : 0;
+                  const pct   = data.ventas_cobradas > 0 ? (p.monto / data.ventas_cobradas) * 100 : 0;
                   const color = METHOD_COLORS[p.method] ?? '#64748b';
                   return (
                     <div key={p.method}>

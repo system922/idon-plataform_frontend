@@ -22,19 +22,19 @@ const fmt = n =>
     : n.toLocaleString('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 2 });
 
 export default function StatsCardsSection({ stats }) {
-  const { sales, purchases, balance, pending } = stats;
+  const { sales, purchases, balance, receivable } = stats;
 
   const salesDetail = sales.tickets > 0
     ? `${sales.tickets} ticket${sales.tickets !== 1 ? 's' : ''}`
     : sales.month > 0
-      ? `Últimos 30 días: ${fmt(sales.month)}`
-      : 'Sin ventas hoy';
+      ? `Cobros últimos 30 días: ${fmt(sales.month)}`
+      : 'Sin cobros hoy';
 
   return (
     <div className="stat-cards-row">
       <StatCard
         icon={<FiTrendingUp size={28} />}
-        label="VENTAS HOY"
+        label="VENTAS COBRADAS HOY"
         value={fmt(sales.total)}
         detail={salesDetail}
         iconColor="var(--primary)"
@@ -61,9 +61,9 @@ export default function StatsCardsSection({ stats }) {
       />
       <StatCard
         icon={<FiBarChart2 size={28} />}
-        label="ÓRDENES POR COBRAR"
-        value={pending.count}
-        detail="Pendientes por cobrar"
+        label="SALDO CUENTAS POR COBRAR"
+        value={fmt(receivable.balance)}
+        detail={`${receivable.count} cuentas abiertas · crédito hoy: ${fmt(receivable.createdToday)}`}
         iconColor="var(--primary)"
         iconBg="var(--bg-primary)"
         valueColor="var(--text-primary)"

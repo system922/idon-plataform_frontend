@@ -252,6 +252,14 @@ function PaymentOptionsModal({
   const supplierName = activeSupplier?.supplier_name || '';
   const supplierId = activeSupplier?.supplier_id || '';
 
+  const getPaymentState = (rawAbono, totalAmount) => {
+    const rawValue = String(rawAbono ?? '').trim();
+    const abono = rawValue === '' ? Number(totalAmount) || 0 : parseFloat(rawValue) || 0;
+    const isFull = rawValue === '' || abono === Number(totalAmount);
+
+    return { abono, isFull };
+  };
+
   // Obtener los datos del proveedor activo
   const getSupplierFields = (id) => {
     if (!id) return { invoiceNumber: '', abonoAmount: '', dueDate: '' };
@@ -307,7 +315,10 @@ function PaymentOptionsModal({
     const fields = getSupplierFields(supplierId);
     
     const totalValue = Number(total) || 0;
-    const abonoValue = parseFloat(fields.abonoAmount) || 0;
+    const { abono: abonoValue, isFull: isFullPayment } = getPaymentState(
+      fields.abonoAmount,
+      totalValue
+    );
 
     // Validar N° Factura (obligatorio)
     if (!fields.invoiceNumber.trim()) {
@@ -316,13 +327,15 @@ function PaymentOptionsModal({
     }
 
     // Validar que el abono no sea mayor al total
+    if (abonoValue < 0) {
+      setError('El abono no puede ser negativo');
+      return;
+    }
+
     if (abonoValue > totalValue) {
       setError(`El abono no puede ser mayor al total (${money(totalValue)})`);
       return;
     }
-
-    // Si es pago total (abono = total o abono vacío)
-    const isFullPayment = abonoValue === 0 || abonoValue === totalValue;
 
     // Pago parcial - se requiere fecha de vencimiento
     if (!isFullPayment && !fields.dueDate) {
@@ -372,10 +385,12 @@ function PaymentOptionsModal({
   // Obtener datos del proveedor activo para renderizar
   const activeFields = getSupplierFields(supplierId);
   const totalValue = Number(total) || 0;
-  const abonoValue = parseFloat(activeFields.abonoAmount) || 0;
+  const { abono: abonoValue, isFull: isFullPayment } = getPaymentState(
+    activeFields.abonoAmount,
+    totalValue
+  );
   const remainingBalance = totalValue - abonoValue;
-  const isFullPayment = abonoValue === 0 || abonoValue === totalValue;
-  const showDueDate = !isFullPayment && abonoValue > 0;
+  const showDueDate = !isFullPayment;
 
   // Si no hay proveedores, no renderizar
   if (!supplierGroups || supplierGroups.length === 0) {
@@ -602,7 +617,7 @@ function PaymentOptionsModal({
               size="md"
               disabled={isProcessing}
             />
-            {abonoValue > 0 && abonoValue < totalValue && (
+            {!isFullPayment && (
               <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                 Saldo pendiente: <strong>{money(remainingBalance)}</strong>
               </div>
@@ -630,22 +645,22 @@ function PaymentOptionsModal({
             marginTop: '12px',
             padding: '10px 14px',
             borderRadius: '8px',
-            background: isFullPayment || abonoValue === 0 
+            background: isFullPayment
               ? 'var(--success-bg, rgba(40, 167, 69, 0.08))' 
               : 'var(--warning-bg, rgba(255, 193, 7, 0.08))',
-            border: isFullPayment || abonoValue === 0
+            border: isFullPayment
               ? '1px solid rgba(40, 167, 69, 0.2)'
               : '1px solid rgba(255, 193, 7, 0.2)',
             fontSize: '13px',
-            color: isFullPayment || abonoValue === 0
+            color: isFullPayment
               ? 'var(--success, #28a745)'
               : 'var(--warning, #ffc107)'
           }}>
-            {isFullPayment || abonoValue === 0 ? (
+            {isFullPayment ? (
               'Se registrará el pago total. La recepción quedará como pagada.'
-            ) : abonoValue > 0 && abonoValue < totalValue ? (
+            ) : (
               `Se creará cuenta por pagar con saldo pendiente de ${money(remainingBalance)}`
-            ) : null}
+            )}
           </div>
         </div>
       </div>
@@ -1100,7 +1115,9 @@ function ReceiptModal({
         
         const effectiveAbono = isActiveSupplier
           ? (isFullPayment ? group.total : (abono || 0))
-          : (parseFloat(supplierFields.abonoAmount) || 0);
+          : (String(supplierFields.abonoAmount ?? '').trim() === ''
+              ? Number(group.total) || 0
+              : parseFloat(supplierFields.abonoAmount) || 0);
         
         const effectiveDueDate = isActiveSupplier
           ? (isFullPayment ? null : (due || null))
@@ -1108,7 +1125,8 @@ function ReceiptModal({
         
         const effectiveIsFullPayment = isActiveSupplier
           ? isFullPayment
-          : (effectiveAbono === 0 || effectiveAbono === group.total);
+          : (String(supplierFields.abonoAmount ?? '').trim() === ''
+              || effectiveAbono === group.total);
         
         const effectivePaymentOption = effectiveIsFullPayment ? 'pay_now' : 'pay_later';
         
