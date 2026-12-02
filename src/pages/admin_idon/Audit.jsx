@@ -228,7 +228,7 @@ export default function Audit() {
 
   return (
     <PageTemplate
-      title="AUDITORÍA"
+      title="Auditoría"
       subtitle="Registro cronológico de actividades del sistema"
       theme="admin"
       loading={loading}

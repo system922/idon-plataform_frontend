@@ -14,6 +14,7 @@
 import React from 'react';
 import { FiAlertCircle, FiRotateCcw } from 'react-icons/fi';
 import Logo from './Logo';
+import AdminPageSkeleton from './General/AdminPageSkeleton';
 
 /**
  * PageTemplate - Componente Universal
@@ -40,6 +41,7 @@ const PageTemplate = ({
   onRetry,
   theme = 'default',
   className = '',
+  loadingVariant = 'table',
 }) => {
   return (
     <div className={`page-template page-template-${theme} ${className}`}>
@@ -86,11 +88,15 @@ const PageTemplate = ({
       {/* LOADING STATE */}
       {loading ? (
         loadingContent || (
-          <div className="page-template-loading">
-            <Logo size="sm" />
-            <div className="page-template-spinner"></div>
-            <p>Cargando...</p>
-          </div>
+          theme === 'admin' ? (
+            <AdminPageSkeleton variant={loadingVariant} />
+          ) : (
+            <div className="page-template-loading">
+              <Logo size="sm" />
+              <div className="page-template-spinner"></div>
+              <p>Cargando...</p>
+            </div>
+          )
         )
       ) : (
         /* CONTENT */

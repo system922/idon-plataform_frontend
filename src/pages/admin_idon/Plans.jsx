@@ -105,7 +105,7 @@ export default function Plans() {
 
   return (
     <PageTemplate
-      title="PLANES IDON"
+      title="Planes IDON"
       subtitle="Conoce nuestros planes y elige el que mejor se adapte a tu negocio"
       theme="admin"
       loading={false}

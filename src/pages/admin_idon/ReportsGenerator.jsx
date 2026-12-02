@@ -130,7 +130,7 @@ export default function ReportsGenerator() {
 
   if (loading) {
     return (
-      <PageTemplate title="REPORTES" subtitle="Generación y análisis de reportes" loading={true}>
+      <PageTemplate title="Reportes" subtitle="Generación y análisis de reportes" theme="admin" loading={true}>
         <div className="admin-loading">Cargando reportes...</div>
       </PageTemplate>
     );
@@ -138,7 +138,7 @@ export default function ReportsGenerator() {
 
   return (
     <PageTemplate
-      title="REPORTES"
+      title="Reportes"
       subtitle="Generación y análisis de reportes"
       theme="admin"
       headerAction={

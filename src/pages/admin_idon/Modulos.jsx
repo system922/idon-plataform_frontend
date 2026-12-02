@@ -219,7 +219,7 @@ export default function AdminModulos() {
 
   return (
     <PageTemplate
-      title="MÓDULOS"
+      title="Módulos"
       subtitle="Gestiona los módulos del sistema y sus precios"
       theme="admin"
       loading={loading}

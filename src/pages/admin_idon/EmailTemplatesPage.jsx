@@ -249,7 +249,7 @@ export default function EmailTemplatesPage() {
 
   return (
     <PageTemplate
-      title="PLANTILLAS DE EMAIL"
+      title="Plantillas de email"
       subtitle="Edita y gestiona los correos enviados a dueños de negocios sobre pagos y suscripciones"
       theme="admin"
       loading={loading}

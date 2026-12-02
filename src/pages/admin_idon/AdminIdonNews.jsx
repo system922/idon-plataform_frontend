@@ -32,6 +32,7 @@ const NEWS_TYPES = [
   { value: 'update', label: 'Actualización', color: 'var(--text-muted)' },
   { value: 'feature', label: 'Nueva Funcionalidad', color: 'var(--text-muted)' },
 ];
+const ADMIN_NEWS_API = '/admin/idon-news';
 
 // Iconos disponibles con sus componentes
 const ICON_OPTIONS = [
@@ -109,7 +110,7 @@ export default function AdminIdonNews() {
   const load = useCallback(async () => {
     try {
       setLoading(true);
-      const r = await adminApi.get('/admin/IdonNews');
+      const r = await adminApi.get(ADMIN_NEWS_API);
       setNews(r.data || r || []);
       setError(null);
     } catch (e) {
@@ -138,7 +139,7 @@ export default function AdminIdonNews() {
     
     setDeleting(id);
     try {
-      await adminApi.delete(`/admin/IdonNews/${id}`);
+      await adminApi.delete(`${ADMIN_NEWS_API}/${id}`);
       await load();
       alert.success('Novedad eliminada correctamente', '✅ Éxito');
     } catch (e) {
@@ -150,7 +151,7 @@ export default function AdminIdonNews() {
 
   const handleToggle = async (item) => {
     try {
-      await adminApi.patch(`/admin/IdonNews/${item.id}/toggle`);
+      await adminApi.patch(`${ADMIN_NEWS_API}/${item.id}/toggle`);
       await load();
       alert.success(
         item.is_active ? 'Novedad desactivada' : 'Novedad activada',
@@ -342,7 +343,7 @@ export default function AdminIdonNews() {
 
   return (
     <PageTemplate
-      title="NOVEDADES IDON"
+      title="Novedades IDON"
       subtitle="Gestiona las novedades que se mostrarán a los usuarios en su página de inicio"
       theme="admin"
       loading={loading}
@@ -442,11 +443,11 @@ function EditModal({ item, onClose, onSaved }) {
       const formData = new FormData();
       formData.append('image', imageFile);
       
-      console.log('📸 Subiendo imagen a:', `/admin/IdonNews/${id}/image`);
+      console.log('📸 Subiendo imagen a:', `${ADMIN_NEWS_API}/${id}/image`);
       console.log('📸 FormData:', formData);
       
       // ✅ Usar api directamente para FormData
-      const response = await api.post(`/admin/IdonNews/${id}/image`, formData, {
+      const response = await api.post(`${ADMIN_NEWS_API}/${id}/image`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data'
         }
@@ -485,7 +486,7 @@ function EditModal({ item, onClose, onSaved }) {
     })) return;
 
     try {
-      await api.delete(`/admin/IdonNews/${item.id}/image`);
+      await api.delete(`${ADMIN_NEWS_API}/${item.id}/image`);
       setFormField('image_url', '');
       setImagePreview(null);
       setImageFile(null);
@@ -514,10 +515,10 @@ function EditModal({ item, onClose, onSaved }) {
 
       let result;
       if (isNew) {
-        result = await adminApi.post('/admin/IdonNews', payload);
+        result = await adminApi.post(ADMIN_NEWS_API, payload);
         alert.success('Novedad creada correctamente', '✅ Éxito');
       } else {
-        result = await adminApi.put(`/admin/IdonNews/${item.id}`, payload);
+        result = await adminApi.put(`${ADMIN_NEWS_API}/${item.id}`, payload);
         alert.success('Novedad actualizada correctamente', '✅ Éxito');
       }
       
@@ -526,7 +527,7 @@ function EditModal({ item, onClose, onSaved }) {
       if (imageFile && savedId) {
         const formData = new FormData();
         formData.append('image', imageFile);
-        await api.post(`/admin/IdonNews/${savedId}/image`, formData, {
+        await api.post(`${ADMIN_NEWS_API}/${savedId}/image`, formData, {
           headers: { 'Content-Type': 'multipart/form-data' }
         });
       }

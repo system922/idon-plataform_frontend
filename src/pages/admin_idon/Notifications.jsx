@@ -42,7 +42,7 @@ export default function Notifications() {
   const highCount = notifs.filter(n => n.priority === 'high').length;
 
   return (
-    <PageTemplate theme="admin" title={`Notificaciones del Sistema${highCount > 0 ? ` (${highCount} urgentes)` : ''}`} subtitle="Alertas de pagos, solicitudes y estado de negocios — auto-actualiza cada 60 seg" loading={loading && !notifs.length} error={error} onRetry={load} headerAction={
+    <PageTemplate theme="admin" title={`Notificaciones del sistema${highCount > 0 ? ` (${highCount} urgentes)` : ''}`} subtitle="Alertas de pagos, solicitudes y estado de negocios — auto-actualiza cada 60 seg" loading={loading && !notifs.length} error={error} onRetry={load} headerAction={
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
         {lastLoad && <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>Actualizado: {lastLoad.toLocaleTimeString('es-EC')}</span>}
         <button className="admin-btn admin-btn-secondary" onClick={load}><FiRefreshCw size={14} /> Actualizar</button>

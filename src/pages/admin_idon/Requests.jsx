@@ -54,8 +54,8 @@ function DetailModal({ request, onClose, onApprove, onReject }) {
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={onClose}
-      title="Detalles de Solicitud"
-      size="md"
+      title="Detalles de solicitud"
+      size="lg"
       className="solicitud-modal-detail"
       footer={
         <ButtonGroup>
@@ -95,35 +95,51 @@ function DetailModal({ request, onClose, onApprove, onReject }) {
       }
     >
       <div className="solicitud-modal-body">
-        <div className="solicitud-detail-grid">
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiBox size={14} /> Empresa</span>
-            <span className="solicitud-detail-value">{request.empresa}</span>
+        <section className="solicitud-detail-section" aria-labelledby="solicitud-business-heading">
+          <h3 id="solicitud-business-heading" className="solicitud-detail-section-title">
+            <FiBox size={16} />
+            Datos del negocio
+          </h3>
+          <div className="solicitud-detail-grid">
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label">Empresa</span>
+              <span className="solicitud-detail-value">{request.empresa}</span>
+            </div>
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label">Tipo de negocio</span>
+              <span className="solicitud-detail-value">{request.tipo || '—'}</span>
+            </div>
           </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiUser size={14} /> Propietario</span>
-            <span className="solicitud-detail-value">{request.propietario}</span>
+        </section>
+
+        <section className="solicitud-detail-section" aria-labelledby="solicitud-owner-heading">
+          <h3 id="solicitud-owner-heading" className="solicitud-detail-section-title">
+            <FiUser size={16} />
+            Contacto del propietario
+          </h3>
+          <div className="solicitud-detail-grid">
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label">Propietario</span>
+              <span className="solicitud-detail-value">{request.propietario}</span>
+            </div>
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label"><FiFile size={14} /> Cédula / RUC</span>
+              <span className="solicitud-detail-value">{request.cedula}</span>
+            </div>
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label"><FiMail size={14} /> Email</span>
+              <span className="solicitud-detail-value">{request.email}</span>
+            </div>
+            <div className="solicitud-detail-item">
+              <span className="solicitud-detail-label"><FiPhone size={14} /> Teléfono</span>
+              <span className="solicitud-detail-value">{request.telefono}</span>
+            </div>
           </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiMail size={14} /> Email</span>
-            <span className="solicitud-detail-value">{request.email}</span>
-          </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiPhone size={14} /> Teléfono</span>
-            <span className="solicitud-detail-value">{request.telefono}</span>
-          </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiFile size={14} /> Cédula / RUC</span>
-            <span className="solicitud-detail-value">{request.cedula}</span>
-          </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiBox size={14} /> Tipo de negocio</span>
-            <span className="solicitud-detail-value">{request.tipo || '—'}</span>
-          </div>
-          <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiClock size={14} /> Fecha de solicitud</span>
-            <span className="solicitud-detail-value">{request.creado}</span>
-          </div>
+        </section>
+
+        <div className="solicitud-detail-date">
+          <span className="solicitud-detail-label"><FiClock size={14} /> Fecha de solicitud</span>
+          <span className="solicitud-detail-value">{request.creado}</span>
         </div>
       </div>
     </Modal>
@@ -351,7 +367,7 @@ export default function AdminSolicitudes() {
 
   return (
     <PageTemplate
-      title="SOLICITUDES DE REGISTRO"
+      title="Solicitudes de registro"
       subtitle="Revisa y aprueba nuevas solicitudes de registro de negocios"
       theme="admin"
       loading={loading}

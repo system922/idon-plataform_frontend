@@ -1,4 +1,5 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import Table from '../../components/General/Table';
@@ -32,6 +33,9 @@ function payInfo(nextBillingAt, status) {
 export default function Payments() {
   const { showConfirm } = useConfirm();
   const alert = useAlert();
+  const [searchParams] = useSearchParams();
+  const collectionBusinessId = searchParams.get('businessId');
+  const collectionPaymentOpened = useRef(false);
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -56,6 +60,15 @@ export default function Payments() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+
+  useEffect(() => {
+    if (loading || !collectionBusinessId || collectionPaymentOpened.current) return;
+    const business = data.find(item => item.business_id === collectionBusinessId);
+    if (business?.sub_id) {
+      collectionPaymentOpened.current = true;
+      setPayModal({ ...business, collectionDue: true });
+    }
+  }, [collectionBusinessId, data, loading]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -164,7 +177,7 @@ export default function Payments() {
       await load();
       alert.success('Negocio reactivado correctamente', '✅ Éxito');
     } catch (e) {
-      alert.error('Error: ' + e.message);
+      alert.error('Error: ' + (e.response?.data?.message || e.message));
     } finally {
       setActing(null);
     }
@@ -411,7 +424,7 @@ export default function Payments() {
 
   return (
     <PageTemplate
-      title="PAGOS Y SUSCRIPCIONES"
+      title="Pagos y suscripciones"
       subtitle="Control de facturación, fechas de pago y estado de negocios"
       theme="admin"
       loading={loading}
@@ -453,6 +466,7 @@ export default function Payments() {
       {payModal && (
         <PayModal
           row={payModal}
+          initialMonths={payModal.collectionDue && payModal.billing_period === 'annual' ? 12 : 1}
           onClose={() => setPayModal(null)}
           onConfirm={handleMarkPaid}
         />
@@ -471,11 +485,11 @@ export default function Payments() {
 // ============================================================
 // Modal de pago con selector de meses y visualización del período
 // ============================================================
-function PayModal({ row, onClose, onConfirm }) {
+function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
   const [notes, setNotes] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('transferencia');
   const [reference, setReference] = useState('');
-  const [months, setMonths] = useState(1);
+  const [months, setMonths] = useState(initialMonths);
   const [invoiceCustomerName, setInvoiceCustomerName] = useState(row.owner_name || '');
   const [invoiceDocumentType, setInvoiceDocumentType] = useState(
     ['cedula', 'ruc', 'pasaporte'].includes(row.document_type) ? row.document_type : 'cedula'

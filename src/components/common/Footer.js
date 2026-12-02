@@ -13,7 +13,7 @@ export default function Footer({ variant = 'dark' }) {
           <span className="saas-footer__logo-on">ON</span>
           <span className="brand-id">  Control</span>
         </span>
-        <span className="saas-footer__version">v2.0.1        feat(ui): unifica dashboards y skeletons, normaliza títulos y corrige import</span>
+        <span className="saas-footer__version">v2.0.1</span>
         <span className="saas-footer__divider" />
         <span className="saas-footer__copy">© 2026 IDON CONTROL by SYSTEM DESIGN</span>
       </div>

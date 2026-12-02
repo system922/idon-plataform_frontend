@@ -163,6 +163,10 @@
   font-weight: 500;
 }
 
+.payment-status-badge + .payment-status-badge {
+  margin-left: 6px;
+}
+
 .payment-status-badge.overdue {
   background: #ef444420;
   color: #ef4444;
@@ -213,8 +217,18 @@
   color: #10b981;
 }
 
-.payment-action-btn.mark-paid:hover {
+.payment-action-btn.register-payment {
+  background: #10b98120;
+  color: #10b981;
+}
+
+.payment-action-btn.register-payment:hover {
   background: #10b98140;
+}
+
+.payment-action-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
 }
 
 .payment-action-btn.view {
@@ -307,5 +321,509 @@
   
   .pending-summary-value {
     font-size: 18px;
+  }
+}
+
+.pending-payments-container {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 0 24px;
+}
+
+.pending-payments-summary.rd-kpi-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-color: var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card);
+  box-shadow: none;
+}
+
+.pending-payments-summary .rd-kpi {
+  padding: 12px 16px;
+}
+
+.pending-payments-summary .rd-kpi:not(:nth-child(4n)) {
+  border-right: 1px solid var(--border-color);
+}
+
+.pending-payments-toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pending-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 320px;
+  min-width: 220px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-muted);
+  background: var(--bg-card);
+}
+
+.pending-search:focus-within,
+.pending-status-filter select:focus {
+  border-color: var(--primary);
+  outline: none;
+}
+
+.pending-search input {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: 0;
+  color: var(--text-primary);
+  background: transparent;
+}
+
+.pending-search input::placeholder {
+  color: var(--text-muted);
+}
+
+.pending-status-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 185px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.pending-status-filter select {
+  min-height: 42px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.pending-status-filter option {
+  color: var(--text-primary);
+  background: var(--bg-card);
+}
+
+.pending-clear-filters {
+  min-height: 42px;
+  padding: 0 10px;
+  border: 0;
+  color: var(--primary);
+  background: transparent;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.pending-payments-table-section {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--bg-card);
+}
+
+.pending-table-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+}
+
+.pending-table-heading h2 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.pending-table-heading p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.pending-payments-table-container {
+  overflow-x: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.pending-payments-table-container .admin-table {
+  width: 100%;
+  min-width: 980px;
+  border-collapse: collapse;
+}
+
+.pending-payments-table-container .admin-table thead {
+  background: var(--bg-secondary);
+}
+
+.pending-payments-table-container .admin-table th {
+  padding: 11px 14px;
+  color: var(--text-secondary);
+  font-size: 10px;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.pending-payments-table-container .admin-table td {
+  padding: 12px 14px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.pending-payments-table-container .admin-table tbody tr:hover {
+  background: var(--bg-hover);
+}
+
+.pending-client-link {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 0;
+  border: 0;
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+
+.pending-client-link strong {
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pending-client-link span {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.pending-client-link small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pending-amount {
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pending-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.pending-action-link,
+.pending-action-record {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pending-action-link {
+  color: var(--primary);
+  background: var(--primary-bg);
+}
+
+.pending-action-record {
+  border-color: var(--border-color);
+  color: var(--text-secondary);
+  background: transparent;
+}
+
+.pending-action-link:hover,
+.pending-action-record:hover {
+  border-color: var(--primary);
+}
+
+.pending-action-link:disabled,
+.pending-action-record:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.pending-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 44px 20px;
+  border: 0;
+  border-radius: 0;
+  color: var(--text-muted);
+  background: transparent;
+}
+
+.pending-empty-state svg,
+.pending-empty-state p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+.pending-empty-state p {
+  font-size: 13px;
+}
+
+.pending-history-overlay {
+  justify-content: flex-end !important;
+  padding: 0 !important;
+}
+
+.pending-history-modal {
+  width: min(560px, 100vw) !important;
+  max-width: 560px !important;
+  height: 100vh !important;
+  max-height: 100vh !important;
+  border-radius: 0 !important;
+  animation: pendingHistoryIn 180ms ease-out !important;
+}
+
+.pending-history-modal .modal-header {
+  border-radius: 0 !important;
+}
+
+.pending-history-content {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 100%;
+}
+
+.pending-history-customer {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pending-history-customer-name h3,
+.pending-history-heading h3 {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 15px;
+}
+
+.pending-history-customer-name p {
+  margin: 5px 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.pending-history-customer-name span,
+.pending-history-balance small {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pending-history-balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  text-align: right;
+}
+
+.pending-history-balance span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pending-history-balance strong {
+  color: var(--text-primary);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pending-history-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.pending-history-heading p {
+  margin: 4px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.pending-history-heading > span {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.pending-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pending-history-event {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  gap: 10px;
+  padding: 0 0 18px;
+}
+
+.pending-history-event-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--primary);
+  background: var(--primary-bg);
+}
+
+.pending-history-event-icon.payment {
+  color: #22c55e;
+  background: rgba(34, 197, 94, 0.12);
+}
+
+.pending-history-event-body {
+  min-width: 0;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.pending-history-event-topline {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.pending-history-event-topline > span {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pending-history-event-body time,
+.pending-history-event-body p {
+  display: block;
+  margin: 5px 0 0;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.pending-history-event-body a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 8px;
+  color: var(--primary);
+  font-size: 11px;
+  text-decoration: none;
+}
+
+.pending-history-message,
+.pending-history-error {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 120px;
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
+
+.pending-history-error {
+  flex-direction: column;
+  color: var(--danger, #ef4444);
+}
+
+.pending-history-error button {
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  color: var(--text-primary);
+  background: transparent;
+  cursor: pointer;
+}
+
+@keyframes pendingHistoryIn {
+  from {
+    opacity: 0.8;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@media (max-width: 768px) {
+  .pending-payments-summary.rd-kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .pending-payments-summary .rd-kpi:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .pending-payments-summary .rd-kpi:nth-child(3),
+  .pending-payments-summary .rd-kpi:nth-child(4) {
+    border-top: 1px solid var(--border-color);
+  }
+
+  .pending-payments-toolbar {
+    align-items: stretch;
+  }
+
+  .pending-search,
+  .pending-status-filter {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .pending-payments-summary .rd-kpi {
+    padding: 10px 12px;
+  }
+
+  .pending-payments-summary .rd-kpi-value {
+    font-size: 18px;
+  }
+
+  .pending-history-customer {
+    flex-direction: column;
+  }
+
+  .pending-history-balance {
+    align-items: flex-start;
+    text-align: left;
   }
 }

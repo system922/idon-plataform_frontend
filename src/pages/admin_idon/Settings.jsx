@@ -104,9 +104,10 @@ export default function Settings() {
 
   return (
     <PageTemplate
-      title="CONFIGURACIÓN"
+      title="Configuración"
       subtitle="Parámetros fiscales del sistema — Ecuador SRI"
       theme="admin"
+      loadingVariant="form"
       loading={loading}
       error={error}
       onRetry={load}

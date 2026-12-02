@@ -256,7 +256,7 @@ export default function PlatformInvoicesPage() {
 
   return (
     <PageTemplate
-      title="COMPROBANTES ELECTRÓNICOS"
+      title="Comprobantes electrónicos"
       subtitle="Consulta los comprobantes emitidos por pagos de suscripción, revisa su estado SRI y descarga o reenvía los autorizados."
       theme="admin"
       loading={loading}

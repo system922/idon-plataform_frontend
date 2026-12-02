@@ -571,7 +571,7 @@ export default function AdminSolicitudes() {
 
   return (
     <PageTemplate
-      title="SOLICITUDES DE REGISTRO"
+      title="Solicitudes de registro"
       subtitle="Revisa y aprueba nuevas solicitudes de registro de negocios"
       theme="admin"
       loading={loading}

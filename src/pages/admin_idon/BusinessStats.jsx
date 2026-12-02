@@ -1,13 +1,11 @@
 // ========== src/admin/pages/businesses/BusinessStats.jsx ==========
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   FiTrendingUp,
   FiUsers,
   FiDollarSign,
   FiPackage,
   FiSearch,
-  FiEye,
   FiRefreshCw,
   FiUser,
   FiBriefcase,
@@ -84,8 +82,6 @@ const SUBSCRIPTION_COLORS = {
 
 // ─── Componente ──────────────────────────────────────────────────
 export default function BusinessStats() {
-  const navigate = useNavigate();
-
   // ─── Estados ──────────────────────────────────────────────────
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -93,9 +89,7 @@ export default function BusinessStats() {
   const [businesses, setBusinesses] = useState([]);
   const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [summary, setSummary] = useState(null);
   const [expandedSections, setExpandedSections] = useState({
-    overview: true,
     owner: true,
     users: true,
     sales: true,
@@ -134,7 +128,6 @@ export default function BusinessStats() {
 
       // ✅ CORREGIDO: Los datos están en res.data
       const businessList = res.data?.businesses || [];
-      const summaryData = res.data?.summary || null;
 
       console.log(`📊 [BusinessStats] Negocios encontrados: ${businessList.length}`);
 
@@ -149,12 +142,6 @@ export default function BusinessStats() {
         });
       } else {
         setSelectedBusiness(null);
-      }
-
-      setSummary(summaryData);
-
-      if (summaryData) {
-        console.log('📊 [BusinessStats] Resumen:', summaryData);
       }
 
     } catch (err) {
@@ -184,12 +171,11 @@ export default function BusinessStats() {
 
   const handleBusinessChange = useCallback(
     (e) => {
-      const biz = businesses.find((b) => b.id === e.target.value);
+      const biz = businesses.find((b) => String(b.id) === e.target.value);
       if (biz) {
         console.log(`🎯 [BusinessStats] Negocio seleccionado: ${biz.name}`);
         setSelectedBusiness(biz);
         setExpandedSections({
-          overview: true,
           owner: true,
           users: true,
           sales: true,
@@ -201,12 +187,6 @@ export default function BusinessStats() {
     },
     [businesses]
   );
-
-  const handleViewDetail = useCallback(() => {
-    if (selectedBusiness) {
-      navigate(`/admin/businesses/${selectedBusiness.id}`);
-    }
-  }, [navigate, selectedBusiness]);
 
   const toggleSection = useCallback((section) => {
     setExpandedSections((prev) => ({
@@ -230,6 +210,19 @@ export default function BusinessStats() {
         biz.schema_name?.toLowerCase().includes(term)
     );
   }, [businesses, searchTerm]);
+
+  useEffect(() => {
+    if (searchTerm.trim()) {
+      setSelectedBusiness(filteredBusinesses[0] || null);
+      return;
+    }
+
+    setSelectedBusiness((current) =>
+      filteredBusinesses.find((business) => business.id === current?.id) ||
+      filteredBusinesses[0] ||
+      null
+    );
+  }, [filteredBusinesses, searchTerm]);
 
   const statsCards = useMemo(() => {
     if (!selectedBusiness) return [];
@@ -281,7 +274,7 @@ export default function BusinessStats() {
         value: selectedBusiness.total_sales || 0,
         icon: FiShoppingBag,
         color: '#06b6d4',
-        subtitle: 'últimos 30 días',
+        subtitle: 'ventas registradas',
       },
     ];
   }, [selectedBusiness]);
@@ -303,8 +296,9 @@ export default function BusinessStats() {
   if (loading) {
     return (
       <PageTemplate
-        title="ESTADÍSTICAS POR NEGOCIO"
+        title="Estadísticas por negocio"
         subtitle="Análisis detallado de rendimiento por negocio"
+        theme="admin"
         loading={true}
       >
         <div className="admin-loading">Cargando estadísticas...</div>
@@ -315,7 +309,7 @@ export default function BusinessStats() {
   if (error) {
     return (
       <PageTemplate
-        title="ESTADÍSTICAS POR NEGOCIO"
+        title="Estadísticas por negocio"
         subtitle="Análisis detallado de rendimiento por negocio"
         error={error}
       >
@@ -331,7 +325,7 @@ export default function BusinessStats() {
 
   return (
     <PageTemplate
-      title="ESTADÍSTICAS POR NEGOCIO"
+      title="Estadísticas por negocio"
       subtitle="Análisis detallado de rendimiento por negocio"
       theme="admin"
       headerAction={
@@ -383,38 +377,6 @@ export default function BusinessStats() {
           </div>
         </div>
 
-        {/* ─── Resumen General ────────────────────────────────── */}
-        {summary && (
-          <div className="business-stats-summary">
-            <div className="summary-item">
-              <span className="summary-label">Total Negocios</span>
-              <span className="summary-value">{summary.total_businesses}</span>
-            </div>
-            <div className="summary-item">
-              <span className="summary-label">Activos</span>
-              <span className="summary-value">{summary.active_businesses}</span>
-            </div>
-            <div className="summary-item">
-              <span className="summary-label">Inactivos</span>
-              <span className="summary-value">{summary.inactive_businesses}</span>
-            </div>
-            <div className="summary-item">
-              <span className="summary-label">Usuarios Totales</span>
-              <span className="summary-value">{summary.total_users}</span>
-            </div>
-            <div className="summary-item highlight">
-              <span className="summary-label">Ingresos Totales</span>
-              <span className="summary-value">
-                ${summary.total_revenue?.toFixed(2) || '0.00'}
-              </span>
-            </div>
-            <div className="summary-item">
-              <span className="summary-label">Módulos Activos</span>
-              <span className="summary-value">{summary.total_modules}</span>
-            </div>
-          </div>
-        )}
-
         {/* ─── Detalle del Negocio Seleccionado ───────────────── */}
         {selectedBusiness ? (
           <div className="business-detail-container">
@@ -453,14 +415,6 @@ export default function BusinessStats() {
                 </div>
               </div>
 
-              <div className="business-detail-actions">
-                <button
-                  className="business-stats-view-btn"
-                  onClick={handleViewDetail}
-                >
-                  <FiEye size={16} /> Ver Detalle Completo
-                </button>
-              </div>
             </div>
 
             {/* ─── Información General del Negocio ───────────── */}
@@ -578,6 +532,33 @@ export default function BusinessStats() {
                     </div>
                     <div className="user-stat-label">Tasa de Actividad</div>
                   </div>
+                  <div className="business-users-list">
+                    <div className="business-users-list-heading">
+                      <span>Usuario</span>
+                      <span>Rol</span>
+                      <span>Estado</span>
+                    </div>
+                    {selectedBusiness.users?.length ? (
+                      selectedBusiness.users.map(user => (
+                        <div key={user.id} className="business-user-row">
+                          <div className="business-user-identity">
+                            <strong>
+                              {[user.first_name, user.last_name].filter(Boolean).join(' ') || user.email}
+                            </strong>
+                            <span>{user.email}</span>
+                          </div>
+                          <span className="business-user-role">
+                            {user.role_name || user.role_code || 'Sin rol'}
+                          </span>
+                          <span className={`business-user-status ${user.is_active ? 'active' : 'inactive'}`}>
+                            {user.is_active ? 'Activo' : 'Inactivo'}
+                          </span>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="business-users-empty">No hay usuarios registrados en este negocio.</div>
+                    )}
+                  </div>
                 </div>
               )}
             </div>
@@ -611,7 +592,7 @@ export default function BusinessStats() {
                       <span className="sales-value">${selectedBusiness.total_revenue?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="sales-item">
-                      <span className="sales-label">Ingresos Mensuales</span>
+                      <span className="sales-label">Ingresos últimos 30 días</span>
                       <span className="sales-value">${selectedBusiness.monthly_revenue?.toFixed(2) || '0.00'}</span>
                     </div>
                     <div className="sales-item">
@@ -862,7 +843,11 @@ export default function BusinessStats() {
         ) : (
           <div className="business-empty-state">
             <FiPackage size={48} color="#666" />
-            <p>No hay negocios disponibles</p>
+            <p>
+              {searchTerm.trim()
+                ? 'No hay negocios que coincidan con la búsqueda'
+                : 'No hay negocios disponibles'}
+            </p>
           </div>
         )}
       </div>

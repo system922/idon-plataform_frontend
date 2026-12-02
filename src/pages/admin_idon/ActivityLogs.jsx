@@ -105,7 +105,12 @@ export default function ActivityLogs() {
 
   if (loading) {
     return (
-      <PageTemplate title="LOGS DE ACTIVIDAD" subtitle="Trazabilidad de acciones de usuarios" loading={true}>
+      <PageTemplate
+        title="Logs de actividad"
+        subtitle="Trazabilidad de acciones de usuarios"
+        theme="admin"
+        loading={true}
+      >
         <div className="admin-loading">Cargando logs...</div>
       </PageTemplate>
     );
@@ -113,7 +118,7 @@ export default function ActivityLogs() {
 
   return (
     <PageTemplate
-      title="LOGS DE ACTIVIDAD"
+      title="Logs de actividad"
       subtitle="Trazabilidad de acciones de usuarios"
       theme="admin"
       headerAction={

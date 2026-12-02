@@ -1,8 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FiBox, FiUsers, FiServer, FiDollarSign, FiTrendingUp,
-  FiRefreshCw, FiClock, FiCreditCard, FiUserCheck, FiPackage,
+  FiBox, FiUsers, FiDollarSign, FiTrendingUp,
+  FiRefreshCw, FiCreditCard, FiPackage,
   FiActivity, FiClipboard, FiGrid
 } from 'react-icons/fi';
 import {
@@ -186,29 +186,21 @@ export default function AdminDashboard() {
     { 
       label: 'Negocios Activos', 
       value: activeBusinesses.length, 
-      icon: <FiServer size={22} />, 
-      color: '#10b981',
       subtitle: `${pendingRequests.length} solicitudes pendientes`
     },
     { 
       label: 'Usuarios Registrados', 
       value: totalUsers, 
-      icon: <FiUsers size={22} />, 
-      color: '#3b82f6',
       subtitle: `${clients.filter(c => (c.businesses || []).length > 0).length} con negocios`
     },
     { 
       label: 'Ingresos Mensuales', 
       value: `$${monthlyRevenue.toFixed(2)}`, 
-      icon: <FiDollarSign size={22} />, 
-      color: '#8b5cf6',
       subtitle: `Total: $${totalRevenue.toFixed(2)}`
     },
     { 
       label: 'Suscripciones Activas', 
       value: paidOnTime.length, 
-      icon: <FiCreditCard size={22} />, 
-      color: '#f59e0b',
       subtitle: `${pendingPayments.length} con pagos pendientes`
     },
   ];
@@ -226,15 +218,21 @@ export default function AdminDashboard() {
   );
 
   const quickActions = [
-    { label: 'Solicitudes', icon: FiClipboard, onClick: () => navigate('/admin/requests'), color: '#10b981', count: pendingRequests.length },
-    { label: 'Clientes', icon: FiUsers, onClick: () => navigate('/admin/businesses'), color: '#3b82f6', count: totalUsers },
-    { label: 'Módulos', icon: FiGrid, onClick: () => navigate('/admin/modules'), color: '#8b5cf6', count: totalModules },
-    { label: 'Pagos', icon: FiDollarSign, onClick: () => navigate('/admin/payments'), color: '#f59e0b', count: pendingPayments.length },
+    { label: 'Solicitudes', icon: FiClipboard, onClick: () => navigate('/admin/requests'), count: pendingRequests.length },
+    { label: 'Clientes', icon: FiUsers, onClick: () => navigate('/admin/businesses'), count: totalUsers },
+    { label: 'Módulos', icon: FiGrid, onClick: () => navigate('/admin/modules'), count: totalModules },
+    { label: 'Pagos', icon: FiDollarSign, onClick: () => navigate('/admin/payments'), count: pendingPayments.length },
   ];
 
   if (loading) {
     return (
-      <PageTemplate title="PANEL DE CONTROL" subtitle="Plataforma IDON" loading={true}>
+      <PageTemplate
+        title="Panel de control"
+        subtitle="Plataforma IDON"
+        theme="admin"
+        loading={true}
+        loadingVariant="dashboard"
+      >
         <div className="admin-loading">Cargando datos...</div>
       </PageTemplate>
     );
@@ -242,7 +240,7 @@ export default function AdminDashboard() {
 
   if (error) {
     return (
-      <PageTemplate title="PANEL DE CONTROL" subtitle="Plataforma IDON" error={error} onRetry={fetchAllData}>
+      <PageTemplate title="Panel de control" subtitle="Plataforma IDON" error={error} onRetry={fetchAllData}>
         <div className="admin-error-content">
           <p>Error al cargar los datos: {error}</p>
           <button className="admin-retry-btn" onClick={fetchAllData}>
@@ -255,57 +253,50 @@ export default function AdminDashboard() {
 
   return (
     <PageTemplate
-      title="PANEL DE CONTROL"
+      title="Panel de control"
       subtitle="Resumen ejecutivo de la plataforma IDON"
       theme="admin"
       headerAction={refreshButton}
     >
       <div className="admin-dashboard-container">
 
-        <div className="admin-stats-grid">
-          {statsCards.map((stat, index) => (
-            <div key={index} className="admin-stat-card">
-              <div className="admin-stat-icon" style={{ background: `${stat.color}20`, color: stat.color }}>
-                {stat.icon}
-              </div>
-              <div className="admin-stat-content">
-                <div className="admin-stat-value">{stat.value}</div>
-                <div className="admin-stat-label">{stat.label}</div>
-                {stat.subtitle && (
-                  <div className="admin-stat-subtitle">{stat.subtitle}</div>
-                )}
-              </div>
+        <section className="rd-kpi-strip admin-dashboard-kpis" aria-label="Resumen ejecutivo">
+          {statsCards.map(stat => (
+            <div key={stat.label} className="rd-kpi">
+              <div className="rd-kpi-label">{stat.label}</div>
+              <div className="rd-kpi-value">{stat.value}</div>
+              <div className="rd-kpi-meta">{stat.subtitle}</div>
             </div>
           ))}
-        </div>
+        </section>
 
         <div className="admin-charts-row">
 
-          <div className="admin-chart-card">
+          <div className="admin-chart-card admin-dashboard-panel">
             <div className="admin-chart-header">
               <FiTrendingUp size={16} />
-              <span>Ingresos Mensuales</span>
+              <span>Ingresos mensuales</span>
               <span className="admin-chart-total">${monthlyRevenue.toFixed(2)}</span>
             </div>
             <ResponsiveContainer width="100%" height={200}>
               <AreaChart data={monthlyData}>
                 <defs>
                   <linearGradient id="revenueGradient" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3}/>
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    <stop offset="5%" stopColor="var(--primary)" stopOpacity={0.24}/>
+                    <stop offset="95%" stopColor="var(--primary)" stopOpacity={0}/>
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-                <XAxis dataKey="month" tick={{ fill: '#888', fontSize: 10 }} />
-                <YAxis tick={{ fill: '#888', fontSize: 10 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border-color)" />
+                <XAxis dataKey="month" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
+                <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
                 <Tooltip 
-                  contentStyle={{ background: '#1f1f23', border: '1px solid #333', borderRadius: 8 }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)' }}
                   formatter={(value) => `$${value.toFixed(2)}`}
                 />
                 <Area 
                   type="monotone" 
                   dataKey="revenue" 
-                  stroke="#10b981" 
+                  stroke="var(--primary)"
                   fill="url(#revenueGradient)"
                   strokeWidth={2}
                 />
@@ -313,10 +304,10 @@ export default function AdminDashboard() {
             </ResponsiveContainer>
           </div>
 
-          <div className="admin-chart-card">
+          <div className="admin-chart-card admin-dashboard-panel">
             <div className="admin-chart-header">
               <FiBox size={16} />
-              <span>Distribución por Sector</span>
+              <span>Distribución por sector</span>
               <span className="admin-chart-total">{activeBusinesses.length} negocios</span>
             </div>
             <ResponsiveContainer width="100%" height={200}>
@@ -332,10 +323,10 @@ export default function AdminDashboard() {
                 >
                   {businessDistribution.length > 0 ? businessDistribution.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  )) : <Cell fill="#333" />}
+                  )) : <Cell fill="var(--border-color)" />}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ background: '#1f1f23', border: '1px solid #333', borderRadius: 8 }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -344,10 +335,10 @@ export default function AdminDashboard() {
 
         <div className="admin-charts-row admin-charts-row-3">
 
-          <div className="admin-chart-card admin-chart-small">
+          <div className="admin-chart-card admin-chart-small admin-dashboard-panel">
             <div className="admin-chart-header">
               <FiCreditCard size={14} />
-              <span>Estado de Pagos</span>
+              <span>Estado de pagos</span>
             </div>
             <ResponsiveContainer width="100%" height={140}>
               <PieChart>
@@ -362,15 +353,15 @@ export default function AdminDashboard() {
                 >
                   {paymentStatus.length > 0 ? paymentStatus.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  )) : <Cell fill="#333" />}
+                  )) : <Cell fill="var(--border-color)" />}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ background: '#1f1f23', border: '1px solid #333', borderRadius: 8, fontSize: 11 }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)', fontSize: 11 }}
                 />
               </PieChart>
             </ResponsiveContainer>
             <div className="admin-payment-legend">
-              {paymentStatus.slice(0, 4).map((d, i) => (
+              {paymentStatus.map((d, i) => (
                 <span key={i} className="admin-payment-legend-item">
                   <span className="admin-payment-legend-dot" style={{ background: COLORS[i] }} />
                   {d.name}: {d.value}
@@ -379,7 +370,7 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="admin-chart-card admin-chart-small">
+          <div className="admin-chart-card admin-chart-small admin-dashboard-panel">
             <div className="admin-chart-header">
               <FiPackage size={14} />
               <span>Módulos más usados</span>
@@ -411,37 +402,37 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="admin-chart-card admin-chart-small">
+          <div className="admin-chart-card admin-chart-small admin-dashboard-panel">
             <div className="admin-chart-header">
               <FiActivity size={14} />
-              <span>Métricas Clave</span>
+              <span>Métricas clave</span>
             </div>
             <div className="admin-kpis-grid">
               <div className="admin-kpi-item">
                 <span className="admin-kpi-label">Solicitudes pendientes</span>
-                <span className="admin-kpi-value" style={{ color: '#f59e0b' }}>{pendingRequests.length}</span>
+                <span className="admin-kpi-value">{pendingRequests.length}</span>
               </div>
               <div className="admin-kpi-item">
                 <span className="admin-kpi-label">Pagos vencidos</span>
-                <span className="admin-kpi-value" style={{ color: '#ef4444' }}>
+                <span className="admin-kpi-value">
                   {payments.filter(p => p.sub_status === 'overdue' || (p.sub_status === 'active' && p.next_billing_at && new Date(p.next_billing_at) < new Date())).length}
                 </span>
               </div>
               <div className="admin-kpi-item">
                 <span className="admin-kpi-label">Negocios activos</span>
-                <span className="admin-kpi-value" style={{ color: '#10b981' }}>{activeBusinesses.length}</span>
+                <span className="admin-kpi-value">{activeBusinesses.length}</span>
               </div>
               <div className="admin-kpi-item">
                 <span className="admin-kpi-label">Módulos totales</span>
-                <span className="admin-kpi-value" style={{ color: '#3b82f6' }}>{totalModules}</span>
+                <span className="admin-kpi-value">{totalModules}</span>
               </div>
             </div>
           </div>
         </div>
 
-        <div className="admin-section-card admin-actions-compact">
+        <div className="admin-dashboard-panel admin-actions-panel">
           <div className="admin-section-header">
-            <h3>Acciones Rápidas</h3>
+            <h3>Acciones rápidas</h3>
           </div>
           <div className="admin-actions-grid">
             {quickActions.map((action, index) => (
@@ -462,40 +453,28 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="admin-section-card">
+        <div className="admin-dashboard-panel admin-summary-panel">
           <div className="admin-section-header">
-            <h3>Resumen General</h3>
+            <h3>Resumen general</h3>
           </div>
-          <div className="admin-summary-grid">
-            <div className="admin-summary-item">
-              <FiUserCheck size={16} className="admin-summary-icon green" />
-              <div>
-                <div className="admin-summary-label">Clientes</div>
-                <div className="admin-summary-value">{totalUsers}</div>
-              </div>
+          <section className="rd-kpi-strip admin-summary-strip" aria-label="Resumen general">
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Clientes</div>
+              <div className="rd-kpi-value">{totalUsers}</div>
             </div>
-            <div className="admin-summary-item">
-              <FiServer size={16} className="admin-summary-icon orange" />
-              <div>
-                <div className="admin-summary-label">Negocios</div>
-                <div className="admin-summary-value">{activeBusinesses.length}</div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Negocios</div>
+              <div className="rd-kpi-value">{activeBusinesses.length}</div>
             </div>
-            <div className="admin-summary-item">
-              <FiCreditCard size={16} className="admin-summary-icon purple" />
-              <div>
-                <div className="admin-summary-label">Ingresos</div>
-                <div className="admin-summary-value">${totalRevenue.toFixed(2)}</div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Ingresos</div>
+              <div className="rd-kpi-value">${totalRevenue.toFixed(2)}</div>
             </div>
-            <div className="admin-summary-item">
-              <FiClock size={16} className="admin-summary-icon red" />
-              <div>
-                <div className="admin-summary-label">Pagos Pendientes</div>
-                <div className="admin-summary-value admin-summary-value-danger">{pendingRequests.length + pendingPayments.length}</div>
-              </div>
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Pagos pendientes</div>
+              <div className="rd-kpi-value">{pendingRequests.length + pendingPayments.length}</div>
             </div>
-          </div>
+          </section>
         </div>
 
       </div>

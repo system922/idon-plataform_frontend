@@ -115,9 +115,10 @@ export default function PlatformEinvoicingPage() {
 
   return (
     <PageTemplate
-      title="FACTURACIÓN ELECTRÓNICA IDON"
+      title="Facturación electrónica IDON"
       subtitle="Configura los datos fiscales y la firma electrónica del emisor de IDON."
       theme="admin"
+      loadingVariant="form"
       loading={loading}
       error={error}
       onRetry={load}

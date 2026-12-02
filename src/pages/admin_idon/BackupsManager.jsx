@@ -124,7 +124,7 @@ export default function BackupsManager() {
 
   if (loading) {
     return (
-      <PageTemplate title="RESPALDOS" subtitle="Gestión de backups automáticos" loading={true}>
+      <PageTemplate title="Respaldos" subtitle="Gestión de backups automáticos" theme="admin" loading={true}>
         <div className="admin-loading">Cargando respaldos...</div>
       </PageTemplate>
     );
@@ -132,7 +132,7 @@ export default function BackupsManager() {
 
   return (
     <PageTemplate
-      title="RESPALDOS"
+      title="Respaldos"
       subtitle="Gestión de backups automáticos"
       theme="admin"
       headerAction={

@@ -177,17 +177,8 @@ export default function AdminTemplatesPage() {
     }
   };
 
-  if (loading) {
-    return (
-      <div className="admin-loading">
-        <div className="admin-spinner"></div>
-        <p>Cargando plantillas...</p>
-      </div>
-    );
-  }
-
   return (
-    <PageTemplate theme="admin" title="Plantillas por Tipo de Negocio" subtitle="Gestiona las plantillas de módulos y funcionalidades para cada tipo de negocio" loading={loading} error={errorMsg || ''} onRetry={loadData} headerAction={
+    <PageTemplate theme="admin" title="Plantillas por tipo de negocio" subtitle="Gestiona las plantillas de módulos y funcionalidades para cada tipo de negocio" loading={loading} error={errorMsg || ''} onRetry={loadData} headerAction={
       <button className="admin-btn admin-btn-primary" onClick={openCreateModal}>
         <FiPlus size={16} /> Nueva Plantilla
       </button>

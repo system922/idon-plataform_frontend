@@ -55,7 +55,7 @@ const BusinessHome = () => {
   useEffect(() => {
     const loadNews = async () => {
       try {
-        const response = await api.get('/admin/IdonNews/active');
+        const response = await api.get('/admin/idon-news/active');
         setNews(response.data?.data || []);
       } catch (error) {
         console.error('Error cargando novedades:', error);

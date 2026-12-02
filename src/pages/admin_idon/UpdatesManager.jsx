@@ -81,7 +81,7 @@ export default function UpdatesManager() {
 
   if (loading) {
     return (
-      <PageTemplate title="ACTUALIZACIONES" subtitle="Gestión de actualizaciones del sistema" loading={true}>
+      <PageTemplate title="Actualizaciones" subtitle="Gestión de actualizaciones del sistema" theme="admin" loading={true}>
         <div className="admin-loading">Cargando actualizaciones...</div>
       </PageTemplate>
     );
@@ -89,7 +89,7 @@ export default function UpdatesManager() {
 
   return (
     <PageTemplate
-      title="ACTUALIZACIONES"
+      title="Actualizaciones"
       subtitle="Gestión de actualizaciones del sistema"
       theme="admin"
       headerAction={

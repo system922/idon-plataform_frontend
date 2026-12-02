@@ -12,6 +12,7 @@ export default function VersionsManager() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [versions, setVersions] = useState([]);
+  const [modules, setModules] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [editingVersion, setEditingVersion] = useState(null);
   const [formData, setFormData] = useState({
@@ -25,8 +26,13 @@ export default function VersionsManager() {
   const fetchVersions = async () => {
     try {
       setLoading(true);
-      const res = await adminApi.get('/admin/versions');
-      setVersions(res.data || []);
+      setError(null);
+      const [versionsResponse, modulesResponse] = await Promise.all([
+        adminApi.get('/admin/versions'),
+        adminApi.get('/admin/modules'),
+      ]);
+      setVersions(versionsResponse.data || []);
+      setModules(modulesResponse.data || []);
     } catch (err) {
       setError(err.message || 'Error al cargar versiones');
     } finally {
@@ -107,7 +113,7 @@ export default function VersionsManager() {
 
   if (loading) {
     return (
-      <PageTemplate title="VERSIONES" subtitle="Control de versiones de módulos" loading={true}>
+      <PageTemplate title="Versiones" subtitle="Control de versiones de módulos" theme="admin" loading={true}>
         <div className="admin-loading">Cargando versiones...</div>
       </PageTemplate>
     );
@@ -115,7 +121,7 @@ export default function VersionsManager() {
 
   if (error) {
     return (
-      <PageTemplate title="VERSIONES" subtitle="Control de versiones de módulos" error={error}>
+      <PageTemplate title="Versiones" subtitle="Control de versiones de módulos" error={error}>
         <div className="admin-error-content">
           <p>Error al cargar los datos: {error}</p>
           <button className="admin-retry-btn" onClick={fetchVersions}>
@@ -128,7 +134,7 @@ export default function VersionsManager() {
 
   return (
     <PageTemplate
-      title="VERSIONES"
+      title="Versiones"
       subtitle="Control de versiones de módulos"
       theme="admin"
       headerAction={
@@ -221,11 +227,9 @@ export default function VersionsManager() {
                   required
                 >
                   <option value="">Seleccionar módulo</option>
-                  <option value="1">Facturación Electrónica</option>
-                  <option value="2">Contabilidad</option>
-                  <option value="3">CRM Clientes</option>
-                  <option value="4">Punto de Venta</option>
-                  <option value="5">Inventario</option>
+                  {modules.map(module => (
+                    <option key={module.id} value={module.id}>{module.name}</option>
+                  ))}
                 </select>
               </div>
               <div className="admin-form-group">

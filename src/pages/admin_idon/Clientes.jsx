@@ -890,7 +890,7 @@ export default function ClientsPage() {
 
   return (
     <PageTemplate
-      title="GESTIÓN DE CLIENTES"
+      title="Gestión de clientes"
       subtitle="Administra clientes, negocios y suscripciones"
       theme="admin"
       loading={loading}

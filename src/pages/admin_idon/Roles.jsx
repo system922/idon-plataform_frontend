@@ -231,7 +231,7 @@ export default function Roles() {
 
   return (
     <PageTemplate
-      title="ROLES DE NEGOCIO"
+      title="Roles de negocio"
       subtitle="Gestiona los roles y permisos de módulos dentro del esquema de cada negocio"
       theme="admin"
       loading={loadingBiz}

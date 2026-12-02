@@ -242,7 +242,7 @@ export default function UsersList() {
 
   return (
     <PageTemplate
-      title="USUARIOS"
+      title="Usuarios"
       subtitle="Todos los usuarios registrados en el sistema"
       theme="admin"
       loading={loading}

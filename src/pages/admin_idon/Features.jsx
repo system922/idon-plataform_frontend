@@ -247,7 +247,7 @@ export default function Features() {
 
   return (
     <PageTemplate
-      title="FUNCIONALIDADES"
+      title="Funcionalidades"
       subtitle="Gestiona las funcionalidades de cada módulo del sistema"
       theme="admin"
       loading={loading}

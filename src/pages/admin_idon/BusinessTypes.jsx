@@ -199,7 +199,7 @@ export default function BusinessTypes() {
 
   return (
     <PageTemplate
-      title="TIPOS DE NEGOCIO"
+      title="Tipos de negocio"
       subtitle="Gestiona las categorías de negocio disponibles en la plataforma"
       theme="admin"
       loading={loading}
