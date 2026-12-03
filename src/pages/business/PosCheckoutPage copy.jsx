@@ -1414,6 +1414,7 @@ export default function PosCheckoutPage() {
           order_number:  selectedOrder.order_number,
           customer_id:   clienteId,
           customer_name: nombreCliente,
+          customer_email: foundCliente?.email || clienteEmail?.trim() || null,
           amount:        totalOrdenConDescuento,
           issue_date:    new Date().toISOString().split('T')[0],
           due_date:      fechaVencimiento.toISOString().split('T')[0],
