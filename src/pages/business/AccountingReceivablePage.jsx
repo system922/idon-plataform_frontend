@@ -1253,7 +1253,7 @@ export default function AccountingReceivablePage() {
           size="sm"
           footer={
             <ButtonGroup>
-              <IconTextButton variant="secondary" size="md" onClick={() => setPendingReceivablePayment(null)}>
+              <IconTextButton variant="" size="md" onClick={() => setPendingReceivablePayment(null)}>
                 Cancelar
               </IconTextButton>
               {canUsePosGeneral && (

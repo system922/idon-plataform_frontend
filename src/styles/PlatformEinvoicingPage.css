@@ -36,11 +36,134 @@
   font-size: 13px;
 }
 
+.platform-einvoice-form-section {
+  margin: 22px 0;
+  padding-top: 18px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.platform-einvoice-form-section h3 {
+  margin: 0 0 14px;
+  color: var(--text-primary, #334155);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.platform-einvoice-identity {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  align-items: start;
+  gap: 20px;
+}
+
 .platform-einvoice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-  margin: 18px 0;
+  gap: 14px 18px;
+}
+
+.platform-einvoice-identity > .platform-einvoice-grid {
+  margin: 0;
+}
+
+.platform-einvoice-logo-panel {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.platform-einvoice-logo-title {
+  color: var(--text-primary, #1e293b);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.platform-einvoice-logo-preview {
+  display: grid;
+  min-height: 120px;
+  place-items: center;
+  overflow: hidden;
+  border: 1px dashed var(--border-color, #cbd5e1);
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary, #fff);
+}
+
+.platform-einvoice-logo-preview img {
+  display: block;
+  max-width: 100%;
+  max-height: 150px;
+  object-fit: contain;
+}
+
+.platform-einvoice-logo-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  color: var(--text-muted, #64748b);
+  font-size: 12px;
+}
+
+.platform-einvoice-logo-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+
+.platform-einvoice-logo-select {
+  position: relative;
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  overflow: hidden;
+  color: #6842fe;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.platform-einvoice-logo-select span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.platform-einvoice-logo-select input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.platform-einvoice-logo-form .platform-einvoice-primary {
+  min-height: 34px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+
+.platform-einvoice-logo-clear {
+  display: inline-grid;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary, #fff);
+  color: var(--text-muted, #64748b);
+  cursor: pointer;
+}
+
+.platform-einvoice-logo-panel small {
+  color: var(--text-muted, #64748b);
+  font-size: 11px;
 }
 
 .platform-einvoice-field {
@@ -115,6 +238,14 @@
 @media (max-width: 700px) {
   .platform-einvoice-grid {
     grid-template-columns: 1fr;
+  }
+
+  .platform-einvoice-identity {
+    grid-template-columns: 1fr;
+  }
+
+  .platform-einvoice-logo-panel {
+    max-width: 100%;
   }
 
   .platform-einvoice-signature-form {

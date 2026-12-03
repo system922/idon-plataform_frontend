@@ -30,6 +30,7 @@ const formatDate = (dateString) => {
 // ─── Modal de nueva cuenta por pagar ────────────────────────────────────────
 function CreatePayableModal({ onClose, onSave, saving }) {
   const [form, setForm] = useState({
+    supplier_id: '',
     supplier_name: '',
     invoice_number: '',
     amount: '',
@@ -40,9 +41,45 @@ function CreatePayableModal({ onClose, onSave, saving }) {
     category: '',
     notes: ''
   });
+  const [suppliers, setSuppliers] = useState([]);
+  const [loadingSuppliers, setLoadingSuppliers] = useState(true);
+  const [supplierError, setSupplierError] = useState('');
   const [error, setError] = useState('');
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
-  const canSave = form.supplier_name.trim() && form.amount > 0 && form.due_date;
+  const canSave = form.supplier_id && form.supplier_name.trim() && form.amount > 0 && form.due_date;
+
+  useEffect(() => {
+    let active = true;
+    const loadSuppliers = async () => {
+      try {
+        const response = await fetchWithAuth('/suppliers');
+        if (!response.ok) throw new Error('No se pudieron cargar los proveedores');
+        const data = await response.json();
+        if (!Array.isArray(data)) throw new Error('La respuesta de proveedores no es válida');
+        if (active) setSuppliers(data.filter(supplier => supplier?.id && supplier?.name));
+      } catch (loadError) {
+        if (active) setSupplierError(loadError.message || 'No se pudieron cargar los proveedores');
+      } finally {
+        if (active) setLoadingSuppliers(false);
+      }
+    };
+
+    loadSuppliers();
+    return () => { active = false; };
+  }, []);
+
+  const supplierOptions = suppliers.map(supplier => ({
+    value: supplier.id,
+    label: supplier.name,
+  }));
+  const selectSupplier = supplierId => {
+    const supplier = suppliers.find(item => item.id === supplierId);
+    setForm(current => ({
+      ...current,
+      supplier_id: supplier?.id || '',
+      supplier_name: supplier?.name || '',
+    }));
+  };
 
   const typeOptions = [
     { value: 'purchase', label: 'Compra' },
@@ -73,7 +110,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
       footer={
         <ButtonGroup>
           <IconTextButton 
-            variant="secondary" 
+            variant=""
             size="md" 
             onClick={onClose} 
             disabled={saving}
@@ -101,12 +138,26 @@ function CreatePayableModal({ onClose, onSave, saving }) {
       <div className="form-row">
         <div className="form-group">
           <label>Proveedor *</label>
-          <input 
-            type="text" 
-            value={form.supplier_name} 
-            onChange={e => set('supplier_name', e.target.value)} 
-            placeholder="Nombre del proveedor" 
+          <CustomCombobox
+            options={supplierOptions}
+            value={form.supplier_id}
+            onChange={selectSupplier}
+            placeholder={
+              loadingSuppliers
+                ? 'Cargando proveedores...'
+                : supplierError
+                  ? 'Error al cargar proveedores'
+                  : supplierOptions.length
+                    ? 'Selecciona un proveedor'
+                    : 'No hay proveedores registrados'
+            }
+            filterable={false}
+            disabled={loadingSuppliers || Boolean(supplierError) || supplierOptions.length === 0}
           />
+          {supplierError && <small className="form-error" role="alert">{supplierError}</small>}
+          {!loadingSuppliers && !supplierError && supplierOptions.length === 0 && (
+            <small>Registra un proveedor antes de crear la cuenta por pagar.</small>
+          )}
         </div>
         <div className="form-group">
           <label>N° Factura</label>
@@ -232,7 +283,7 @@ function PaymentModal({ payable, onClose, onSave, saving }) {
       footer={
         <ButtonGroup>
           <IconTextButton 
-            variant="secondary" 
+            variant=""
             size="md" 
             onClick={onClose} 
             disabled={saving}

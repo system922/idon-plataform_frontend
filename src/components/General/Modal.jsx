@@ -78,6 +78,13 @@ export default function Modal({
   // Si no está abierto, no renderizar nada
   if (!isOpen) return null;
 
+  const isOdontologyRoute = typeof window !== 'undefined' &&
+    /(?:^|\/)odontologia(?:\/|$)/i.test(window.location.pathname);
+  const modalClassName = [
+    !isOdontologyRoute && 'modal-standard-theme',
+    className,
+  ].filter(Boolean).join(' ');
+
   // Tamaños del modal
   const sizeStyles = {
     sm: { maxWidth: '400px', width: '100%' },
@@ -192,7 +199,7 @@ export default function Modal({
       <div
         ref={modalRef}
         style={contentStyles}
-        className={className}
+        className={modalClassName}
         tabIndex={-1}
         // Prevenir que el clic en el contenido cierre el modal
         onClick={(e) => e.stopPropagation()}

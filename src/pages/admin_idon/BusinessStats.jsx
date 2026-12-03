@@ -5,6 +5,9 @@ import {
   FiUsers,
   FiDollarSign,
   FiPackage,
+  FiShoppingCart,
+  FiTruck,
+  FiUserCheck,
   FiSearch,
   FiRefreshCw,
   FiUser,
@@ -78,6 +81,24 @@ const SUBSCRIPTION_COLORS = {
   suspended: '#ef4444',
   pending: '#f59e0b',
   inactive: '#6b7280',
+};
+
+const MODULE_ICONS = {
+  core: FiSettings,
+  pos: FiShoppingCart,
+  inventory: FiPackage,
+  reports: FiBarChart2,
+  accounting: FiDollarSign,
+  suppliers: FiTruck,
+  purchases: FiShoppingBag,
+  employees: FiUsers,
+  crm: FiUserCheck,
+  einvoicing: FiFileText,
+};
+
+const formatAmount = (value) => {
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount.toFixed(2) : '0.00';
 };
 
 // ─── Componente ──────────────────────────────────────────────────
@@ -231,7 +252,7 @@ export default function BusinessStats() {
       {
         id: 'revenue',
         label: 'Ingresos Totales',
-        value: `$${selectedBusiness.total_revenue?.toFixed(2) || '0.00'}`,
+        value: `$${formatAmount(selectedBusiness.total_revenue)}`,
         icon: FiDollarSign,
         color: '#10b981',
         subtitle: `${selectedBusiness.total_sales || 0} ventas`,
@@ -573,7 +594,7 @@ export default function BusinessStats() {
                   <FiShoppingBag size={18} />
                   <h3>Ventas</h3>
                   <span className="section-badge">
-                    ${selectedBusiness.total_revenue?.toFixed(2) || '0.00'}
+                    ${formatAmount(selectedBusiness.total_revenue)}
                   </span>
                 </div>
                 <button className="section-toggle">
@@ -589,11 +610,11 @@ export default function BusinessStats() {
                     </div>
                     <div className="sales-item">
                       <span className="sales-label">Ingresos Totales</span>
-                      <span className="sales-value">${selectedBusiness.total_revenue?.toFixed(2) || '0.00'}</span>
+                      <span className="sales-value">${formatAmount(selectedBusiness.total_revenue)}</span>
                     </div>
                     <div className="sales-item">
                       <span className="sales-label">Ingresos últimos 30 días</span>
-                      <span className="sales-value">${selectedBusiness.monthly_revenue?.toFixed(2) || '0.00'}</span>
+                      <span className="sales-value">${formatAmount(selectedBusiness.monthly_revenue)}</span>
                     </div>
                     <div className="sales-item">
                       <span className="sales-label">Crecimiento</span>
@@ -622,7 +643,7 @@ export default function BusinessStats() {
                                 border: '1px solid #333',
                                 borderRadius: 'var(--radius-standard)',
                               }}
-                              formatter={(value) => `$${value.toFixed(2)}`}
+                              formatter={(value) => `$${formatAmount(value)}`}
                             />
                             <Bar dataKey="revenue" fill="#10b981" radius={[4, 4, 0, 0]} />
                           </BarChart>
@@ -697,11 +718,10 @@ export default function BusinessStats() {
                               backgroundColor: `${COLORS[index % COLORS.length]}20`,
                             }}
                           >
-                            {mod.icon ? (
-                              <span style={{ fontSize: '20px' }}>{mod.icon}</span>
-                            ) : (
-                              <FiPackage size={20} color={COLORS[index % COLORS.length]} />
-                            )}
+                            {React.createElement(MODULE_ICONS[mod.code] || FiPackage, {
+                              size: 20,
+                              color: COLORS[index % COLORS.length],
+                            })}
                           </div>
                           <div className="business-module-info">
                             <span className="business-module-name">{mod.name}</span>
@@ -829,7 +849,7 @@ export default function BusinessStats() {
                               <FiShoppingBag size={12} /> {product.sales_count || 0} ventas
                             </span>
                             <span className="product-revenue">
-                              ${product.total_revenue?.toFixed(2) || '0.00'}
+                              ${formatAmount(product.total_revenue)}
                             </span>
                           </div>
                         ))}

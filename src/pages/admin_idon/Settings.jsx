@@ -1,18 +1,16 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import PageTemplate from '../../components/PageTemplate';
-import { useConfirm, useAlert } from '../../context/ConfirmContext';
-import Modal from '../../components/General/Modal';
-import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import { useAlert } from '../../context/ConfirmContext';
+import { IconTextButton } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
   FiCheck, FiRefreshCw, FiAlertCircle, FiMessageCircle,
-  FiDollarSign, FiPercent, FiGlobe, FiShield,
-  FiMail, FiGlobe as FiGlobeIcon, FiMapPin
+  FiDollarSign, FiPercent, FiGlobe, FiShield
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
 
-const F = ({ label, hint, children }) => (
-  <div className="settings-form-group">
+const F = ({ label, hint, children, className = '' }) => (
+  <div className={`settings-form-group ${className}`}>
     <label className="settings-form-label">{label}</label>
     {children}
     {hint && <p className="settings-form-hint">{hint}</p>}
@@ -31,7 +29,6 @@ export default function Settings() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [savingWa, setSavingWa] = useState(false);
   const [error, setError] = useState(null);
 
   const load = useCallback(async () => {
@@ -64,29 +61,44 @@ export default function Settings() {
     setRefreshing(false);
   };
 
-  const handleSave = async () => {
-    if (saving) return;
+  const handleSaveAll = async () => {
+    if (saving || !cfg) return;
     setSaving(true);
     try {
-      await adminApi.put('/admin/fiscal-config', cfg);
-      alert.success('Configuración guardada correctamente', '✅ Éxito');
-    } catch (e) {
-      alert.error('Error: ' + e.message);
+      const results = await Promise.allSettled([
+        adminApi.put('/admin/fiscal-config', cfg),
+        adminApi.put('/admin/platform-settings', platform),
+      ]);
+      const failedResults = results
+        .map((result, index) => ({ result, index }))
+        .filter(({ result }) => result.status === 'rejected');
+
+      if (failedResults.length > 0) {
+        const fiscalSaved = results[0].status === 'fulfilled';
+        const platformSaved = results[1].status === 'fulfilled';
+        const statusMessage = fiscalSaved
+          ? 'Se guardó la configuración fiscal, pero no la de soporte.'
+          : platformSaved
+            ? 'Se guardó la configuración de soporte, pero no la fiscal.'
+            : 'No se pudo guardar la configuración fiscal ni la de soporte.';
+        const errorDetails = failedResults.map(({ result, index }) => {
+          const section = index === 0 ? 'Fiscal' : 'Soporte';
+          const detail = result.reason?.response?.data?.message
+            || result.reason?.message
+            || 'Error desconocido';
+          return `${section}: ${detail}`;
+        }).join(' ');
+
+        await alert.error(`${statusMessage} ${errorDetails}`);
+        return;
+      }
+
+      await alert.success(
+        'La configuración fiscal y de soporte se guardó correctamente.',
+        'Configuración Guardada'
+      );
     } finally {
       setSaving(false);
-    }
-  };
-
-  const handleSavePlatform = async () => {
-    if (savingWa) return;
-    setSavingWa(true);
-    try {
-      await adminApi.put('/admin/platform-settings', platform);
-      alert.success('Configuración de soporte guardada correctamente', '✅ Éxito');
-    } catch (e) {
-      alert.error('Error: ' + e.message);
-    } finally {
-      setSavingWa(false);
     }
   };
 
@@ -94,7 +106,7 @@ export default function Settings() {
     <button
       onClick={handleRefresh}
       className="dashboard-refresh-btn-header"
-      disabled={refreshing}
+      disabled={refreshing || saving}
       title="Actualizar datos"
     >
       <FiRefreshCw size={18} className={refreshing ? 'spinning' : ''} />
@@ -290,145 +302,85 @@ export default function Settings() {
               </p>
 
               {/* ===== Número WhatsApp ===== */}
-              <F
-                label="Número WhatsApp Soporte IDON"
-                hint="Formato internacional sin espacios ni guiones. Ej: 593987654321"
-              >
-                <div className="settings-whatsapp-input">
-                  <span className="settings-whatsapp-emoji">📱</span>
+              <div className="settings-support-fields">
+                <F
+                  className="settings-support-field-full"
+                  label="Número WhatsApp Soporte IDON"
+                  hint="Formato internacional sin espacios ni guiones. Ej: 593987654321"
+                >
                   <Input
                     type="tel"
                     value={platform.whatsapp_support_number || ''}
                     onChange={(value) => setPlatform(p => ({ ...p, whatsapp_support_number: value.replace(/[^0-9+]/g, '') }))}
                     placeholder="593987654321"
                     size="md"
-                    className="settings-whatsapp-field"
                   />
+                </F>
+
+                {platform.whatsapp_support_number && (
+                  <div className="settings-whatsapp-preview settings-support-field-full">
+                    <span className="settings-whatsapp-preview-label">Vista previa del enlace:</span>
+                    <span>wa.me/{platform.whatsapp_support_number.replace(/\D/g, '')}</span>
+                  </div>
+                )}
+
+                <div className="settings-contact-divider settings-support-field-full">
+                  <span>Información de Contacto</span>
                 </div>
-              </F>
 
-              {platform.whatsapp_support_number && (
-                <div className="settings-whatsapp-preview">
-                  <span className="settings-whatsapp-preview-label">Vista previa del enlace:</span>
-                  <span>wa.me/{platform.whatsapp_support_number.replace(/\D/g, '')}</span>
-                </div>
-              )}
-
-              {/* ===== INFORMACIÓN DE CONTACTO (sin Teléfono) ===== */}
-              <div className="settings-contact-divider">
-                <span>Información de Contacto</span>
-              </div>
-
-              {/* Email */}
-              <F
-                label="Correo Electrónico"
-                hint="Email de soporte y contacto general"
-              >
-                <div className="settings-contact-input">
-                  <span className="settings-contact-emoji">✉️</span>
+                <F
+                  label="Correo Electrónico"
+                  hint="Email de soporte y contacto general"
+                >
                   <Input
                     type="email"
                     value={platform.contact_email || ''}
                     onChange={(value) => setPlatform(p => ({ ...p, contact_email: value }))}
                     placeholder="soporte@idonplataform.site"
                     size="md"
-                    className="settings-contact-field"
                   />
-                </div>
-              </F>
+                </F>
 
-              {platform.contact_email && (
-                <div className="settings-contact-preview">
-                  <span className="settings-contact-preview-label">✉️ Email:</span>
-                  <span>{platform.contact_email}</span>
-                </div>
-              )}
-
-              {/* Sitio Web */}
-              <F
-                label="Sitio Web"
-                hint="URL del sitio web de IDON"
-              >
-                <div className="settings-contact-input">
-                  <span className="settings-contact-emoji">🌐</span>
+                <F
+                  label="Sitio Web"
+                  hint="URL del sitio web de IDON"
+                >
                   <Input
                     type="url"
                     value={platform.contact_website || ''}
                     onChange={(value) => setPlatform(p => ({ ...p, contact_website: value }))}
                     placeholder="www.idonplataform.site"
                     size="md"
-                    className="settings-contact-field"
                   />
-                </div>
-              </F>
+                </F>
 
-              {platform.contact_website && (
-                <div className="settings-contact-preview">
-                  <span className="settings-contact-preview-label">🌐 Web:</span>
-                  <span>{platform.contact_website}</span>
-                </div>
-              )}
-
-              {/* Ubicación */}
-              <F
-                label="Ubicación"
-                hint="Ciudad y país de la oficina principal"
-              >
-                <div className="settings-contact-input">
-                  <span className="settings-contact-emoji">📍</span>
+                <F
+                  className="settings-support-field-full"
+                  label="Ubicación"
+                  hint="Ciudad y país de la oficina principal"
+                >
                   <Input
                     type="text"
                     value={platform.contact_location || ''}
                     onChange={(value) => setPlatform(p => ({ ...p, contact_location: value }))}
                     placeholder="Santo Domingo, Ecuador"
                     size="md"
-                    className="settings-contact-field"
                   />
-                </div>
-              </F>
-
-              {platform.contact_location && (
-                <div className="settings-contact-preview">
-                  <span className="settings-contact-preview-label">📍 Ubicación:</span>
-                  <span>{platform.contact_location}</span>
-                </div>
-              )}
-
-              <div className="settings-whatsapp-actions">
-                <IconTextButton
-                  variant="success"
-                  size="md"
-                  icon={<FiCheck size={14} />}
-                  onClick={handleSavePlatform}
-                  disabled={savingWa}
-                  loading={savingWa}
-                >
-                  {savingWa ? 'Guardando...' : 'Guardar configuración de soporte'}
-                </IconTextButton>
+                </F>
               </div>
             </div>
           </div>
 
           <div className="settings-footer">
             <IconTextButton
-              variant="secondary"
-              size="md"
-              icon={<FiRefreshCw size={14} />}
-              onClick={handleRefresh}
-              disabled={saving || refreshing}
-              loading={refreshing}
-            >
-              Recargar
-            </IconTextButton>
-            <IconTextButton
               variant="primary"
               size="md"
               icon={<FiCheck size={15} />}
-              onClick={handleSave}
+              onClick={handleSaveAll}
               disabled={saving || !cfg}
               loading={saving}
             >
-              {saving ? 'Guardando...' : 'Guardar configuración fiscal'}
+              {saving ? 'Guardando...' : 'Guardar configuración'}
             </IconTextButton>
           </div>
         </>

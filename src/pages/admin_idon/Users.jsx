@@ -61,7 +61,7 @@ export default function UsersList() {
     try {
       await adminApi.patch(`/admin/users/${user.id}/toggle-active`);
       await load();
-      alert.success(
+      await alert.success(
         `Usuario ${actionPast} correctamente`,
         isActive ? 'Usuario Desactivado' : 'Usuario Activado'
       );
@@ -81,7 +81,10 @@ export default function UsersList() {
     try {
       await adminApi.delete(`/admin/users/${user.id}`);
       await load();
-      alert.success('Usuario eliminado correctamente', '✅ Éxito');
+      await alert.success(
+        `Usuario "${user.first_name} ${user.last_name}" eliminado correctamente`,
+        'Usuario Eliminado'
+      );
     } catch (e) {
       alert.error('Error: ' + e.message);
     }
@@ -313,7 +316,10 @@ function EditUserModal({ user, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/users/${user.id}`, form);
-      alert.success('Usuario actualizado correctamente', '✅ Éxito');
+      await alert.success(
+        `Usuario "${form.first_name} ${form.last_name}" actualizado correctamente`,
+        'Usuario Actualizado'
+      );
       onSaved();
       onClose();
     } catch (e) {

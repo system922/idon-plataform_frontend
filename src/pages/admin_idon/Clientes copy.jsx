@@ -121,7 +121,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
         moduleIds: selectedMods,
         featureIds: selectedFeats,
       });
-      alert.success('Módulos actualizados correctamente', 'Actualización Exitosa');
+      await alert.success('Módulos actualizados correctamente', 'Módulos Actualizados');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -235,7 +235,7 @@ function EditClientModal({ client, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/clients/${client.id}`, form);
-      alert.success('Cliente actualizado correctamente', '✅ Éxito');
+      await alert.success('Cliente actualizado correctamente', 'Cliente Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -351,7 +351,7 @@ function EditBusinessModal({ business, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/businesses/${business.id}`, { name });
-      alert.success('Negocio actualizado correctamente', '✅ Éxito');
+      await alert.success('Negocio actualizado correctamente', 'Negocio Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -693,7 +693,7 @@ export default function ClientsPage() {
         reference: payReference,
       });
       
-      alert.success('Pago registrado correctamente. Suscripción activada.', '✅ Éxito');
+      await alert.success('Pago registrado correctamente. Suscripción activada.', 'Pago Registrado');
       setPayModalOpen(false);
       setPayBusiness(null);
       await loadData();

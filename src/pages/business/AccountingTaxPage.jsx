@@ -162,7 +162,7 @@ function SendDocumentModal({ isOpen, onClose, onSend }) {
       size="md"
       footer={
         <ButtonGroup>
-          <IconTextButton variant="secondary" size="md" onClick={onClose}>
+          <IconTextButton variant="" size="md" onClick={onClose}>
             Cancelar
           </IconTextButton>
           <IconTextButton

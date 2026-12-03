@@ -42,6 +42,7 @@ const ConfirmModal = ({
   confirmText = 'Confirmar',
   cancelText = 'Cancelar',
   danger = false,
+  isLoading = false,
   type = '',
   onConfirm,
   onCancel,
@@ -82,6 +83,7 @@ const ConfirmModal = ({
                 size="md"
                 icon={<X size={14} />}
                 onClick={onCancel}
+                disabled={isLoading}
                 style={{
                   color: 'var(--text-secondary, #4A5568)',
                   background: 'var(--bg-tertiary, #f8fafc)',
@@ -95,6 +97,8 @@ const ConfirmModal = ({
           <IconTextButton
             variant={danger ? 'danger' : 'primary'}
             size="md"
+            loading={isLoading}
+            disabled={isLoading}
             icon={type === 'warning'
               ? <AlertTriangle size={14} />
               : danger

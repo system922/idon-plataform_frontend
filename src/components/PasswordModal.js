@@ -70,7 +70,7 @@ export default function PasswordModal({ open, onClose, onSubmit, submitting, err
           }}>
             <ButtonGroup>
               <Button
-                variant="secondary"
+                variant=""
                 size="md"
                 onClick={onClose}
                 disabled={submitting}

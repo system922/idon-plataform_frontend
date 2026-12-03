@@ -55,7 +55,7 @@ export default function AdminModulos() {
     try {
       await adminApi.delete(`/admin/modules/${id}`);
       await load();
-      alert.success('Módulo eliminado correctamente', '✅ Éxito');
+      await alert.success('Módulo eliminado correctamente', 'Módulo Eliminado');
     } catch (e) {
       alert.error('Error: ' + e.message);
     }
@@ -295,10 +295,10 @@ function ModuloModal({ item, onClose, onSaved }) {
     try {
       if (item) {
         await adminApi.put(`/admin/modules/${item.id}`, form);
-        alert.success('Módulo actualizado correctamente', 'Actualización Exitosa');
+        await alert.success('Módulo actualizado correctamente', 'Módulo Actualizado');
       } else {
         await adminApi.post('/admin/modules', form);
-        alert.success('Módulo creado correctamente', 'Creación Exitosa');
+        await alert.success('Módulo creado correctamente', 'Módulo Creado');
       }
       onSaved();
       onClose();

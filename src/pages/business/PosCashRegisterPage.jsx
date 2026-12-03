@@ -4,18 +4,13 @@ import { useSession } from '../../context/SessionContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import {
   FiBox,
-  FiDollarSign,
   FiAlertCircle,
   FiCheckCircle,
-  FiTrendingUp,
   FiGrid,
   FiCreditCard,
   FiSmartphone,
   FiHeart,
-  FiBriefcase,
   FiPrinter,
-  FiUser,
-  FiClock
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api'; // ✅ CORREGIDO
 import { useCashDrawer } from '../../hooks/useCashDrawer';
@@ -101,8 +96,10 @@ const CierreDeCajaPage = ({
   });
 
   // OBTENER DATOS DEL USUARIO DESDE SESSION
-  const userName = user?.firstName || user?.nombre || user?.name || user?.username || user?.email || 'Usuario';
-  const userRole = user?.role || user?.roleCode || user?.role_code || 'Cajero';
+  const firstName = user?.firstName || user?.first_name || user?.nombre || user?.name || '';
+  const lastName = user?.lastName || user?.last_name || user?.apellido || '';
+  const userName = [firstName, lastName].filter(Boolean).join(' ') || user?.username || user?.email || 'Usuario';
+  const userRole = user?.roleName || user?.role || user?.roleCode || user?.role_code || 'Cajero';
   const userEmail = user?.email || '';
   const userId = user?.id;
 
@@ -113,11 +110,6 @@ const CierreDeCajaPage = ({
     year: 'numeric',
     month: 'long',
     day: 'numeric',
-    timeZone: 'America/Guayaquil'
-  });
-  const horaActual = now.toLocaleTimeString('es-EC', {
-    hour: '2-digit',
-    minute: '2-digit',
     timeZone: 'America/Guayaquil'
   });
 
@@ -633,7 +625,7 @@ const CierreDeCajaPage = ({
             
             <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
               <IconTextButton
-                variant="warning"
+                variant=""
                 size="sm"
                 onClick={() => {
                   const bizInfo = getBusinessInfo();
@@ -673,107 +665,56 @@ const CierreDeCajaPage = ({
           </div>
         )}
 
-        {/* HEADER CON FECHA, HORA Y USUARIO */}
-        <div className="cierre-header">
-          <div className="cierre-header-info">
-            <div className="cierre-header-row">
-              <FiUser size={14} className="cierre-header-icon" />
-              <span className="cierre-header-label">Usuario:</span>
-              <span className="cierre-header-value">{userName}</span>
-            </div>
-            <div className="cierre-header-row">
-              <FiClock size={14} className="cierre-header-icon" />
-              <span className="cierre-header-label">Fecha y Hora:</span>
-              <span className="cierre-header-value">{fechaActual} - {horaActual}</span>
-            </div>
+        <div className="apertura-user-info cierre-user-info">
+          <div className="apertura-user-name">
+            <strong>Usuario:</strong> {userName}
+            {userRole && <span className="apertura-user-role">({userRole})</span>}
           </div>
+          {userEmail && userEmail !== userName && (
+            <div className="apertura-user-email"><strong>Email:</strong> {userEmail}</div>
+          )}
         </div>
 
-        {/* 3 TARJETAS HORIZONTALES */}
-        <div className="cards-row">
-          <div className="card-info">
-            <div className="card-header">
-              <FiBriefcase size={14} />
-              <h4>APERTURA</h4>
+        <div className="cierre-summary-panel">
+          <section className="cierre-summary-item">
+            <div className="cierre-summary-heading">
+              <h3 className="cierre-summary-title">APERTURA</h3>
+              <div className="cierre-summary-value">{money(aperturaTotal)}</div>
             </div>
-            <div className="card-body">
-              <div className="card-row">
-                <span className="label">Efectivo</span>
-                <span className="value">{money(aperturaEfectivo)}</span>
-              </div>
-              <div className="card-row">
-                <span className="label">Banca (Transferencia)</span>
-                <span className="value">{money(aperturaBanca)}</span>
-              </div>
-              <div className="card-divider"></div>
-              <div className="card-row">
-                <span className="label">Total Apertura</span>
-                <span className="value">{money(aperturaTotal)}</span>
-              </div>
+            <div className="cierre-summary-details">
+              <div><span>Efectivo</span><strong>{money(aperturaEfectivo)}</strong></div>
+              <div><span>Banca (Transferencia)</span><strong>{money(aperturaBanca)}</strong></div>
             </div>
-          </div>
+          </section>
 
-          <div className="card-info">
-            <div className="card-header">
-              <FiTrendingUp size={14} />
-              <h4>VENTAS DEL DIA</h4>
+          <section className="cierre-summary-item">
+            <div className="cierre-summary-heading">
+              <h3 className="cierre-summary-title">VENTAS DEL DÍA</h3>
+              <div className="cierre-summary-value">{money(totalVentas)}</div>
             </div>
-            <div className="card-body">
-              <div className="card-row">
-                <span className="label">Efectivo</span>
-                <span className="value">{money(ventasEfectivo)}</span>
-              </div>
-              <div className="card-row">
-                <span className="label">Tarjeta</span>
-                <span className="value">{money(ventasTarjeta)}</span>
-              </div>
-              <div className="card-row">
-                <span className="label">Transferencia</span>
-                <span className="value">{money(ventasTransferencia)}</span>
-              </div>
-              <div className="card-divider"></div>
-              <div className="card-row">
-                <span className="label">Total Ventas Brutas</span>
-                <span className="value">{money(totalVentas)}</span>
-              </div>
+            <div className="cierre-summary-details">
+              <div><span>Efectivo</span><strong>{money(ventasEfectivo)}</strong></div>
+              <div><span>Tarjeta</span><strong>{money(ventasTarjeta)}</strong></div>
+              <div><span>Transferencia</span><strong>{money(ventasTransferencia)}</strong></div>
             </div>
-          </div>
+          </section>
 
-          <div className="card-info">
-            <div className="card-header">
-              <FiDollarSign size={14} />
-              <h4>TOTAL GENERAL ESPERADO</h4>
+          <section className="cierre-summary-item">
+            <div className="cierre-summary-heading">
+              <h3 className="cierre-summary-title">TOTAL GENERAL ESPERADO</h3>
+              <div className="cierre-summary-value">{money(totalGeneralEsperado)}</div>
             </div>
-            <div className="card-body">
-              <div className="card-row">
-                <span className="label">Total Apertura</span>
-                <span className="value">{money(aperturaTotal)}</span>
-              </div>
-              <div className="card-row">
-                <span className="label">+ Ventas Brutas</span>
-                <span className="value">{money(totalVentas)}</span>
-              </div>
+            <div className="cierre-summary-details">
+              <div><span>Total Apertura</span><strong>{money(aperturaTotal)}</strong></div>
+              <div><span>+ Ventas Brutas</span><strong>{money(totalVentas)}</strong></div>
               {gastos > 0 && (
-                <div className="card-row">
-                  <span className="label">- Gastos</span>
-                  <span className="value" style={{ color: 'var(--danger)' }}>-{money(gastos)}</span>
-                </div>
+                <div><span>- Gastos</span><strong className="negative">-{money(gastos)}</strong></div>
               )}
               {totalExtras > 0 && (
-                <div className="card-row">
-                  <span className="label">+ Ingresos Extras</span>
-                  <span className="value" style={{ color: 'var(--success)' }}>{money(totalExtras)}</span>
-                </div>
+                <div><span>+ Ingresos Extras</span><strong className="positive">{money(totalExtras)}</strong></div>
               )}
-              <div className="card-divider"></div>
-              <div className="card-row">
-                <span className="label">= Total Esperado</span>
-                <span className="value" style={{ fontWeight: 700, fontSize: 'var(--font-lg)' }}>
-                  {money(totalGeneralEsperado)}
-                </span>
-              </div>
             </div>
-          </div>
+          </section>
         </div>
 
         {/* CONTEO FISICO - EFECTIVO */}
@@ -930,22 +871,18 @@ const CierreDeCajaPage = ({
                   />
                 </div>
               </div>
-            </div>
 
-            {/* ─── INGRESOS EXTRAS & PROPINA ─── */}
-            <div className="card-info">
-              <div className="card-header">
+              <div className="cierre-inline-section-header">
                 <FiHeart size={14} />
-                <h3>INGRESOS EXTRAS & PROPINA</h3>
+                <span>INGRESOS EXTRAS & PROPINA</span>
               </div>
-              <div className="card-body">
-                <div className="metodo-input">
+
+              <div className="extras-list-container">
+                <div className="metodo-input cierre-extra-label">
                   <label>
                     <FiCreditCard size={12} /> Extras del día
                   </label>
                 </div>
-              </div>
-              <div className="extras-list-container">
                 {/* ... (sin cambios) ... */}
               </div>
 
@@ -1109,7 +1046,7 @@ const CierreDeCajaPage = ({
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={() => onClose?.(false)}
-      title={closing ? "REVISIÓN DE CUADRE" : "CUADRE DE CAJA DIARIO"}
+      title={`Cuadre de caja - ${fechaActual}${closing ? ' (revisión)' : ''}`}
       size="xl"
       className="cierre-modal-container"
       overlayClassName="cierre-modal-overlay"

@@ -94,11 +94,11 @@ export default function Payments() {
       } else if (result.data?.invoice_error) {
         alert.error(`Pago registrado, pero no se pudo emitir la factura: ${result.data.invoice_error}`);
       } else {
-        alert.success(
+        await alert.success(
           result.data?.invoice_number
             ? `Pago registrado. Factura ${result.data.invoice_number} emitida exitosamente.`
             : 'Pago y factura registrados correctamente.',
-          'Éxito'
+          'Pago Registrado'
         );
       }
     } catch (e) {
@@ -132,9 +132,9 @@ export default function Payments() {
         email: item.owner_email,
         businessName: item.business_name,
       });
-      alert.success(
+      await alert.success(
         'Link de pago generado y enviado al correo del cliente exitosamente.',
-        '✅ Correo Enviado'
+        'Link de Pago Enviado'
       );
     } catch (e) {
       alert.error('Error al enviar el link: ' + (e.response?.data?.error || e.message));
@@ -155,7 +155,7 @@ export default function Payments() {
     try {
       await adminApi.post(`/admin/subscriptions/${subId}/suspend`, {});
       await load();
-      alert.success('Negocio suspendido correctamente', '✅ Éxito');
+      await alert.success('Negocio suspendido correctamente', 'Negocio Suspendido');
     } catch (e) {
       alert.error('Error: ' + e.message);
     } finally {
@@ -175,7 +175,7 @@ export default function Payments() {
     try {
       await adminApi.post(`/admin/subscriptions/${subId}/reactivate`, {});
       await load();
-      alert.success('Negocio reactivado correctamente', '✅ Éxito');
+      await alert.success('Negocio reactivado correctamente', 'Negocio Reactivado');
     } catch (e) {
       alert.error('Error: ' + (e.response?.data?.message || e.message));
     } finally {
@@ -841,7 +841,7 @@ function EmailModal({ row, onClose }) {
         dueDate: row.next_billing_at,
       });
       setResult({ ok: true, msg: 'Correo enviado correctamente.' });
-      alert.success('Correo enviado correctamente', '✅ Éxito');
+      await alert.success('Correo enviado correctamente', 'Correo Enviado');
     } catch (e) {
       setResult({ ok: false, msg: e.message || 'Error al enviar.' });
       setError(e.message || 'Error al enviar el correo');

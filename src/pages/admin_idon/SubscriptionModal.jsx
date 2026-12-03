@@ -209,10 +209,10 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
       if (isEdit) {
         payload.status = status;
         await adminApi.put(`/admin/businesses/${business.id}/subscription/${existingSub.id}`, payload);
-        alert.success('Suscripción actualizada correctamente', 'Actualización Exitosa');
+        await alert.success('Suscripción actualizada correctamente', 'Suscripción Actualizada');
       } else {
         await adminApi.post(`/admin/businesses/${business.id}/subscribe`, payload);
-        alert.success('Suscripción creada correctamente', '✅ Suscripción Creada');
+        await alert.success('Suscripción creada correctamente', 'Suscripción Creada');
       }
       setMsg({ ok: true, text: isEdit ? '✅ Suscripción actualizada correctamente' : '✅ Suscripción creada correctamente' });
       onSaved();

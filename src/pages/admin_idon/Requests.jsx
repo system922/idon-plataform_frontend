@@ -220,7 +220,7 @@ export default function AdminSolicitudes() {
     try {
       await adminApi.post(`/admin/${requestId}/approve`, {});
       await loadRequests();
-      alert.success('Solicitud aprobada correctamente');
+      await alert.success('Solicitud aprobada correctamente', 'Solicitud Aprobada');
     } catch (err) {
       alert.error(err.message || 'Error al aprobar');
     }

@@ -141,7 +141,7 @@ export default function AdminIdonNews() {
     try {
       await adminApi.delete(`${ADMIN_NEWS_API}/${id}`);
       await load();
-      alert.success('Novedad eliminada correctamente', '✅ Éxito');
+      await alert.success('Novedad eliminada correctamente', 'Novedad Eliminada');
     } catch (e) {
       alert.error('Error: ' + e.message);
     } finally {
@@ -153,9 +153,9 @@ export default function AdminIdonNews() {
     try {
       await adminApi.patch(`${ADMIN_NEWS_API}/${item.id}/toggle`);
       await load();
-      alert.success(
+      await alert.success(
         item.is_active ? 'Novedad desactivada' : 'Novedad activada',
-        '✅ Éxito'
+        item.is_active ? 'Novedad Desactivada' : 'Novedad Activada'
       );
     } catch (e) {
       alert.error('Error: ' + e.message);
@@ -461,7 +461,7 @@ function EditModal({ item, onClose, onSaved }) {
         setImagePreview(imageUrl);
         setImageFile(null);
         if (imageInputRef.current) imageInputRef.current.value = '';
-        alert.success('Imagen subida correctamente', '✅ Éxito');
+        await alert.success('Imagen subida correctamente', 'Imagen Subida');
       } else {
         alert.error('No se recibió la URL de la imagen');
       }
@@ -491,7 +491,7 @@ function EditModal({ item, onClose, onSaved }) {
       setImagePreview(null);
       setImageFile(null);
       if (imageInputRef.current) imageInputRef.current.value = '';
-      alert.success('Imagen eliminada correctamente', '✅ Éxito');
+      await alert.success('Imagen eliminada correctamente', 'Imagen Eliminada');
     } catch (e) {
       console.error('❌ Error al eliminar imagen:', e);
       alert.error('Error al eliminar imagen: ' + e.message);
@@ -516,10 +516,10 @@ function EditModal({ item, onClose, onSaved }) {
       let result;
       if (isNew) {
         result = await adminApi.post(ADMIN_NEWS_API, payload);
-        alert.success('Novedad creada correctamente', '✅ Éxito');
+        await alert.success('Novedad creada correctamente', 'Novedad Creada');
       } else {
         result = await adminApi.put(`${ADMIN_NEWS_API}/${item.id}`, payload);
-        alert.success('Novedad actualizada correctamente', '✅ Éxito');
+        await alert.success('Novedad actualizada correctamente', 'Novedad Actualizada');
       }
       
       // Si hay imagen pendiente y la novedad ya tiene ID
@@ -549,7 +549,7 @@ function EditModal({ item, onClose, onSaved }) {
       )}
       <ButtonGroup>
         <IconTextButton
-          variant="secondary"
+          variant=""
           size="md"
           onClick={onClose}
           disabled={saving}

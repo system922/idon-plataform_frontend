@@ -2,12 +2,12 @@
 import React, { useState, useEffect } from 'react';
 import {
   FiFileText, FiFile, FiDownload, FiTrash2, FiRefreshCw,
-  FiCalendar, FiFilter, FiUsers, FiDollarSign, FiPackage,
-  FiTrendingUp, FiPieChart, FiBarChart2, FiClock,
-  FiEye, FiCheckCircle, FiAlertCircle
+  FiUsers, FiDollarSign, FiPackage, FiTrendingUp, FiPieChart, FiClock,
+  FiCheckCircle, FiAlertCircle
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
-import { adminApi } from '../../config/api';
+import { adminApi, api } from '../../config/api';
+import '../../styles/General/Pages/ReportsGenerator.css';
 
 export default function ReportsGenerator() {
   const [loading, setLoading] = useState(true);
@@ -15,6 +15,7 @@ export default function ReportsGenerator() {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState(null);
   const [reports, setReports] = useState([]);
+  const [generatedReport, setGeneratedReport] = useState(null);
   const [selectedType, setSelectedType] = useState('revenue');
   const [reportConfig, setReportConfig] = useState({
     date_from: '',
@@ -32,15 +33,17 @@ export default function ReportsGenerator() {
     { id: 'general', name: 'General', icon: FiPieChart, color: '#06b6d4' },
   ];
 
-  const fetchReports = async () => {
+  const fetchReports = async (showLoading = true) => {
     try {
-      setLoading(true);
+      setError(null);
+      if (showLoading) setLoading(true);
       const res = await adminApi.get('/admin/reports');
-      setReports(res.data || []);
+      if (!Array.isArray(res.data)) throw new Error('La respuesta del historial de reportes no es válida.');
+      setReports(res.data);
     } catch (err) {
-      setError(err.message || 'Error al cargar reportes');
+      setError(err.response?.data?.message || err.message || 'Error al cargar reportes');
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   };
 
@@ -50,21 +53,27 @@ export default function ReportsGenerator() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchReports();
-    setRefreshing(false);
+    try {
+      await fetchReports(false);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleGenerate = async () => {
     setGenerating(true);
+    setError(null);
+    setGeneratedReport(null);
     try {
       const res = await adminApi.post('/admin/reports/generate', {
         type: selectedType,
         ...reportConfig,
       });
-      await fetchReports();
-      alert('Reporte generado correctamente');
+      if (!res?.ok || !res.data) throw new Error(res?.message || 'El servidor no devolvió el reporte generado.');
+      setGeneratedReport(res.data);
+      await fetchReports(false);
     } catch (err) {
-      setError(err.message || 'Error al generar reporte');
+      setError(err.response?.data?.message || err.message || 'Error al generar reporte');
     } finally {
       setGenerating(false);
     }
@@ -72,19 +81,21 @@ export default function ReportsGenerator() {
 
   const handleDownload = async (id) => {
     try {
-      const res = await adminApi.get(`/admin/reports/${id}/download`, {
+      const res = await api.get(`/admin/reports/${id}/download`, {
         responseType: 'blob',
       });
-      const url = window.URL.createObjectURL(new Blob([res.data]));
+      const url = window.URL.createObjectURL(res.data);
       const link = document.createElement('a');
       link.href = url;
-      const filename = res.headers['content-disposition']?.split('filename=')[1] || `report_${id}.pdf`;
+      const disposition = res.headers['content-disposition'] || '';
+      const filename = disposition.match(/filename="?([^";]+)"?/i)?.[1] || `report_${id}`;
       link.setAttribute('download', filename);
       document.body.appendChild(link);
       link.click();
       link.remove();
+      window.setTimeout(() => window.URL.revokeObjectURL(url), 1000);
     } catch (err) {
-      setError(err.message || 'Error al descargar reporte');
+      setError(err.response?.data?.message || err.message || 'Error al descargar reporte');
     }
   };
 
@@ -92,9 +103,10 @@ export default function ReportsGenerator() {
     if (window.confirm('¿Eliminar este reporte?')) {
       try {
         await adminApi.delete(`/admin/reports/${id}`);
-        fetchReports();
+        if (generatedReport?.id === id) setGeneratedReport(null);
+        await fetchReports(false);
       } catch (err) {
-        setError(err.message || 'Error al eliminar reporte');
+        setError(err.response?.data?.message || err.message || 'Error al eliminar reporte');
       }
     }
   };
@@ -150,25 +162,32 @@ export default function ReportsGenerator() {
     >
       <div className="reports-container">
         {/* Tipos de reportes */}
-        <div className="reports-types-grid">
+        <div className="reports-types-grid" role="group" aria-label="Tipo de reporte">
           {reportTypes.map((type) => {
             const Icon = type.icon;
             const isActive = selectedType === type.id;
             return (
-              <div
+              <button
+                type="button"
                 key={type.id}
                 className={`report-type-card ${isActive ? 'active' : ''}`}
-                onClick={() => setSelectedType(type.id)}
+                onClick={() => {
+                  setSelectedType(type.id);
+                  setGeneratedReport(null);
+                }}
+                aria-pressed={isActive}
               >
                 <div className="report-type-icon" style={{ color: type.color }}>
                   <Icon size={28} />
                 </div>
                 <div className="report-type-name">{type.name}</div>
                 <div className="report-type-desc">Reporte de {type.name.toLowerCase()}</div>
-              </div>
+              </button>
             );
           })}
         </div>
+
+        {error && <div className="reports-error" role="alert">{error}</div>}
 
         {/* Configuración de reporte */}
         <div className="report-config">
@@ -223,6 +242,57 @@ export default function ReportsGenerator() {
             </button>
           </div>
         </div>
+
+        {generatedReport && (
+          <section className="reports-preview">
+            <div className="reports-preview-header">
+              <div>
+                <h3>{generatedReport.name}</h3>
+                <span>{generatedReport.row_count} registros encontrados</span>
+              </div>
+              <button
+                type="button"
+                className="report-action-icon download"
+                onClick={() => handleDownload(generatedReport.id)}
+                title="Descargar reporte"
+                aria-label="Descargar reporte generado"
+              >
+                <FiDownload size={18} />
+              </button>
+            </div>
+            {generatedReport.data?.length ? (
+              <>
+                <div className="reports-preview-table-wrap">
+                  <table className="reports-preview-table">
+                    <thead>
+                      <tr>
+                        {Object.keys(generatedReport.data[0]).map((column) => <th key={column}>{column.replace(/_/g, ' ')}</th>)}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {generatedReport.data.map((row, rowIndex) => (
+                        <tr key={`${generatedReport.id}-${rowIndex}`}>
+                          {Object.keys(generatedReport.data[0]).map((column) => (
+                            <td key={column}>
+                              {row[column] == null ? '—' : typeof row[column] === 'boolean' ? (row[column] ? 'Sí' : 'No') : String(row[column])}
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {(generatedReport.preview_truncated || generatedReport.truncated) && (
+                  <p className="reports-preview-note">
+                    Se muestran los primeros {generatedReport.data.length} registros. Descarga el archivo para consultar el reporte completo.
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="reports-preview-empty">No se encontraron datos para el período seleccionado.</p>
+            )}
+          </section>
+        )}
 
         {/* Historial de reportes */}
         <div className="reports-history">

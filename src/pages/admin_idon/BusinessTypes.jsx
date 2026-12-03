@@ -58,7 +58,7 @@ export default function BusinessTypes() {
     try {
       await adminApi.delete(`/admin/business-types/${id}`);
       await load();
-      alert.success('Tipo de negocio eliminado correctamente', '✅ Éxito');
+      await alert.success('Tipo de negocio eliminado correctamente', 'Tipo de Negocio Eliminado');
     } catch (e) {
       console.error('❌ Error deleting business type:', e);
       alert.error('Error: ' + e.message);
@@ -285,10 +285,10 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
     try {
       if (item) {
         await adminApi.put(`/admin/business-types/${item.id}`, form);
-        alert.success('Tipo de negocio actualizado correctamente', '✅ Éxito');
+        await alert.success('Tipo de negocio actualizado correctamente', 'Tipo de Negocio Actualizado');
       } else {
         await adminApi.post('/admin/business-types', form);
-        alert.success('Tipo de negocio creado correctamente', '✅ Éxito');
+        await alert.success('Tipo de negocio creado correctamente', 'Tipo de Negocio Creado');
       }
       onSaved();
       onClose();
@@ -309,7 +309,7 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
       )}
       <ButtonGroup>
         <IconTextButton
-          variant="secondary"
+          variant=""
           size="md"
           onClick={onClose}
           disabled={saving}

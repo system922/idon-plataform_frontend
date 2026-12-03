@@ -62,7 +62,7 @@ export default function Features() {
     try {
       await adminApi.delete(`/admin/features/${id}`);
       await load();
-      alert.success('Funcionalidad eliminada correctamente', '✅ Éxito');
+      await alert.success('Funcionalidad eliminada correctamente', 'Funcionalidad Eliminada');
     } catch (e) {
       alert.error('Error: ' + e.message);
     }
@@ -323,10 +323,10 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
     try {
       if (item) {
         await adminApi.put(`/admin/features/${item.id}`, form);
-        alert.success('Funcionalidad actualizada correctamente', '✅ Éxito');
+        await alert.success('Funcionalidad actualizada correctamente', 'Funcionalidad Actualizada');
       } else {
         await adminApi.post('/admin/features', form);
-        alert.success('Funcionalidad creada correctamente', '✅ Éxito');
+        await alert.success('Funcionalidad creada correctamente', 'Funcionalidad Creada');
       }
       onSaved();
       onClose();
@@ -351,7 +351,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
       )}
       <ButtonGroup>
         <IconTextButton
-          variant="secondary"
+          variant=""
           size="md"
           onClick={onClose}
           disabled={saving}

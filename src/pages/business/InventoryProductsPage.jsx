@@ -8,6 +8,7 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import SearchInput from '../../components/General/SearchInput';
 import ProductModal from '../../components/ProductModal';
 import ConfirmModal from '../../components/ConfirmModal';
+import { useAlert } from '../../context/ConfirmContext';
 import { useToast } from '../../components/Toast';
 import { fetchWithAuth } from '../../config/api';
 import { formatCurrency, calculatePVP, toNumber } from '../../utils/productUtils';
@@ -31,6 +32,7 @@ const ProductosPage = () => {
   const [loadError, setLoadError] = useState('');
 
   const { showToast, ToastContainer } = useToast();
+  const alert = useAlert();
 
   // ── Carga de productos ──────────────────────────────────────────
   const loadProducts = useCallback(async () => {
@@ -101,6 +103,7 @@ const ProductosPage = () => {
   // ── Eliminar producto ──────────────────────────────────────────────────
   const handleDeleteProduct = useCallback(async () => {
     if (!confirmDelete) return;
+    const productName = confirmDelete.name || 'producto';
     setDeleting(true);
     try {
       const res = await fetchWithAuth(`/products/${confirmDelete.id}`, {
@@ -112,15 +115,15 @@ const ProductosPage = () => {
         throw new Error(errorData.error || 'Error al eliminar producto');
       }
       
-      showToast('Producto eliminado', 'success');
       await loadProducts();
       setConfirmDelete(null);
+      await alert.success(`Producto "${productName}" eliminado correctamente`, 'Producto Eliminado');
     } catch (error) {
       showToast(error.message || ERROR_MESSAGES.DELETE_PRODUCT, 'error');
     } finally {
       setDeleting(false);
     }
-  }, [confirmDelete, loadProducts, showToast]);
+  }, [confirmDelete, loadProducts, showToast, alert]);
 
   // ── Handlers para abrir/cerrar modal ──────────────────────────────────
   const handleOpenCreate = () => {
@@ -364,7 +367,7 @@ const ProductosPage = () => {
           isOpen={!!confirmDelete}
           title="Eliminar producto"
           message={`¿Estás seguro de eliminar "${confirmDelete?.name || 'este producto'}"?`}
-          type="danger"
+          danger
           confirmText="Eliminar"
           onConfirm={handleDeleteProduct}
           onCancel={() => setConfirmDelete(null)}

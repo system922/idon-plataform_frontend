@@ -135,7 +135,7 @@ export default function Roles() {
     try {
       await adminApi.delete(`/admin/tenant-roles/${id}?businessId=${selectedBiz.id}`);
       await loadRoles();
-      alert.success('Rol eliminado correctamente', 'Eliminación Exitosa');
+      await alert.success('Rol eliminado correctamente', 'Rol Eliminado');
     } catch (e) {
       alert.error('Error: ' + e.message);
     }
@@ -359,10 +359,10 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
       const payload = { businessId, ...form };
       if (item) {
         await adminApi.put(`/admin/tenant-roles/${item.id}`, payload);
-        alert.success('Rol actualizado correctamente', '✅ Éxito');
+        await alert.success('Rol actualizado correctamente', 'Rol Actualizado');
       } else {
         await adminApi.post('/admin/tenant-roles', payload);
-        alert.success('Rol creado correctamente', '✅ Éxito');
+        await alert.success('Rol creado correctamente', 'Rol Creado');
       }
       onSaved();
       onClose();
@@ -385,7 +385,7 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
       )}
       <ButtonGroup>
         <IconTextButton
-          variant="secondary"
+          variant=""
           size="md"
           onClick={onClose}
           disabled={saving}

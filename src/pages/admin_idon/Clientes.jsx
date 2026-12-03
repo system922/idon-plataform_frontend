@@ -127,7 +127,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
         moduleIds: selectedMods,
         featureIds: selectedFeats,
       });
-      alert.success('Módulos actualizados correctamente', 'Actualización Exitosa');
+      await alert.success('Módulos actualizados correctamente', 'Módulos Actualizados');
       setHasChanges(false); // <-- ya no hay cambios pendientes
       if (onSaved) onSaved();
     } catch (e) {
@@ -157,7 +157,10 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
     setError('');
     try {
       const res = await adminApi.post(`/admin/businesses/${business.id}/provision`);
-      alert.success(res.data.message || 'Aprovisionamiento completado exitosamente');
+      await alert.success(
+        res.data.message || 'Aprovisionamiento completado exitosamente',
+        'Aprovisionamiento Completado'
+      );
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -297,7 +300,7 @@ function EditClientModal({ client, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/clients/${client.id}`, form);
-      alert.success('Cliente actualizado correctamente', '✅ Éxito');
+      await alert.success('Cliente actualizado correctamente', 'Cliente Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -414,7 +417,7 @@ function EditBusinessModal({ business, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/businesses/${business.id}`, { name });
-      alert.success('Negocio actualizado correctamente', '✅ Éxito');
+      await alert.success('Negocio actualizado correctamente', 'Negocio Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
@@ -847,7 +850,7 @@ export default function ClientsPage() {
       } else if (result.invoice_error) {
         alert.error(`Pago registrado, pero no se pudo emitir la factura: ${result.invoice_error}`);
       } else {
-        alert.success('Pago registrado y factura emitida correctamente.', '✅ Éxito');
+        await alert.success('Pago registrado y factura emitida correctamente.', 'Pago Registrado');
       }
     } catch (e) {
       const errorMessage = e.response?.data?.message || e.message || 'Error al registrar el pago';

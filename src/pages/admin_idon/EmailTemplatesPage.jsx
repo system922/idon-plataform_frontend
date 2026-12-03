@@ -66,7 +66,7 @@ export default function EmailTemplatesPage() {
     try {
       await adminApi.delete(`/admin/email-templates/${type}`);
       await load();
-      alert.success('Plantilla eliminada correctamente', '✅ Éxito');
+      await alert.success('Plantilla eliminada correctamente', 'Plantilla Eliminada');
     } catch (e) {
       alert.error('Error: ' + e.message);
     } finally {
@@ -80,9 +80,9 @@ export default function EmailTemplatesPage() {
         ...tpl, is_active: !tpl.is_active,
       });
       await load();
-      alert.success(
+      await alert.success(
         tpl.is_active ? 'Plantilla desactivada' : 'Plantilla activada',
-        '✅ Éxito'
+        tpl.is_active ? 'Plantilla Desactivada' : 'Plantilla Activada'
       );
     } catch (e) {
       alert.error('Error: ' + e.message);
@@ -335,10 +335,10 @@ function EditModal({ tpl, onClose, onSaved }) {
       const payload = { ...form, variables: detectedVars };
       if (isNew) {
         await adminApi.post('/admin/email-templates', payload);
-        alert.success('Plantilla creada correctamente', '✅ Éxito');
+        await alert.success('Plantilla creada correctamente', 'Plantilla Creada');
       } else {
         await adminApi.put(`/admin/email-templates/${tpl.type}`, payload);
-        alert.success('Plantilla actualizada correctamente', '✅ Éxito');
+        await alert.success('Plantilla actualizada correctamente', 'Plantilla Actualizada');
       }
       onSaved();
     } catch (e) {
@@ -357,7 +357,7 @@ function EditModal({ tpl, onClose, onSaved }) {
       )}
       <ButtonGroup>
         <IconTextButton
-          variant="secondary"
+          variant=""
           size="md"
           onClick={onClose}
           disabled={saving}

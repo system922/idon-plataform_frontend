@@ -145,11 +145,11 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
         });
       }
       
-      alert.success(
+      await alert.success(
         request.status === 'approved' 
           ? 'Módulos actualizados correctamente en el negocio' 
           : 'Selección guardada correctamente',
-        'Actualización Exitosa'
+        request.status === 'approved' ? 'Módulos Actualizados' : 'Selección Guardada'
       );
       
       if (onSave) onSave();
@@ -170,7 +170,7 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
         featureIds: selectedFeats,
       });
       
-      alert.success(
+      await alert.success(
         `La solicitud "${request.empresa}" ha sido aprobada correctamente. El negocio ya puede comenzar a operar.`,
         'Solicitud Aprobada'
       );
@@ -422,7 +422,7 @@ export default function AdminSolicitudes() {
     try {
       await adminApi.post(`/admin/${requestId}/approve`, {});
       await loadRequests();
-      alert.success('Solicitud aprobada correctamente');
+      await alert.success('Solicitud aprobada correctamente', 'Solicitud Aprobada');
     } catch (err) {
       setError(err.message || 'Error al aprobar la solicitud');
       setTimeout(() => setError(''), 5000);

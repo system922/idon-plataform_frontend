@@ -162,7 +162,7 @@ export default function PendingPayments() {
       if (selectedPayment?.sub_id === payment.sub_id) {
         await loadCollectionHistory(payment);
       }
-      alert.success('El enlace de pago fue enviado al correo del propietario.');
+      await alert.success('El enlace de pago fue enviado al correo del propietario.', 'Enlace de Pago Enviado');
     } catch (err) {
       alert.error(
         'No se pudo enviar el enlace: ' +

@@ -45,6 +45,52 @@
   border: 1px solid var(--border-color);
 }
 
+.modal-standard-theme {
+  color: var(--text-primary, #1a202c);
+}
+
+.modal-standard-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.modal-standard-theme textarea,
+.modal-standard-theme select {
+  background: var(--bg-input, #ffffff) !important;
+  border: 1px solid var(--border-color, #e2e8f0) !important;
+  border-radius: var(--radius-standard, 6px) !important;
+  color: var(--text-primary, #1a202c) !important;
+  font-family: var(--font-family, inherit);
+  box-shadow: none;
+  -webkit-text-fill-color: var(--text-primary, #1a202c) !important;
+}
+
+.modal-standard-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.modal-standard-theme textarea {
+  padding: 9px 12px;
+}
+
+.modal-standard-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.modal-standard-theme textarea:focus,
+.modal-standard-theme select:focus {
+  border-color: var(--primary, #f97316) !important;
+  box-shadow: 0 0 0 3px var(--primary-bg, rgba(249, 115, 22, 0.12)) !important;
+  outline: none;
+}
+
+.modal-standard-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):disabled,
+.modal-standard-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):read-only,
+.modal-standard-theme textarea:disabled,
+.modal-standard-theme textarea:read-only,
+.modal-standard-theme select:disabled {
+  background: #f1f5f9 !important;
+  color: #64748b !important;
+  opacity: 1 !important;
+  -webkit-text-fill-color: #64748b !important;
+}
+
+.modal-standard-theme input::placeholder,
+.modal-standard-theme textarea::placeholder {
+  color: var(--text-placeholder, #94a3b8) !important;
+  opacity: 1;
+}
+
 @keyframes modalSlideUp {
   from {
     opacity: 0;

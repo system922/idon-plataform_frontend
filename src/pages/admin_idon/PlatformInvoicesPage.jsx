@@ -89,7 +89,10 @@ export default function PlatformInvoicesPage() {
     setSending(true);
     try {
       await adminApi.post(`/admin/einvoicing/invoices/${selectedInvoice.invoice_id}/email`, { email: email.trim() });
-      alert.success(`Factura ${selectedInvoice.invoice_number} enviada a ${email.trim()}.`, '✅ Éxito');
+      await alert.success(
+        `Factura ${selectedInvoice.invoice_number} enviada a ${email.trim()}.`,
+        'Factura Enviada'
+      );
       setSelectedInvoice(null);
     } catch (sendError) {
       alert.error(`No se pudo enviar la factura: ${sendError.response?.data?.message || sendError.message}`);
@@ -103,7 +106,7 @@ export default function PlatformInvoicesPage() {
     try {
       await adminApi.post(`/admin/einvoicing/payments/${invoice.billing_history_id}/emit`, {});
       await load();
-      alert.success('Factura emitida y enviada a autorización del SRI.', '✅ Éxito');
+      await alert.success('Factura emitida y enviada a autorización del SRI.', 'Factura Emitida');
     } catch (retryError) {
       alert.error(`No se pudo emitir la factura: ${retryError.response?.data?.message || retryError.message}`);
     } finally {

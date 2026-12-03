@@ -3,6 +3,16 @@ import ConfirmModal, { useConfirm } from './ConfirmModal';
 
 const ConfirmContext = createContext(null);
 
+const getSuccessTitle = (message) => {
+  const text = typeof message === 'string' ? message.trim().replace(/^✅\s*/, '') : '';
+  if (!text) return 'Operación completada';
+
+  const action = text.match(
+    /^(.+?\b(?:actualizad[oa]s?|modificad[oa]s?|cread[oa]s?|eliminad[oa]s?|borrad[oa]s?|registrad[oa]s?|guardad[oa]s?|enviad[oa]s?|subid[oa]s?|cargad[oa]s?|duplicad[oa]s?|activad[oa]s?|desactivad[oa]s?|aplicad[oa]s?|aprobad[oa]s?|reactivad[oa]s?|suspendid[oa]s?))\b/i
+  );
+  return action?.[1]?.trim() || text.split(/[.!?\n]/, 1)[0].trim();
+};
+
 export const useConfirmContext = () => {
   const context = useContext(ConfirmContext);
   if (!context) {
@@ -26,10 +36,13 @@ export const useAlert = () => {
         onConfirm: () => {},
       });
     },
-    success: (message, title = '✅ Éxito') => {
+    success: (message, title) => {
+      const successTitle = !title || title === '✅ Éxito' || title === 'Éxito'
+        ? getSuccessTitle(message)
+        : title;
       return showConfirm({
         message,
-        title,
+        title: successTitle,
         danger: false,
         confirmText: 'Aceptar',
         cancelText: null,
