@@ -18,10 +18,13 @@ import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import { fetchWithAuth } from '../../config/api'; 
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import { getMetodoPagoLabel } from '../../utils/helpers';
 
 // ─── Helper para formatear fechas ────────────────────────────────────────────
 const formatDate = (dateValue) => {
   if (!dateValue) return '-';
+  const dateOnly = typeof dateValue === 'string' && dateValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
   const date = new Date(dateValue);
   return isNaN(date.getTime()) ? '-' : date.toLocaleDateString('es-EC');
 };
@@ -76,6 +79,10 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 
 // ─── Helper para convertir a número seguro ───────────────────────────────────
 const toNumber = (val) => Number(val) || 0;
+const formatPaymentMethod = (method) => {
+  const normalizedMethod = String(method || '').trim().toLowerCase();
+  return normalizedMethod === 'legacy' ? 'Pago histórico' : getMetodoPagoLabel(normalizedMethod);
+};
 
 function ReceivablePaymentsHistory({ receivableId }) {
   const [payments, setPayments] = useState([]);
@@ -104,35 +111,54 @@ function ReceivablePaymentsHistory({ receivableId }) {
   }, [receivableId]);
 
   return (
-    <section style={{ marginTop: '20px' }}>
-      <h3>Historial de pagos</h3>
+    <section style={{ marginTop: '24px' }}>
+      <h3 style={{ margin: '0 0 14px', fontSize: '18px' }}>Historial de pagos</h3>
       {loading && <p>Cargando pagos...</p>}
       {error && <div className="alert alert-error">{error}</div>}
       {!loading && !error && !payments.length && <p>No hay pagos registrados.</p>}
       {!loading && !error && payments.length > 0 && (
-        <div style={{ overflowX: 'auto' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-            <thead>
+        <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '10px' }}>
+          <table style={{ width: '100%', minWidth: '780px', borderCollapse: 'collapse', fontSize: '13px' }}>
+            <thead style={{ background: '#f8fafc', color: '#475569' }}>
               <tr>
-                <th>Fecha</th>
-                <th>Monto</th>
-                <th>Método</th>
-                <th>Referencia</th>
-                <th>Notas</th>
-                <th>Registrado por</th>
+                {['Fecha', 'Monto', 'Método', 'Referencia', 'Notas', 'Registrado por'].map(label => (
+                  <th key={label} style={{ padding: '11px 12px', textAlign: 'left', whiteSpace: 'nowrap', borderBottom: '1px solid #e2e8f0' }}>
+                    {label}
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {payments.map(payment => (
-                <tr key={payment.id}>
-                  <td>{payment.paid_at ? new Date(payment.paid_at).toLocaleString('es-EC') : '—'}</td>
-                  <td>${toNumber(payment.amount).toFixed(2)}</td>
-                  <td>{payment.payment_method || '—'}</td>
-                  <td>{payment.reference_number || '—'}</td>
-                  <td>{payment.notes || '—'}</td>
-                  <td>{payment.registered_by_name || '—'}</td>
-                </tr>
-              ))}
+              {payments.map((payment, index) => {
+                const paidAt = payment.paid_at
+                  ? new Intl.DateTimeFormat('es-EC', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit',
+                    hourCycle: 'h23',
+                    timeZone: 'America/Guayaquil',
+                  }).format(new Date(payment.paid_at))
+                  : '—';
+                const cellStyle = {
+                  padding: '11px 12px',
+                  borderBottom: index === payments.length - 1 ? 'none' : '1px solid #e2e8f0',
+                  background: index % 2 ? '#f8fafc' : '#fff',
+                  color: '#334155',
+                  verticalAlign: 'top',
+                };
+                return (
+                  <tr key={payment.id}>
+                    <td style={{ ...cellStyle, whiteSpace: 'nowrap' }}>{paidAt}</td>
+                    <td style={{ ...cellStyle, whiteSpace: 'nowrap', fontWeight: 600 }}>${toNumber(payment.amount).toFixed(2)}</td>
+                    <td style={cellStyle}>{formatPaymentMethod(payment.payment_method)}</td>
+                    <td style={cellStyle}>{payment.reference_number || '—'}</td>
+                    <td style={{ ...cellStyle, minWidth: '140px' }}>{payment.notes || '—'}</td>
+                    <td style={{ ...cellStyle, minWidth: '130px' }}>{payment.registered_by_name || '—'}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -163,7 +189,7 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
         amount: receivable.amount || '',
         description: receivable.description || '',
         due_date: receivable.due_date?.split('T')[0] || '',
-        invoice_number: receivable.invoice_number || '',
+        invoice_number: receivable.invoice_number || receivable.order_number || '',
         status: receivable.status || 'pending',
         notes: receivable.notes || ''
       });
@@ -198,7 +224,7 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
   };
 
   const selectedCustomer = customers.find(c => c.id === form.customer_id);
-  const customerName = selectedCustomer?.name || '';
+  const customerName = selectedCustomer?.name || receivable?.customer_name || '';
   const isPaid = receivable?.status === 'paid';
   const readOnly = isPaid || viewOnly;
 
@@ -208,11 +234,11 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
       isOpen={true}
       onClose={onClose}
       title={viewOnly ? 'Cuenta por cobrar e historial' : 'Editar cuenta por cobrar'}
-      size="lg"
+      size={viewOnly ? 'xl' : 'lg'}
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant="secondary"
+            variant={viewOnly ? 'primary' : 'secondary'}
             size="md"
             onClick={onClose}
             disabled={saving}
@@ -246,91 +272,82 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
         </div>
       )}
 
-      <form id="receivable-edit-form" onSubmit={handleSubmit} style={{ padding: '0' }}>
-        {/* Fila 1: N° Factura y Cliente */}
-        <div className="form-row">
-          <div className="form-group">
-            <label>N° Factura/Comprobante</label>
-            <input
-              type="text"
-              value={form.invoice_number}
-              disabled={true}
-              placeholder="Factura #"
-            />
+      {viewOnly ? (
+        <section style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '12px' }}>
+          {[
+            ['N° Factura/Comprobante', form.invoice_number || '—'],
+            ['Cliente', customerName || '—'],
+            ['Monto', `$${toNumber(form.amount).toFixed(2)}`],
+            ['Descripción', form.description || '—'],
+            ['Fecha de vencimiento', formatDate(form.due_date)],
+            ['Estado', form.status === 'pending' ? 'Pendiente' : form.status === 'partial' ? 'Pago parcial' : form.status === 'paid' ? 'Pagado' : form.status === 'overdue' ? 'Vencido' : 'Pendiente'],
+          ].map(([label, value]) => (
+            <div key={label} style={{ padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: '9px', background: '#f8fafc', minWidth: 0 }}>
+              <div style={{ marginBottom: '5px', color: '#64748b', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>{label}</div>
+              <div style={{ color: '#1e293b', fontSize: '14px', fontWeight: 500, overflowWrap: 'anywhere' }}>{value}</div>
+            </div>
+          ))}
+          {form.notes && (
+            <div style={{ gridColumn: '1 / -1', padding: '12px 14px', border: '1px solid #e2e8f0', borderRadius: '9px', background: '#fff' }}>
+              <div style={{ marginBottom: '5px', color: '#64748b', fontSize: '11px', fontWeight: 600, textTransform: 'uppercase' }}>Notas</div>
+              <div style={{ color: '#334155', fontSize: '14px', overflowWrap: 'anywhere' }}>{form.notes}</div>
+            </div>
+          )}
+        </section>
+      ) : (
+        <form id="receivable-edit-form" onSubmit={handleSubmit} style={{ padding: '0' }}>
+          <div className="form-row">
+            <div className="form-group">
+              <label>N° Factura/Comprobante</label>
+              <input type="text" value={form.invoice_number} disabled={true} placeholder="Factura #" />
+            </div>
+            <div className="form-group">
+              <label>Cliente *</label>
+              <input type="text" value={customerName} disabled={true} placeholder="Cliente" />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Monto *</label>
+              <input type="number" step="0.01" value={form.amount} disabled={true} placeholder="0.00" />
+            </div>
+            <div className="form-group">
+              <label>Descripción *</label>
+              <input type="text" value={form.description} disabled={true} placeholder="Ej: Venta de productos, Servicio..." />
+            </div>
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Fecha de vencimiento *</label>
+              <input
+                type="date"
+                value={form.due_date}
+                onChange={e => setForm({ ...form, due_date: e.target.value })}
+                disabled={readOnly}
+              />
+            </div>
+            <div className="form-group">
+              <label>Estado</label>
+              <input
+                type="text"
+                value={form.status === 'pending' ? 'Pendiente' : form.status === 'partial' ? 'Pago parcial' : form.status === 'paid' ? 'Pagado' : form.status === 'overdue' ? 'Vencido' : 'Pendiente'}
+                disabled={true}
+                placeholder="Estado"
+              />
+            </div>
           </div>
           <div className="form-group">
-            <label>Cliente *</label>
-            <input
-              type="text"
-              value={customerName}
-              disabled={true}
-              placeholder="Cliente"
-            />
-          </div>
-        </div>
-
-        {/* Fila 2: Monto y Descripción */}
-        <div className="form-row">
-          <div className="form-group">
-            <label>Monto *</label>
-            <input
-              type="number"
-              step="0.01"
-              value={form.amount}
-              disabled={true}
-              placeholder="0.00"
-            />
-          </div>
-          <div className="form-group">
-            <label>Descripción *</label>
-            <input
-              type="text"
-              value={form.description}
-              disabled={true}
-              placeholder="Ej: Venta de productos, Servicio..."
-            />
-          </div>
-        </div>
-
-        {/* Fila 3: Fecha de vencimiento y Estado */}
-        <div className="form-row">
-          <div className="form-group">
-            <label>Fecha de vencimiento *</label>
-            <input
-              type="date"
-              value={form.due_date}
-              onChange={e => setForm({ ...form, due_date: e.target.value })}
+            <label>Notas (opcional)</label>
+            <textarea
+              value={form.notes}
+              onChange={e => setForm({ ...form, notes: e.target.value })}
+              rows={3}
+              placeholder="Notas adicionales..."
               disabled={readOnly}
             />
           </div>
-          <div className="form-group">
-            <label>Estado</label>
-            <input
-              type="text"
-              value={
-                form.status === 'pending' ? 'Pendiente' :
-                form.status === 'partial' ? 'Pago parcial' :
-                form.status === 'paid' ? 'Pagado' :
-                form.status === 'overdue' ? 'Vencido' : 'Pendiente'
-              }
-              disabled={true}
-              placeholder="Estado"
-            />
-          </div>
-        </div>
-
-        {/* Notas (opcional) */}
-        <div className="form-group">
-          <label>Notas (opcional)</label>
-          <textarea
-            value={form.notes}
-            onChange={e => setForm({ ...form, notes: e.target.value })}
-            rows={3}
-            placeholder="Notas adicionales..."
-            disabled={readOnly}
-          />
-        </div>
-      </form>
+        </form>
+      )}
       <ReceivablePaymentsHistory receivableId={receivable.id} />
     </Modal>
   );
