@@ -1,13 +1,24 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
   BarChart3,
   Boxes,
+  ChevronLeft,
+  ChevronRight,
   FileCheck2,
   MonitorSmartphone,
+  Pause,
+  Play,
 } from 'lucide-react';
 import PublicHeader from '../components/PublicHeader';
+
+const deviceSlides = [
+  { label: 'Todos los dispositivos', className: 'all' },
+  { label: 'Computador', className: 'desktop' },
+  { label: 'Tablet', className: 'tablet' },
+  { label: 'Celular', className: 'phone' },
+];
 
 const benefits = [
   {
@@ -32,7 +43,42 @@ const benefits = [
   },
 ];
 
-const LandingPage = () => (
+const LandingPage = () => {
+  const [activeDeviceSlide, setActiveDeviceSlide] = useState(0);
+  const [isDeviceCarouselPlaying, setIsDeviceCarouselPlaying] = useState(() => (
+    !window.matchMedia
+    || !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  ));
+  const touchStartX = useRef(null);
+
+  useEffect(() => {
+    if (!isDeviceCarouselPlaying) return undefined;
+
+    const timeoutId = window.setTimeout(() => {
+      setActiveDeviceSlide((current) => (current + 1) % deviceSlides.length);
+    }, 6000);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [activeDeviceSlide, isDeviceCarouselPlaying]);
+
+  const changeDeviceSlide = (offset) => {
+    setActiveDeviceSlide((current) => (
+      (current + offset + deviceSlides.length) % deviceSlides.length
+    ));
+  };
+
+  const handleDeviceSwipe = (event) => {
+    const startX = touchStartX.current;
+    const endX = event.changedTouches[0]?.screenX;
+    touchStartX.current = null;
+
+    if (startX === null || typeof endX !== 'number' || Math.abs(startX - endX) < 40) return;
+    changeDeviceSlide(startX > endX ? 1 : -1);
+  };
+
+  const activeSlide = deviceSlides[activeDeviceSlide];
+
+  return (
   <div className="landing-container">
     <PublicHeader />
 
@@ -65,30 +111,136 @@ const LandingPage = () => (
 
       <section className="landing-product" id="producto" aria-labelledby="landing-product-title">
         <div className="landing-section-heading">
-          <h2 id="landing-product-title">Así se ve IDON Control</h2>
+          <h2 id="landing-product-title">IDON en todos tus dispositivos</h2>
           <p>
-            Explora el panel de control y la pantalla de ventas y facturación de la plataforma.
+            Administra tu negocio desde computador, tablet o celular, con la misma información
+            siempre a mano.
           </p>
         </div>
-        <div className="landing-gallery">
-          <img
-            src="/landing-640.webp"
-            srcSet="/landing-320.webp 320w, /landing-400.webp 400w, /landing-640.webp 640w, /landing-800.webp 800w, /landing-1200.webp 1200w"
-            sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 1240px) calc((100vw - 64px) / 2), 576px"
-            alt="Panel de control de IDON Control con indicadores y gráfico de ventas"
-            width="634"
-            height="272"
-            loading="lazy"
-          />
-          <img
-            src="/landing2-640.webp"
-            srcSet="/landing2-320.webp 320w, /landing2-400.webp 400w, /landing2-640.webp 640w, /landing2-800.webp 800w, /landing2-1200.webp 1200w"
-            sizes="(max-width: 600px) calc(100vw - 32px), (max-width: 1240px) calc((100vw - 64px) / 2), 576px"
-            alt="Pantalla de ventas y facturación de IDON Control"
-            width="634"
-            height="272"
-            loading="lazy"
-          />
+        <div className="landing-device-viewport">
+          <div
+            id="landing-device-stage"
+            key={activeDeviceSlide}
+            className={`landing-devices landing-devices--${activeSlide.className}`}
+            role="group"
+            aria-label={`Vista ${activeDeviceSlide + 1} de ${deviceSlides.length}: ${activeSlide.label}`}
+            onTouchStart={(event) => {
+              touchStartX.current = event.changedTouches[0]?.screenX ?? null;
+            }}
+            onTouchEnd={handleDeviceSwipe}
+          >
+            <div className="landing-device landing-device--desktop">
+              <div className="landing-device__monitor">
+                <div className="landing-device__monitor-frame">
+                  <div className="landing-device__screen">
+                    <img
+                      src="/landing-devices/desktop.png"
+                      alt="Panel de IDON Control en computador"
+                      width="1918"
+                      height="832"
+                      loading="lazy"
+                    />
+                  </div>
+                </div>
+                <div className="landing-device__monitor-neck" />
+                <div className="landing-device__monitor-stand" />
+              </div>
+            </div>
+
+            <div className="landing-device landing-device--tablet">
+              <div className="landing-device__tablet-frame">
+                <span className="landing-device__tablet-camera" aria-hidden="true" />
+                <div className="landing-device__screen">
+                  <img
+                    src="/landing-devices/tablet.png"
+                    alt="IDON Control abierto en una tablet"
+                    width="537"
+                    height="715"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="landing-device landing-device--phone">
+              <div className="landing-device__phone-frame">
+                <span className="landing-device__phone-camera" aria-hidden="true" />
+                <span className="landing-device__phone-home" aria-hidden="true" />
+                <div className="landing-device__screen">
+                  <img
+                    src="/landing-devices/mobile.png"
+                    alt="IDON Control abierto en un celular"
+                    width="415"
+                    height="715"
+                    loading="lazy"
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div
+          className="landing-carousel-controls"
+          role="group"
+          aria-label="Controles del carrusel"
+          onKeyDown={(event) => {
+            if (event.key === 'ArrowRight') {
+              event.preventDefault();
+              changeDeviceSlide(1);
+            } else if (event.key === 'ArrowLeft') {
+              event.preventDefault();
+              changeDeviceSlide(-1);
+            }
+          }}
+        >
+          <button
+            className="landing-carousel-controls__arrow"
+            type="button"
+            aria-label="Mostrar vista anterior"
+            aria-controls="landing-device-stage"
+            onClick={() => changeDeviceSlide(-1)}
+          >
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <div
+            className="landing-carousel-controls__slides"
+            role="group"
+            aria-label="Seleccionar vista"
+          >
+            {deviceSlides.map((slide, index) => (
+              <button
+                className={`landing-carousel-controls__dot${index === activeDeviceSlide ? ' is-active' : ''}`}
+                key={slide.className}
+                type="button"
+                aria-label={`Mostrar: ${slide.label}`}
+                aria-pressed={index === activeDeviceSlide}
+                aria-controls="landing-device-stage"
+                onClick={() => setActiveDeviceSlide(index)}
+              />
+            ))}
+          </div>
+          <span className="landing-carousel-controls__label">{activeSlide.label}</span>
+          <button
+            className="landing-carousel-controls__arrow"
+            type="button"
+            aria-label="Mostrar vista siguiente"
+            aria-controls="landing-device-stage"
+            onClick={() => changeDeviceSlide(1)}
+          >
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+          <button
+            className="landing-carousel-controls__toggle"
+            type="button"
+            aria-label={isDeviceCarouselPlaying ? 'Pausar rotación' : 'Reanudar rotación'}
+            aria-pressed={!isDeviceCarouselPlaying}
+            onClick={() => setIsDeviceCarouselPlaying((playing) => !playing)}
+          >
+            {isDeviceCarouselPlaying
+              ? <Pause size={16} aria-hidden="true" />
+              : <Play size={16} aria-hidden="true" />}
+          </button>
         </div>
       </section>
 
@@ -124,6 +276,7 @@ const LandingPage = () => (
       </section>
     </main>
   </div>
-);
+  );
+};
 
 export default LandingPage;
