@@ -269,6 +269,10 @@
   margin-bottom: 20px;
 }
 
+.report-sale-detail .detail-section {
+  margin-bottom: 24px;
+}
+
 .detail-section:last-child {
   margin-bottom: 0;
 }
@@ -291,8 +295,29 @@
 
 .detail-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px 20px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 24px;
+}
+
+.report-sale-detail .invoice-detail-grid {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 2.4fr);
+  gap: 14px 18px;
+}
+
+.report-sale-detail .order-detail-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.invoice-detail-grid .detail-value {
+  font-size: 12px;
+}
+
+.invoice-detail-grid .status-badge {
+  align-self: flex-start;
+  max-width: 100%;
+  padding-right: 7px;
+  padding-left: 7px;
+  overflow-wrap: anywhere;
 }
 
 .detail-item {
@@ -324,6 +349,15 @@
   word-break: break-all;
 }
 
+.detail-item-access {
+  min-width: 0;
+}
+
+.detail-item-access .detail-value-mono {
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 /* ─── Items Table dentro del modal ──────────────────────────────────────── */
 .detail-items-table {
   margin-top: 12px;
@@ -339,11 +373,12 @@
 .items-table-wrapper {
   border: 1px solid var(--border-color);
   border-radius: var(--radius-standard);
-  overflow: hidden;
+  overflow-x: auto;
 }
 
 .items-table-wrapper table {
   width: 100%;
+  min-width: 640px;
   border-collapse: collapse;
   font-size: 12px;
 }
@@ -384,65 +419,53 @@
 
 /* ─── Summary Section ────────────────────────────────────────────────────── */
 .detail-summary {
-  background: var(--primary-bg);
-  border: 1px solid var(--border-primary);
-  border-radius: var(--radius-standard);
-  padding: 16px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
 }
 
-.detail-summary .detail-section-title {
-  border-bottom-color: var(--border-primary);
-}
-
-.summary-grid {
+.summary-breakdown {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr 1fr;
   gap: 8px;
 }
 
-.summary-item {
-  padding: 8px 12px;
-  background: var(--bg-secondary);
-  border-radius: var(--radius-standard);
-  border: 1px solid var(--border-color);
+.summary-row,
+.summary-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.summary-item label {
-  font-size: 10px;
-  font-weight: 600;
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.summary-row {
+  color: var(--text-secondary);
+  font-size: 14px;
 }
 
-.summary-item .summary-value {
-  font-size: 16px;
-  font-weight: 700;
+.summary-row strong {
   color: var(--text-primary);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
 }
 
-.summary-item-total {
-  background: var(--primary);
-  border-color: var(--primary);
-}
-
-.summary-item-total label {
-  color: rgba(255, 255, 255, 0.7);
-}
-
-.summary-item-total .summary-value {
-  color: #ffffff;
-  font-size: 18px;
+.summary-total {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ─── Responsive ──────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
   .detail-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .summary-grid {
-    grid-template-columns: 1fr 1fr;
+  .report-sale-detail .invoice-detail-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 2.4fr);
+    gap: 10px;
   }
 
   .products-toolbar {
@@ -474,8 +497,13 @@
 }
 
 @media (max-width: 480px) {
-  .summary-grid {
-    grid-template-columns: 1fr 1fr;
+  .report-sale-detail .detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .report-sale-detail .invoice-detail-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.8fr) minmax(0, 0.9fr) minmax(0, 2.4fr);
+    gap: 8px;
   }
 
   .report-date-range-inputs {

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useSession } from '../../context/SessionContext';
 import {
   FiCalendar, FiChevronDown, FiRefreshCw, FiAlertCircle,
-  FiDollarSign, FiShoppingCart, FiX, FiUser, FiFileText, FiEye
+  FiShoppingCart, FiX, FiUser, FiFileText, FiEye
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
@@ -107,6 +107,7 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
 
   const factura = detail?.factura || {};
   const orden = detail?.orden || {};
+  const descuento = Number(factura.descuento ?? sale.descuento ?? 0);
 
   return (
     <Modal
@@ -118,7 +119,7 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant="danger"
+            variant=""
             size="md"
             icon={<FiX size={14} />}
             onClick={onClose}
@@ -144,13 +145,13 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
       )}
 
       {detail && !loading && (
-        <div>
+        <div className="report-sale-detail">
           {/* Datos de la Factura */}
           <div className="detail-section">
             <h4 className="detail-section-title">
               <FiFileText size={16} /> Datos de la Factura
             </h4>
-            <div className="detail-grid">
+            <div className="detail-grid invoice-detail-grid">
               <div className="detail-item">
                 <label>N° Factura</label>
                 <span className="detail-value">{factura.numero_factura || sale.numero_factura_electronica || 'N/A'}</span>
@@ -166,7 +167,7 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
                 <span className="detail-value">{formatDate(factura.fecha_emision || sale.fecha)}</span>
               </div>
               {factura.clave_acceso && (
-                <div className="detail-item">
+                <div className="detail-item detail-item-access">
                   <label>Clave Acceso</label>
                   <span className="detail-value-mono">{factura.clave_acceso}</span>
                 </div>
@@ -181,12 +182,12 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
             </h4>
             <div className="detail-grid">
               <div className="detail-item">
-                <label>Nombre</label>
-                <span className="detail-value">{factura.cliente_nombre || sale.cliente_nombre || 'CONSUMIDOR FINAL'}</span>
-              </div>
-              <div className="detail-item">
                 <label>RUC/CI</label>
                 <span className="detail-value">{factura.cliente_ruc || sale.cliente_cedula || '-'}</span>
+              </div>
+              <div className="detail-item">
+                <label>Nombre</label>
+                <span className="detail-value">{factura.cliente_nombre || sale.cliente_nombre || 'CONSUMIDOR FINAL'}</span>
               </div>
             </div>
           </div>
@@ -197,14 +198,10 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
               <h4 className="detail-section-title">
                 <FiShoppingCart size={16} /> Datos de la Orden
               </h4>
-              <div className="detail-grid">
+              <div className="detail-grid order-detail-grid">
                 <div className="detail-item">
                   <label>N° Orden</label>
                   <span className="detail-value">{orden.numero_orden || '-'}</span>
-                </div>
-                <div className="detail-item">
-                  <label>Mesa</label>
-                  <span className="detail-value">{orden.mesa || '-'}</span>
                 </div>
               </div>
 
@@ -236,14 +233,6 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
                           </tr>
                         ))}
                       </tbody>
-                      <tfoot>
-                        <tr>
-                          <td colSpan="3"></td>
-                          <td className="text-right"><strong>Subtotal:</strong></td>
-                          <td className="text-right"><strong>{formatCurrency(orden.orden_subtotal || factura.subtotal)}</strong></td>
-                          <td className="text-right"><strong>{formatCurrency(orden.orden_total || factura.total)}</strong></td>
-                        </tr>
-                      </tfoot>
                     </table>
                   </div>
                 </div>
@@ -253,26 +242,25 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
 
           {/* Resumen de Totales */}
           <div className="detail-summary">
-            <h4 className="detail-section-title">
-              <FiDollarSign size={16} /> Resumen de Totales
-            </h4>
-            <div className="summary-grid">
-              <div className="summary-item">
-                <label>Subtotal</label>
-                <div className="summary-value">{formatCurrency(factura.subtotal || sale.subtotal)}</div>
+            <div className="summary-breakdown">
+              <div className="summary-row">
+                <span>Subtotal</span>
+                <strong>{formatCurrency(factura.subtotal || sale.subtotal)}</strong>
               </div>
-              <div className="summary-item">
-                <label>IVA</label>
-                <div className="summary-value">{formatCurrency(factura.iva || sale.iva || 0)}</div>
+              <div className="summary-row">
+                <span>IVA</span>
+                <strong>{formatCurrency(factura.iva || sale.iva || 0)}</strong>
               </div>
-              <div className="summary-item">
-                <label>Descuento</label>
-                <div className="summary-value">{formatCurrency(factura.descuento || sale.descuento || 0)}</div>
-              </div>
-              <div className="summary-item summary-item-total">
-                <label>Total</label>
-                <div className="summary-value">{formatCurrency(factura.total || sale.total)}</div>
-              </div>
+              {descuento !== 0 && (
+                <div className="summary-row">
+                  <span>Descuento</span>
+                  <strong>{formatCurrency(descuento)}</strong>
+                </div>
+              )}
+            </div>
+            <div className="summary-total">
+              <strong>TOTAL</strong>
+              <strong>{formatCurrency(factura.total || sale.total)}</strong>
             </div>
           </div>
         </div>

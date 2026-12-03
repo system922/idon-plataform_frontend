@@ -1,9 +1,8 @@
 import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from '../../context/SessionContext';
 import {
-  FiBarChart2, FiPackage, FiDownload, FiCalendar,
-  FiChevronDown, FiRefreshCw, FiAlertCircle, FiTrendingUp,
-  FiDollarSign, FiShoppingCart, FiX
+  FiBarChart2, FiDownload, FiCalendar,
+  FiChevronDown, FiRefreshCw, FiAlertCircle, FiX
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
@@ -64,19 +63,16 @@ const getDateRangeFromPeriod = (period, customStart, customEnd) => {
 };
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────
-function SummaryCard({ title, value, icon, color, subtitle, loading }) {
+function SummaryCard({ title, value, subtitle, loading }) {
   return (
-    <div className="report-product-card">
-      <div className="report-product-card-icon" style={{ color }}>{icon}</div>
-      <div className="report-product-card-content">
-        <div className="report-product-card-title">{title}</div>
-        {loading ? (
-          <div className="report-product-card-value skeleton-loading">Cargando...</div>
-        ) : (
-          <div className="report-product-card-value">{value ?? '0'}</div>
-        )}
-        {subtitle && <div className="report-product-card-subtitle">{subtitle}</div>}
-      </div>
+    <div className="rd-kpi" aria-busy={loading}>
+      <div className="rd-kpi-label">{title}</div>
+      {loading ? (
+        <div className="rd-kpi-value skeleton-loading">Cargando...</div>
+      ) : (
+        <div className="rd-kpi-value">{value ?? '0'}</div>
+      )}
+      {subtitle && <div className="rd-kpi-meta">{subtitle}</div>}
     </div>
   );
 }
@@ -542,11 +538,11 @@ export default function ReportsProductsPage() {
     >
       {error && <div className="alert alert-error"><FiAlertCircle size={16} /> {error}</div>}
 
-      <div className="report-summary-grid">
-        <SummaryCard title="Total Productos Vendidos" value={(stats.total_productos_vendidos ?? 0).toLocaleString()} icon={<FiShoppingCart size={24} />} color="var(--text-primary)" loading={loading} />
-        <SummaryCard title="Ventas Totales" value={fmtCurrency(stats.total_ventas ?? 0)} icon={<FiDollarSign size={24} />} color="var(--text-primary)" loading={loading} />
-        <SummaryCard title="Ganancia Bruta" value={fmtCurrency(stats.ganancia_bruta ?? 0)} icon={<FiTrendingUp size={24} />} color={stats.ganancia_bruta >= 0 ? 'var(--success)' : 'var(--danger)'} loading={loading} />
-        <SummaryCard title="Margen Bruto" value={`${(stats.margen_bruto ?? 0).toFixed(1)}%`} icon={<FiBarChart2 size={24} />} color={stats.margen_bruto >= 0 ? 'var(--success)' : 'var(--danger)'} loading={loading} />
+      <div className="rd-kpi-strip report-summary-grid">
+        <SummaryCard title="Total Productos Vendidos" value={(stats.total_productos_vendidos ?? 0).toLocaleString()} loading={loading} />
+        <SummaryCard title="Ventas Totales" value={fmtCurrency(stats.total_ventas ?? 0)} loading={loading} />
+        <SummaryCard title="Ganancia Bruta" value={fmtCurrency(stats.ganancia_bruta ?? 0)} loading={loading} />
+        <SummaryCard title="Margen Bruto" value={`${(stats.margen_bruto ?? 0).toFixed(1)}%`} loading={loading} />
       </div>
 
       {filteredProducts.length > 0 && (
