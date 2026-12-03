@@ -1492,7 +1492,7 @@ export default function ReportExcelButton({
 
           border: 'none',
 
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
 
           cursor:
             generating || !config

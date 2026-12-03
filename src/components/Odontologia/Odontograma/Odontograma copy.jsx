@@ -189,7 +189,7 @@ export default function OdontogramaDigital({
           height: `${pos.height}%`,
           backgroundColor: isSelected ? 'rgba(104,66,254,0.4)' : bgColor,
           border: isSelected ? '2px solid #6842fe' : `1.5px solid ${borderColor}`,
-          borderRadius: 4,
+          borderRadius: 'var(--radius-standard)',
           cursor: readOnly ? 'default' : 'pointer',
           display: 'flex',
           flexDirection: 'column',
@@ -217,7 +217,7 @@ export default function OdontogramaDigital({
       <img
         src={odontogramaImg}
         alt="Odontograma"
-        style={{ width: '100%', display: 'block', borderRadius: 8 }}
+        style={{ width: '100%', display: 'block', borderRadius: 'var(--radius-standard)'}}
       />
       {Object.keys(TOOTH_POSITIONS).map(num => renderTooth(parseInt(num)))}
     </div>

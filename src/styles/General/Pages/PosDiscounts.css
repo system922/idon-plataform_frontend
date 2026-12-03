@@ -36,7 +36,7 @@
   display: flex;
   gap: 2px;
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: 2px;
   background: var(--bg-tertiary, #f8fafc);
   flex-shrink: 0;
@@ -44,7 +44,7 @@
 
 .view-toggle-btn {
   padding: var(--space-1, 4px) var(--space-2, 8px);
-  border-radius: var(--radius-xs, 4px);
+  border-radius: var(--radius-xs, var(--radius-standard));
   border: none;
   background: transparent;
   color: var(--text-muted, #6b7280);
@@ -93,7 +93,7 @@
 .discount-card {
   background: var(--bg-card, #ffffff);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius, 16px);
+  border-radius: var(--radius, var(--radius-standard));
   padding: var(--space-4, 16px);
   transition: var(--transition, all 0.3s cubic-bezier(0.4, 0, 0.2, 1));
   display: flex;
@@ -139,7 +139,7 @@
   width: 40px;
   height: 40px;
   flex-shrink: 0;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   background: var(--bg-tertiary, #f8fafc);
   display: flex;
   align-items: center;
@@ -176,7 +176,7 @@
 .discount-card-status {
   font-size: 10px;
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-weight: var(--font-weight-bold, 700);
   white-space: nowrap;
   flex-shrink: 0;
@@ -269,7 +269,7 @@
 
 .discounts-empty-btn {
   padding: var(--space-2, 8px) var(--space-5, 20px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   border: none;
   background: var(--primary, #f97316);
   color: white;
@@ -369,7 +369,7 @@
 .basic-tab-mode-btn {
   flex: 1;
   padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   border: 1px solid transparent;
   cursor: pointer;
   font-size: var(--font-size-sm, 13px);
@@ -420,7 +420,7 @@
 .basic-tab-textarea {
   width: 100%;
   padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   border: 1px solid var(--border-color, #E2E8F0);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -461,7 +461,7 @@
   gap: var(--space-2, 8px);
   background: var(--purple-bg, rgba(168, 85, 247, 0.07));
   border: 1px solid var(--purple, rgba(168, 85, 247, 0.2));
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-2, 8px) var(--space-3, 10px);
 }
 
@@ -489,7 +489,7 @@
 .combo-section__qty-btn {
   background: var(--bg-secondary, #222);
   border: 1px solid var(--border-color, #444);
-  border-radius: var(--radius-xs, 4px);
+  border-radius: var(--radius-xs, var(--radius-standard));
   color: var(--text-secondary, #ccc);
   width: 22px;
   height: 22px;
@@ -574,7 +574,7 @@
 
 .combo-section__add-btn {
   padding: 9px 14px;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   font-size: var(--font-size-sm, 13px);
   font-weight: var(--font-weight-bold, 700);
   border: none;
@@ -651,7 +651,7 @@
 .category-modes__btn {
   flex: 1;
   padding: var(--space-3, 12px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   cursor: pointer;
   text-align: center;
   font-size: var(--font-size-sm, 13px);
@@ -712,7 +712,7 @@
 
 /* ─── Info boxes ────────────────────────────────────────────────── */
 .info-box {
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   padding: var(--space-3, 14px);
   font-size: var(--font-size-sm, 13px);
   color: var(--text-secondary, rgba(255, 255, 255, 0.75));
@@ -749,7 +749,7 @@
 .info-box__highlight {
   padding: var(--space-2, 8px) var(--space-3, 10px);
   background: rgba(59, 130, 246, 0.1);
-  border-radius: var(--radius-sm, 7px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   margin-bottom: var(--space-2, 10px);
 }
 
@@ -804,7 +804,7 @@
   gap: var(--space-3, 14px);
   background: rgba(236, 72, 153, 0.05);
   border: 1px solid rgba(236, 72, 153, 0.2);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   padding: var(--space-3, 14px);
   margin-bottom: var(--space-3, 12px);
 }
@@ -827,7 +827,7 @@
 .coupon-section__mode-btn {
   flex: 1;
   padding: 9px 10px;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   font-size: var(--font-size-sm, 12px);
   font-weight: var(--font-weight-bold, 700);
   cursor: pointer;
@@ -871,7 +871,7 @@
   max-height: 220px;
   overflow-y: auto;
   border: 1px solid var(--border-color, #2a2a2a);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: var(--bg-secondary, #0d0d0d);
 }
 
@@ -929,7 +929,7 @@
 
 .coupon-section__product-info {
   background: rgba(0, 0, 0, 0.25);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-3, 10px) var(--space-3, 12px);
   font-size: var(--font-size-sm, 12px);
   line-height: 1.7;
@@ -980,7 +980,7 @@
 .basic-tab-display-input {
   width: 100%;
   padding: var(--space-2, 8px) var(--space-3, 12px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   border: 1px solid var(--border-color, #E2E8F0);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -1165,7 +1165,7 @@
     padding: var(--space-2, 10px);
     font-size: var(--font-size-xs, 11px);
     line-height: 1.5;
-    border-radius: var(--radius-sm, 8px);
+    border-radius: var(--radius-sm, var(--radius-standard));
   }
 
   .info-box__highlight {
@@ -1483,7 +1483,7 @@
   font-weight: var(--font-weight-semibold, 600);
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -1515,7 +1515,7 @@
   background: var(--bg-tertiary, #f8fafc);
   color: var(--text-primary);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   cursor: pointer;
   transition: all 0.15s ease;
   font-size: var(--font-size-sm, 13px);
@@ -1635,7 +1635,7 @@
   font-weight: var(--font-weight-semibold, 600);
   cursor: pointer;
   padding: 4px 8px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   transition: all 0.15s ease;
   white-space: nowrap;
 }
@@ -1666,7 +1666,7 @@
   padding: 6px 8px;
   background: var(--bg-tertiary, #f8fafc);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   cursor: pointer;
   transition: all 0.15s ease;
   font-size: var(--font-size-sm, 13px);
@@ -1875,7 +1875,7 @@
     padding: 3px 4px;
     font-size: var(--font-size-xs, 10px);
     min-height: 24px;
-    border-radius: var(--radius-xs, 4px);
+    border-radius: var(--radius-xs, var(--radius-standard));
     gap: 4px;
   }
 
@@ -2291,7 +2291,7 @@
 .conditions-combobox:focus-within {
   outline: 2px solid var(--primary, #f97316);
   outline-offset: 1px;
-  border-radius: var(--radius, 8px);
+  border-radius: var(--radius, var(--radius-standard));
 }
 
 .conditions-checkboxes .checkbox-label input[type="checkbox"]:focus-visible {
@@ -2483,7 +2483,7 @@
   .discount-card {
     padding: var(--space-2, 8px);
     min-height: 130px;
-    border-radius: var(--radius-sm, 12px);
+    border-radius: var(--radius-sm, var(--radius-standard));
   }
 
   .discount-card-header {
@@ -2494,7 +2494,7 @@
     width: 28px;
     height: 28px;
     font-size: 14px;
-    border-radius: var(--radius-sm, 8px);
+    border-radius: var(--radius-sm, var(--radius-standard));
   }
 
   .discount-card-name {

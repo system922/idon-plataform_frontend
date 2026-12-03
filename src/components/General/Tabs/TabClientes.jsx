@@ -227,19 +227,19 @@ function TopCustomersBarChart({ customers, formatUtils, onSelectCustomer }) {
         flexWrap: 'wrap'
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#fbbf24' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#fbbf24' }} />
           Top 1
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#94a3b8' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#94a3b8' }} />
           Top 2
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#cd7f32' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#cd7f32' }} />
           Top 3
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: 'var(--primary)', opacity: 0.6 }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: 'var(--primary)', opacity: 0.6 }} />
           Resto
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>

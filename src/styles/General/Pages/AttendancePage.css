@@ -288,7 +288,7 @@
 
 .att-status-badge {
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: var(--font-weight-medium);
   font-size: var(--font-size-xs);
 }

@@ -210,7 +210,7 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
 
         <div style={{
           padding: '10px 14px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           background: 'var(--info-bg, rgba(59, 130, 246, 0.08))',
           color: 'var(--info, #3b82f6)',
           fontSize: '12px',
@@ -485,7 +485,7 @@ function PaymentOptionsModal({
                   }}
                   style={{
                     padding: '8px 16px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-standard)',
                     border: isActive 
                       ? '2px solid var(--primary, #2563eb)' 
                       : isCompleted
@@ -542,7 +542,7 @@ function PaymentOptionsModal({
         {/* Información de la recepción */}
         <div style={{
           padding: '16px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           background: 'var(--bg-secondary, #f8f9fa)',
           border: '1px solid var(--border, #e9ecef)'
         }}>
@@ -565,7 +565,7 @@ function PaymentOptionsModal({
         {/* Campos de ingreso - USANDO DATOS DEL PROVEEDOR ACTIVO */}
         <div style={{
           padding: '16px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           background: 'var(--bg-secondary, #f8f9fa)',
           border: '1px solid var(--border, #e9ecef)'
         }}>
@@ -644,7 +644,7 @@ function PaymentOptionsModal({
           <div style={{
             marginTop: '12px',
             padding: '10px 14px',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             background: isFullPayment
               ? 'var(--success-bg, rgba(40, 167, 69, 0.08))' 
               : 'var(--warning-bg, rgba(255, 193, 7, 0.08))',

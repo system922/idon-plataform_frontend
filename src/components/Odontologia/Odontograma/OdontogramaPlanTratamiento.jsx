@@ -59,7 +59,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
           alignItems: 'center',
           gap: '6px',
           padding: '6px 14px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px dashed #2563eb',
           background: 'transparent',
           color: '#2563eb',
@@ -89,7 +89,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onChange={(e) => setServicioId(e.target.value)}
         style={{
           padding: '6px 12px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e2e8f0',
           fontSize: '12px',
           background: '#fff',
@@ -112,7 +112,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onClick={handleAdd}
         style={{
           padding: '6px 16px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
           color: '#fff',
@@ -137,7 +137,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onClick={() => setShowSelect(false)}
         style={{
           padding: '6px 8px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: '#ef4444',
           color: '#fff',
@@ -175,16 +175,16 @@ const TratamientosDienteReadOnly = ({ tratamientos }) => {
               gap: '6px',
               padding: '4px 8px',
               background: '#f8fafc',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               fontSize: '12px',
             }}
           >
             <span style={{ fontWeight: 500, color: '#0f172a' }}>{t.servicio}</span>
-            <span style={{ fontSize: '11px', fontWeight: 600, color: '#0f172a', padding: '2px 6px', borderRadius: '4px', background: '#f1f5f9' }}>
+            <span style={{ fontSize: '11px', fontWeight: 600, color: '#0f172a', padding: '2px 6px', borderRadius: 'var(--radius-standard)', background: '#f1f5f9' }}>
               ${t.price || 0}
             </span>
-            <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: '10px', fontSize: '10px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
+            <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 'var(--radius-standard)', fontSize: '10px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
               {estadoInfo.label}
             </span>
           </div>
@@ -223,7 +223,7 @@ export default function OdontogramaPlanTratamiento({
 
   if (isInicial) {
     return (
-      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
+      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
         <FiAlertCircle size={32} style={{ color: '#94a3b8', marginBottom: '12px' }} />
         <h4 style={{ color: '#475569', marginBottom: '8px' }}>Plan de Tratamiento no disponible</h4>
         <p style={{ color: '#94a3b8', fontSize: '14px' }}>El plan solo está disponible en la fase <strong>Evolución</strong>.</p>
@@ -239,16 +239,16 @@ export default function OdontogramaPlanTratamiento({
     });
 
     return (
-      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', maxHeight: '650px', display: 'flex', flexDirection: 'column' }}>
+      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', maxHeight: '650px', display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', background: 'linear-gradient(135deg, #f8fafc, #f1f5f9)', borderBottom: '2px solid #e2e8f0', flexShrink: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
             <FiList size={22} style={{ color: '#2563eb' }} />
             <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Plan de Tratamiento - Alta</h4>
-            <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <FiCheckCircle size={14} /> Completado
             </span>
           </div>
-          <button onClick={onClosePlan} style={{ padding: '6px 14px', fontSize: '13px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#64748b', fontWeight: 500 }}>
+          <button onClick={onClosePlan} style={{ padding: '6px 14px', fontSize: '13px', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-standard)', background: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#64748b', fontWeight: 500 }}>
             <FiX size={16} /> Cerrar
           </button>
         </div>
@@ -282,15 +282,15 @@ export default function OdontogramaPlanTratamiento({
                   const estadoInfo = ESTADOS_TRATAMIENTO.find((e) => e.value === estadoGeneral) || ESTADOS_TRATAMIENTO[0];
 
                   return (
-                    <tr key={toothKey} style={{ background: '#ffffff', borderRadius: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
+                    <tr key={toothKey} style={{ background: '#ffffff', borderRadius: 'var(--radius-standard)', boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
                       <td style={{ padding: '12px 12px', fontWeight: 700, color: '#0f172a', borderTopLeftRadius: '12px', borderBottomLeftRadius: '12px' }}>
-                        #{toothKey}{tieneGlobal && <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: '12px', fontWeight: 700 }}>GLOBAL</span>}
+                        #{toothKey}{tieneGlobal && <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: 'var(--radius-standard)', fontWeight: 700 }}>GLOBAL</span>}
                       </td>
                       <td style={{ padding: '12px 12px' }}>
                         {hallazgosUnicos.map((h, idx) => {
                           const condColor = CONDITION_MAP[h.hallazgo]?.color || '#64748b';
                           const label = CONDITION_MAP[h.hallazgo]?.label || h.hallazgo;
-                          return <span key={idx} style={{ display: 'inline-block', padding: '2px 10px', borderRadius: '12px', background: `${condColor}22`, color: condColor, fontSize: '12px', fontWeight: 500, marginRight: '4px', marginBottom: '2px' }}>{label}</span>;
+                          return <span key={idx} style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 'var(--radius-standard)', background: `${condColor}22`, color: condColor, fontSize: '12px', fontWeight: 500, marginRight: '4px', marginBottom: '2px' }}>{label}</span>;
                         })}
                       </td>
                       <td style={{ padding: '12px 12px', fontSize: '12px', color: '#64748b' }}>{superficiesText || '—'}</td>
@@ -298,7 +298,7 @@ export default function OdontogramaPlanTratamiento({
                         {tratamientosDiente.length > 0 ? <TratamientosDienteReadOnly tratamientos={tratamientosDiente} /> : <span style={{ color: '#94a3b8' }}>Sin tratamientos</span>}
                       </td>
                       <td style={{ padding: '12px 12px' }}>
-                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
+                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
                           {estadoInfo.label}
                         </span>
                       </td>
@@ -338,32 +338,32 @@ export default function OdontogramaPlanTratamiento({
   const hayTratamientos = currentPlan.filter((t) => t.estado !== 'cancelado').length > 0;
 
   return (
-    <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: '16px', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', maxHeight: '650px', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 4px 20px rgba(0,0,0,0.08)', maxHeight: '650px', display: 'flex', flexDirection: 'column' }}>
       {/* HEADER */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 24px', background: 'linear-gradient(135deg, #f8fafc, #f1f5f9)', borderBottom: '2px solid #e2e8f0', flexShrink: 0, flexWrap: 'wrap', gap: '8px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
           <FiList size={22} style={{ color: '#2563eb' }} />
           <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>Plan de Tratamiento</h4>
-          <span style={{ background: '#2563eb', padding: '2px 14px', borderRadius: '20px', fontSize: '13px', color: '#ffffff', fontWeight: 600 }}>{totalTratamientos} {totalTratamientos === 1 ? 'tratamiento' : 'tratamientos'}</span>
-          {allCompleted && <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiCheckCircle size={14} /> Todos completados</span>}
-          {tratamientosPendientes.length > 0 && !allCompleted && <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#92400e', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiClock size={14} /> {tratamientosPendientes.length} pendientes</span>}
+          <span style={{ background: '#2563eb', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '13px', color: '#ffffff', fontWeight: 600 }}>{totalTratamientos} {totalTratamientos === 1 ? 'tratamiento' : 'tratamientos'}</span>
+          {allCompleted && <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiCheckCircle size={14} /> Todos completados</span>}
+          {tratamientosPendientes.length > 0 && !allCompleted && <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#92400e', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiClock size={14} /> {tratamientosPendientes.length} pendientes</span>}
           {planGuardado ? (
-            <span style={{ background: '#dbeafe', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#1e40af', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiCheckCircle size={14} /> Plan guardado</span>
+            <span style={{ background: '#dbeafe', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#1e40af', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiCheckCircle size={14} /> Plan guardado</span>
           ) : hayTratamientos ? (
-            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#92400e', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiEdit2 size={14} /> Sin guardar</span>
+            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#92400e', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}><FiEdit2 size={14} /> Sin guardar</span>
           ) : null}
         </div>
 
         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
           {allCompleted && (
-            <button onClick={onGenerarAlta} disabled={generandoAlta} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 18px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: generandoAlta ? 'wait' : 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)', opacity: generandoAlta ? 0.7 : 1 }}>
+            <button onClick={onGenerarAlta} disabled={generandoAlta} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 18px', borderRadius: 'var(--radius-standard)', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: generandoAlta ? 'wait' : 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)', opacity: generandoAlta ? 0.7 : 1 }}>
               <FiUserCheck size={16} /> {generandoAlta ? 'Generando...' : 'Generar Alta'}
             </button>
           )}
-          <button onClick={onSavePlan} disabled={saving || !hayTratamientos} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 18px', borderRadius: '8px', border: 'none', background: planGuardado || !hayTratamientos ? '#94a3b8' : 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: saving || !hayTratamientos ? 'not-allowed' : 'pointer', transition: 'all 0.2s', boxShadow: planGuardado || !hayTratamientos ? 'none' : '0 2px 8px rgba(37, 99, 235, 0.25)', opacity: saving || !hayTratamientos ? 0.6 : 1 }}>
+          <button onClick={onSavePlan} disabled={saving || !hayTratamientos} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', padding: '6px 18px', borderRadius: 'var(--radius-standard)', border: 'none', background: planGuardado || !hayTratamientos ? '#94a3b8' : 'linear-gradient(135deg, #2563eb, #1d4ed8)', color: '#fff', fontSize: '13px', fontWeight: 600, cursor: saving || !hayTratamientos ? 'not-allowed' : 'pointer', transition: 'all 0.2s', boxShadow: planGuardado || !hayTratamientos ? 'none' : '0 2px 8px rgba(37, 99, 235, 0.25)', opacity: saving || !hayTratamientos ? 0.6 : 1 }}>
             <FiSave size={16} /> {saving ? 'Guardando...' : planGuardado ? 'Actualizar Plan' : 'Guardar Plan'}
           </button>
-          <button onClick={onClosePlan} style={{ padding: '6px 14px', fontSize: '13px', border: '1px solid #e2e8f0', borderRadius: '8px', background: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#64748b', fontWeight: 500, transition: 'all 0.2s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#94a3b8'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}>
+          <button onClick={onClosePlan} style={{ padding: '6px 14px', fontSize: '13px', border: '1px solid #e2e8f0', borderRadius: 'var(--radius-standard)', background: '#ffffff', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', color: '#64748b', fontWeight: 500, transition: 'all 0.2s' }} onMouseEnter={(e) => { e.currentTarget.style.background = '#f1f5f9'; e.currentTarget.style.borderColor = '#94a3b8'; }} onMouseLeave={(e) => { e.currentTarget.style.background = '#ffffff'; e.currentTarget.style.borderColor = '#e2e8f0'; }}>
             <FiX size={16} /> Cerrar
           </button>
         </div>
@@ -412,18 +412,18 @@ export default function OdontogramaPlanTratamiento({
                   const tratamientosPendientesDiente = tratamientosDiente.filter(t => t.estado !== 'completado');
 
                   return (
-                    <tr key={toothKey} style={{ background: isCompletado ? '#f0fdf4' : '#ffffff', borderRadius: '12px', boxShadow: '0 1px 4px rgba(0,0,0,0.04)', transition: 'all 0.2s', opacity: isCompletado ? 0.85 : 1 }}>
+                    <tr key={toothKey} style={{ background: isCompletado ? '#f0fdf4' : '#ffffff', borderRadius: 'var(--radius-standard)', boxShadow: '0 1px 4px rgba(0,0,0,0.04)', transition: 'all 0.2s', opacity: isCompletado ? 0.85 : 1 }}>
                       <td style={{ padding: '12px 12px', fontWeight: 700, color: '#0f172a', borderTopLeftRadius: '12px', borderBottomLeftRadius: '12px' }}>
                         #{toothKey}
                         {isCompletado && <span style={{ marginLeft: '6px', fontSize: '12px', color: '#10b981' }}><FiCheckCircle size={14} /></span>}
-                        {tieneGlobal && <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: '12px', fontWeight: 700 }}>GLOBAL</span>}
+                        {tieneGlobal && <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: 'var(--radius-standard)', fontWeight: 700 }}>GLOBAL</span>}
                       </td>
 
                       <td style={{ padding: '12px 12px' }}>
                         {hallazgosUnicos.map((h, idx) => {
                           const condColor = CONDITION_MAP[h.hallazgo]?.color || '#64748b';
                           const label = CONDITION_MAP[h.hallazgo]?.label || h.hallazgo;
-                          return <span key={idx} style={{ display: 'inline-block', padding: '2px 10px', borderRadius: '12px', background: `${condColor}22`, color: condColor, fontSize: '12px', fontWeight: 500, marginRight: '4px', marginBottom: '2px' }}>{label}</span>;
+                          return <span key={idx} style={{ display: 'inline-block', padding: '2px 10px', borderRadius: 'var(--radius-standard)', background: `${condColor}22`, color: condColor, fontSize: '12px', fontWeight: 500, marginRight: '4px', marginBottom: '2px' }}>{label}</span>;
                         })}
                       </td>
 
@@ -442,7 +442,7 @@ export default function OdontogramaPlanTratamiento({
                                 {tratamientosDiente.map((t, idx) => (
                                   <div key={t.id || idx} style={{ display: 'flex', alignItems: 'center', gap: '6px', padding: '2px 0', fontSize: '12px' }}>
                                     <span style={{ fontWeight: 500 }}>{t.servicio}</span>
-                                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#0f172a', padding: '2px 6px', borderRadius: '4px', background: '#f1f5f9' }}>
+                                    <span style={{ fontSize: '11px', fontWeight: 600, color: '#0f172a', padding: '2px 6px', borderRadius: 'var(--radius-standard)', background: '#f1f5f9' }}>
                                       ${t.price || 0}
                                     </span>
                                   </div>
@@ -454,7 +454,7 @@ export default function OdontogramaPlanTratamiento({
                       </td>
 
                       <td style={{ padding: '12px 12px' }}>
-                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
+                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
                           {estadoInfo.label}
                         </span>
                       </td>
@@ -473,7 +473,7 @@ export default function OdontogramaPlanTratamiento({
                                   onClick={() => onDeleteTratamiento(t.id || idx)}
                                   style={{
                                     padding: '4px 6px',
-                                    borderRadius: '4px',
+                                    borderRadius: 'var(--radius-standard)',
                                     border: 'none',
                                     background: 'transparent',
                                     color: '#94a3b8',
@@ -535,7 +535,7 @@ export default function OdontogramaPlanTratamiento({
 
           <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
             {allCompleted && (
-              <button onClick={onGenerarAlta} disabled={generandoAlta} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 24px', borderRadius: '8px', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: generandoAlta ? 'wait' : 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)', opacity: generandoAlta ? 0.7 : 1 }} onMouseEnter={(e) => { if (!generandoAlta) { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.35)'; } }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.25)'; }}>
+              <button onClick={onGenerarAlta} disabled={generandoAlta} style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '8px 24px', borderRadius: 'var(--radius-standard)', border: 'none', background: 'linear-gradient(135deg, #10b981, #059669)', color: '#fff', fontSize: '14px', fontWeight: 600, cursor: generandoAlta ? 'wait' : 'pointer', transition: 'all 0.2s', boxShadow: '0 2px 8px rgba(16, 185, 129, 0.25)', opacity: generandoAlta ? 0.7 : 1 }} onMouseEnter={(e) => { if (!generandoAlta) { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.boxShadow = '0 4px 12px rgba(16, 185, 129, 0.35)'; } }} onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.boxShadow = '0 2px 8px rgba(16, 185, 129, 0.25)'; }}>
                 <FiUserCheck size={18} /> {generandoAlta ? 'Generando...' : 'Generar Alta'}
               </button>
             )}

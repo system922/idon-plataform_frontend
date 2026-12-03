@@ -114,7 +114,7 @@ export default function ReporteConsulta({
       </div>
 
       {/* Selector de odontólogo */}
-      <div className="no-print" style={{ marginBottom: 16, padding: 12, background: 'var(--bg-tertiary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+      <div className="no-print" style={{ marginBottom: 16, padding: 12, background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
             <FiUserCheck size={16} style={{ marginRight: 4 }} />
@@ -125,7 +125,7 @@ export default function ReporteConsulta({
             onChange={handleDoctorChange}
             style={{ 
               padding: '6px 12px', 
-              borderRadius: 6, 
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid var(--border-color)',
               background: 'var(--bg-input)',
               color: 'var(--text-primary)',
@@ -212,7 +212,7 @@ export default function ReporteConsulta({
       </div>
 
       {/* Controles de diagnóstico (solo en pantalla) */}
-      <div className="no-print" style={{ marginTop: 24, padding: 16, background: 'var(--bg-tertiary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+      <div className="no-print" style={{ marginTop: 24, padding: 16, background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}>
         <h4 style={{ marginBottom: 12 }}>Gestionar Diagnósticos</h4>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <input
@@ -220,14 +220,14 @@ export default function ReporteConsulta({
             placeholder="Descripción del diagnóstico"
             value={nuevoDiagnostico.descripcion}
             onChange={(e) => setNuevoDiagnostico({ ...nuevoDiagnostico, descripcion: e.target.value })}
-            style={{ flex: 2, minWidth: 200, padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: 6 }}
+            style={{ flex: 2, minWidth: 200, padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-standard)'}}
           />
           <input
             type="text"
             placeholder="CIE-10"
             value={nuevoDiagnostico.cie10}
             onChange={(e) => setNuevoDiagnostico({ ...nuevoDiagnostico, cie10: e.target.value })}
-            style={{ width: 120, padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: 6 }}
+            style={{ width: 120, padding: '8px 12px', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-standard)'}}
           />
           <button className="odonto-btn-primary" onClick={handleAgregarDiagnostico} style={{ padding: '8px 16px' }}>
             <FiPlus size={14} /> Agregar
@@ -236,7 +236,7 @@ export default function ReporteConsulta({
         {diagnosticos.length > 0 && (
           <div style={{ marginTop: 8 }}>
             {diagnosticos.map((d, idx) => (
-              <span key={idx} style={{ display: 'inline-block', background: 'var(--bg-card)', padding: '4px 12px', borderRadius: 4, margin: '4px 4px 0 0', border: '1px solid var(--border-color)', fontSize: 13 }}>
+              <span key={idx} style={{ display: 'inline-block', background: 'var(--bg-card)', padding: '4px 12px', borderRadius: 'var(--radius-standard)', margin: '4px 4px 0 0', border: '1px solid var(--border-color)', fontSize: 13 }}>
                 {d.descripcion} ({d.cie10})
                 <button onClick={() => handleEliminarDiagnostico(idx)} style={{ marginLeft: 8, background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer' }}>
                   <FiX size={14} />

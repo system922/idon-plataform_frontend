@@ -1978,7 +1978,7 @@
 .login-page .form-container {
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   box-shadow: 0 15px 35px rgba(0, 0, 0, 0.04);
   backdrop-filter: none;
 }
@@ -2048,7 +2048,7 @@
 .login-page .form-container .input-wrapper {
   background: #fff !important;
   border: 1px solid #cbd5e1 !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
 }
 
 .login-page .form-container .input-focused .input-wrapper {
@@ -2083,7 +2083,7 @@
 .login-page .btn-primary {
   padding: 12px 24px;
   border: 1px solid #f97316;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   box-shadow: none !important;
   color: #fff !important;
@@ -2117,7 +2117,7 @@
   transform: translateX(-50%);
   background: #fff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   box-shadow: 0 8px 28px rgba(15, 23, 42, 0.14);
   color: #475569;
   font-family: var(--font-family);
@@ -2163,7 +2163,7 @@
 .cookie-banner-accept {
   padding: 10px 18px;
   border: 1px solid #f97316;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   color: #fff;
   font: inherit;
@@ -2278,7 +2278,7 @@
   min-height: 0;
   max-height: none;
   overflow: visible;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.05);
 }
 
@@ -2301,7 +2301,7 @@
   width: 100%;
   min-height: 48px;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .forgot-password-link {
@@ -2446,7 +2446,7 @@
 }
 
 .login-page .btn-primary {
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .login-page .cookie-banner {
@@ -2552,7 +2552,7 @@
 }
 
 .login-page .btn-primary {
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
 }
 
 .login-page .form-container .input-focused .input-wrapper {
@@ -2844,7 +2844,7 @@
 
 .login-page .form-container .input-wrapper {
   border: 1px solid #cbd5e1 !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   background: #f8fafc !important;
 }
 
@@ -2895,7 +2895,7 @@
 
 .login-page .login-submit-button {
   min-height: 46px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   box-shadow: none;
 }
@@ -3096,7 +3096,7 @@
   min-width: 180px;
   padding: 11px 24px;
   border: 1px solid #fff;
-  border-radius: 30px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: #fff;
   font-family: var(--font-family);
@@ -3294,7 +3294,7 @@
 .login-page .form-container .input-wrapper {
   min-height: 38px !important;
   border: 1px solid #cbd5e1 !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   background: #f8fafc !important;
 }
 
@@ -3383,7 +3383,7 @@
 .login-page .login-submit-button {
   min-height: 42px;
   padding: 10px 18px;
-  border-radius: 30px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   box-shadow: none;
   color: #fff;
@@ -3627,7 +3627,7 @@
   width: 100%;
   min-height: 42px;
   margin-top: 4px;
-  border-radius: 30px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   box-shadow: none;
   color: #fff;
@@ -3829,7 +3829,7 @@
 
 .login-page:not(.forgot-password-page) .form-container .input-wrapper {
   width: 100%;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   background: #f8fafc !important;
 }
 
@@ -3846,7 +3846,7 @@
 .login-page.login-mode:not(.forgot-password-page) .login-submit-button {
   width: 100%;
   padding: 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
 }
 
@@ -3898,7 +3898,7 @@
     margin-top: 14px;
     padding: 11px 14px;
     border: 1px solid #fed7aa;
-    border-radius: 10px;
+    border-radius: var(--radius-standard);
     background: #fff7ed;
     color: #475569;
     font: inherit;
@@ -4018,7 +4018,7 @@
   gap: 14px;
   margin: 0 auto 1.5rem;
   padding: 16px 22px;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 255, 255, 0.96);
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12);
 }
@@ -4044,7 +4044,7 @@
   background: #ffffff;
   box-shadow: none;
   padding: 8px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 /* Larger brand logo in login/registro/recuperar forms */

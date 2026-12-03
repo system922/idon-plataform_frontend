@@ -1,20 +1,4 @@
 import React from 'react';
-import { FiTrendingUp, FiShoppingCart, FiDollarSign, FiBarChart2 } from 'react-icons/fi';
-
-function StatCard({ icon, label, value, detail, iconColor, iconBg, valueColor }) {
-  return (
-    <div className="stat-card" style={{ borderLeft: `4px solid ${iconColor}` }}>
-      <div className="stat-card-icon" style={{ background: iconBg, color: iconColor, flexShrink: 0 }}>
-        {icon}
-      </div>
-      <div style={{ minWidth: 0, flex: 1 }}>
-        <div className="stat-card-label" style={{ color: 'var(--text-muted)' }}>{label}</div>
-        <div className="stat-card-value" style={{ color: valueColor || 'var(--text-primary)' }}>{value}</div>
-        <div className="stat-card-detail" style={{ color: 'var(--text-secondary)' }}>{detail}</div>
-      </div>
-    </div>
-  );
-}
 
 const fmt = n =>
   typeof n !== 'number'
@@ -31,43 +15,34 @@ export default function StatsCardsSection({ stats }) {
       : 'Sin cobros hoy';
 
   return (
-    <div className="stat-cards-row">
-      <StatCard
-        icon={<FiTrendingUp size={28} />}
-        label="VENTAS COBRADAS HOY"
-        value={fmt(sales.total)}
-        detail={salesDetail}
-        iconColor="var(--primary)"
-        iconBg="var(--bg-primary)"
-        valueColor="var(--text-primary)"
-      />
-      <StatCard
-        icon={<FiShoppingCart size={28} />}
-        label="GASTOS HOY"
-        value={fmt(purchases.total)}
-        detail="Gastos operativos"
-        iconColor="var(--primary)"
-        iconBg="var(--bg-primary)"
-        valueColor="var(--text-primary)"
-      />
-      <StatCard
-        icon={<FiDollarSign size={28} />}
-        label="BALANCE NETO"
-        value={fmt(balance)}
-        detail="Ganancia neta"
-        iconColor="var(--primary)"
-        iconBg="var(--bg-primary)"
-        valueColor={balance >= 0 ? 'var(--text-primary)' : 'var(--danger)'}
-      />
-      <StatCard
-        icon={<FiBarChart2 size={28} />}
-        label="SALDO CUENTAS POR COBRAR"
-        value={fmt(receivable.balance)}
-        detail={`${receivable.count} cuentas abiertas · crédito hoy: ${fmt(receivable.createdToday)}`}
-        iconColor="var(--primary)"
-        iconBg="var(--bg-primary)"
-        valueColor="var(--text-primary)"
-      />
-    </div>
+    <section className="rd-kpi-strip dashboard-stat-kpis" aria-label="Resumen ejecutivo">
+      <div className="rd-kpi">
+        <div className="rd-kpi-label">Ventas cobradas hoy</div>
+        <div className="rd-kpi-value">{fmt(sales.total)}</div>
+        <div className="rd-kpi-meta">{salesDetail}</div>
+      </div>
+      <div className="rd-kpi">
+        <div className="rd-kpi-label">Gastos hoy</div>
+        <div className="rd-kpi-value">{fmt(purchases.total)}</div>
+        <div className="rd-kpi-meta">Gastos operativos</div>
+      </div>
+      <div className="rd-kpi">
+        <div className="rd-kpi-label">Balance neto</div>
+        <div
+          className="rd-kpi-value"
+          style={{ color: balance < 0 ? 'var(--danger)' : 'var(--text-primary)' }}
+        >
+          {fmt(balance)}
+        </div>
+        <div className="rd-kpi-meta">Ganancia neta</div>
+      </div>
+      <div className="rd-kpi">
+        <div className="rd-kpi-label">Saldo cuentas por cobrar</div>
+        <div className="rd-kpi-value">{fmt(receivable.balance)}</div>
+        <div className="rd-kpi-meta">
+          {receivable.count} cuentas abiertas · crédito hoy: {fmt(receivable.createdToday)}
+        </div>
+      </div>
+    </section>
   );
 }

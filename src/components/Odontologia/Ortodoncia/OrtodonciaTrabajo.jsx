@@ -111,7 +111,7 @@ export default function OrtodonciaTrabajo({ form, handleNestedChange }) {
       color: '#94a3b8',
       background: '#f1f5f9',
       padding: '2px 10px',
-      borderRadius: '12px',
+      borderRadius: 'var(--radius-standard)',
     },
     grid2: {
       display: 'grid',
@@ -164,7 +164,7 @@ export default function OrtodonciaTrabajo({ form, handleNestedChange }) {
     },
     textarea: {
       padding: '8px 12px',
-      borderRadius: '6px',
+      borderRadius: 'var(--radius-standard)',
       border: '1.5px solid #e2e8f0',
       background: '#ffffff',
       color: '#1e293b',

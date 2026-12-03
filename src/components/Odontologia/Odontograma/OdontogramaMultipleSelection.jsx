@@ -42,7 +42,7 @@ export default function OdontogramaMultipleSelection({
             background: '#10b981', 
             color: '#fff', 
             padding: '2px 12px', 
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '12px',
             fontWeight: 600
           }}>
@@ -61,7 +61,7 @@ export default function OdontogramaMultipleSelection({
         alignItems: 'center',
         background: '#ffffff',
         padding: '5px 5px',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #d1fae5'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -71,7 +71,7 @@ export default function OdontogramaMultipleSelection({
             onChange={(e) => setHallazgoMultiple(e.target.value)}
             style={{
               padding: '6px 12px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #d1d5db',
               fontSize: '11px',
               background: '#fff',
@@ -95,7 +95,7 @@ export default function OdontogramaMultipleSelection({
             placeholder="Observación para los dientes seleccionados"
             style={{
               padding: '6px 12px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #d1d5db',
               fontSize: '11px',
               flex: '1',
@@ -126,7 +126,7 @@ export default function OdontogramaMultipleSelection({
                   onClick={() => handleBatchSurfaceToggle(surface)}
                   style={{
                     padding: '2px 12px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: isActive ? '1px solid #10b981' : '1px solid #e2e8f0',
                     background: isActive ? 'linear-gradient(135deg, #10b981, #059669)' : '#ffffff',
                     color: isActive ? '#ffffff' : '#475569',
@@ -152,7 +152,7 @@ export default function OdontogramaMultipleSelection({
               alignItems: 'center', 
               gap: '6px',
               padding: '8px 20px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#fff',
@@ -175,7 +175,7 @@ export default function OdontogramaMultipleSelection({
               alignItems: 'center', 
               gap: '6px',
               padding: '8px 16px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               background: '#ffffff',
               color: '#475569',

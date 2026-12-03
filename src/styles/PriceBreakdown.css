@@ -5,7 +5,7 @@
 .price-breakdown {
   background: linear-gradient(135deg, #ffffff 0%, #f9fafb 100%);
   border: 1px solid #e5e7eb;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 14px;
   margin-top: 12px;
   display: flex;
@@ -20,7 +20,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   transition: all 0.2s ease;
 }
 

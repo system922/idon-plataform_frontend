@@ -107,7 +107,7 @@ export default function Modal({
   // Estilos del contenido del modal
   const contentStyles = {
     backgroundColor: 'var(--bg-card, #ffffff)',
-    borderRadius: 'var(--radius-lg, 12px)',
+    borderRadius: 'var(--radius-lg, var(--radius-standard))',
     boxShadow: 'var(--shadow-modal, 0 25px 50px rgba(0, 0, 0, 0.15))',
     maxHeight: '90vh',
     display: 'flex',
@@ -126,8 +126,8 @@ export default function Modal({
     borderBottom: '1px solid var(--border-color, #E2E8F0)',
     backgroundColor: 'var(--bg-secondary, #ffffff)',
     flexShrink: 0,
-    borderTopLeftRadius: 'var(--radius-lg, 12px)',
-    borderTopRightRadius: 'var(--radius-lg, 12px)',
+    borderTopLeftRadius: 'var(--radius-lg, var(--radius-standard))',
+    borderTopRightRadius: 'var(--radius-lg, var(--radius-standard))',
   };
 
   // Estilos del título
@@ -146,7 +146,7 @@ export default function Modal({
     justifyContent: 'center',
     background: 'var(--bg-tertiary, #f8fafc)',
     border: '1px solid var(--border-color, #E2E8F0)',
-    borderRadius: 'var(--radius-sm, 8px)',
+    borderRadius: 'var(--radius-sm, var(--radius-standard))',
     color: 'var(--text-secondary, #4A5568)',
     cursor: 'pointer',
     padding: '4px',
@@ -171,8 +171,8 @@ export default function Modal({
     borderTop: '1px solid var(--border-color, #E2E8F0)',
     backgroundColor: 'var(--bg-tertiary, #f8fafc)',
     flexShrink: 0,
-    borderBottomLeftRadius: 'var(--radius-lg, 12px)',
-    borderBottomRightRadius: 'var(--radius-lg, 12px)',
+    borderBottomLeftRadius: 'var(--radius-lg, var(--radius-standard))',
+    borderBottomRightRadius: 'var(--radius-lg, var(--radius-standard))',
   };
 
   return (

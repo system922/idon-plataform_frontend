@@ -36,7 +36,7 @@
   align-items: center;
   background: var(--bg-input) !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   transition: border-color 0.2s, box-shadow 0.2s;
   overflow: hidden;
   min-height: 40px;
@@ -218,14 +218,14 @@
 .input-default .input-wrapper {
   background: var(--bg-input) !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
 }
 
 /* Ghost - sin fondo ni borde */
 .input-ghost .input-wrapper {
   background: transparent !important;
   border: 1px solid transparent !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
 }
 
 .input-ghost .input-wrapper:hover:not(.input-disabled) {
@@ -243,7 +243,7 @@
 .input-bordered .input-wrapper {
   background: var(--bg-input) !important;
   border: 2px solid var(--border-color) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
 }
 
 .input-bordered.input-focused .input-wrapper {
@@ -267,7 +267,7 @@
   z-index: 10;
   background: #f8fafc;
   border: 2px solid #e8edf3;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
 
@@ -316,7 +316,7 @@
   z-index: 99999 !important;
   background: #ffffff;
   border: 1px solid #e8edf3;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   padding: 4px 0;
   list-style: none;
@@ -371,12 +371,12 @@
 
 .custom-combobox .dropdown-portal::-webkit-scrollbar-track {
   background: #f1f4f9;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .custom-combobox .dropdown-portal::-webkit-scrollbar-thumb {
   background: #d0d9e6;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .custom-combobox .dropdown-portal::-webkit-scrollbar-thumb:hover {
@@ -727,7 +727,7 @@
 .input-date .input-wrapper {
   background: var(--bg-input) !important;
   border: 1px solid var(--border-color) !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   min-height: 40px;
 }
 
@@ -798,7 +798,7 @@
 .combobox-wide > div {
   width: 100% !important;
   max-width: 100% !important;
-  border-radius: 8px !important;
+  border-radius: var(--radius-standard) !important;
   transition: all 0.2s ease !important;
 }
 

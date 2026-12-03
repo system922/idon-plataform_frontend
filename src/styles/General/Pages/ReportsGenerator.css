@@ -15,7 +15,7 @@
 .report-type-card {
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   text-align: center;
   cursor: pointer;
@@ -54,7 +54,7 @@
 .report-config {
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 24px;
   margin-bottom: 24px;
 }
@@ -87,7 +87,7 @@
 .report-config-item input {
   background: #121216;
   border: 1px solid #2a2a2a;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   padding: 8px 12px;
   color: #fff;
   font-size: 14px;
@@ -116,7 +116,7 @@
 .reports-history {
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
 }
 
@@ -184,7 +184,7 @@
 .report-format-badge {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
   text-transform: uppercase;
@@ -215,7 +215,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: #888;
   cursor: pointer;

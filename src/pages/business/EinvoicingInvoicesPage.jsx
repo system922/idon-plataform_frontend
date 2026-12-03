@@ -126,10 +126,10 @@ function EmailModal({ inv, onClose, onSent }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="einv-email-modal" style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 14, padding: 24, width: 380, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
+      <div className="einv-email-modal" style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', padding: 24, width: 380, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ background: 'rgba(104,66,254,0.15)', borderRadius: 8, padding: 6 }}>
+            <div style={{ background: 'rgba(104,66,254,0.15)', borderRadius: 'var(--radius-standard)', padding: 6 }}>
               <Mail size={18} color="#6842fe" />
             </div>
             <span style={{ fontWeight: 700, fontSize: 15, color: '#f1f5f9' }}>Enviar por correo</span>
@@ -139,7 +139,7 @@ function EmailModal({ inv, onClose, onSent }) {
           </button>
         </div>
 
-        <div style={{ background: '#0f172a', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 12 }}>
+        <div style={{ background: '#0f172a', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 16, fontSize: 12 }}>
           <div style={{ color: '#94a3b8', marginBottom: 2 }}>Factura</div>
           <div style={{ fontWeight: 700, color: '#6842fe', fontSize: 14 }}>{inv.invoice_number}</div>
           <div style={{ color: '#cbd5e1', marginTop: 4 }}>{inv.customer_name}</div>
@@ -159,7 +159,7 @@ function EmailModal({ inv, onClose, onSent }) {
           style={{
             width: '100%', boxSizing: 'border-box',
             background: '#0f172a', border: `1.5px solid ${err ? '#ef4444' : '#334155'}`,
-            borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14,
+            borderRadius: 'var(--radius-standard)', padding: '10px 12px', color: '#f1f5f9', fontSize: 14,
             outline: 'none', marginBottom: err ? 6 : 16,
           }}
         />
@@ -169,7 +169,7 @@ function EmailModal({ inv, onClose, onSent }) {
           <button
             onClick={handleSend}
             disabled={sending}
-            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 0', background: sending ? '#3730a3' : '#6842fe', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: sending ? 'default' : 'pointer' }}
+            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 0', background: sending ? '#3730a3' : '#6842fe', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', fontWeight: 700, fontSize: 14, cursor: sending ? 'default' : 'pointer' }}
           >
             <Mail size={15} />
             {sending ? 'Enviando…' : 'Reenviar Factura'}
@@ -177,7 +177,7 @@ function EmailModal({ inv, onClose, onSent }) {
           <button
             onClick={onClose}
             disabled={sending}
-            style={{ padding: '10px 16px', background: '#1e293b', color: '#94a3b8', border: '1px solid #334155', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
+            style={{ padding: '10px 16px', background: '#1e293b', color: '#94a3b8', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
           >
             Cancelar
           </button>
@@ -198,7 +198,7 @@ function DownloadProgress({ total, completed, current }) {
       right: 20, 
       background: '#1e293b', 
       border: '1px solid #334155', 
-      borderRadius: 12, 
+      borderRadius: 'var(--radius-standard)',
       padding: '16px 20px',
       zIndex: 2000,
       minWidth: 280,
@@ -217,14 +217,14 @@ function DownloadProgress({ total, completed, current }) {
         width: '100%', 
         height: 6, 
         background: '#0f172a', 
-        borderRadius: 3, 
+        borderRadius: 'var(--radius-standard)',
         overflow: 'hidden'
       }}>
         <div style={{ 
           width: `${percentage}%`, 
           height: '100%', 
           background: 'linear-gradient(90deg, #6842fe, #8b5cf6)',
-          borderRadius: 3,
+          borderRadius: 'var(--radius-standard)',
           transition: 'width 0.3s ease'
         }} />
       </div>

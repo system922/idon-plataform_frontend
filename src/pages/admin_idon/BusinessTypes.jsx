@@ -216,7 +216,7 @@ export default function BusinessTypes() {
               marginLeft: '12px',
               background: 'transparent',
               border: '1px solid currentColor',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius-standard)',
               padding: '4px 12px',
               cursor: 'pointer',
               color: 'inherit'

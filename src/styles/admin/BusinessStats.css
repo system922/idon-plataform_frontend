@@ -21,7 +21,7 @@
   padding: 0 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-stats-container .business-stats-search:focus-within {
@@ -51,7 +51,7 @@
   padding: 0 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-stats-container .business-stats-selector-wrapper label {
@@ -93,7 +93,7 @@
   padding: 16px 18px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-detail-title {
@@ -132,7 +132,7 @@
   color: var(--text-secondary);
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-detail-info .info-item {
@@ -162,7 +162,7 @@
   margin: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-stats-container .admin-stat-card {
@@ -190,7 +190,7 @@
   width: 32px;
   height: 32px;
   flex: 0 0 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   font-size: 16px;
 }
 
@@ -219,7 +219,7 @@
   overflow: hidden;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-section-header {
@@ -275,7 +275,7 @@
   color: var(--text-secondary);
   background: transparent;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
 }
 
@@ -354,7 +354,7 @@
   gap: 5px;
   padding: 12px 14px;
   background: var(--bg-tertiary);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .user-stat-number,
@@ -391,7 +391,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-users-list-heading,
@@ -492,7 +492,7 @@
   padding: 14px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   box-shadow: none;
 }
 
@@ -543,7 +543,7 @@
   padding: 11px 12px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -559,7 +559,7 @@
   height: 34px;
   flex: 0 0 34px;
   place-items: center;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .business-module-info {
@@ -605,7 +605,7 @@
   gap: 5px;
   padding: 10px 12px;
   background: var(--bg-tertiary);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .sub-label {
@@ -684,7 +684,7 @@
   padding: 36px 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 @media (max-width: 1200px) {

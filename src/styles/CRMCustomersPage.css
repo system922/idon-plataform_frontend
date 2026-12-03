@@ -74,7 +74,7 @@
   gap: var(--space-2);
   background: var(--primary-bg);
   padding: var(--space-1) var(--space-3);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: var(--font-size-xs);
   color: var(--primary);
   border: 1px solid var(--border-primary);
@@ -138,12 +138,12 @@
 
 .crm-table-container::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .crm-table-container::-webkit-scrollbar-thumb {
   background: var(--primary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .crm-table-container::-webkit-scrollbar-thumb:hover {

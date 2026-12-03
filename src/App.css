@@ -54,7 +54,7 @@
   right: var(--space-4, 16px);
   z-index: var(--z-max, 9999);
   padding: var(--space-3, 12px) var(--space-4, 18px);
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   min-width: 220px;
   color: var(--text-white, #ffffff);
   font-weight: var(--font-weight-semibold, 600);

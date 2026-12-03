@@ -52,7 +52,7 @@ const TABS = [
 const styles = {
   container: {
     background: '#ffffff',
-    borderRadius: '12px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #e2e8f0',
     overflow: 'hidden',
   },
@@ -79,7 +79,7 @@ const styles = {
     color: '#64748b',
     background: '#f1f5f9',
     padding: '2px 10px',
-    borderRadius: '12px',
+    borderRadius: 'var(--radius-standard)',
     marginLeft: '8px',
   },
   saveButton: {
@@ -87,7 +87,7 @@ const styles = {
     alignItems: 'center',
     gap: '6px',
     padding: '8px 16px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: 'none',
     background: 'linear-gradient(135deg, #10b981, #059669)',
     color: '#ffffff',
@@ -104,7 +104,7 @@ const styles = {
   requiereBox: {
     padding: '16px 20px',
     background: '#f0fdf4',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     margin: '16px 20px',
     border: '1px solid #bbf7d0',
   },
@@ -161,7 +161,7 @@ const styles = {
     width: '100%',
     marginTop: '4px',
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #d1d5db',
     fontSize: '13px',
     fontFamily: 'inherit',
@@ -172,7 +172,7 @@ const styles = {
   noRequiereBox: {
     padding: '16px 20px',
     background: '#fef3c7',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #fcd34d',
     margin: '0 20px 20px 20px',
   },
@@ -187,7 +187,7 @@ const styles = {
   message: {
     margin: '12px 20px',
     padding: '10px 14px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     fontSize: '13px',
     display: 'flex',
     alignItems: 'center',

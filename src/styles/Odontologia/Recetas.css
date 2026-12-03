@@ -39,7 +39,7 @@
 .pto-stat-icon {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -386,7 +386,7 @@
   color: #2C5282;
   background: #EBF8FF;
   padding: 2px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   white-space: nowrap;
 }
 
@@ -400,7 +400,7 @@
 .pto-med-count {
   background: #EDF2F7;
   color: #4A5568;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 0 8px;
   font-size: 11px;
 }
@@ -411,7 +411,7 @@
 .pto-tipo-badge {
   display: inline-block;
   padding: 4px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 600;
 }
@@ -579,7 +579,7 @@
 .odont-modal-close {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   color: #ffffff;
   padding: 8px;
@@ -606,12 +606,12 @@
 
 .odont-modal-body::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odont-modal-body::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odont-modal-body::-webkit-scrollbar-thumb:hover {
@@ -647,7 +647,7 @@
 .pto-cat-btn {
   padding: 6px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   background: white;
   cursor: pointer;
   font-size: 13px;
@@ -680,12 +680,12 @@
 
 .pto-plantilla-grid::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .pto-plantilla-grid::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .pto-plantilla-card {
@@ -728,7 +728,7 @@
 .pto-plantilla-tipo {
   font-size: 11px;
   padding: 2px 10px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   text-transform: uppercase;
   font-weight: 600;
 }
@@ -771,7 +771,7 @@
 .pto-med-tag {
   background: #F7FAFC;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
@@ -795,7 +795,7 @@
   font-size: 12px;
   background: #FEF3C7;
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 /* ============================================================
@@ -836,7 +836,7 @@
   gap: 12px;
   padding: 4px 8px;
   background: white;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
 }
 
@@ -869,7 +869,7 @@
   gap: 8px;
   background: #FEF3C7;
   padding: 8px 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   color: #92400E;
 }
@@ -1009,7 +1009,7 @@
   background: #F0F7FF;
   border-left: 4px solid #4A90D9;
   padding: 12px 16px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   margin-bottom: 16px;
 }
 
@@ -1023,7 +1023,7 @@
 
 .pto-plantilla-warning {
   background: #FEF3C7;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   padding: 8px 12px;
   margin-top: 8px;
   display: flex;
@@ -1360,7 +1360,7 @@
   .odont-modal {
     max-width: 100%;
     width: 100%;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-standard) var(--radius-standard) 0 0;
     max-height: 92dvh;
   }
   
@@ -1378,7 +1378,7 @@
     width: 36px;
     height: 36px;
     font-size: 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
   }
   
   .pto-stat-value {

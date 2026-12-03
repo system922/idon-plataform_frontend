@@ -509,7 +509,7 @@ export default function RolesPage() {
               <div key={perm.modulo} style={{
                 background: 'var(--primary-bg)',
                 padding: '4px 10px',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius-standard)',
                 fontSize: '10px',
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -621,7 +621,7 @@ export default function RolesPage() {
       headerAction={refreshButton}
     >
       {error && (
-        <div className="alert alert-error" style={{ padding: '12px 16px', background: 'var(--danger-bg)', color: 'var(--danger)', borderRadius: '8px', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div className="alert alert-error" style={{ padding: '12px 16px', background: 'var(--danger-bg)', color: 'var(--danger)', borderRadius: 'var(--radius-standard)', marginBottom: '16px', display: 'flex', alignItems: 'center', gap: '8px' }}>
           <FiAlertCircle size={16} /> {error}
         </div>
       )}

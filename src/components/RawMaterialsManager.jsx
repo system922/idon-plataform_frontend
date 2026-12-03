@@ -204,7 +204,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
               backgroundColor: 'var(--info)', 
               color: 'white',
               padding: '2px 6px',
-              borderRadius: 4,
+              borderRadius: 'var(--radius-standard)',
               marginLeft: 8
             }}>
               Compuesta

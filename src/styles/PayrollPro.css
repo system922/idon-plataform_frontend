@@ -91,7 +91,7 @@
 .payroll-date-input {
   padding: var(--space-1, 4px) var(--space-2, 8px);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   font-size: var(--font-size-xs, 12px);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -122,7 +122,7 @@
   color: var(--text-muted, #6b7280);
   padding: 4px 10px;
   background: var(--bg-tertiary, #f8fafc);
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   white-space: nowrap;
 }
 
@@ -629,7 +629,7 @@
   justify-content: center;
   padding: 10px 4px;
   border: 2px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: var(--bg-card, #ffffff);
   cursor: pointer;
   transition: all 0.2s ease;
@@ -703,7 +703,7 @@
 .pay-btn-secondary {
   background: var(--bg-tertiary, #f8fafc);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: 8px 16px;
   font-size: 13px;
   color: var(--text-secondary, #4A5568);
@@ -718,7 +718,7 @@
 .pay-btn-primary {
   background: var(--primary, #f97316);
   border: none;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: 8px 20px;
   font-size: 13px;
   color: white;
@@ -1008,7 +1008,7 @@
   gap: 8px;
   background: var(--bg-secondary, #f8fafc);
   padding: 4px 12px 4px 4px;
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md, var(--radius-standard));
   border: 1px solid var(--border-color, #E2E8F0);
 }
 
@@ -1016,7 +1016,7 @@
 .payroll-date-input {
   padding: 6px 10px;
   border: none;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   font-size: var(--font-size-sm, 13px);
   background: var(--bg-card, #ffffff);
   color: var(--text-primary, #1A202C);

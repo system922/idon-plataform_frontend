@@ -11,7 +11,7 @@
   max-width: 1200px;
   margin: 0 auto;
   background: white;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   box-shadow: 0 8px 40px rgba(0, 0, 0, 0.08);
   padding: 30px;
 }
@@ -22,7 +22,7 @@
 
 .public-business-header {
   background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 32px 28px 28px;
   margin-bottom: 28px;
   color: white;
@@ -124,7 +124,7 @@
   opacity: 0.85;
   background: rgba(255, 255, 255, 0.08);
   padding: 4px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   backdrop-filter: blur(4px);
   transition: background 0.2s;
 }
@@ -152,7 +152,7 @@
   align-items: center;
   gap: 10px;
   padding: 12px 18px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   margin-bottom: 16px;
   font-size: 14px;
 }
@@ -196,7 +196,7 @@
   gap: 10px;
   background: #f8f9fa;
   padding: 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #e9ecef;
   margin-bottom: 10px;
 }
@@ -204,7 +204,7 @@
 .public-cliente-compact .public-cliente-input {
   padding: 10px 14px;
   border: 1.5px solid #e9ecef;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 14px;
   transition: all 0.2s;
   background: white;
@@ -226,7 +226,7 @@
   grid-column: 1 / -1;
   padding: 10px 14px;
   border: 1.5px solid #e9ecef;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 14px;
   transition: all 0.2s;
   background: white;
@@ -262,7 +262,7 @@
 
 .public-menu-section {
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #e9ecef;
   overflow: hidden;
 }
@@ -288,7 +288,7 @@
   color: #6c757d;
   background: #e9ecef;
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 .public-menu-categoria {
@@ -340,7 +340,7 @@
   color: #6c757d;
   background: #e9ecef;
   padding: 1px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 500;
 }
 
@@ -368,7 +368,7 @@
   padding: 10px 16px;
   margin: 2px 0;
   background: white;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   transition: all 0.15s;
   border: 1px solid transparent;
 }
@@ -440,7 +440,7 @@
 
 .public-cart-container {
   background: white;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #e9ecef;
   overflow: hidden;
   position: sticky;
@@ -472,7 +472,7 @@
   font-size: 12px;
   font-weight: 700;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   min-width: 24px;
   text-align: center;
 }
@@ -521,7 +521,7 @@
 
 .public-cart-items::-webkit-scrollbar-thumb {
   background: #ced4da;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .public-cart-item {
@@ -643,7 +643,7 @@
   background: #ffc107;
   color: #1a1a2e;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   font-size: 16px;
   font-weight: 700;
   cursor: pointer;
@@ -755,12 +755,12 @@
 @media (max-width: 768px) {
   .public-order-shell {
     padding: 16px;
-    border-radius: 16px;
+    border-radius: var(--radius-standard);
   }
   
   .public-business-header {
     padding: 24px 16px 20px;
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
   }
   
   .public-business-logo,
@@ -808,12 +808,12 @@
 @media (max-width: 480px) {
   .public-order-shell {
     padding: 12px;
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
   }
   
   .public-business-header {
     padding: 16px 12px 16px;
-    border-radius: 10px;
+    border-radius: var(--radius-standard);
   }
   
   .public-business-logo,

@@ -140,6 +140,39 @@ const CierreDeCajaPage = ({
     setConteoMonedas(initialMonedas);
   };
 
+  const aplicarCierreExistente = (closeData) => {
+    setClosing(closeData);
+    setEfectivoFisico(toNum(closeData.cash_counted));
+    setTransferFisico(toNum(closeData.transfer_counted));
+    setTarjetaFisico(toNum(closeData.card_counted));
+    setPropinaFisico(toNum(closeData.tip_counted));
+    setRemarks(closeData.remarks || '');
+
+    try {
+      const extras = typeof closeData.extras === 'string'
+        ? JSON.parse(closeData.extras)
+        : closeData.extras || {};
+      const initialBilletes = {};
+      DENOMINACIONES.BILLETES.forEach(denom => {
+        initialBilletes[denom] = toNum(extras.cash_denomination?.[denom]);
+      });
+      setConteoEfectivo(initialBilletes);
+
+      const initialMonedas = {};
+      DENOMINACIONES.MONEDAS.forEach(denom => {
+        initialMonedas[denom] = toNum(extras.coins_denomination?.[denom.toString()]);
+      });
+      setConteoMonedas(initialMonedas);
+
+      if (extras.propina !== undefined) {
+        setPropinaFisico(toNum(extras.propina));
+      }
+    } catch (parseError) {
+      console.error('Error parsing extras:', parseError);
+      inicializarConteoEfectivo();
+    }
+  };
+
   // ===============================
   // CARGAR DATOS REALES DESDE LA API
   // ===============================
@@ -172,45 +205,7 @@ const CierreDeCajaPage = ({
       // Si ya existe cierre para este usuario, mostrar los datos
       if (closeData && closeData.id) {
         console.log('Cierre existente encontrado para este usuario:', closeData);
-        setClosing(closeData);
-        setEfectivoFisico(closeData.cash_counted || 0);
-        setTransferFisico(closeData.transfer_counted || 0);
-        setTarjetaFisico(closeData.card_counted || 0);
-        setPropinaFisico(closeData.tip_counted || 0);
-        setRemarks(closeData.remarks || '');
-        
-        // Cargar denominaciones si existen en el campo extras
-        if (closeData.extras) {
-          try {
-            const extras = typeof closeData.extras === 'string' 
-              ? JSON.parse(closeData.extras) 
-              : closeData.extras;
-            
-            // Inicializar Billetes con valores del cierre existente
-            const initialBilletes = {};
-            DENOMINACIONES.BILLETES.forEach(denom => {
-              initialBilletes[denom] = extras.cash_denomination?.[denom] || 0;
-            });
-            setConteoEfectivo(initialBilletes);
-            
-            // Inicializar Monedas con valores del cierre existente
-            const initialMonedas = {};
-            DENOMINACIONES.MONEDAS.forEach(denom => {
-              const key = denom.toString();
-              initialMonedas[denom] = extras.coins_denomination?.[key] || 0;
-            });
-            setConteoMonedas(initialMonedas);
-            
-            if (extras.propina !== undefined) {
-              setPropinaFisico(extras.propina);
-            }
-          } catch (e) {
-            console.error('Error parsing extras:', e);
-            inicializarConteoEfectivo();
-          }
-        } else {
-          inicializarConteoEfectivo();
-        }
+        aplicarCierreExistente(closeData);
       }
     } catch (err) {
       console.error('Error cargando datos del cierre:', err);
@@ -231,47 +226,7 @@ const CierreDeCajaPage = ({
       
       // Si hay cierre existente en los datos
       if (initialCajaData.existingClose) {
-        const closeData = initialCajaData.existingClose;
-        setClosing(closeData);
-        setEfectivoFisico(closeData.cash_counted || 0);
-        setTransferFisico(closeData.transfer_counted || 0);
-        setTarjetaFisico(closeData.card_counted || 0);
-        setPropinaFisico(closeData.tip_counted || 0);
-        setRemarks(closeData.remarks || '');
-        
-        // Cargar denominaciones desde extras
-        if (closeData.extras) {
-          try {
-            const extras = typeof closeData.extras === 'string' 
-              ? JSON.parse(closeData.extras) 
-              : closeData.extras;
-            
-            // Inicializar Billetes con valores del cierre existente
-            const initialBilletes = {};
-            DENOMINACIONES.BILLETES.forEach(denom => {
-              initialBilletes[denom] = extras.cash_denomination?.[denom] || 0;
-            });
-            setConteoEfectivo(initialBilletes);
-            
-            // Inicializar Monedas con valores del cierre existente
-            const initialMonedas = {};
-            DENOMINACIONES.MONEDAS.forEach(denom => {
-              const key = denom.toString();
-              initialMonedas[denom] = extras.coins_denomination?.[key] || 0;
-            });
-            setConteoMonedas(initialMonedas);
-            
-            if (extras.propina !== undefined) {
-              setPropinaFisico(extras.propina);
-            }
-          } catch (e) {
-            console.error('Error parsing extras:', e);
-            inicializarConteoEfectivo();
-          }
-        } else {
-          inicializarConteoEfectivo();
-        }
-        
+        aplicarCierreExistente(initialCajaData.existingClose);
         setLoading(false);
       } else {
         inicializarConteoEfectivo();
@@ -428,7 +383,6 @@ const CierreDeCajaPage = ({
           // Metadata
           date: today,
           remarks: remarks,
-          closing_user_id: userId,
           process_inventory: true,
         }),
       });
@@ -437,21 +391,17 @@ const CierreDeCajaPage = ({
       if (res.status === 409) {
         const errorData = await res.json();
         console.log('Cierre ya existe:', errorData.existingClose);
-        
-        setError(errorData.error || 'Ya existe un cierre para hoy');
-        setResultadoCierre({
-          success: false,
-          message: errorData.error || 'No se puede guardar: ya existe un cierre para hoy'
-        });
-        
-        if (errorData.existingClose) {
-          setClosing(errorData.existingClose);
+
+        if (errorData.existingClose?.id) {
+          aplicarCierreExistente(errorData.existingClose);
+          setError('');
+        } else {
+          setError(errorData.error || 'Ya existe un cierre para hoy');
+          setResultadoCierre({
+            success: false,
+            message: errorData.error || 'No se puede guardar: ya existe un cierre para hoy'
+          });
         }
-        
-        setTimeout(() => {
-          onClose?.(false);
-        }, 3000);
-        
         return;
       }
 
@@ -650,7 +600,7 @@ const CierreDeCajaPage = ({
               marginBottom: '16px',
               padding: '12px 16px',
               backgroundColor: 'rgba(16, 185, 129, 0.08)',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid rgba(16, 185, 129, 0.2)'
             }}>
               <div>

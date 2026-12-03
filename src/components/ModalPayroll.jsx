@@ -42,7 +42,7 @@ export default function ModalPayroll({ open, data = [], start, end, onClose }) {
       position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.20)', zIndex: 4000, display:'flex', alignItems:'center', justifyContent:'center'
     }}>
       <div style={{
-        background: "white", borderRadius: "13px", boxShadow: "0 6px 42px #4442", minWidth: '70vw', maxWidth: 830, maxHeight: "92vh", overflowY: "auto", position: "relative"
+        background: "white", borderRadius: "var(--radius-standard)", boxShadow: "0 6px 42px #4442", minWidth: '70vw', maxWidth: 830, maxHeight: "92vh", overflowY: "auto", position: "relative"
       }}>
         <button className="noprint" style={{
           position: 'absolute', top: 9, right: 15, fontSize: 21, border: 'none', background: 'none', color: '#9D2259', fontWeight: 900, cursor:'pointer', zIndex:10

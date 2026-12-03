@@ -522,7 +522,7 @@ export default function AccountingSriPage() {
           })}
 
           {einvCfg && (
-            <div style={{ marginTop: 16, padding: '12px 16px', background: 'rgba(104,66,254,0.06)', borderRadius: 8, border: '1px solid rgba(104,66,254,0.12)' }}>
+            <div style={{ marginTop: 16, padding: '12px 16px', background: 'rgba(104,66,254,0.06)', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(104,66,254,0.12)' }}>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
                 <div>
                   <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Factura resultante</div>

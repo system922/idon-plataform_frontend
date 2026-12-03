@@ -79,7 +79,7 @@
 .odonto-modal-close {
   background: rgba(255, 255, 255, 0.15);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   color: #ffffff;
   padding: 8px;
@@ -107,12 +107,12 @@
 
 .odonto-modal-body::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-modal-body::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-modal-body::-webkit-scrollbar-thumb:hover {
@@ -136,7 +136,7 @@
   width: 50px;
   padding: 2px 2px;
   border: 1px solid #e2e8f0;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   text-align: center;
   font-size: 12px;
   background: #ffffff;

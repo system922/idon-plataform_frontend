@@ -292,7 +292,7 @@
   display: inline-flex;
   margin-top: 6px;
   padding: 3px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   background: rgba(245, 158, 11, 0.12);
   color: #b45309;
   font-size: 11px;
@@ -323,7 +323,7 @@
 
 .clients-sub-badge {
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
 }
@@ -401,7 +401,7 @@
 .clients-business-module {
   font-size: 11px;
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.08);
   color: #ff8c42;
   border: 1px solid rgba(255, 140, 66, 0.15);
@@ -503,7 +503,7 @@
   background: rgba(16, 185, 129, 0.1);
   color: #10b981;
   padding: 3px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 700;
 }
@@ -858,7 +858,7 @@
   background: rgba(16, 185, 129, 0.12);
   color: #10b981;
   padding: 4px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 700;
 }
@@ -890,7 +890,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   flex-shrink: 0;
   background: rgba(255, 140, 66, 0.12);
   color: #ff8c42;
@@ -917,7 +917,7 @@
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
@@ -1001,7 +1001,7 @@
 .clients-modules-body .checklist-badge {
   font-size: 11px;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.1);
   color: #ff8c42;
   font-weight: 600;
@@ -1033,7 +1033,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   transition: background 0.15s;
   font-size: 12px;
@@ -1070,12 +1070,12 @@
 
 .clients-modules-body .checklist-items::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .clients-modules-body .checklist-items::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 /* ─── Responsive ────────────────────────────────────────────────────────── */
@@ -1232,7 +1232,7 @@
 /* ─── Información de la Suscripción ────────────────────────────────────── */
 .subscription-info-section {
   background: rgba(59, 130, 246, 0.04);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 14px 16px;
   border: 1px solid rgba(59, 130, 246, 0.08);
   margin-bottom: 20px;
@@ -1317,7 +1317,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 8px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.05);
   border: 1px solid rgba(255, 140, 66, 0.12);
 }
@@ -1334,7 +1334,7 @@
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.1);
   color: #ff8c42;
 }
@@ -1375,7 +1375,7 @@
 
 .subscription-period-card {
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   border: 2px solid var(--border-color);
   background: transparent;
@@ -1431,7 +1431,7 @@
   padding: 9px 12px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   color: var(--text-primary);
   font-size: 13px;
   outline: none;
@@ -1486,7 +1486,7 @@
 
 .subscription-discount-savings {
   padding: 10px 14px;
-  border-radius: 9px;
+  border-radius: var(--radius-standard);
   text-align: right;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-color);
@@ -1520,7 +1520,7 @@
 
 /* ─── Summary ──────────────────────────────────────────────────────────── */
 .subscription-summary {
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
   border: 1px solid rgba(255, 140, 66, 0.2);
   margin-top: 4px;
@@ -1582,7 +1582,7 @@
 /* ─── Message ──────────────────────────────────────────────────────────── */
 .subscription-msg {
   padding: 9px 13px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
   width: 100%;
@@ -1695,7 +1695,7 @@
 .clients-pay-amount,
 .clients-pay-due {
   background: var(--bg-tertiary, #f8fafc);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-2, 8px) var(--space-3, 12px);
   text-align: center;
 }
@@ -1737,7 +1737,7 @@
   width: 100%;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
   font-size: var(--font-size-sm, 14px);
@@ -1764,7 +1764,7 @@
   width: 100%;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
   font-size: var(--font-size-sm, 14px);
@@ -1786,7 +1786,7 @@
   width: 100%;
   padding: var(--space-2, 8px) var(--space-3, 12px);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
   font-size: var(--font-size-sm, 14px);
@@ -1815,7 +1815,7 @@
   line-height: 1.5;
   padding: var(--space-2, 8px);
   background: var(--bg-tertiary, #f8fafc);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   border-left: 3px solid var(--primary, #f97316);
 }
 
@@ -1828,7 +1828,7 @@
   font-size: var(--font-size-sm, 13px);
   padding: var(--space-2, 8px) var(--space-3, 12px);
   background: var(--danger-bg, rgba(239, 68, 68, 0.08));
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   margin-bottom: var(--space-2, 8px);
 }
 

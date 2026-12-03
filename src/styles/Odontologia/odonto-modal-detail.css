@@ -69,7 +69,7 @@
   font-weight: 700;
   background: rgba(255, 255, 255, 0.2);
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
 }
 
@@ -95,12 +95,12 @@
 
 .odonto-detail-body::-webkit-scrollbar-track {
   background: #f1f1f1;
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-detail-body::-webkit-scrollbar-thumb {
   background: #c1c1c1;
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-detail-body::-webkit-scrollbar-thumb:hover {
@@ -265,7 +265,7 @@
   padding: 4px 12px;
   background: #fee2e2 !important;
   color: #dc2626 !important;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 500;
   border: 1px solid #fecaca;
@@ -288,7 +288,7 @@
   padding: 2px 12px;
   background: #dbeafe !important;
   color: #1e40af !important;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 700;
   font-size: 13px;
 }
@@ -369,7 +369,7 @@
   align-items: center;
   gap: 4px;
   padding: 4px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 600;
   background: var(--info-bg);
@@ -872,7 +872,7 @@
   font-weight: 600;
   padding: 3px 10px;
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   transition: var(--transition);
   font-family: inherit;
@@ -923,7 +923,7 @@
 .odonto-dia-input {
   padding: 3px 4px;
   border: 1px solid var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   background: var(--bg-input);
   color: var(--text-primary);
   font-size: 11px;
@@ -982,7 +982,7 @@
   margin-top: 8px;
   padding: 3px 8px;
   border: 1px dashed var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: var(--text-muted);
   font-size: 10px;

@@ -133,7 +133,7 @@ export default function PlanDetailModal({
                 <span className="odonto-badge odonto-badge-info" style={{
                   display: 'inline-block',
                   padding: '2px 12px',
-                  borderRadius: '12px',
+                  borderRadius: 'var(--radius-standard)',
                   fontSize: '13px',
                   fontWeight: 600,
                   background: '#dbeafe',
@@ -192,7 +192,7 @@ export default function PlanDetailModal({
               <p className="odonto-description-text" style={{
                 background: '#f8fafc',
                 padding: '12px 16px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e2e8f0',
                 margin: 0,
                 fontSize: '14px',
@@ -229,7 +229,7 @@ export default function PlanDetailModal({
                   <div key={idx} className="odonto-plan-item" style={{
                     background: '#f8fafc',
                     padding: '10px 14px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-standard)',
                     marginBottom: '6px',
                     border: '1px solid #e2e8f0',
                     display: 'flex',
@@ -248,7 +248,7 @@ export default function PlanDetailModal({
                           color: '#475569',
                           background: '#e2e8f0',
                           padding: '0 8px',
-                          borderRadius: '4px'
+                          borderRadius: 'var(--radius-standard)'
                         }}>
                           {item.hallazgoLabel || item.hallazgo || 'Sin hallazgo'}
                         </span>
@@ -258,7 +258,7 @@ export default function PlanDetailModal({
                             color: '#2563eb',
                             background: '#dbeafe',
                             padding: '0 8px',
-                            borderRadius: '4px'
+                            borderRadius: 'var(--radius-standard)'
                           }}>
                             → {item.servicio}
                           </span>
@@ -291,7 +291,7 @@ export default function PlanDetailModal({
                             <span key={i} style={{
                               background: '#e2e8f0',
                               padding: '0 6px',
-                              borderRadius: '4px',
+                              borderRadius: 'var(--radius-standard)',
                               fontSize: '10px',
                               textTransform: 'capitalize'
                             }}>
@@ -319,7 +319,7 @@ export default function PlanDetailModal({
                   padding: '30px 20px',
                   color: '#94a3b8',
                   background: '#f8fafc',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px dashed #e2e8f0'
                 }}>
                   <FiActivity size={32} style={{ display: 'block', margin: '0 auto 8px', opacity: 0.5 }} />

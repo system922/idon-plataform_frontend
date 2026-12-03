@@ -60,7 +60,7 @@
   align-items: center;
   gap: 4px;
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-bold);
   background: var(--bg-tertiary);

@@ -42,10 +42,10 @@ function EmailModal({ inv, onClose, onSent }) {
   return (
     <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
          onClick={e => e.target === e.currentTarget && onClose()}>
-      <div className="einv-email-modal" style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 14, padding: 24, width: 380, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
+      <div className="einv-email-modal" style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', padding: 24, width: 380, boxShadow: '0 20px 60px rgba(0,0,0,0.5)' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <div style={{ background: 'rgba(104,66,254,0.15)', borderRadius: 8, padding: 6 }}>
+            <div style={{ background: 'rgba(104,66,254,0.15)', borderRadius: 'var(--radius-standard)', padding: 6 }}>
               <Mail size={18} color="#6842fe" />
             </div>
             <span style={{ fontWeight: 700, fontSize: 15, color: '#f1f5f9' }}>Enviar por correo</span>
@@ -55,7 +55,7 @@ function EmailModal({ inv, onClose, onSent }) {
           </button>
         </div>
 
-        <div style={{ background: '#0f172a', borderRadius: 8, padding: '10px 14px', marginBottom: 16, fontSize: 12 }}>
+        <div style={{ background: '#0f172a', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 16, fontSize: 12 }}>
           <div style={{ color: '#94a3b8', marginBottom: 2 }}>Factura</div>
           <div style={{ fontWeight: 700, color: '#6842fe', fontSize: 14 }}>{inv.invoice_number}</div>
           <div style={{ color: '#cbd5e1', marginTop: 4 }}>{inv.customer_name}</div>
@@ -75,7 +75,7 @@ function EmailModal({ inv, onClose, onSent }) {
           style={{
             width: '100%', boxSizing: 'border-box',
             background: '#0f172a', border: `1.5px solid ${err ? '#ef4444' : '#334155'}`,
-            borderRadius: 8, padding: '10px 12px', color: '#f1f5f9', fontSize: 14,
+            borderRadius: 'var(--radius-standard)', padding: '10px 12px', color: '#f1f5f9', fontSize: 14,
             outline: 'none', marginBottom: err ? 6 : 16,
           }}
         />
@@ -85,7 +85,7 @@ function EmailModal({ inv, onClose, onSent }) {
           <button
             onClick={handleSend}
             disabled={sending}
-            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 0', background: sending ? '#3730a3' : '#6842fe', color: '#fff', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 14, cursor: sending ? 'default' : 'pointer' }}
+            style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, padding: '10px 0', background: sending ? '#3730a3' : '#6842fe', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', fontWeight: 700, fontSize: 14, cursor: sending ? 'default' : 'pointer' }}
           >
             <Mail size={15} />
             {sending ? 'Enviando…' : 'Reenviar Factura'}
@@ -93,7 +93,7 @@ function EmailModal({ inv, onClose, onSent }) {
           <button
             onClick={onClose}
             disabled={sending}
-            style={{ padding: '10px 16px', background: '#1e293b', color: '#94a3b8', border: '1px solid #334155', borderRadius: 8, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
+            style={{ padding: '10px 16px', background: '#1e293b', color: '#94a3b8', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', fontWeight: 600, fontSize: 13, cursor: 'pointer' }}
           >
             Cancelar
           </button>
@@ -193,7 +193,7 @@ export default function EinvoicingInvoicesPage() {
         <button
           onClick={load}
           disabled={loading}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
         >
           <RefreshCw size={14} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
           Actualizar
@@ -211,12 +211,12 @@ export default function EinvoicingInvoicesPage() {
 
       {/* Mensajes */}
       {error && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
           <AlertCircle size={15} /> {error}
         </div>
       )}
       {success && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#15803d', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#15803d', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
           <CheckCircle size={15} /> {success}
         </div>
       )}
@@ -228,7 +228,7 @@ export default function EinvoicingInvoicesPage() {
             {invoices.length} comprobante{invoices.length !== 1 ? 's' : ''}
           </span>
           {Object.entries(STATUS_STYLE).map(([k, s]) => counts[k] > 0 && (
-            <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: s.color, background: s.bg, border: `1px solid ${s.border}`, borderRadius: 20, padding: '3px 10px' }}>
+            <span key={k} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12, fontWeight: 700, color: s.color, background: s.bg, border: `1px solid ${s.border}`, borderRadius: 'var(--radius-standard)', padding: '3px 10px' }}>
               <s.Icon size={11} /> {s.label}: {counts[k]}
             </span>
           ))}
@@ -267,7 +267,7 @@ export default function EinvoicingInvoicesPage() {
       </div>
 
       {/* Tabla */}
-      <div className="einv-table-container" style={{ overflowX: 'auto', background: '#fff', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 12 }}>
+      <div className="einv-table-container" style={{ overflowX: 'auto', background: '#fff', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 'var(--radius-standard)'}}>
         <table className="einv-table" style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid var(--color-border,#e2e8f0)' }}>
@@ -324,7 +324,7 @@ export default function EinvoicingInvoicesPage() {
                   <td className="einv-td einv-td-right" data-label="IVA" style={{ padding: '11px 10px', textAlign: 'right' }}>${parseFloat(inv.iva_amount || 0).toFixed(2)}</td>
                   <td className="einv-td einv-td-right" data-label="Total" style={{ padding: '11px 10px', textAlign: 'right', fontWeight: 800, color: '#059669' }}>${parseFloat(inv.total || 0).toFixed(2)}</td>
                   <td className="einv-td" data-label="Estado" style={{ padding: '11px 10px', textAlign: 'center' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 20, padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 'var(--radius-standard)', padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
                       <st.Icon size={11} /> {st.label}
                     </span>
                     {inv.auth_number && (
@@ -380,5 +380,5 @@ function th(align = 'left') {
   return { padding: '10px 10px', textAlign: align, fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.03em', whiteSpace: 'nowrap' };
 }
 function btnStyle(bg, color, border, disabled = false) {
-  return { padding: '4px 8px', background: bg, color, border: `1px solid ${border}`, borderRadius: 4, cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap', opacity: disabled ? 0.6 : 1 };
+  return { padding: '4px 8px', background: bg, color, border: `1px solid ${border}`, borderRadius: 'var(--radius-standard)', cursor: disabled ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 4, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap', opacity: disabled ? 0.6 : 1 };
 }

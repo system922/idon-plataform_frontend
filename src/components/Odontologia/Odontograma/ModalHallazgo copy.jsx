@@ -84,7 +84,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                 padding: '8px 12px',
                 background: 'rgba(0,0,0,0.3)',
                 border: '1px solid rgba(255,255,255,0.1)',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-standard)',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
               }}
@@ -101,7 +101,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                       background: '#ef4444',
                       color: '#fff',
                       padding: '1px 8px',
-                      borderRadius: 10,
+                      borderRadius: 'var(--radius-standard)',
                       fontWeight: 600,
                     }}>
                       Global
@@ -123,7 +123,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                   maxHeight: 200,
                   overflowY: 'auto',
                   background: 'rgba(0,0,0,0.5)',
-                  borderRadius: 8,
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid rgba(255,255,255,0.1)',
                   padding: 4,
                   display: 'grid',
@@ -139,7 +139,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                     alignItems: 'center',
                     gap: 6,
                     padding: '6px 10px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-standard)',
                     cursor: 'pointer',
                     background: selectedCondition === '' ? 'rgba(104,66,254,0.3)' : 'transparent',
                     transition: 'all 0.15s',
@@ -178,7 +178,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                         alignItems: 'center',
                         gap: 6,
                         padding: '6px 10px',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-standard)',
                         cursor: 'pointer',
                         background: selectedCondition === key ? 'rgba(104,66,254,0.3)' : 'transparent',
                         transition: 'all 0.15s',
@@ -208,7 +208,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                           background: '#ef4444',
                           color: '#fff',
                           padding: '1px 6px',
-                          borderRadius: 8,
+                          borderRadius: 'var(--radius-standard)',
                           marginLeft: 'auto',
                         }}>
                           Global
@@ -233,7 +233,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
                     onClick={() => toggleSurface(surf)}
                     style={{
                       padding: '4px 12px',
-                      borderRadius: 20,
+                      borderRadius: 'var(--radius-standard)',
                       border: '1px solid rgba(255,255,255,0.2)',
                       background: selectedSurfaces.includes(surf) ? '#6842fe' : 'transparent',
                       color: selectedSurfaces.includes(surf) ? '#fff' : 'rgba(255,255,255,0.7)',
@@ -254,7 +254,7 @@ const ModalHallazgo = ({ toothNumber, currentData, onSave, onClose }) => {
               <div style={{
                 padding: '8px 12px',
                 background: 'rgba(251, 191, 36, 0.15)',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #fcd34d',
                 color: '#92400e',
                 fontSize: '13px'

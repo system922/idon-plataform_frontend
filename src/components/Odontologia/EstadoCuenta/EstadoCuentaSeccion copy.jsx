@@ -633,7 +633,7 @@ const EstadoCuentaSeccion = ({
                 disabled={cobrandoTratamientos}
                 style={{
                   padding: '6px 16px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   background: 'linear-gradient(135deg, #10b981, #059669)',
                   color: '#fff',
@@ -732,7 +732,7 @@ const EstadoCuentaSeccion = ({
                         <span style={{
                           display: 'inline-block',
                           padding: '2px 10px',
-                          borderRadius: '12px',
+                          borderRadius: 'var(--radius-standard)',
                           fontSize: '11px',
                           fontWeight: 600,
                           background: estado.bg,
@@ -778,7 +778,7 @@ const EstadoCuentaSeccion = ({
     const completados = plan.items?.filter(i => i.estado === 'completado').length || 0;
 
     return (
-      <div key={plan.id} className="presupuesto-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 12, marginBottom: 16 }}>
+      <div key={plan.id} className="presupuesto-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 'var(--radius-standard)', marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: '15px' }}>
@@ -787,7 +787,7 @@ const EstadoCuentaSeccion = ({
               <span style={{
                 fontSize: '11px',
                 padding: '2px 10px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-standard)',
                 background: status.bg,
                 color: status.color,
                 fontWeight: 600,
@@ -797,7 +797,7 @@ const EstadoCuentaSeccion = ({
               <span style={{
                 fontSize: '11px',
                 padding: '2px 10px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-standard)',
                 background: 'rgba(255,255,255,0.06)',
                 color: '#94a3b8',
                 fontWeight: 500,
@@ -861,7 +861,7 @@ const EstadoCuentaSeccion = ({
     const isExpanded = expandedPlanes.has(plan.id);
 
     return (
-      <div key={plan.id} className="presupuesto-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 12, marginBottom: 16 }}>
+      <div key={plan.id} className="presupuesto-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 'var(--radius-standard)', marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
           <div>
             <h4 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, fontSize: '15px' }}>
@@ -870,7 +870,7 @@ const EstadoCuentaSeccion = ({
               <span style={{
                 fontSize: '11px',
                 padding: '2px 10px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-standard)',
                 background: status.bg,
                 color: status.color,
                 fontWeight: 600,
@@ -880,7 +880,7 @@ const EstadoCuentaSeccion = ({
               <span style={{
                 fontSize: '11px',
                 padding: '2px 10px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-standard)',
                 background: 'rgba(255,255,255,0.06)',
                 color: '#94a3b8',
                 fontWeight: 500,
@@ -911,7 +911,7 @@ const EstadoCuentaSeccion = ({
 
         <div style={{
           height: 4,
-          borderRadius: 4,
+          borderRadius: 'var(--radius-standard)',
           background: 'rgba(255,255,255,0.04)',
           marginBottom: 12,
           overflow: 'hidden'
@@ -922,7 +922,7 @@ const EstadoCuentaSeccion = ({
             background: porcentajePagado >= 100
               ? 'linear-gradient(90deg, #10b981, #059669)'
               : 'linear-gradient(90deg, #f59e0b, #d97706)',
-            borderRadius: 4,
+            borderRadius: 'var(--radius-standard)',
             transition: 'width 0.6s ease'
           }} />
         </div>
@@ -989,7 +989,7 @@ const EstadoCuentaSeccion = ({
                         <span style={{
                           display: 'inline-block',
                           padding: '2px 10px',
-                          borderRadius: '12px',
+                          borderRadius: 'var(--radius-standard)',
                           fontSize: '11px',
                           fontWeight: 600,
                           ...statusStyle,
@@ -1002,7 +1002,7 @@ const EstadoCuentaSeccion = ({
                           <button
                             style={{
                               padding: '4px 12px',
-                              borderRadius: '6px',
+                              borderRadius: 'var(--radius-standard)',
                               border: 'none',
                               background: 'linear-gradient(135deg, #10b981, #059669)',
                               color: '#fff',
@@ -1092,7 +1092,7 @@ const EstadoCuentaSeccion = ({
             <button
               style={{
                 padding: '6px 14px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: `1px solid ${filterType === 'todos' ? '#10b981' : '#e2e8f0'}`,
                 background: filterType === 'todos' ? '#10b981' : 'transparent',
                 color: filterType === 'todos' ? '#fff' : '#94a3b8',
@@ -1108,7 +1108,7 @@ const EstadoCuentaSeccion = ({
             <button
               style={{
                 padding: '6px 14px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: `1px solid ${filterType === 'normales' ? '#6366f1' : '#e2e8f0'}`,
                 background: filterType === 'normales' ? '#6366f1' : 'transparent',
                 color: filterType === 'normales' ? '#fff' : '#94a3b8',
@@ -1124,7 +1124,7 @@ const EstadoCuentaSeccion = ({
             <button
               style={{
                 padding: '6px 14px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: `1px solid ${filterType === 'pagos' ? '#10b981' : '#e2e8f0'}`,
                 background: filterType === 'pagos' ? '#10b981' : 'transparent',
                 color: filterType === 'pagos' ? '#fff' : '#94a3b8',
@@ -1158,7 +1158,7 @@ const EstadoCuentaSeccion = ({
             style={{
               width: '100%',
               padding: '8px 12px 8px 32px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid rgba(255,255,255,0.06)',
               fontSize: '13px',
               fontFamily: 'inherit',
@@ -1358,7 +1358,7 @@ const EstadoCuentaSeccion = ({
           <div style={{
             background: '#13131f',
             border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-standard)',
             padding: '32px 28px',
             maxWidth: 340,
             width: '90%',
@@ -1379,7 +1379,7 @@ const EstadoCuentaSeccion = ({
                   background: 'linear-gradient(135deg,#10b981,#059669)',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,
@@ -1397,7 +1397,7 @@ const EstadoCuentaSeccion = ({
                   background: 'rgba(255,255,255,0.06)',
                   color: '#94a3b8',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,

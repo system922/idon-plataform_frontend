@@ -90,19 +90,19 @@ export default function Notifications() {
               {filtered.map(n => {
                 const cfg = TYPE_CFG[n.type] || TYPE_CFG.payment_upcoming;
                 return (
-                  <div key={n.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '13px 16px', borderRadius: 10, background: cfg.bg, border: `1px solid ${cfg.border}` }}>
+                  <div key={n.id} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '13px 16px', borderRadius: 'var(--radius-standard)', background: cfg.bg, border: `1px solid ${cfg.border}` }}>
                     {/* Ícono */}
                     <div style={{ color: cfg.color, flexShrink: 0, marginTop: 1 }}>{cfg.icon}</div>
 
                     {/* Contenido */}
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 5, flexWrap: 'wrap' }}>
-                        <span style={{ fontSize: 11, fontWeight: 700, color: cfg.color, background: `${cfg.color}15`, padding: '2px 8px', borderRadius: 20, border: `1px solid ${cfg.border}` }}>
+                        <span style={{ fontSize: 11, fontWeight: 700, color: cfg.color, background: `${cfg.color}15`, padding: '2px 8px', borderRadius: 'var(--radius-standard)', border: `1px solid ${cfg.border}` }}>
                           {cfg.label}
                         </span>
                         <div style={{ width: 7, height: 7, borderRadius: '50%', background: PRIORITY_DOT[n.priority] || '#6b7280' }} title={`Prioridad: ${n.priority}`} />
                         {n.priority === 'high' && (
-                          <span style={{ fontSize: 10, fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,.1)', padding: '1px 6px', borderRadius: 10 }}>URGENTE</span>
+                          <span style={{ fontSize: 10, fontWeight: 700, color: '#ef4444', background: 'rgba(239,68,68,.1)', padding: '1px 6px', borderRadius: 'var(--radius-standard)'}}>URGENTE</span>
                         )}
                       </div>
                       <p style={{ margin: '0 0 3px', fontWeight: 700, fontSize: 14 }}>{n.title}</p>

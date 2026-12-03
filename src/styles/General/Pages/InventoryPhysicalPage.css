@@ -358,7 +358,7 @@
 .recount-field {
   grid-column: 1 / -1;
   background: var(--bg-primary);
-  border-radius: var(--radius, 8px);
+  border-radius: var(--radius, var(--radius-standard));
   padding: 10px 14px;
   margin-top: 4px;
 }

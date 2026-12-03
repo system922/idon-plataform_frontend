@@ -106,7 +106,7 @@ const PositionBadge = ({ index }) => {
       minWidth: 32,
       height: 32,
       padding: '0 8px',
-      borderRadius: 8,
+      borderRadius: 'var(--radius-standard)',
       background: color.bg,
       color: color.fg,
       fontWeight: 700,
@@ -659,14 +659,14 @@ export default function ReportsCollaborators() {
                           <div style={{
                             height: 10,
                             background: 'var(--bg-tertiary, #f1f5f9)',
-                            borderRadius: 6,
+                            borderRadius: 'var(--radius-standard)',
                             overflow: 'hidden',
                           }}>
                             <div style={{
                               width: `${pct}%`,
                               height: '100%',
                               background: 'linear-gradient(90deg, #22c55e, #16a34a)',
-                              borderRadius: 6,
+                              borderRadius: 'var(--radius-standard)',
                               transition: 'width 0.4s ease',
                             }} />
                           </div>

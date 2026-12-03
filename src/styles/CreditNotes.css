@@ -4,7 +4,7 @@
 .notes-table-wrapper {
   overflow-x: auto;
   background: rgba(22, 78, 68, 0.3);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 4px;
 }
 .notes-table {
@@ -18,7 +18,7 @@
 }
 .status-badge {
   padding: 4px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
 }
 .status-badge.autorizada {

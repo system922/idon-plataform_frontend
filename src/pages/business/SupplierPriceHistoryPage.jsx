@@ -351,7 +351,7 @@ export default function SupplierPriceHistoryPage() {
           gap: '4px',
           background: 'var(--bg-secondary)',
           padding: '2px 10px',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '12px'
         }}>
           <FiShoppingBag size={12} style={{ color: 'var(--text-muted)' }} />
@@ -481,7 +481,7 @@ export default function SupplierPriceHistoryPage() {
           padding: '12px 16px',
           background: 'var(--danger-bg)',
           color: 'var(--danger)',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           marginBottom: '16px',
           display: 'flex',
           alignItems: 'center',
@@ -509,7 +509,7 @@ export default function SupplierPriceHistoryPage() {
             border: 'none',
             background: activeTab === 'products' ? 'var(--primary)' : 'transparent',
             color: activeTab === 'products' ? '#fff' : 'var(--text-secondary)',
-            borderRadius: '8px 8px 0 0',
+            borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0',
             cursor: 'pointer',
             fontWeight: activeTab === 'products' ? '600' : '500',
             fontSize: '14px',
@@ -521,7 +521,7 @@ export default function SupplierPriceHistoryPage() {
           <span style={{
             background: activeTab === 'products' ? 'rgba(255,255,255,0.2)' : 'var(--bg-secondary)',
             padding: '1px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '12px',
             fontWeight: '600'
           }}>
@@ -539,7 +539,7 @@ export default function SupplierPriceHistoryPage() {
             border: 'none',
             background: activeTab === 'raw_materials' ? 'var(--primary)' : 'transparent',
             color: activeTab === 'raw_materials' ? '#fff' : 'var(--text-secondary)',
-            borderRadius: '8px 8px 0 0',
+            borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0',
             cursor: 'pointer',
             fontWeight: activeTab === 'raw_materials' ? '600' : '500',
             fontSize: '14px',
@@ -551,7 +551,7 @@ export default function SupplierPriceHistoryPage() {
           <span style={{
             background: activeTab === 'raw_materials' ? 'rgba(255,255,255,0.2)' : 'var(--bg-secondary)',
             padding: '1px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '12px',
             fontWeight: '600'
           }}>

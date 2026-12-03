@@ -48,7 +48,7 @@ export default function PasswordModal({ open, onClose, onSubmit, submitting, err
           {error && (
             <div style={{
               padding: '8px 12px',
-              borderRadius: 'var(--radius-sm, 8px)',
+              borderRadius: 'var(--radius-sm, var(--radius-standard))',
               background: 'var(--danger-bg, rgba(239, 68, 68, 0.08))',
               color: 'var(--danger, #ef4444)',
               fontSize: 'var(--font-size-sm, 12px)',

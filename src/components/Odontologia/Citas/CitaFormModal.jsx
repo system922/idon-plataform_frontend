@@ -566,7 +566,7 @@ export default function CitaModal({
           marginBottom: '12px',
           padding: '8px 12px',
           backgroundColor: '#fef2f2',
-          borderRadius: '6px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #fca5a5',
           display: 'flex',
           alignItems: 'flex-start',
@@ -634,7 +634,7 @@ export default function CitaModal({
                 <div style={{
                   padding: '8px 12px',
                   backgroundColor: '#f3f4f6',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontFamily: 'monospace'
                 }}>
@@ -701,7 +701,7 @@ export default function CitaModal({
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db',
                     backgroundColor: '#fff',
                     fontSize: '14px'
@@ -751,7 +751,7 @@ export default function CitaModal({
                     padding: '8px 12px',
                     fontSize: '13px',
                     background: '#fef3c7',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #fcd34d',
                     color: '#92400e'
                   }}>

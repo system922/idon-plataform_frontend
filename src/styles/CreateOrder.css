@@ -314,7 +314,7 @@
   font-weight: var(--font-weight-extrabold);
   font-size: var(--font-size-sm);
   padding: 2px var(--space-2);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   min-width: 28px;
   text-align: center;
 }

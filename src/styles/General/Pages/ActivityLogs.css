@@ -16,7 +16,7 @@
 .activity-logs-filters input {
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 10px 14px;
   color: #fff;
   font-size: 14px;
@@ -50,7 +50,7 @@
 /* Tabla de logs */
 .activity-logs-table-container {
   background: #1a1a1e;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #2a2a2a;
   overflow: hidden;
 }
@@ -100,7 +100,7 @@
 .log-action-badge {
   display: inline-block;
   padding: 3px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 500;
 }
@@ -207,7 +207,7 @@
   padding: 12px 16px;
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .activity-logs-pagination .pagination-info {
@@ -223,7 +223,7 @@
 .activity-logs-pagination .pagination-btn {
   padding: 6px 14px;
   border: 1px solid #2a2a2a;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: #888;
   cursor: pointer;
@@ -252,7 +252,7 @@
   text-align: center;
   padding: 60px 20px;
   background: #1a1a1e;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #2a2a2a;
 }
 

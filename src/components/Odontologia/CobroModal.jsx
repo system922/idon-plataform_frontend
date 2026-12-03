@@ -924,7 +924,7 @@ const CobroModal = ({
         marginBottom: 0,
         padding: 0,
         background: 'rgba(255,255,255,0.03)',
-        borderRadius: 10,
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid rgba(255,255,255,0.06)',
       }}>
         <div style={{
@@ -941,7 +941,7 @@ const CobroModal = ({
               background: 'rgba(16,185,129,0.15)',
               color: '#10b981',
               padding: '2px 8px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               fontWeight: 600,
             }}>✓ Datos cargados</span>
           )}
@@ -951,7 +951,7 @@ const CobroModal = ({
               background: 'rgba(104,66,254,0.15)',
               color: '#7c5cff',
               padding: '2px 8px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               fontWeight: 600,
             }}>
               <FiLoader size={10} className="spin" style={{ marginRight: 4 }} /> Buscando...
@@ -984,7 +984,7 @@ const CobroModal = ({
               style={{
                 width: '100%',
                 padding: '6px 10px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'var(--text-input)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1010,7 +1010,7 @@ const CobroModal = ({
               style={{
                 width: '100%',
                 padding: '6px 10px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1046,7 +1046,7 @@ const CobroModal = ({
               style={{
                 width: '100%',
                 padding: '6px 10px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1074,7 +1074,7 @@ const CobroModal = ({
               style={{
                 width: '75%',
                 padding: '6px 10px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1110,7 +1110,7 @@ const CobroModal = ({
               style={{
                 width: '100%',
                 padding: '6px 10px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1130,7 +1130,7 @@ const CobroModal = ({
               disabled={buscandoCliente || loading}
               style={{
                 padding: '4px 12px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(16,185,129,0.3)',
                 background: 'rgba(16,185,129,0.08)',
                 color: '#10b981',
@@ -1164,7 +1164,7 @@ const CobroModal = ({
         padding: 16,
         marginBottom: 16,
         background: 'rgba(104,66,254,0.08)',
-        borderRadius: 12,
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid rgba(104,66,254,0.15)',
       }}>
         <div style={{
@@ -1192,7 +1192,7 @@ const CobroModal = ({
       {error && (
         <div style={{
           padding: '12px 16px',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           marginBottom: 12,
           fontSize: 13,
           display: 'flex',
@@ -1206,7 +1206,7 @@ const CobroModal = ({
       {success && (
         <div style={{
           padding: '12px 16px',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           marginBottom: 12,
           fontSize: 13,
           display: 'flex',
@@ -1220,7 +1220,7 @@ const CobroModal = ({
       {printerError && (
         <div style={{
           padding: '12px 16px',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           marginBottom: 12,
           fontSize: 13,
           display: 'flex',
@@ -1250,7 +1250,7 @@ const CobroModal = ({
             style={{
               padding: '10px 6px',
               border: metodoPago === key ? '2px solid rgba(104,66,254,0.5)' : '2px solid rgba(255,255,255,0.06)',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               background: metodoPago === key ? 'rgba(104,66,254,0.1)' : 'rgba(255,255,255,0.02)',
               color: metodoPago === key ? '#fff' : 'rgba(255,255,255,0.5)',
               fontSize: 11,
@@ -1318,7 +1318,7 @@ const CobroModal = ({
             }}
             style={{
               padding: '10px 14px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid rgba(255,255,255,0.06)',
               background: 'rgba(8,12,20,0.6)',
               color: 'rgba(255,255,255,0.9)',
@@ -1332,7 +1332,7 @@ const CobroModal = ({
           {parseFloat(amountPaid) > 0 && (
             <div style={{
               padding: '10px 14px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               background: 'rgba(16,185,129,0.08)',
               border: '1px solid rgba(16,185,129,0.15)',
               color: '#10b981',
@@ -1368,7 +1368,7 @@ const CobroModal = ({
               placeholder="Ej: AUT-12345"
               style={{
                 padding: '10px 14px',
-                borderRadius: 10,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1395,7 +1395,7 @@ const CobroModal = ({
             }}>Monto a cobrar</label>
             <div style={{
               padding: '10px 14px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               background: 'rgba(255,255,255,0.03)',
               color: '#fff',
               fontWeight: 700,
@@ -1428,7 +1428,7 @@ const CobroModal = ({
               placeholder="Ej: TRANS-12345"
               style={{
                 padding: '10px 14px',
-                borderRadius: 10,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(8,12,20,0.6)',
                 color: 'rgba(255,255,255,0.9)',
@@ -1455,7 +1455,7 @@ const CobroModal = ({
             }}>Monto a cobrar</label>
             <div style={{
               padding: '10px 14px',
-              borderRadius: 10,
+              borderRadius: 'var(--radius-standard)',
               background: 'rgba(255,255,255,0.03)',
               color: '#fff',
               fontWeight: 700,
@@ -1484,7 +1484,7 @@ const CobroModal = ({
                 style={{
                   padding: 8,
                   border: mixtoActive.has(key) ? '1px solid rgba(104,66,254,0.4)' : '1px solid rgba(255,255,255,0.06)',
-                  borderRadius: 8,
+                  borderRadius: 'var(--radius-standard)',
                   background: mixtoActive.has(key) ? 'rgba(104,66,254,0.08)' : 'transparent',
                   color: mixtoActive.has(key) ? '#fff' : 'rgba(255,255,255,0.4)',
                   fontSize: 11,
@@ -1534,7 +1534,7 @@ const CobroModal = ({
                     }}
                     style={{
                       padding: '10px 14px',
-                      borderRadius: 10,
+                      borderRadius: 'var(--radius-standard)',
                       border: '1px solid rgba(255,255,255,0.06)',
                       background: 'rgba(8,12,20,0.6)',
                       color: 'rgba(255,255,255,0.9)',
@@ -1575,7 +1575,7 @@ const CobroModal = ({
                       }}
                       style={{
                         padding: '10px 14px',
-                        borderRadius: 10,
+                        borderRadius: 'var(--radius-standard)',
                         border: '1px solid rgba(255,255,255,0.06)',
                         background: 'rgba(8,12,20,0.6)',
                         color: 'rgba(255,255,255,0.9)',
@@ -1607,7 +1607,7 @@ const CobroModal = ({
                       placeholder="Ej: AUT-12345"
                       style={{
                         padding: '10px 14px',
-                        borderRadius: 10,
+                        borderRadius: 'var(--radius-standard)',
                         border: '1px solid rgba(255,255,255,0.06)',
                         background: 'rgba(8,12,20,0.6)',
                         color: 'rgba(255,255,255,0.9)',
@@ -1649,7 +1649,7 @@ const CobroModal = ({
                       }}
                       style={{
                         padding: '10px 14px',
-                        borderRadius: 10,
+                        borderRadius: 'var(--radius-standard)',
                         border: '1px solid rgba(255,255,255,0.06)',
                         background: 'rgba(8,12,20,0.6)',
                         color: 'rgba(255,255,255,0.9)',
@@ -1681,7 +1681,7 @@ const CobroModal = ({
                       placeholder="Ej: TRANS-12345"
                       style={{
                         padding: '10px 14px',
-                        borderRadius: 10,
+                        borderRadius: 'var(--radius-standard)',
                         border: '1px solid rgba(255,255,255,0.06)',
                         background: 'rgba(8,12,20,0.6)',
                         color: 'rgba(255,255,255,0.9)',
@@ -1715,7 +1715,7 @@ const CobroModal = ({
                   }}>Faltante</label>
                   <div style={{
                     padding: '10px 14px',
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius-standard)',
                     background: 'rgba(239,68,68,0.08)',
                     border: '1px solid rgba(239,68,68,0.15)',
                     color: '#ef4444',
@@ -1736,7 +1736,7 @@ const CobroModal = ({
                   }}>Cambio</label>
                   <div style={{
                     padding: '10px 14px',
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius-standard)',
                     background: 'rgba(16,185,129,0.08)',
                     border: '1px solid rgba(16,185,129,0.15)',
                     color: '#10b981',
@@ -1837,7 +1837,7 @@ const CobroModal = ({
           <div style={{
             background: '#13131f',
             border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-standard)',
             padding: '32px 28px',
             maxWidth: 340,
             width: '90%',
@@ -1858,7 +1858,7 @@ const CobroModal = ({
                   background: 'linear-gradient(135deg,#10b981,#059669)',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,
@@ -1876,7 +1876,7 @@ const CobroModal = ({
                   background: 'rgba(255,255,255,0.06)',
                   color: '#94a3b8',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,

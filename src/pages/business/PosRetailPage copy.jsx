@@ -934,10 +934,10 @@ export default function PosRetailPage() {
                 <div className="rcp-coupon-body">
                   {appliedCouponRef.current ? (
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ flex: 1, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 8, padding: '8px 12px', fontSize: 13, color: '#10b981', fontWeight: 700 }}>
+                      <span style={{ flex: 1, background: 'rgba(16,185,129,0.1)', border: '1px solid rgba(16,185,129,0.3)', borderRadius: 'var(--radius-standard)', padding: '8px 12px', fontSize: 13, color: '#10b981', fontWeight: 700 }}>
                         ✓ {appliedCouponDiscount?.name} — -{fmt(couponDiscountAmount)}
                       </span>
-                      <button onClick={quitarCupon} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 8, color: '#fca5a5', padding: '8px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+                      <button onClick={quitarCupon} style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: 'var(--radius-standard)', color: '#fca5a5', padding: '8px 12px', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
                         <FiX size={12} /> Quitar
                       </button>
                     </div>
@@ -947,7 +947,7 @@ export default function PosRetailPage() {
                         Selecciona ítems de <strong style={{ color: '#f1f5f9' }}>{pendingCoupon?.category_name || 'la categoría'}</strong>:
                       </div>
                       {cart.filter(item => String(item.category_id) === String(pendingCoupon?.category_id)).map(item => (
-                        <label key={item.product_id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: 13, color: '#e2e8f0', padding: '6px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: 8 }}>
+                        <label key={item.product_id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, cursor: 'pointer', fontSize: 13, color: '#e2e8f0', padding: '6px 8px', background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-standard)'}}>
                           <input
                             type="checkbox"
                             checked={couponSelectedItemIds.includes(item.product_id)}
@@ -962,8 +962,8 @@ export default function PosRetailPage() {
                         </label>
                       ))}
                       <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
-                        <button onClick={confirmarCuponCategoria} style={{ flex: 1, padding: '8px 0', background: '#10b981', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, cursor: 'pointer', fontWeight: 700 }}>Confirmar</button>
-                        <button onClick={() => { setCouponPendingSelect(false); setPendingCoupon(null); setCouponSelectedItemIds([]); setCouponError(''); }} style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.05)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 8, fontSize: 13, cursor: 'pointer' }}>Cancelar</button>
+                        <button onClick={confirmarCuponCategoria} style={{ flex: 1, padding: '8px 0', background: '#10b981', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', fontSize: 13, cursor: 'pointer', fontWeight: 700 }}>Confirmar</button>
+                        <button onClick={() => { setCouponPendingSelect(false); setPendingCoupon(null); setCouponSelectedItemIds([]); setCouponError(''); }} style={{ padding: '8px 12px', background: 'rgba(255,255,255,0.05)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.07)', borderRadius: 'var(--radius-standard)', fontSize: 13, cursor: 'pointer' }}>Cancelar</button>
                       </div>
                     </div>
                   ) : (
@@ -974,12 +974,12 @@ export default function PosRetailPage() {
                         onChange={e => { setCouponCodeInput(e.target.value.toUpperCase()); setCouponError(''); }}
                         onKeyDown={e => { if (e.key === 'Enter') aplicarCupon(); }}
                         placeholder="Código de cupón"
-                        style={{ flex: 1, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 8, color: '#f1f5f9', padding: '8px 12px', fontSize: 13, outline: 'none' }}
+                        style={{ flex: 1, background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius-standard)', color: '#f1f5f9', padding: '8px 12px', fontSize: 13, outline: 'none' }}
                       />
-                      <button onClick={aplicarCupon} style={{ padding: '8px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, cursor: 'pointer', fontWeight: 700 }}>Aplicar</button>
+                      <button onClick={aplicarCupon} style={{ padding: '8px 16px', background: '#3b82f6', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', fontSize: 13, cursor: 'pointer', fontWeight: 700 }}>Aplicar</button>
                     </div>
                   )}
-                  {couponError && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 6, background: 'rgba(239,68,68,0.08)', padding: '5px 8px', borderRadius: 6 }}>{couponError}</div>}
+                  {couponError && <div style={{ color: '#fca5a5', fontSize: 12, marginTop: 6, background: 'rgba(239,68,68,0.08)', padding: '5px 8px', borderRadius: 'var(--radius-standard)'}}>{couponError}</div>}
                 </div>
               )}
             </div>
@@ -1023,7 +1023,7 @@ export default function PosRetailPage() {
             {/* Descuentos disponibles */}
             {cart.length > 0 && availableDiscounts.filter(d => d.is_active && d.type !== 'coupon' && isDiscountApplicable(d, subtotalSinIVA, cart)).length > 0 && (
               <div style={{ padding: '10px 20px 0' }}>
-              <div style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)', borderRadius: 12, padding: '12px 14px' }}>
+              <div style={{ background: 'rgba(16,185,129,0.05)', border: '1px solid rgba(16,185,129,0.15)', borderRadius: 'var(--radius-standard)', padding: '12px 14px' }}>
                 <div style={{ fontSize: 11, fontWeight: 700, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6, color: '#64748b', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
                   <FiPercent size={12} /> Descuentos disponibles
                 </div>
@@ -1074,7 +1074,7 @@ export default function PosRetailPage() {
                             }
                           }}
                           style={{
-                            padding: '9px 10px', borderRadius: 10, textAlign: 'center', whiteSpace: 'normal',
+                            padding: '9px 10px', borderRadius: 'var(--radius-standard)', textAlign: 'center', whiteSpace: 'normal',
                             border: isSelected ? '1.5px solid #10b981' : '1px solid rgba(255,255,255,0.07)',
                             background: isSelected ? 'rgba(16,185,129,0.15)' : 'rgba(255,255,255,0.03)',
                             color: isSelected ? '#10b981' : '#94a3b8',
@@ -1250,15 +1250,15 @@ export default function PosRetailPage() {
 
       {showPrintModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.65)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center', backdropFilter: 'blur(4px)' }}>
-          <div style={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, padding: '32px 28px', maxWidth: 340, width: '90%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
+          <div style={{ background: '#13131f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 'var(--radius-standard)', padding: '32px 28px', maxWidth: 340, width: '90%', textAlign: 'center', boxShadow: '0 20px 60px rgba(0,0,0,0.6)' }}>
             <div style={{ fontSize: 44, marginBottom: 12 }}>🧾</div>
             <h3 style={{ color: '#f1f5f9', margin: '0 0 8px', fontSize: 18, fontWeight: 700 }}>¿Imprimir comprobante?</h3>
             <p style={{ color: '#64748b', fontSize: 13, margin: '0 0 24px' }}>El pago fue registrado exitosamente.</p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'center' }}>
-              <button onClick={() => handlePrintDecision(true)} style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', border: 'none', borderRadius: 10, padding: '11px 24px', cursor: 'pointer', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => handlePrintDecision(true)} style={{ background: 'linear-gradient(135deg,#10b981,#059669)', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', padding: '11px 24px', cursor: 'pointer', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FiCheck size={15} /> Sí, imprimir
               </button>
-              <button onClick={() => handlePrintDecision(false)} style={{ background: 'rgba(255,255,255,0.06)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 10, padding: '11px 24px', cursor: 'pointer', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => handlePrintDecision(false)} style={{ background: 'rgba(255,255,255,0.06)', color: '#94a3b8', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 'var(--radius-standard)', padding: '11px 24px', cursor: 'pointer', fontWeight: 700, fontSize: 14, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FiX size={15} /> No
               </button>
             </div>

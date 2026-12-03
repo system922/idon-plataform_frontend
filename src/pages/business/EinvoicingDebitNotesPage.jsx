@@ -159,7 +159,7 @@ export default function DebitNotesPage() {
                     <td>${parseFloat(n.interest_value   || 0).toFixed(2)}</td>
                     <td style={{ fontWeight: 700, color: '#059669' }}>${parseFloat(n.total || 0).toFixed(2)}</td>
                     <td>
-                      <span style={{ padding: '3px 9px', borderRadius: 20, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color }}>
+                      <span style={{ padding: '3px 9px', borderRadius: 'var(--radius-standard)', fontSize: 11, fontWeight: 700, background: st.bg, color: st.color }}>
                         {st.label}
                       </span>
                     </td>
@@ -203,7 +203,7 @@ export default function DebitNotesPage() {
                 </div>
 
                 {selInvoice && (
-                  <div style={{ background: 'rgba(104,66,254,0.07)', border: '1px solid rgba(104,66,254,0.2)', borderRadius: 8, padding: '10px 14px', marginBottom: 14, fontSize: 13 }}>
+                  <div style={{ background: 'rgba(104,66,254,0.07)', border: '1px solid rgba(104,66,254,0.2)', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 14, fontSize: 13 }}>
                     <div style={{ fontWeight: 700, color: '#6842fe' }}>{selInvoice.invoice_number}</div>
                     <div style={{ color: '#94a3b8' }}>{selInvoice.customer_name} · {selInvoice.customer_ruc}</div>
                     <div style={{ color: '#059669', fontWeight: 700 }}>Total factura: ${parseFloat(selInvoice.total || 0).toFixed(2)}</div>
@@ -242,7 +242,7 @@ export default function DebitNotesPage() {
                 </div>
 
                 {totals && (
-                  <div className="totals" style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 8, padding: '12px 16px', marginTop: 8 }}>
+                  <div className="totals" style={{ background: 'rgba(255,255,255,0.03)', borderRadius: 'var(--radius-standard)', padding: '12px 16px', marginTop: 8 }}>
                     {totals.addVal > 0   && <div>Valor adicional: <strong>${totals.addVal.toFixed(2)}</strong></div>}
                     {totals.interest > 0 && <div>Interés: <strong>${totals.interest.toFixed(2)}</strong></div>}
                     <div>Subtotal: <strong>${totals.total.toFixed(2)}</strong></div>

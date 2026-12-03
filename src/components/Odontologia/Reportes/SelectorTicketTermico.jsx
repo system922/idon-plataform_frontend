@@ -103,7 +103,7 @@ export default function SelectorTicketTermico({
           disabled={disabled || loading}
           style={{
             padding: '6px 20px',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-standard)',
             border: 'none',
             background: 'linear-gradient(135deg, #10b981, #059669)',
             color: '#fff',
@@ -143,7 +143,7 @@ export default function SelectorTicketTermico({
               alignItems: 'center',
               gap: 6,
               padding: '6px 12px',
-              borderRadius: 6,
+              borderRadius: 'var(--radius-standard)',
               border: formatoActivo === formato.key 
                 ? `2px solid ${formato.color}` 
                 : '1px solid var(--border-color)',
@@ -173,7 +173,7 @@ export default function SelectorTicketTermico({
           color: 'var(--text-muted)',
           padding: '4px 12px',
           background: 'var(--bg-tertiary)',
-          borderRadius: 6,
+          borderRadius: 'var(--radius-standard)',
           display: 'flex',
           alignItems: 'center',
           gap: 6,
@@ -190,7 +190,7 @@ export default function SelectorTicketTermico({
         .selector-ticket-termico {
           background: var(--bg-card);
           border: 1px solid var(--border-color);
-          border-radius: 10px;
+          border-radius: 6px;
           padding: 14px 18px;
           margin-bottom: 16px;
         }

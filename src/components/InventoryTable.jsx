@@ -13,7 +13,7 @@ export default function InventoryTable({
     <div style={{
       width: '100%',
       background: '#111827',
-      borderRadius: '10px',
+      borderRadius: 'var(--radius-standard)',
       overflow: 'hidden',
       border: '1px solid #1f2937'
     }}>

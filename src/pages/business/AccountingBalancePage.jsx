@@ -541,7 +541,7 @@ export default function AccountingBalance() {
             {activeTab === 'ratios' && (
               <div className="tab-panel">
                 <RatiosCards ratios={ratiosData} />
-                <div style={{ marginTop: '24px', padding: '20px', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)' }}>
+                <div style={{ marginTop: '24px', padding: '20px', background: 'var(--bg-card)', borderRadius: 'var(--radius-md)'}}>
                   <h4 style={{ marginBottom: '12px' }}>Interpretación de Ratios</h4>
                   <ul style={{ listStyle: 'none', padding: 0 }}>
                     <li><strong>Liquidez:</strong> {ratiosData.liquidez >= 1 ? '✅ Adecuada' : '⚠️ Posible problema de liquidez'}</li>

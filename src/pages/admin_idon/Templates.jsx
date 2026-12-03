@@ -324,7 +324,7 @@ export default function AdminTemplatesPage() {
                       <div key={module.id} style={{
                         background: 'var(--admin-bg-tertiary)',
                         border: `1px solid ${isSelected ? 'var(--admin-orange)' : 'var(--admin-border)'}`,
-                        borderRadius: '8px',
+                        borderRadius: 'var(--radius-standard)',
                         overflow: 'hidden'
                       }}>
                         <div style={{

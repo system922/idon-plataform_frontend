@@ -95,7 +95,7 @@
 .profile-role {
   display: inline-block;
   padding: 4px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   background: var(--primary-bg);
   color: var(--primary);
   font-size: 12px;
@@ -263,7 +263,7 @@
   align-items: center;
   justify-content: center;
   transition: var(--transition-fast);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   width: 32px;
   height: 32px;
   z-index: 2;

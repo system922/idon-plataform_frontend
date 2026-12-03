@@ -26,7 +26,7 @@
   aspect-ratio: 1 / 1;
   background: rgba(255,255,255,0.05);
   border: 2px solid rgba(255,255,255,0.1);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;

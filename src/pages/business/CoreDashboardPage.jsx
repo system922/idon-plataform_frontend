@@ -18,7 +18,7 @@ const DashboardSkeleton = () => (
       {[1, 2, 3, 4].map(i => (
         <div key={i} className="stats-skeleton-card">
           <div className="stats-skeleton-header">
-            <div className="skeleton-line skeleton-icon" style={{ width: '24px', height: '24px', borderRadius: '50%' }} />
+            <div className="skeleton-line skeleton-icon" style={{ width: '24px', height: '24px', borderRadius: '50%'}} />
             <div className="skeleton-line" style={{ width: '40%' }} />
           </div>
           <div className="skeleton-line skeleton-number" style={{ width: '60%', height: '32px' }} />
@@ -80,7 +80,7 @@ const DashboardSkeleton = () => (
       .stats-skeleton-card {
         background: var(--bg-card);
         padding: 20px 24px;
-        border-radius: 12px;
+        border-radius: 6px;
         border: 1px solid var(--border-color);
         box-shadow: 0 1px 3px rgba(0,0,0,0.04);
       }
@@ -96,7 +96,7 @@ const DashboardSkeleton = () => (
         height: 14px;
         background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
         background-size: 200% 100%;
-        border-radius: 4px;
+        border-radius: 6px;
         animation: shimmer 1.5s ease-in-out infinite;
       }
 
@@ -114,7 +114,7 @@ const DashboardSkeleton = () => (
 
       .skeleton-chart-card {
         background: var(--bg-card);
-        border-radius: 12px;
+        border-radius: 6px;
         border: 1px solid var(--border-color);
         padding: 20px;
         margin-bottom: 24px;
@@ -141,7 +141,7 @@ const DashboardSkeleton = () => (
         flex: 1;
         min-width: 20px;
         background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 100%);
-        border-radius: 4px 4px 0 0;
+        border-radius: 6px 6px 0 0;
         animation: shimmer 1.5s ease-in-out infinite;
         background-size: 200% 100%;
         transition: height 0.3s ease;
@@ -379,6 +379,7 @@ export default function ManagerDashboard() {
       <PageTemplate 
         title="Panel de control"
         subtitle="Resumen ejecutivo"
+        className="rd-retail-dashboard-template"
         headerAction={refreshButton}
         loading={false}
         error={error}
@@ -393,6 +394,7 @@ export default function ManagerDashboard() {
     <PageTemplate 
       title="Panel de control"
       subtitle="Resumen ejecutivo"
+      className="rd-retail-dashboard-template"
       headerAction={refreshButton}
       loading={loading}
       error={error}

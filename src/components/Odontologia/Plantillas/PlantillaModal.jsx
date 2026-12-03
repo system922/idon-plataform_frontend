@@ -242,7 +242,7 @@ export default function PlantillaModal({
                     <div key={idx} className="odonto-medication-row" style={{ 
                       background: '#f8fafc', 
                       padding: '5px 5px', 
-                      borderRadius: '8px',
+                      borderRadius: 'var(--radius-standard)',
                       marginBottom: '10px',
                       border: '1px solid #e2e8f0',
                       display: 'grid',
@@ -261,7 +261,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '100%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db',
                             background: '#ffffff'
                           }}
@@ -285,7 +285,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '100%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db',
                             background: '#ffffff'
                           }}
@@ -309,7 +309,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '100%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db',
                             background: '#ffffff'
                           }}
@@ -335,7 +335,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '50%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db'
                           }}
                         />
@@ -353,7 +353,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '50%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db'
                           }}
                         />
@@ -371,7 +371,7 @@ export default function PlantillaModal({
                             padding: '2px 6px', 
                             width: '100%',
                             height: '28px',
-                            borderRadius: '4px',
+                            borderRadius: 'var(--radius-standard)',
                             border: '1px solid #d1d5db'
                           }}
                         />
@@ -390,7 +390,7 @@ export default function PlantillaModal({
                           alignItems: 'center',
                           justifyContent: 'center',
                           border: '1px solid #e2e8f0',
-                          borderRadius: '4px',
+                          borderRadius: 'var(--radius-standard)',
                           background: 'transparent',
                           cursor: 'pointer',
                           color: '#94a3b8',
@@ -424,7 +424,7 @@ export default function PlantillaModal({
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db',
                     resize: 'vertical',
                     fontFamily: 'inherit',
@@ -447,7 +447,7 @@ export default function PlantillaModal({
                   style={{
                     width: '100%',
                     padding: '8px 12px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db',
                     resize: 'vertical',
                     fontFamily: 'inherit',

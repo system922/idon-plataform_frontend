@@ -63,7 +63,7 @@ export default function UserPasswordModal({ visible, onClose, onSuccess, schema 
       </div>
       <style>{`
         .modal-bg { position:fixed;top:0;left:0;width:100vw;height:100vh;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.2);z-index:1000;}
-        .modal { background:white;padding:24px 24px 16px;border-radius:8px;min-width:320px;box-shadow:0 2px 8px #0003 }
+        .modal { background:white;padding:24px 24px 16px;border-radius:6px;min-width:320px;box-shadow:0 2px 8px #0003 }
         input { width:100%;margin:6px 0;padding:8px; }
       `}</style>
     </div>

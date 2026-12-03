@@ -65,7 +65,7 @@ const CreditNotePayment = ({
       marginTop: 10, 
       background: 'rgba(104,66,254,0.06)', 
       border: '1px solid rgba(104,66,254,0.2)', 
-      borderRadius: 10, 
+      borderRadius: 'var(--radius-standard)',
       padding: '12px 14px' 
     }}>
       <div style={{ 
@@ -110,7 +110,7 @@ const CreditNotePayment = ({
             style={{ 
               cursor: 'pointer', 
               padding: '8px 10px', 
-              borderRadius: 8, 
+              borderRadius: 'var(--radius-standard)',
               marginBottom: 6, 
               border: `1.5px solid ${isSelected ? '#7c3aed' : 'rgba(104,66,254,0.2)'}`, 
               background: isSelected ? 'rgba(124,58,237,0.12)' : 'rgba(15,23,42,0.4)' 
@@ -153,7 +153,7 @@ const CreditNotePayment = ({
               marginTop: 10, 
               background: 'rgba(245,158,11,0.06)', 
               border: '1px solid rgba(245,158,11,0.25)', 
-              borderRadius: 8, 
+              borderRadius: 'var(--radius-standard)',
               padding: '10px 12px' 
             }}>
               <div style={{ fontSize: 12, fontWeight: 700, color: '#fbbf24', marginBottom: 8 }}>

@@ -1281,7 +1281,7 @@ export default function OrdersHistoryPage() {
               style={{
                 padding: '6px 12px 6px 34px',
                 border: '1px solid var(--border-color)',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 width: '100%',
                 minWidth: '40px',
                 fontSize: '12px',
@@ -1575,7 +1575,7 @@ export default function OrdersHistoryPage() {
               marginBottom: 'var(--space-3)',
               padding: 'var(--space-2) var(--space-3)',
               background: 'rgba(255,255,255,0.03)',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
             }}>
               <div>
                 <span style={{ color: 'var(--text-muted)', fontSize: '0.9rem' }}>
@@ -1601,7 +1601,7 @@ export default function OrdersHistoryPage() {
               marginBottom: 'var(--space-3)',
               padding: 'var(--space-2)',
               background: 'rgba(104,66,254,0.05)',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid rgba(104,66,254,0.1)',
             }}>
               Selecciona los productos que deseas mover a la nueva orden.
@@ -1634,7 +1634,7 @@ export default function OrdersHistoryPage() {
                     ? 'rgba(239,68,68,0.2)'
                     : 'rgba(104,66,254,0.2)'
                 }`,
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',

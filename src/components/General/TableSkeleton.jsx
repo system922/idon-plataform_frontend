@@ -123,7 +123,7 @@ const TableSkeleton = ({
 
         .skeleton-table-wrapper {
           background: var(--bg-card);
-          border-radius: 12px;
+          border-radius: 6px;
           border: 1px solid var(--border-color);
           padding: 16px;
           box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -139,13 +139,13 @@ const TableSkeleton = ({
           height: 14px;
           background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
           background-size: 200% 100%;
-          border-radius: 4px;
+          border-radius: 6px;
           animation: shimmer 1.5s ease-in-out infinite;
         }
 
         .skeleton-table {
           border: 1px solid var(--border-color);
-          border-radius: 8px;
+          border-radius: 6px;
           overflow: hidden;
         }
 
@@ -161,7 +161,7 @@ const TableSkeleton = ({
           height: 16px;
           background: linear-gradient(90deg, #cbd5e1 25%, #e2e8f0 50%, #cbd5e1 75%);
           background-size: 200% 100%;
-          border-radius: 4px;
+          border-radius: 6px;
           animation: shimmer 1.5s ease-in-out infinite;
         }
 

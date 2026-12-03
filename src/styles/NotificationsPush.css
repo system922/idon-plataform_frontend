@@ -6,7 +6,7 @@
 .push-status-card, .send-card, .history-card {
   background: rgba(22, 78, 68, 0.3);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   margin-bottom: 24px;
 }
@@ -48,7 +48,7 @@
   padding: 10px;
   background: rgba(0,0,0,0.3);
   border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #fff;
 }
 .history-header {
@@ -94,7 +94,7 @@
   }
   .push-status-card, .send-card, .history-card {
     padding: 14px;
-    border-radius: 14px;
+    border-radius: var(--radius-standard);
   }
   .status-body {
     flex-direction: column;
@@ -112,7 +112,7 @@
   }
   .push-status-card, .send-card, .history-card {
     padding: 12px;
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
     margin-bottom: 12px;
   }
 }

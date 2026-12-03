@@ -13,7 +13,7 @@ const styles = {
     gap: '8px',
     padding: '8px 16px',
     background: '#f1f5f9',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px dashed #94a3b8',
     cursor: 'pointer',
     fontSize: '13px',
@@ -28,7 +28,7 @@ const styles = {
     padding: '40px 20px',
     color: '#94a3b8',
     border: '1px dashed #e2e8f0',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
   },
   grid: {
     display: 'grid',
@@ -38,7 +38,7 @@ const styles = {
   card: {
     background: '#ffffff',
     border: '1px solid #e2e8f0',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     overflow: 'hidden',
     position: 'relative',
   },
@@ -78,7 +78,7 @@ const styles = {
     color: '#94a3b8',
     cursor: 'pointer',
     padding: '2px',
-    borderRadius: '4px',
+    borderRadius: 'var(--radius-standard)',
     fontSize: '14px',
   },
   modalOverlay: {
@@ -94,7 +94,7 @@ const styles = {
   },
   modal: {
     background: '#ffffff',
-    borderRadius: '16px',
+    borderRadius: 'var(--radius-standard)',
     maxWidth: '400px',
     width: '100%',
     padding: '24px',
@@ -118,7 +118,7 @@ const styles = {
   },
   cancelButton: {
     padding: '8px 16px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #e2e8f0',
     background: '#ffffff',
     color: '#64748b',
@@ -128,7 +128,7 @@ const styles = {
   },
   confirmButton: {
     padding: '8px 16px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: 'none',
     background: '#ef4444',
     color: '#ffffff',
@@ -142,7 +142,7 @@ const styles = {
     gap: '8px',
     marginTop: '8px',
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     fontSize: '13px',
   },
   uploading: {

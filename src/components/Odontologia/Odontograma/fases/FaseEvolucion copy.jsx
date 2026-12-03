@@ -705,7 +705,7 @@ export default function FaseEvolucion({
         padding: '60px 20px',
         textAlign: 'center',
         background: '#f8fafc',
-        borderRadius: '12px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #e2e8f0',
       }}>
         <FiCheckCircle size={48} style={{ color: '#10b981', marginBottom: '16px' }} />
@@ -746,7 +746,7 @@ export default function FaseEvolucion({
         marginTop: '8px',
         padding: '8px 16px',
         background: planGuardado ? '#ecfdf5' : '#fef3c7',
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-standard)',
         border: `1px solid ${planGuardado ? '#6ee7b7' : '#fcd34d'}`,
         display: 'flex',
         alignItems: 'center',

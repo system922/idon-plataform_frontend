@@ -239,7 +239,7 @@ body, h1, h2, h3, h4, h5, h6, p, li, a, span, div {
   aspect-ratio: 634 / 272;
   object-fit: contain;
   background-color: var(--bg-body);
-  border-radius: 5px;
+  border-radius: var(--radius-standard);
   box-shadow: var(--shadow-md);
   transition: var(--transition);
   border: 1px solid var(--border-light);
@@ -1430,7 +1430,7 @@ body, h1, h2, h3, h4, h5, h6, p, li, a, span, div {
 
 .skeleton-block {
   background: #edf1f5;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .skeleton-title {
@@ -1945,7 +1945,7 @@ picture img {
   cursor: pointer;
   color: var(--text-primary);
   padding: 0.3rem;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   transition: background 0.2s;
 }
 
@@ -2160,7 +2160,7 @@ picture img {
 .landing-header .main-nav .btn-login {
   padding: 0.72rem 1.15rem !important;
   border: 1px solid #f97316;
-  border-radius: 7px;
+  border-radius: var(--radius-standard);
   background: #f97316;
   color: #fff !important;
   font-weight: 600 !important;
@@ -2262,7 +2262,7 @@ picture img {
   gap: 0.55rem;
   padding: 0.8rem 1.35rem;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-standard);
   font-size: 0.94rem;
   font-weight: 600;
   text-decoration: none;
@@ -2343,7 +2343,7 @@ picture img {
   aspect-ratio: 634 / 272;
   overflow: hidden;
   border: 1px solid #e1e6eb;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   background: #fff;
   object-fit: cover;
   box-shadow: 0 24px 70px rgba(28, 44, 63, 0.14), 0 4px 14px rgba(28, 44, 63, 0.06);
@@ -2369,7 +2369,7 @@ picture img {
 .landing-benefit {
   padding: 1.6rem 1.4rem;
   border: 1px solid #e8ebef;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   background: #fff;
   transition: border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
 }
@@ -2386,7 +2386,7 @@ picture img {
   height: 46px;
   place-items: center;
   margin-bottom: 1.25rem;
-  border-radius: 9px;
+  border-radius: var(--radius-standard);
   background: #fff3e9;
   color: #d96818;
 }
@@ -2413,7 +2413,7 @@ picture img {
   gap: 2rem;
   margin: 0 auto clamp(4rem, 7vw, 6rem);
   padding: clamp(2rem, 5vw, 3.5rem);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   background: #172c43;
   color: #fff;
 }
@@ -2497,7 +2497,7 @@ picture img {
     margin-top: 0.45rem !important;
     padding: 0.72rem 1rem !important;
     border: 1px solid #f97316 !important;
-    border-radius: 7px !important;
+    border-radius: var(--radius-standard) !important;
     background: #f97316 !important;
     color: #fff !important;
   }
@@ -2545,7 +2545,7 @@ picture img {
   }
 
   .landing-gallery img {
-    border-radius: 8px;
+    border-radius: var(--radius-standard);
   }
 
   .landing-benefits__grid {

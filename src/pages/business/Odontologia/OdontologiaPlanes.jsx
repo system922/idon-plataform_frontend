@@ -316,7 +316,7 @@ export default function OdontologiaPlanes() {
             alignItems: 'center',
             gap: '4px',
             padding: '2px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '12px',
             fontWeight: 600,
             background: fase.class === 'info' ? '#dbeafe' : fase.class === 'warning' ? '#fef3c7' : fase.class === 'success' ? '#d1fae5' : '#f3f4f6',
@@ -493,7 +493,7 @@ export default function OdontologiaPlanes() {
       {statsData.map((s, idx) => (
         <div key={idx} className="odonto-stat-card" style={{
           background: '#fff',
-          borderRadius: '10px',
+          borderRadius: 'var(--radius-standard)',
           padding: '14px 18px',
           boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
           border: '1px solid #e2e8f0',
@@ -505,7 +505,7 @@ export default function OdontologiaPlanes() {
           <div style={{
             width: '44px',
             height: '44px',
-            borderRadius: '10px',
+            borderRadius: 'var(--radius-standard)',
             background: `${s.color}15`,
             display: 'flex',
             alignItems: 'center',
@@ -691,7 +691,7 @@ export default function OdontologiaPlanes() {
               style={{
                 width: '100%',
                 padding: '8px 12px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #d1d5db',
                 fontSize: '14px'
               }}
@@ -737,7 +737,7 @@ export default function OdontologiaPlanes() {
                 style={{
                   width: '100%',
                   padding: '8px 12px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '14px'
                 }}
@@ -755,7 +755,7 @@ export default function OdontologiaPlanes() {
                 style={{
                   width: '100%',
                   padding: '8px 12px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '14px'
                 }}
@@ -842,7 +842,7 @@ export default function OdontologiaPlanes() {
                   <div key={idx} style={{
                     background: '#f8fafc',
                     padding: '10px 14px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     marginBottom: '6px',
                     border: '1px solid #e2e8f0'
                   }}>

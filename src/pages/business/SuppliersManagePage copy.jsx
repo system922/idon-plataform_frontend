@@ -412,7 +412,7 @@ export default function InventorySuppliersPage() {
           padding: '12px 16px', 
           background: 'var(--danger-bg)', 
           color: 'var(--danger)', 
-          borderRadius: '8px', 
+          borderRadius: 'var(--radius-standard)',
           marginBottom: '16px', 
           display: 'flex', 
           alignItems: 'center', 

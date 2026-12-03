@@ -1857,7 +1857,7 @@ export default function PosCheckoutPage() {
             zIndex: 9999,
             maxWidth: '400px',
             padding: '16px 20px',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
             backgroundColor: toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : '#3b82f6',
             color: '#fff',

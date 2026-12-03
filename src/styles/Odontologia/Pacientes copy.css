@@ -36,7 +36,7 @@
 .odont-stat-icon {
   width: 64px;
   height: 64px;
-  border-radius: 18px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -260,7 +260,7 @@
   width: 40px;
   height: 40px;
   border: 1.5px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -312,7 +312,7 @@
 .birthday-badge {
   display: inline-block;
   padding: 6px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 600;
   background: rgba(16, 185, 129, 0.12);
@@ -365,7 +365,7 @@
 .odont-modal {
   background: linear-gradient(135deg, #18181b 0%, #1f1f24 100%);
   border: 1px solid rgba(16, 185, 129, 0.2);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   max-width: 650px;
   width: 100%;
   max-height: 92vh;
@@ -404,7 +404,7 @@
 .odont-modal-close {
   background: rgba(255, 255, 255, 0.05);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   color: rgba(255, 255, 255, 0.6);
   padding: 8px;
@@ -432,12 +432,12 @@
 
 .odont-modal-body::-webkit-scrollbar-track {
   background: var(--bg-input);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odont-modal-body::-webkit-scrollbar-thumb {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odont-modal-body::-webkit-scrollbar-thumb:hover {
@@ -474,7 +474,7 @@
   gap: 8px;
   padding: 4px 12px;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1.5px solid rgba(255, 255, 255, 0.06);
   transition: all 0.3s ease;
 }
@@ -610,7 +610,7 @@
 .cedula-message {
   margin-top: 4px;
   padding: 4px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 500;
   animation: slideDown 0.3s ease;
@@ -637,7 +637,7 @@
   gap: 10px;
   background: rgba(255, 255, 255, 0.03);
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1px solid rgba(255, 255, 255, 0.08);
   flex: 1;
 }
@@ -675,7 +675,7 @@
   gap: 4px;
   height: 28px;
   padding: 0 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
   border: none;
@@ -781,7 +781,7 @@
 .form-group select,
 .form-group textarea {
   padding: 7px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1.5px solid var(--border-color);
   background: rgba(0, 0, 0, 0.2);
   color: var(--text-primary);
@@ -840,7 +840,7 @@
   background: rgba(239, 68, 68, 0.12);
   color: #f87171;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   margin-bottom: 14px;
   font-size: 13px;
   border: 1px solid rgba(239, 68, 68, 0.2);
@@ -885,7 +885,7 @@
 .camera-modal {
   background: linear-gradient(145deg, #1a1a1e, #0f0f12);
   border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   max-width: 640px;
   width: 100%;
   max-height: 90vh;
@@ -918,7 +918,7 @@
 .camera-modal-close {
   background: rgba(255, 255, 255, 0.05);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   color: rgba(255, 255, 255, 0.5);
   padding: 6px;
@@ -948,7 +948,7 @@
   width: 100%;
   aspect-ratio: 4/3;
   background: #000;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
   position: relative;
   display: flex;
@@ -1007,7 +1007,7 @@
   padding: 8px 20px;
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   color: #34d399;
   cursor: pointer;
   font-weight: 600;
@@ -1061,7 +1061,7 @@
   padding: 8px 20px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.7);
   cursor: pointer;
   font-weight: 600;
@@ -1080,7 +1080,7 @@
   padding: 8px 20px;
   background: linear-gradient(135deg, #10b981, #059669);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   color: #fff;
   cursor: pointer;
   font-weight: 700;
@@ -1269,7 +1269,7 @@
   .odont-modal {
     max-width: 100%;
     width: 100%;
-    border-radius: 20px 20px 0 0;
+    border-radius: var(--radius-standard) var(--radius-standard) 0 0;
     max-height: 92dvh;
   }
 
@@ -1345,7 +1345,7 @@
     display: block;
     background: var(--bg-primary);
     border: 1.5px solid var(--bg-tertiary);
-    border-radius: 14px;
+    border-radius: var(--radius-standard);
     margin-bottom: 12px;
     padding: 4px 14px;
   }
@@ -1424,7 +1424,7 @@
   background: linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%) !important;
   border-bottom: 2px solid #e5e7eb !important;
   padding: 16px 24px !important;
-  border-radius: 16px 16px 0 0 !important;
+  border-radius: var(--radius-standard) var(--radius-standard) 0 0 !important;
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
@@ -1484,7 +1484,7 @@
   font-weight: 700;
   background: #eef2ff;
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   color: #4f46e5 !important;
 }
@@ -1503,7 +1503,7 @@
   color: #92400e !important;
   background: #fef3c7;
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   animation: pulse 2s ease-in-out infinite;
 }
 
@@ -1516,7 +1516,7 @@
 .detail-section {
   margin-bottom: 20px;
   background: #ffffff !important;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 5px 10px;
   border: 1px solid #e5e7eb !important;
 }
@@ -1590,7 +1590,7 @@
   padding: 2px 12px;
   background: #dbeafe;
   color: #1e40af !important;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 700;
   font-size: 13px;
 }
@@ -1607,7 +1607,7 @@
   padding: 4px 12px;
   background: #fef2f2;
   color: #dc2626 !important;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 500;
   border: 1px solid #fecaca;
@@ -1616,7 +1616,7 @@
 .medical-history-text {
   background: #f8fafc;
   padding: 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 14px;
   line-height: 1.6;
   color: #374151 !important;
@@ -1634,7 +1634,7 @@
 .detail-stat-card {
   background: #f8fafc;
   padding: 14px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   text-align: center;
   border: 1px solid #e5e7eb;
 }
@@ -1696,7 +1696,7 @@
   padding: 16px 24px !important;
   background: #f8fafc !important;
   border-top: 1px solid #e5e7eb !important;
-  border-radius: 0 0 16px 16px !important;
+  border-radius: 0 0 var(--radius-standard) var(--radius-standard) !important;
 }
 
 .footer-actions {
@@ -1739,7 +1739,7 @@
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   color: #ffffff !important;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   font-weight: 700;
   font-size: 13px;
@@ -1765,7 +1765,7 @@
   background: rgba(255, 255, 255, 0.05);
   color: rgba(255, 255, 255, 0.8);
   border: 1.5px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   font-weight: 600;
   font-size: 13px;

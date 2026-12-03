@@ -25,7 +25,7 @@
     var(--bg-tertiary) 75%
   );
   background-size: 200% 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   animation: report-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
@@ -70,7 +70,7 @@
   width: min(4%, 24px);
   min-height: 12px;
   background: var(--border-color);
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-standard) var(--radius-standard) 0 0;
 }
 
 .report-loading-ranking {

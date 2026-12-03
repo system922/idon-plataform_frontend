@@ -317,7 +317,7 @@ const HistoriaClinica = ({ paciente, onSave, historialPrevio = [] }) => {
             fontSize: '12px', 
             background: '#e2e8f0', 
             padding: '2px 10px', 
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             color: '#475569'
           }}>
             {historiasAPI.length} registros
@@ -332,7 +332,7 @@ const HistoriaClinica = ({ paciente, onSave, historialPrevio = [] }) => {
               alignItems: 'center', 
               gap: '6px',
               padding: '8px 14px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               background: '#f8fafc',
               color: '#475569',
@@ -352,7 +352,7 @@ const HistoriaClinica = ({ paciente, onSave, historialPrevio = [] }) => {
               alignItems: 'center', 
               gap: '6px',
               padding: '8px 16px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#fff',
@@ -374,7 +374,7 @@ const HistoriaClinica = ({ paciente, onSave, historialPrevio = [] }) => {
               alignItems: 'center', 
               justifyContent: 'center',
               padding: '8px 12px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               background: '#f8fafc',
               color: '#475569',

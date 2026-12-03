@@ -257,7 +257,7 @@ export default function OdontologiaAgenda() {
           background: color + '22',
           borderLeft: `4px solid ${color}`,
           padding: '6px 8px',
-          borderRadius: 6,
+          borderRadius: 'var(--radius-standard)',
           fontSize: 12,
           marginBottom: 4,
           cursor: 'pointer',
@@ -329,7 +329,7 @@ export default function OdontologiaAgenda() {
                   border: 'none',
                   cursor: 'pointer',
                   padding: '6px 0',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -350,7 +350,7 @@ export default function OdontologiaAgenda() {
                   border: 'none',
                   cursor: 'pointer',
                   padding: '6px 0',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -372,7 +372,7 @@ export default function OdontologiaAgenda() {
                   border: 'none',
                   cursor: 'pointer',
                   padding: '6px 0',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -394,7 +394,7 @@ export default function OdontologiaAgenda() {
                   border: 'none',
                   cursor: 'pointer',
                   padding: '6px 0',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -461,13 +461,13 @@ export default function OdontologiaAgenda() {
       <div className="odont-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
         {/* Navegación izquierda */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <button onClick={goPrevWeek} className="odont-btn-icon" style={{ border: '1px solid #ccc', borderRadius: 4, padding: 4 }}>
+          <button onClick={goPrevWeek} className="odont-btn-icon" style={{ border: '1px solid #ccc', borderRadius: 'var(--radius-standard)', padding: 4 }}>
             <FiChevronLeft size={18} />
           </button>
           <button onClick={goToday} className="odont-btn-secondary" style={{ fontSize: 13, padding: '4px 12px' }}>
             Hoy
           </button>
-          <button onClick={goNextWeek} className="odont-btn-icon" style={{ border: '1px solid #ccc', borderRadius: 4, padding: 4 }}>
+          <button onClick={goNextWeek} className="odont-btn-icon" style={{ border: '1px solid #ccc', borderRadius: 'var(--radius-standard)', padding: 4 }}>
             <FiChevronRight size={18} />
           </button>
           <span style={{ color: '#000000', fontWeight: 600, fontSize: 15, marginLeft: 8 }}>
@@ -567,7 +567,7 @@ export default function OdontologiaAgenda() {
               overflowY: 'auto',
               padding: 0,
               background: '#fff',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-standard)',
             }}
           >
             <div className="odont-modal-header" style={{ padding: '16px 24px', borderBottom: '1px solid #e5e7eb' }}>
@@ -604,7 +604,7 @@ export default function OdontologiaAgenda() {
                 por favor
               </p>
               <div style={{ marginTop: 10 }}>
-                <span style={{ background: 'rgba(74,222,128,0.15)', padding: '2px 12px', borderRadius: 16, fontSize: 11, color: '#4ade80' }}>
+                <span style={{ background: 'rgba(74,222,128,0.15)', padding: '2px 12px', borderRadius: 'var(--radius-standard)', fontSize: 11, color: '#4ade80' }}>
                   📢 Llamando...
                 </span>
               </div>

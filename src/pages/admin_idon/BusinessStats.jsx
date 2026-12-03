@@ -620,7 +620,7 @@ export default function BusinessStats() {
                               contentStyle={{
                                 background: '#1f1f23',
                                 border: '1px solid #333',
-                                borderRadius: 8,
+                                borderRadius: 'var(--radius-standard)',
                               }}
                               formatter={(value) => `$${value.toFixed(2)}`}
                             />
@@ -647,7 +647,7 @@ export default function BusinessStats() {
                               contentStyle={{
                                 background: '#1f1f23',
                                 border: '1px solid #333',
-                                borderRadius: 8,
+                                borderRadius: 'var(--radius-standard)',
                               }}
                             />
                             <Line

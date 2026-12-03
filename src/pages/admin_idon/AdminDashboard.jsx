@@ -290,7 +290,7 @@ export default function AdminDashboard() {
                 <XAxis dataKey="month" tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
                 <YAxis tick={{ fill: 'var(--text-secondary)', fontSize: 10 }} />
                 <Tooltip 
-                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)' }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-standard)', color: 'var(--text-primary)' }}
                   formatter={(value) => `$${value.toFixed(2)}`}
                 />
                 <Area 
@@ -326,7 +326,7 @@ export default function AdminDashboard() {
                   )) : <Cell fill="var(--border-color)" />}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)' }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-standard)', color: 'var(--text-primary)' }}
                 />
               </PieChart>
             </ResponsiveContainer>
@@ -356,7 +356,7 @@ export default function AdminDashboard() {
                   )) : <Cell fill="var(--border-color)" />}
                 </Pie>
                 <Tooltip 
-                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 8, color: 'var(--text-primary)', fontSize: 11 }}
+                  contentStyle={{ background: 'var(--bg-card)', border: '1px solid var(--border-color)', borderRadius: 'var(--radius-standard)', color: 'var(--text-primary)', fontSize: 11 }}
                 />
               </PieChart>
             </ResponsiveContainer>

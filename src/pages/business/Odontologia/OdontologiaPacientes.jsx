@@ -696,7 +696,7 @@ export default function OdontologiaPacientes() {
       {statsData.map((s, idx) => (
         <div key={idx} className="odonto-stat-card" style={{
           background: '#fff',
-          borderRadius: '10px',
+          borderRadius: 'var(--radius-standard)',
           padding: '14px 18px',
           boxShadow: '0 1px 3px rgba(0,0,0,0.06)',
           border: '1px solid #e2e8f0',
@@ -708,7 +708,7 @@ export default function OdontologiaPacientes() {
           <div style={{
             width: '44px',
             height: '44px',
-            borderRadius: '10px',
+            borderRadius: 'var(--radius-standard)',
             background: `${s.color}15`,
             display: 'flex',
             alignItems: 'center',
@@ -1187,7 +1187,7 @@ export default function OdontologiaPacientes() {
                 <FiUser size={14} style={{ color: '#3b82f6' }} />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Información Personal</h4>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: 'var(--radius-standard)'}}>
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>Fecha de nacimiento</div>
                   <div style={{ fontSize: '14px', fontWeight: 500 }}>
@@ -1215,7 +1215,7 @@ export default function OdontologiaPacientes() {
                 <FiPhone size={14} style={{ color: '#3b82f6' }} />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Contacto</h4>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: 'var(--radius-standard)'}}>
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>Teléfono</div>
                   <div style={{ fontSize: '14px', fontWeight: 500 }}>{selectedPaciente.phone || '—'}</div>
@@ -1237,12 +1237,12 @@ export default function OdontologiaPacientes() {
                 <FiActivity size={14} style={{ color: '#3b82f6' }} />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Información Médica</h4>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: 'var(--radius-standard)'}}>
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>Alergias</div>
                   <div style={{ fontSize: '14px', fontWeight: 500 }}>
                     {selectedPaciente.allergies ? (
-                      <span style={{ background: '#fee2e2', padding: '2px 8px', borderRadius: '4px', fontSize: '12px', color: '#991b1b' }}>
+                      <span style={{ background: '#fee2e2', padding: '2px 8px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#991b1b' }}>
                         {selectedPaciente.allergies}
                       </span>
                     ) : 'Ninguna'}
@@ -1261,7 +1261,7 @@ export default function OdontologiaPacientes() {
                 <FiBriefcase size={14} style={{ color: '#3b82f6' }} />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Información Laboral</h4>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: 'var(--radius-standard)'}}>
                 <div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>Ocupación</div>
                   <div style={{ fontSize: '14px', fontWeight: 500 }}>{selectedPaciente.occupation || '—'}</div>
@@ -1279,7 +1279,7 @@ export default function OdontologiaPacientes() {
                 <FiClock size={14} style={{ color: '#3b82f6' }} />
                 <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: '#0f172a' }}>Estadísticas</h4>
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: '8px' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '8px', background: '#f8fafc', padding: '12px', borderRadius: 'var(--radius-standard)'}}>
                 <div style={{ textAlign: 'center' }}>
                   <div style={{ fontSize: '20px', fontWeight: 700, color: '#0f172a' }}>{selectedPaciente.total_appointments || 0}</div>
                   <div style={{ fontSize: '11px', color: '#64748b' }}>Citas</div>

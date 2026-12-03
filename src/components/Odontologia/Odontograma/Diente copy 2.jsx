@@ -41,7 +41,7 @@ const CaraSelector = ({ toothNumber, caras = {}, onCaraClick, readOnly }) => {
       style={{ 
         width: '100%', 
         height: '100%',
-        borderRadius: '4px',
+        borderRadius: 'var(--radius-standard)',
         boxShadow: '0 2px 6px rgba(0,0,0,0.15)',
         overflow: 'hidden',
         background: '#f1f5f9',
@@ -200,7 +200,7 @@ const TooltipPortal = ({ children, targetRef }) => {
         background: '#1e293b',
         color: '#f8fafc',
         padding: '8px 14px',
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-standard)',
         fontSize: '12px',
         zIndex: 99999,
         boxShadow: '0 4px 12px rgba(0,0,0,0.3)',
@@ -313,7 +313,7 @@ export default function Diente({
           fontWeight: 700,
           background: 'rgba(255,255,0,0.3)',
           padding: '1px 4px',
-          borderRadius: '3px',
+          borderRadius: 'var(--radius-standard)',
         }}>
           GLOBAL
         </div>
@@ -353,7 +353,7 @@ export default function Diente({
           height: `${position.height}%`,
           backgroundColor: isSelected ? 'rgba(239,68,68,0.15)' : bgColor,
           border: isSelected ? '2px solid #ef4444' : `1.5px solid ${borderColor}`,
-          borderRadius: 4,
+          borderRadius: 'var(--radius-standard)',
           cursor: readOnly ? 'default' : 'pointer',
           display: 'flex',
           flexDirection: 'column',
@@ -415,7 +415,7 @@ export default function Diente({
               color: '#fff',
               fontSize: '8px',
               padding: '1px 6px',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-standard)',
               fontWeight: 'bold',
               zIndex: 30,
             }}

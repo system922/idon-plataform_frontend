@@ -162,7 +162,7 @@ const LandingPage = () => {
         </section>
 
         {/* ===== NUEVA SECCIÓN 7: PREGUNTAS FRECUENTES (FAQ) ===== */}
-        <section className="faq-section" style={{ marginTop: '2.5rem', background: 'var(--bg-tertiary)', padding: '2rem', borderRadius: 'var(--radius)' }}>
+        <section className="faq-section" style={{ marginTop: '2.5rem', background: 'var(--bg-tertiary)', padding: '2rem', borderRadius: 'var(--radius)'}}>
           <h2>Preguntas frecuentes sobre IDON Control</h2>
           <div style={{ display: 'grid', gap: '1.2rem', marginTop: '1.5rem' }}>
             <div>

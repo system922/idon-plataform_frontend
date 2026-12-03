@@ -97,7 +97,7 @@ export default function BusinessQrSharePage() {
         {/* Tarjeta del negocio */}
         <div style={{
           background: 'white',
-          borderRadius: '16px',
+          borderRadius: 'var(--radius-standard)',
           padding: '32px',
           boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
           border: '1px solid #e8edf3',
@@ -148,7 +148,7 @@ export default function BusinessQrSharePage() {
               <div style={{
                 padding: '12px',
                 background: '#f8fafc',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e8edf3'
               }}>
                 <div style={{ fontSize: '11px', color: '#8a9bb5', textTransform: 'uppercase', fontWeight: 600 }}>RUC</div>
@@ -159,7 +159,7 @@ export default function BusinessQrSharePage() {
               <div style={{
                 padding: '12px',
                 background: '#f8fafc',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e8edf3'
               }}>
                 <div style={{ fontSize: '11px', color: '#8a9bb5', textTransform: 'uppercase', fontWeight: 600 }}>Teléfono</div>
@@ -170,7 +170,7 @@ export default function BusinessQrSharePage() {
               <div style={{
                 padding: '12px',
                 background: '#f8fafc',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e8edf3',
                 gridColumn: '1 / -1'
               }}>
@@ -182,7 +182,7 @@ export default function BusinessQrSharePage() {
               <div style={{
                 padding: '12px',
                 background: '#f8fafc',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e8edf3',
                 gridColumn: '1 / -1'
               }}>
@@ -196,7 +196,7 @@ export default function BusinessQrSharePage() {
           <div style={{
             background: '#f8fafc',
             padding: '16px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             border: '1px solid #e8edf3'
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '12px' }}>
@@ -209,7 +209,7 @@ export default function BusinessQrSharePage() {
               gap: '10px',
               background: 'white',
               padding: '10px 14px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e8edf3'
             }}>
               <code style={{
@@ -232,7 +232,7 @@ export default function BusinessQrSharePage() {
                   cursor: 'pointer',
                   color: '#8a9bb5',
                   padding: '4px 8px',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   transition: 'all 0.2s',
                   display: 'flex',
                   alignItems: 'center',
@@ -267,7 +267,7 @@ export default function BusinessQrSharePage() {
               background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
               color: 'white',
               border: 'none',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '15px',
               fontWeight: 600,
               cursor: 'pointer',
@@ -294,7 +294,7 @@ export default function BusinessQrSharePage() {
           marginTop: '20px',
           padding: '16px',
           background: '#f8fafc',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e8edf3'
         }}>
           <div style={{ fontSize: '13px', color: '#8a9bb5' }}>

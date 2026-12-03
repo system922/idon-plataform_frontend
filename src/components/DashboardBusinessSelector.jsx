@@ -109,14 +109,14 @@ export default function DashboardBusinessSelector({ onBusinessChange }) {
         disabled={switching}
         style={{
           display: 'flex', alignItems: 'center', gap: 10,
-          padding: '10px 16px', borderRadius: 10, cursor: 'pointer',
+          padding: '10px 16px', borderRadius: 'var(--radius-standard)', cursor: 'pointer',
           background: 'rgba(255,255,255,.05)',
           border: '1px solid rgba(255,255,255,.12)',
           color: '#fff', width: '100%', maxWidth: 360,
           transition: 'background .15s',
         }}
       >
-        <div style={{ width: 32, height: 32, borderRadius: 8, background: 'rgba(255,140,66,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff8c42', flexShrink: 0 }}>
+        <div style={{ width: 32, height: 32, borderRadius: 'var(--radius-standard)', background: 'rgba(255,140,66,.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff8c42', flexShrink: 0 }}>
           <FiHome size={16}/>
         </div>
         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
@@ -134,7 +134,7 @@ export default function DashboardBusinessSelector({ onBusinessChange }) {
           position: 'absolute', top: 'calc(100% + 8px)', left: 0,
           width: '100%', maxWidth: 360, zIndex: 200,
           background: '#1e2533', border: '1px solid rgba(255,255,255,.1)',
-          borderRadius: 12, overflow: 'hidden',
+          borderRadius: 'var(--radius-standard)', overflow: 'hidden',
           boxShadow: '0 8px 32px rgba(0,0,0,.5)',
         }}>
           {businesses.map(biz => {
@@ -157,7 +157,7 @@ export default function DashboardBusinessSelector({ onBusinessChange }) {
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                     <span style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{biz.name}</span>
                     {isActive && (
-                      <span style={{ fontSize: 10, fontWeight: 700, background: 'rgba(255,140,66,.2)', color: '#ff8c42', padding: '1px 7px', borderRadius: 20 }}>Activo</span>
+                      <span style={{ fontSize: 10, fontWeight: 700, background: 'rgba(255,140,66,.2)', color: '#ff8c42', padding: '1px 7px', borderRadius: 'var(--radius-standard)'}}>Activo</span>
                     )}
                   </div>
                   <div style={{ fontSize: 11, color: 'rgba(255,255,255,.4)' }}>{biz.type}</div>

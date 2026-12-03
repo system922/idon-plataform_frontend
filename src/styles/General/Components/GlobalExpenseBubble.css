@@ -52,7 +52,7 @@
   z-index: 2000;
   background: var(--bg-secondary, #ffffff);
   border: 2px solid var(--warning, #f59e0b);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 16px 18px;
   width: 340px;
   max-width: calc(100vw - 56px);
@@ -140,7 +140,7 @@
 .bubble-form .form-input {
   width: 100%;
   padding: 8px 10px 8px 24px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color, #E2E8F0);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -163,7 +163,7 @@
 .bubble-form .form-select {
   width: 100%;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color, #E2E8F0);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -191,7 +191,7 @@
 .bubble-form .form-textarea {
   width: 100%;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color, #E2E8F0);
   background: var(--bg-input, #ffffff);
   color: var(--text-primary, #1A202C);
@@ -236,7 +236,7 @@
   font-size: 12px;
   padding: 6px 8px;
   background: var(--danger-bg, rgba(239, 68, 68, 0.08));
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .bubble-success {
@@ -247,7 +247,7 @@
   font-size: 12px;
   padding: 6px 8px;
   background: var(--success-bg, rgba(16, 185, 129, 0.08));
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 /* ── Actions ── */
@@ -260,7 +260,7 @@
 .bubble-actions .btn-cancel {
   flex: 1;
   padding: 8px 0;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color, #E2E8F0);
   background: transparent;
   color: var(--text-secondary, #4A5568);
@@ -283,7 +283,7 @@
 .bubble-actions .btn-submit {
   flex: 2;
   padding: 8px 0;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   border: none;
   background: var(--bg-tertiary, #f8fafc);
   color: var(--text-muted, #a0aec0);

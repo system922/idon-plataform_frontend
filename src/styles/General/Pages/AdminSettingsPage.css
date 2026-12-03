@@ -75,7 +75,7 @@
 .settings-select {
   width: 100%;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
@@ -92,7 +92,7 @@
 /* ─── Example ──────────────────────────────────────────────────────────── */
 .settings-example {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.05);
   border: 1px solid rgba(255, 140, 66, 0.1);
   font-size: 12px;
@@ -111,7 +111,7 @@
 /* ─── Environment ──────────────────────────────────────────────────────── */
 .settings-environment {
   padding: 12px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   margin-top: 4px;
 }
@@ -142,7 +142,7 @@
 /* ─── Country ──────────────────────────────────────────────────────────── */
 .settings-country {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   background: var(--bg-tertiary);
   border: 1px solid var(--border-color);
   font-size: 12px;
@@ -194,7 +194,7 @@
 
 .settings-whatsapp-preview {
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   background: rgba(37, 211, 102, 0.05);
   border: 1px solid rgba(37, 211, 102, 0.12);
   font-size: 12px;

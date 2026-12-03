@@ -31,7 +31,7 @@ export default function InactiveUserPage({ onLogout }) {
           maxWidth: '500px',
           width: '100%',
           background: 'white',
-          borderRadius: '16px',
+          borderRadius: 'var(--radius-standard)',
           padding: '40px',
           boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
           border: '1px solid #e8edf3',
@@ -61,7 +61,7 @@ export default function InactiveUserPage({ onLogout }) {
 
           <div style={{
             background: '#f8fafc',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             padding: '16px',
             border: '1px solid #e8edf3',
             marginBottom: '24px',
@@ -93,7 +93,7 @@ export default function InactiveUserPage({ onLogout }) {
               background: '#ef4444',
               color: 'white',
               border: 'none',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '15px',
               fontWeight: 600,
               cursor: 'pointer',

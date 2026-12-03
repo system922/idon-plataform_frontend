@@ -43,7 +43,7 @@
   background: rgba(255, 140, 66, 0.1);
   color: #ff8c42;
   padding: 2px 7px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-family: monospace;
 }
 
@@ -53,7 +53,7 @@
   background: rgba(140, 183, 155, 0.1);
   color: #8CB79B;
   padding: 2px 9px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
 }
 

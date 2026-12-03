@@ -113,19 +113,19 @@ function TopCustomersBarChart({ data, formatUtils, onSelectCustomer }) {
         flexWrap: 'wrap'
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#fbbf24' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#fbbf24' }} />
           Top 1
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#94a3b8' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#94a3b8' }} />
           Top 2
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: '#cd7f32' }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: '#cd7f32' }} />
           Top 3
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 3, background: 'var(--primary)', opacity: 0.6 }} />
+          <span style={{ display: 'inline-block', width: 12, height: 12, borderRadius: 'var(--radius-standard)', background: 'var(--primary)', opacity: 0.6 }} />
           Resto
         </span>
       </div>
@@ -231,11 +231,11 @@ function ConcentrationChart({ data, formatUtils }) {
         color: 'var(--text-muted)'
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 2, background: 'var(--primary)', opacity: 0.6 }} />
+          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 'var(--radius-standard)', background: 'var(--primary)', opacity: 0.6 }} />
           % Individual
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 2, background: 'var(--warning)' }} />
+          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 'var(--radius-standard)', background: 'var(--warning)' }} />
           % Acumulado
         </span>
       </div>
@@ -401,7 +401,7 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
               onClick={() => setViewMode('table')}
               style={{
                 padding: '4px 12px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid var(--border-color)',
                 background: viewMode === 'table' ? 'var(--primary-bg)' : 'transparent',
                 color: viewMode === 'table' ? 'var(--primary)' : 'var(--text-muted)',
@@ -415,7 +415,7 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
               onClick={() => setViewMode('charts')}
               style={{
                 padding: '4px 12px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid var(--border-color)',
                 background: viewMode === 'charts' ? 'var(--primary-bg)' : 'transparent',
                 color: viewMode === 'charts' ? 'var(--primary)' : 'var(--text-muted)',
@@ -441,7 +441,7 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
                 padding: '8px 12px 8px 36px',
                 background: 'var(--bg-secondary)',
                 border: '1px solid var(--border-color)',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 color: 'var(--text-primary)',
                 fontSize: '13px',
                 outline: 'none'
@@ -571,12 +571,12 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
                         <div style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                           {formatUtils.currency(customer.total_spent)}
                         </div>
-                        <div style={{ width: '80px', marginLeft: 'auto', marginTop: '4px', height: '3px', background: 'var(--bg-tertiary)', borderRadius: '2px', overflow: 'hidden' }}>
+                        <div style={{ width: '80px', marginLeft: 'auto', marginTop: '4px', height: '3px', background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-standard)', overflow: 'hidden' }}>
                           <div style={{
                             width: `${Math.min(spentPercentage, 100)}%`,
                             height: '100%',
                             background: `linear-gradient(90deg, ${COLORS.primary}, ${COLORS.primaryLight})`,
-                            borderRadius: '2px'
+                            borderRadius: 'var(--radius-standard)'
                           }} />
                         </div>
                       </td>
@@ -593,7 +593,7 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
                             border: 'none',
                             color: 'var(--primary)',
                             padding: '4px 14px',
-                            borderRadius: '6px',
+                            borderRadius: 'var(--radius-standard)',
                             fontSize: '12px',
                             cursor: 'pointer',
                             transition: 'background 0.2s'
@@ -665,7 +665,7 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
                     fontWeight: 600,
                     background: `${rankColors[idx]}15`,
                     padding: '4px 12px',
-                    borderRadius: '12px',
+                    borderRadius: 'var(--radius-standard)',
                     fontSize: '13px'
                   }}>
                     {formatUtils.number(customer.total_orders)} órdenes
@@ -680,25 +680,25 @@ export default function TabRanking({ data, formatUtils, COLORS, onSelectCustomer
               <h3><Target size={18} /> Resumen</h3>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', textAlign: 'center', border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: 'var(--radius-standard)', textAlign: 'center', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {sortedCustomers.length}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Clientes totales</div>
               </div>
-              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', textAlign: 'center', border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: 'var(--radius-standard)', textAlign: 'center', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {formatUtils.currency(totalSpent)}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Total facturado</div>
               </div>
-              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', textAlign: 'center', border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: 'var(--radius-standard)', textAlign: 'center', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {formatUtils.currency(totalSpent / (sortedCustomers.length || 1))}
                 </div>
                 <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Promedio por cliente</div>
               </div>
-              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: '8px', textAlign: 'center', border: '1px solid var(--border-color)' }}>
+              <div style={{ background: 'var(--bg-secondary)', padding: '12px', borderRadius: 'var(--radius-standard)', textAlign: 'center', border: '1px solid var(--border-color)' }}>
                 <div style={{ fontSize: '20px', fontWeight: 700, color: 'var(--text-primary)' }}>
                   {formatUtils.number(totalOrders)}
                 </div>

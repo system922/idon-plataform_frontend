@@ -54,7 +54,7 @@ const styles = {
   },
   input: {
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -66,7 +66,7 @@ const styles = {
   },
   select: {
     padding: '8px 32px 8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -79,7 +79,7 @@ const styles = {
   },
   textarea: {
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -93,7 +93,7 @@ const styles = {
     marginTop: '8px',
     padding: '12px',
     background: '#f8fafc',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #e2e8f0',
   },
   subSectionTitle: {

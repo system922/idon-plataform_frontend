@@ -167,6 +167,11 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
       isValid = false;
     }
 
+    if (!customer && !form.email?.trim()) {
+      newErrors.email = 'Email es requerido';
+      isValid = false;
+    }
+
     const documentError = getDocumentError();
     if (documentError) {
       newErrors.cedula = documentError;
@@ -204,6 +209,7 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
   const isFormValid = () => {
     if (!form.nombre?.trim()) return false;
     if (getDocumentError()) return false;
+    if (!customer && !form.email?.trim()) return false;
     if (form.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) return false;
     return true;
   };
@@ -330,7 +336,7 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
           {/* ── Tercera fila: Email + Teléfono ── */}
           <div className="form-row">
             <div className="form-group" style={{ maxWidth: '400px' }}>
-              <label>Email</label>
+              <label>Email{!customer ? ' *' : ''}</label>
               <Input
                 type="email" 
                 value={form.email} 
@@ -339,6 +345,7 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
                 size="md"
                 icon={<Mail size={14} />}
                 error={errors.email}
+                required={!customer}
               />
               {errors.email && <span className="error-text">{errors.email}</span>}
             </div>

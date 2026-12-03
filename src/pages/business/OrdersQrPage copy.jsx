@@ -381,7 +381,7 @@ export default function OrdersQrPage() {
         {businessSlug && (
           <div style={{
             background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             padding: '20px',
             marginBottom: '20px',
             color: 'white'
@@ -395,7 +395,7 @@ export default function OrdersQrPage() {
                 <div style={{
                   background: 'rgba(255,255,255,0.15)',
                   padding: '8px 14px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   marginTop: '8px',
                   display: 'flex',
                   alignItems: 'center',
@@ -417,7 +417,7 @@ export default function OrdersQrPage() {
                       border: 'none',
                       color: 'white',
                       padding: '6px 14px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--radius-standard)',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -439,7 +439,7 @@ export default function OrdersQrPage() {
               <div style={{
                 background: 'rgba(255,255,255,0.15)',
                 padding: '8px 14px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 textAlign: 'center'
               }}>
                 <div style={{ fontSize: '12px', opacity: 0.8 }}>Código QR</div>
@@ -457,7 +457,7 @@ export default function OrdersQrPage() {
           marginBottom: '20px',
           padding: '16px',
           background: '#f7fafc',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e2e8f0'
         }}>
           <input
@@ -468,7 +468,7 @@ export default function OrdersQrPage() {
             style={{
               padding: '10px 14px',
               border: '1px solid #e2e8f0',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '14px',
               width: '100%'
             }}
@@ -481,7 +481,7 @@ export default function OrdersQrPage() {
             style={{
               padding: '10px 14px',
               border: '1px solid #e2e8f0',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '14px',
               width: '100%'
             }}

@@ -30,7 +30,7 @@
   min-width: 220px;
   background: #fff;
   border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 0 12px;
   transition: border-color 0.15s;
 }
@@ -78,7 +78,7 @@
   flex: 1;
   padding: 9px 10px;
   border: 1.5px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   color: #1e293b;
   background: #fff;
@@ -94,7 +94,7 @@
 .einv-clear-btn {
   background: #f1f5f9;
   border: 1px solid #e2e8f0;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   padding: 6px 8px;
   cursor: pointer;
   display: flex;
@@ -160,7 +160,7 @@
     display: block !important;
     background: #fff;
     border: 1.5px solid #e2e8f0 !important;
-    border-radius: 10px;
+    border-radius: var(--radius-standard);
     margin-bottom: 10px;
     overflow: hidden;
   }
@@ -417,12 +417,12 @@
 
 .einv-void-items::-webkit-scrollbar-track {
   background: var(--bg-secondary, #f1f5f9);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .einv-void-items::-webkit-scrollbar-thumb {
   background: var(--border-color, #cbd5e1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .einv-void-item {

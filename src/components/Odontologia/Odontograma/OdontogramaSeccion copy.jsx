@@ -92,7 +92,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd }) => {
           alignItems: 'center',
           gap: '4px',
           padding: '4px 12px',
-          borderRadius: '6px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px dashed #10b981',
           background: 'transparent',
           color: '#10b981',
@@ -122,7 +122,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd }) => {
         onChange={(e) => setServicioId(e.target.value)}
         style={{
           padding: '4px 10px',
-          borderRadius: '6px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #d1d5db',
           fontSize: '12px',
           background: '#fff',
@@ -145,7 +145,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd }) => {
         onClick={handleAdd}
         style={{
           padding: '4px 12px',
-          borderRadius: '6px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: '#10b981',
           color: '#fff',
@@ -163,7 +163,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd }) => {
         onClick={() => setShowSelect(false)}
         style={{
           padding: '4px 8px',
-          borderRadius: '6px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: '#ef4444',
           color: '#fff',
@@ -203,7 +203,7 @@ const TratamientosDiente = ({ toothNumber, tratamientos, tratamientosAPI, onUpda
               gap: '8px',
               padding: '4px 10px',
               background: estadoInfo.bg,
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: `1px solid ${estadoInfo.border}`,
               fontSize: '12px',
               transition: 'all 0.2s'
@@ -215,7 +215,7 @@ const TratamientosDiente = ({ toothNumber, tratamientos, tratamientosAPI, onUpda
               fontWeight: 600, 
               color: estadoInfo.color,
               padding: '1px 8px',
-              borderRadius: '4px',
+              borderRadius: 'var(--radius-standard)',
               background: 'rgba(255,255,255,0.5)'
             }}>
               ${t.price || 0}
@@ -225,7 +225,7 @@ const TratamientosDiente = ({ toothNumber, tratamientos, tratamientosAPI, onUpda
               onChange={(e) => onUpdate(t.id || idx, { ...t, estado: e.target.value })}
               style={{
                 padding: '2px 8px',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius-standard)',
                 border: `1px solid ${estadoInfo.border}`,
                 fontSize: '10px',
                 background: '#fff',
@@ -245,7 +245,7 @@ const TratamientosDiente = ({ toothNumber, tratamientos, tratamientosAPI, onUpda
               onClick={() => onDelete(t.id || idx)}
               style={{
                 padding: '2px 6px',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius-standard)',
                 border: 'none',
                 background: 'transparent',
                 color: '#94a3b8',
@@ -1274,7 +1274,7 @@ export default function OdontogramaSeccion({
         <div style={{
           marginTop: '16px',
           background: '#ffffff',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e2e8f0',
           overflow: 'hidden',
           padding: '30px 20px',
@@ -1294,7 +1294,7 @@ export default function OdontogramaSeccion({
         <div style={{
           marginTop: '16px',
           background: '#ffffff',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e2e8f0',
           overflow: 'hidden',
           padding: '30px 20px',
@@ -1321,7 +1321,7 @@ export default function OdontogramaSeccion({
       <div style={{
         marginTop: '16px',
         background: '#ffffff',
-        borderRadius: '12px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #e2e8f0',
         overflow: 'hidden',
         boxShadow: '0 4px 16px rgba(0,0,0,0.06)',
@@ -1347,7 +1347,7 @@ export default function OdontogramaSeccion({
             <span style={{
               background: '#6366f1',
               padding: '2px 12px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '12px',
               color: '#ffffff',
               fontWeight: 600
@@ -1358,7 +1358,7 @@ export default function OdontogramaSeccion({
               <span style={{
                 background: '#10b981',
                 padding: '2px 12px',
-                borderRadius: '12px',
+                borderRadius: 'var(--radius-standard)',
                 fontSize: '11px',
                 color: '#ffffff',
                 fontWeight: 600
@@ -1377,7 +1377,7 @@ export default function OdontogramaSeccion({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '6px 14px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   background: 'linear-gradient(135deg, #10b981, #059669)',
                   color: '#fff',
@@ -1400,7 +1400,7 @@ export default function OdontogramaSeccion({
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 14px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: 'none',
                 background: 'linear-gradient(135deg, #8b5cf6, #6d28d9)',
                 color: '#fff',
@@ -1420,7 +1420,7 @@ export default function OdontogramaSeccion({
                 padding: '4px 14px',
                 fontSize: '12px',
                 border: '1px solid #e2e8f0',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 background: '#ffffff',
                 cursor: 'pointer',
                 display: 'flex',
@@ -1543,7 +1543,7 @@ export default function OdontogramaSeccion({
                                 style={{
                                   display: 'inline-block',
                                   padding: '2px 8px',
-                                  borderRadius: '10px',
+                                  borderRadius: 'var(--radius-standard)',
                                   background: `${condColor}22`,
                                   color: condColor,
                                   fontSize: '11px',
@@ -1582,7 +1582,7 @@ export default function OdontogramaSeccion({
                           <span style={{
                             display: 'inline-block',
                             padding: '2px 10px',
-                            borderRadius: '12px',
+                            borderRadius: 'var(--radius-standard)',
                             fontSize: '11px',
                             fontWeight: 600,
                             background: estadoInfo.bg,
@@ -1668,7 +1668,7 @@ export default function OdontogramaSeccion({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '8px 20px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #e2e8f0',
                   background: '#ffffff',
                   color: '#475569',
@@ -1700,7 +1700,7 @@ export default function OdontogramaSeccion({
                     alignItems: 'center',
                     gap: '6px',
                     padding: '8px 20px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-standard)',
                     border: 'none',
                     background: 'linear-gradient(135deg, #10b981, #059669)',
                     color: '#fff',
@@ -1825,7 +1825,7 @@ export default function OdontogramaSeccion({
           marginTop: '8px',
           padding: '10px 20px',
           background: '#fef3c7',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #fcd34d',
           display: 'flex',
           alignItems: 'center',
@@ -1845,7 +1845,7 @@ export default function OdontogramaSeccion({
           marginTop: '8px',
           padding: '10px 20px',
           background: '#fef3c7',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #fcd34d',
           display: 'flex',
           alignItems: 'center',
@@ -1882,7 +1882,7 @@ export default function OdontogramaSeccion({
           marginTop: '8px',
           padding: '10px 20px',
           background: '#fef3c7',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #fcd34d',
           display: 'flex',
           alignItems: 'center',
@@ -1925,7 +1925,7 @@ export default function OdontogramaSeccion({
           marginTop: '12px',
           padding: '12px 20px',
           background: 'linear-gradient(135deg, #ecfdf5, #d1fae5)',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #6ee7b7',
           display: 'flex',
           alignItems: 'center',

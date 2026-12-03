@@ -2001,7 +2001,7 @@ export default function PosCheckoutPage() {
 
               {/* ===== DESCUENTOS + CUPONES ===== */}
               {!modoDividido && !modoPorCobrar && (
-                <div style={{ background: '#1a3a3a', border: '1px solid #2d5f5f', borderRadius: '8px', marginBottom: '12px', color: '#e0e0e0', overflow: 'hidden' }}>
+                <div style={{ background: '#1a3a3a', border: '1px solid #2d5f5f', borderRadius: 'var(--radius-standard)', marginBottom: '12px', color: '#e0e0e0', overflow: 'hidden' }}>
                   <div onClick={() => setDescuentosExpanded(p => !p)}
                     style={{ fontSize: '13px', fontWeight: '600', padding: '10px 12px', display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', userSelect: 'none', borderBottom: descuentosExpanded ? '1px solid #2d5f5f' : 'none' }}>
                     <FiPercent size={14} />
@@ -2056,7 +2056,7 @@ export default function PosCheckoutPage() {
                                   }
                                 }
                               }}
-                              style={{ padding: '8px 10px', borderRadius: '6px', border: isSelected ? '2px solid #10b981' : '1px solid #404040', background: isSelected ? 'rgba(16,185,129,0.2)' : '#262626', color: isSelected ? '#10b981' : '#b0b0b0', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s', textAlign: 'center', whiteSpace: 'normal' }}
+                              style={{ padding: '8px 10px', borderRadius: 'var(--radius-standard)', border: isSelected ? '2px solid #10b981' : '1px solid #404040', background: isSelected ? 'rgba(16,185,129,0.2)' : '#262626', color: isSelected ? '#10b981' : '#b0b0b0', cursor: 'pointer', fontSize: '12px', fontWeight: '600', transition: 'all 0.2s', textAlign: 'center', whiteSpace: 'normal' }}
                               title={discount.name}
                             >
                               <div>{discountLabel}</div>
@@ -2068,7 +2068,7 @@ export default function PosCheckoutPage() {
                   )}
 
                   {couponPendingSelect && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px', background: 'rgba(0,0,0,0.2)', borderRadius: '6px', padding: '10px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px', background: 'rgba(0,0,0,0.2)', borderRadius: 'var(--radius-standard)', padding: '10px' }}>
                       <div style={{ fontSize: '12px', color: '#f59e0b', fontWeight: '600' }}>
                         🎯 Cupón "{pendingCoupon?.name}" — selecciona qué ítem(s) reciben el {pendingCoupon?.value}% de descuento:
                       </div>
@@ -2094,7 +2094,7 @@ export default function PosCheckoutPage() {
                           const descItem = Math.round(base * (Number(pendingCoupon?.value) / 100) * 100) / 100;
                           return (
                             <div key={item.id} onClick={() => setCouponSelectedItemIds(prev => prev.includes(item.id) ? prev.filter(id => id !== item.id) : [...prev, item.id])}
-                              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '8px 12px', borderRadius: '6px', background: checked ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${checked ? '#6366f1' : '#334155'}` }}>
+                              style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', padding: '8px 12px', borderRadius: 'var(--radius-standard)', background: checked ? 'rgba(99,102,241,0.15)' : 'rgba(255,255,255,0.04)', border: `1px solid ${checked ? '#6366f1' : '#334155'}` }}>
                               <input type="checkbox" checked={checked} readOnly style={{ accentColor: '#6366f1', width: 16, height: 16, cursor: 'pointer' }} />
                               <span style={{ flex: 1, fontSize: '13px', color: '#f1f5f9' }}>{item.quantity}× {item.product_name}</span>
                               <span style={{ fontSize: '12px', color: '#94a3b8' }}>{fmt(base)}</span>
@@ -2107,11 +2107,11 @@ export default function PosCheckoutPage() {
                       )}
                       <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
                         <button onClick={confirmarCuponCategoria} disabled={couponSelectedItemIds.length === 0}
-                          style={{ flex: 1, background: couponSelectedItemIds.length > 0 ? '#6366f1' : '#334155', border: 'none', borderRadius: '6px', color: '#fff', padding: '9px', cursor: couponSelectedItemIds.length > 0 ? 'pointer' : 'not-allowed', fontSize: '13px', fontWeight: '600' }}>
+                          style={{ flex: 1, background: couponSelectedItemIds.length > 0 ? '#6366f1' : '#334155', border: 'none', borderRadius: 'var(--radius-standard)', color: '#fff', padding: '9px', cursor: couponSelectedItemIds.length > 0 ? 'pointer' : 'not-allowed', fontSize: '13px', fontWeight: '600' }}>
                           ✓ Aplicar ({couponSelectedItemIds.length} ítem{couponSelectedItemIds.length !== 1 ? 's' : ''})
                         </button>
                         <button onClick={() => { setCouponPendingSelect(false); setPendingCoupon(null); setPendingSlotIdx(null); setCouponSelectedItemIds([]); }}
-                          style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#94a3b8', padding: '9px 14px', cursor: 'pointer', fontSize: '13px' }}>
+                          style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', color: '#94a3b8', padding: '9px 14px', cursor: 'pointer', fontSize: '13px' }}>
                           Cancelar
                         </button>
                       </div>
@@ -2121,7 +2121,7 @@ export default function PosCheckoutPage() {
                   <div style={{ borderTop: '1px solid #2d5f5f', paddingTop: '10px' }}>
                     <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-start', gap: '6px' }}>
                       {appliedCouponsRef.current.map((c, idx) => (
-                        <div key={`applied-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: '5px', background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: '6px', padding: '7px 10px', flexShrink: 0 }}>
+                        <div key={`applied-${idx}`} style={{ display: 'flex', alignItems: 'center', gap: '5px', background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981', borderRadius: 'var(--radius-standard)', padding: '7px 10px', flexShrink: 0 }}>
                           <FiTag size={11} style={{ color: '#10b981' }} />
                           <span style={{ fontSize: '12px', fontWeight: '700', color: '#10b981', whiteSpace: 'nowrap' }}>{c.discount.name}</span>
                           <span style={{ fontSize: '11px', color: '#6ee7b7', whiteSpace: 'nowrap' }}>-{fmt(c.amount)}</span>
@@ -2139,15 +2139,15 @@ export default function PosCheckoutPage() {
                               value={slot.code}
                               onChange={e => setCouponSlots(prev => prev.map((s, i) => i === idx ? { ...s, code: e.target.value.toUpperCase(), error: '' } : s))}
                               onKeyPress={e => e.key === 'Enter' && aplicarCupon(idx)}
-                              style={{ flex: 1, minWidth: 0, background: '#0f172a', border: `1px solid ${slot.error ? '#ef4444' : '#334155'}`, borderRadius: '6px', color: '#f1f5f9', padding: '7px 10px', fontSize: '13px', outline: 'none' }}
+                              style={{ flex: 1, minWidth: 0, background: '#0f172a', border: `1px solid ${slot.error ? '#ef4444' : '#334155'}`, borderRadius: 'var(--radius-standard)', color: '#f1f5f9', padding: '7px 10px', fontSize: '13px', outline: 'none' }}
                             />
                             <button onClick={() => aplicarCupon(idx)}
-                              style={{ background: '#6366f1', border: 'none', borderRadius: '6px', color: '#fff', padding: '7px 10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', whiteSpace: 'nowrap' }}>
+                              style={{ background: '#6366f1', border: 'none', borderRadius: 'var(--radius-standard)', color: '#fff', padding: '7px 10px', cursor: 'pointer', fontSize: '13px', fontWeight: '600', whiteSpace: 'nowrap' }}>
                               Aplicar
                             </button>
                             {couponSlots.length > 1 && (
                               <button onClick={() => setCouponSlots(prev => prev.filter((_, i) => i !== idx))}
-                                style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: '6px', color: '#94a3b8', padding: '7px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
+                                style={{ background: '#1e293b', border: '1px solid #334155', borderRadius: 'var(--radius-standard)', color: '#94a3b8', padding: '7px 8px', cursor: 'pointer', display: 'flex', alignItems: 'center' }}>
                                 <FiX size={13} />
                               </button>
                             )}
@@ -2157,7 +2157,7 @@ export default function PosCheckoutPage() {
                       ))}
                       <button
                         onClick={() => setCouponSlots(prev => [...prev, { code: '', error: '' }])}
-                        style={{ background: '#1e3a3a', border: '1px solid #2d5f5f', borderRadius: '6px', color: '#94a3b8', cursor: 'pointer', padding: '7px 10px', fontSize: '11px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0, alignSelf: 'flex-start' }}>
+                        style={{ background: '#1e3a3a', border: '1px solid #2d5f5f', borderRadius: 'var(--radius-standard)', color: '#94a3b8', cursor: 'pointer', padding: '7px 10px', fontSize: '11px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0, alignSelf: 'flex-start' }}>
                         <FiPlus size={11} /> +
                       </button>
                     </div>
@@ -2314,7 +2314,7 @@ export default function PosCheckoutPage() {
                     )}
 
                     {metodoPagoNormal === 'credit_note' && (
-                      <div style={{ marginTop: 10, background: 'rgba(104,66,254,0.06)', border: '1px solid rgba(104,66,254,0.2)', borderRadius: 10, padding: '12px 14px' }}>
+                      <div style={{ marginTop: 10, background: 'rgba(104,66,254,0.06)', border: '1px solid rgba(104,66,254,0.2)', borderRadius: 'var(--radius-standard)', padding: '12px 14px' }}>
                         <div style={{ fontSize: 12, fontWeight: 700, color: '#a78bfa', marginBottom: 8, display: 'flex', alignItems: 'center', gap: 6 }}>
                           <MdOutlineReceiptLong size={14} /> Notas de crédito disponibles
                           <button onClick={() => loadCreditNotes(clienteCedula, clienteNombre)} style={{ marginLeft: 'auto', background: 'none', border: 'none', color: '#a78bfa', cursor: 'pointer', fontSize: 11 }}>
@@ -2334,7 +2334,7 @@ export default function PosCheckoutPage() {
                           return (
                             <div key={cn.id}
                               onClick={() => { setAppliedCreditNote(cn); setCreditNoteApplyAmt(Math.min(balance, totalOrdenConDescuento).toFixed(2)); }}
-                              style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: 8, marginBottom: 6, border: `1.5px solid ${isSelected ? '#7c3aed' : 'rgba(104,66,254,0.2)'}`, background: isSelected ? 'rgba(124,58,237,0.12)' : 'rgba(15,23,42,0.4)' }}
+                              style={{ cursor: 'pointer', padding: '8px 10px', borderRadius: 'var(--radius-standard)', marginBottom: 6, border: `1.5px solid ${isSelected ? '#7c3aed' : 'rgba(104,66,254,0.2)'}`, background: isSelected ? 'rgba(124,58,237,0.12)' : 'rgba(15,23,42,0.4)' }}
                             >
                               <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
                                 <span style={{ fontWeight: 700, color: '#a78bfa' }}>NC#{cn.id} · Fac. {cn.reference_invoice || '—'}</span>
@@ -2357,13 +2357,13 @@ export default function PosCheckoutPage() {
                                   type="number" step="0.01" min="0" max={ncBalance}
                                   value={creditNoteApplyAmt}
                                   onChange={e => { setCreditNoteApplyAmt(e.target.value); setCnMetodoRestante(''); setCnCashPaid(''); setCnCardRef(''); setCnTransferRef(''); }}
-                                  style={{ width: 90, padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(124,58,237,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13 }}
+                                  style={{ width: 90, padding: '4px 8px', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(124,58,237,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13 }}
                                 />
                                 <span style={{ fontSize: 11, color: '#64748b' }}>/ ${ncBalance.toFixed(2)} disp.</span>
                               </div>
 
                               {ncRestante > 0.01 && (
-                                <div style={{ marginTop: 10, background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 8, padding: '10px 12px' }}>
+                                <div style={{ marginTop: 10, background: 'rgba(245,158,11,0.06)', border: '1px solid rgba(245,158,11,0.25)', borderRadius: 'var(--radius-standard)', padding: '10px 12px' }}>
                                   <div style={{ fontSize: 12, fontWeight: 700, color: '#fbbf24', marginBottom: 8 }}>
                                     Restante a pagar: <strong>{fmt(ncRestante)}</strong> — ¿cómo paga el cliente?
                                   </div>
@@ -2375,7 +2375,7 @@ export default function PosCheckoutPage() {
                                     ].map(({ key, label, Icon }) => (
                                       <button key={key}
                                         onClick={() => { setCnMetodoRestante(key); setCnCashPaid(''); setCnCashPaidRaw(''); setCnCardRef(''); setCnTransferRef(''); }}
-                                        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 6, fontSize: 12, fontWeight: 600, cursor: 'pointer',
+                                        style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', borderRadius: 'var(--radius-standard)', fontSize: 12, fontWeight: 600, cursor: 'pointer',
                                           background: cnMetodoRestante === key ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.5)',
                                           border: `1.5px solid ${cnMetodoRestante === key ? '#fbbf24' : 'rgba(245,158,11,0.2)'}`,
                                           color: cnMetodoRestante === key ? '#fbbf24' : '#94a3b8' }}>
@@ -2391,7 +2391,7 @@ export default function PosCheckoutPage() {
                                         value={cnCashPaid}
                                         onChange={e => { let d = e.target.value.replace(/\D/g, ''); if (!d) d = '0'; if (d.length > 8) d = d.slice(0,8); setCnCashPaidRaw(d); setCnCashPaid((parseInt(d,10)/100).toFixed(2)); }}
                                         placeholder="0.00"
-                                        style={{ width: 90, padding: '4px 8px', borderRadius: 6, border: '1px solid rgba(245,158,11,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13 }}
+                                        style={{ width: 90, padding: '4px 8px', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(245,158,11,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13 }}
                                       />
                                       {ncCambio > 0 && <span style={{ fontSize: 12, color: '#34d399' }}>Cambio: {fmt(ncCambio)}</span>}
                                     </div>
@@ -2401,7 +2401,7 @@ export default function PosCheckoutPage() {
                                       value={cnMetodoRestante === 'card' ? cnCardRef : cnTransferRef}
                                       onChange={e => cnMetodoRestante === 'card' ? setCnCardRef(e.target.value) : setCnTransferRef(e.target.value)}
                                       placeholder="Número de referencia"
-                                      style={{ width: '100%', padding: '5px 8px', borderRadius: 6, border: '1px solid rgba(245,158,11,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13, boxSizing: 'border-box' }}
+                                      style={{ width: '100%', padding: '5px 8px', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(245,158,11,0.4)', background: '#0f172a', color: '#f1f5f9', fontSize: 13, boxSizing: 'border-box' }}
                                     />
                                   )}
                                 </div>
@@ -2636,15 +2636,15 @@ export default function PosCheckoutPage() {
       </div>
       {showPrintModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)', zIndex: 9999, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <div style={{ background: '#1e293b', borderRadius: 14, padding: '32px 28px', maxWidth: 340, width: '90%', textAlign: 'center', boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}>
+          <div style={{ background: '#1e293b', borderRadius: 'var(--radius-standard)', padding: '32px 28px', maxWidth: 340, width: '90%', textAlign: 'center', boxShadow: '0 8px 40px rgba(0,0,0,0.5)' }}>
             <MdOutlineReceiptLong size={44} style={{ color: '#a78bfa', marginBottom: 12 }} />
             <h3 style={{ color: '#f1f5f9', margin: '0 0 8px', fontSize: 18 }}>¿Imprimir comprobante?</h3>
             <p style={{ color: '#94a3b8', fontSize: 13, margin: '0 0 24px' }}>El pago fue registrado exitosamente.</p>
             <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-              <button onClick={() => handlePrintDecision(true)} style={{ background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 8, padding: '10px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => handlePrintDecision(true)} style={{ background: '#7c3aed', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', padding: '10px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FiCheck size={16} /> Sí, imprimir
               </button>
-              <button onClick={() => handlePrintDecision(false)} style={{ background: '#334155', color: '#e2e8f0', border: 'none', borderRadius: 8, padding: '10px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
+              <button onClick={() => handlePrintDecision(false)} style={{ background: '#334155', color: '#e2e8f0', border: 'none', borderRadius: 'var(--radius-standard)', padding: '10px 22px', cursor: 'pointer', fontWeight: 700, fontSize: 15, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <FiX size={16} /> No
               </button>
             </div>

@@ -17,7 +17,7 @@
 .ot-stat {
   background: #13161f;
   border: 1px solid #1e2535;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -60,7 +60,7 @@
   gap: 8px;
   background: #13161f;
   border: 1px solid #1e2535;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 9px 13px;
   color: #64748b;
   transition: border-color 0.15s;
@@ -87,7 +87,7 @@
 .ot-icon-btn {
   background: #13161f;
   border: 1px solid #1e2535;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 9px 13px;
   color: #64748b;
   cursor: pointer;
@@ -118,7 +118,7 @@
 .ot-tab {
   background: #13161f;
   border: 1px solid #1e2535;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 7px 16px;
   font-size: 13px;
   color: #64748b;
@@ -135,7 +135,7 @@
   background: rgba(239,68,68,.1);
   border: 1px solid rgba(239,68,68,.3);
   color: #f87171;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 10px 14px;
   font-size: 13px;
 }
@@ -176,7 +176,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -201,7 +201,7 @@
 .ot-mesa-card {
   background: #13161f;
   border: 1.5px solid #1e2535;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 0;
   cursor: pointer;
   transition: border-color 0.15s, transform 0.1s, box-shadow 0.15s;
@@ -259,7 +259,7 @@
   font-size: 10px;
   font-weight: 700;
   padding: 3px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   white-space: nowrap;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -350,7 +350,7 @@
   width: 100%;
   padding: 11px;
   border: none;
-  border-radius: 0 0 10px 10px;
+  border-radius: 0 0 var(--radius-standard) var(--radius-standard);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -369,7 +369,7 @@
 /* ── Lista ───────────────────────────────────────────────── */
 .ot-list-wrap {
   overflow-x: auto;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   border: 1px solid #1e2535;
   background: #13161f;
 }
@@ -443,7 +443,7 @@
 .ot-list-action-btn {
   background: none;
   border: 1.5px solid;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   padding: 6px 12px;
   font-size: 12px;
   font-weight: 700;
@@ -472,7 +472,7 @@
   z-index: 1001;
   background: #13161f;
   border: 1px solid #1e2535;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   width: calc(100% - 32px);
   max-width: 500px;
   max-height: 88vh;
@@ -530,7 +530,7 @@
 .ot-modal-close {
   background: #1a1f2e;
   border: 1px solid #1e2535;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 8px;
   color: #64748b;
   cursor: pointer;
@@ -559,7 +559,7 @@
   align-items: flex-start;
   background: #0f1219;
   border: 1px solid #1e2535;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 11px 13px;
   gap: 10px;
   transition: border-color 0.15s;
@@ -620,7 +620,7 @@
 .ot-modal-notes-box {
   background: rgba(245,158,11,.08);
   border: 1px solid rgba(245,158,11,.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 9px 12px;
   font-size: 13px;
   color: #fbbf24;
@@ -664,7 +664,7 @@
   width: 100%;
   padding: 14px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #fff;
   font-size: 15px;
   font-weight: 700;
@@ -712,7 +712,7 @@
     transform: none;
     max-width: 100%;
     width: 100%;
-    border-radius: 16px 16px 0 0;
+    border-radius: var(--radius-standard) var(--radius-standard) 0 0;
     max-height: 92vh;
   }
 }

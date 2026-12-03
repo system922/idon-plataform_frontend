@@ -109,7 +109,7 @@ const CrmAnalyticsSkeleton = () => (
     <div className="crm-tabs-skeleton">
       {[1, 2, 3, 4, 5].map(i => (
         <div key={i} className="skeleton-tab">
-          <div className="skeleton-line" style={{ width: '16px', height: '16px', borderRadius: '50%' }} />
+          <div className="skeleton-line" style={{ width: '16px', height: '16px', borderRadius: '50%'}} />
           <div className="skeleton-line" style={{ width: '60px' }} />
         </div>
       ))}
@@ -166,7 +166,7 @@ const CrmAnalyticsSkeleton = () => (
         align-items: center;
         gap: 8px;
         padding: 10px 16px;
-        border-radius: 8px;
+        border-radius: 6px;
       }
 
       .crm-analytics-kpis-skeleton {
@@ -183,7 +183,7 @@ const CrmAnalyticsSkeleton = () => (
       .skeleton-chart-card {
         padding: 20px;
         background: var(--bg-card);
-        border-radius: 12px;
+        border-radius: 6px;
         border: 1px solid var(--border-color);
       }
 
@@ -200,7 +200,7 @@ const CrmAnalyticsSkeleton = () => (
         flex: 1;
         min-width: 20px;
         background: linear-gradient(180deg, #e2e8f0 0%, #f1f5f9 100%);
-        border-radius: 4px 4px 0 0;
+        border-radius: 6px 6px 0 0;
         animation: shimmer 1.5s ease-in-out infinite;
         background-size: 200% 100%;
       }
@@ -225,7 +225,7 @@ const CrmAnalyticsSkeleton = () => (
         height: 14px;
         background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
         background-size: 200% 100%;
-        border-radius: 4px;
+        border-radius: 6px;
         animation: shimmer 1.5s ease-in-out infinite;
       }
 

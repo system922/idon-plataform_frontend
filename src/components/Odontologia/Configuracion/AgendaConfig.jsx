@@ -740,7 +740,7 @@ export default function AgendasConfig() {
                   marginTop: 8,
                   padding: 8,
                   background: 'var(--bg-tertiary)',
-                  borderRadius: 6,
+                  borderRadius: 'var(--radius-standard)',
                   fontSize: 13,
                   color: 'var(--text-muted)'
                 }}>
@@ -813,7 +813,7 @@ export default function AgendasConfig() {
                         alignItems: 'center',
                         padding: '8px 12px',
                         background: 'var(--bg-tertiary)',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-standard)',
                         border: '1px solid var(--border-color)'
                       }}>
                         <div>

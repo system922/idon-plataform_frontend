@@ -56,7 +56,7 @@ const PlanPagoCard = ({
 
       <div style={{
         height: 4,
-        borderRadius: 4,
+        borderRadius: 'var(--radius-standard)',
         background: 'rgba(255,255,255,0.04)',
         marginBottom: 12,
         overflow: 'hidden'
@@ -67,7 +67,7 @@ const PlanPagoCard = ({
           background: porcentajePagado >= 100
             ? 'linear-gradient(90deg, #10b981, #059669)'
             : 'linear-gradient(90deg, #f59e0b, #d97706)',
-          borderRadius: 4,
+          borderRadius: 'var(--radius-standard)',
           transition: 'width 0.6s ease'
         }} />
       </div>

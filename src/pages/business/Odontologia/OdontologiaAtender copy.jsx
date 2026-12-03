@@ -101,7 +101,7 @@ export default function AtencionPacientePage() {
       }
     >
       {/* Información del paciente */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, background: 'rgba(0,0,0,0.2)', padding: 16, borderRadius: 12, marginBottom: 20 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16, background: 'rgba(0,0,0,0.2)', padding: 16, borderRadius: 'var(--radius-standard)', marginBottom: 20 }}>
         <div><FiUser /> <strong>Paciente:</strong> {paciente ? `${paciente.first_name} ${paciente.last_name}` : '—'}</div>
         <div><FiFileText /> <strong>Documento:</strong> {paciente?.document_number || '—'}</div>
         <div><FiCalendar /> <strong>Fecha:</strong> {new Date(cita.scheduled_for).toLocaleDateString()}</div>
@@ -126,7 +126,7 @@ export default function AtencionPacientePage() {
         </div>
 
         {/* Columna derecha: 30% (editor) */}
-        <div style={{ flex: '3', minWidth: 280, background: 'rgba(0,0,0,0.15)', borderRadius: 12, padding: 16 }}>
+        <div style={{ flex: '3', minWidth: 280, background: 'rgba(0,0,0,0.15)', borderRadius: 'var(--radius-standard)', padding: 16 }}>
           {selectedTooth ? (
             <ToothEditor
               toothNumber={selectedTooth}

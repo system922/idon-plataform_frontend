@@ -7,7 +7,7 @@ export default function OrtodonciaRequiereBox({ requiere, motivo, onRequiereChan
     <div style={{
       padding: '16px 20px',
       background: '#f0fdf4',
-      borderRadius: '8px',
+      borderRadius: 'var(--radius-standard)',
       margin: '16px 20px',
       border: '1px solid #bbf7d0'
     }}>
@@ -42,7 +42,7 @@ export default function OrtodonciaRequiereBox({ requiere, motivo, onRequiereChan
               width: '100%',
               marginTop: '4px',
               padding: '8px 12px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #d1d5db',
               fontSize: '13px',
               fontFamily: 'inherit',

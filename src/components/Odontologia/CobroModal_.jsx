@@ -39,7 +39,7 @@ const styles = {
   modal: {
     background: '#1a1f2a',
     border: '1px solid rgba(104,66,254,0.2)',
-    borderRadius: 20,
+    borderRadius: 'var(--radius-standard)',
     maxWidth: 560,
     width: '100%',
     maxHeight: '90vh',
@@ -77,7 +77,7 @@ const styles = {
     marginBottom: 16,
     padding: 14,
     background: 'rgba(255,255,255,0.03)',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid rgba(255,255,255,0.06)',
   },
   clientHeader: {
@@ -102,7 +102,7 @@ const styles = {
     background: 'rgba(16,185,129,0.15)',
     color: '#10b981',
     padding: '2px 8px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     fontWeight: 600,
   },
   clientRow: {
@@ -125,7 +125,7 @@ const styles = {
   clientInput: {
     width: '100%',
     padding: '6px 10px',
-    borderRadius: 6,
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid rgba(255,255,255,0.06)',
     background: 'rgba(8,12,20,0.6)',
     color: 'rgba(255,255,255,0.9)',
@@ -137,7 +137,7 @@ const styles = {
     padding: 16,
     marginBottom: 16,
     background: 'rgba(104,66,254,0.08)',
-    borderRadius: 12,
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid rgba(104,66,254,0.15)',
   },
   totalLabel: {
@@ -162,7 +162,7 @@ const styles = {
   },
   message: {
     padding: '12px 16px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     marginBottom: 12,
     fontSize: 13,
     display: 'flex',
@@ -188,7 +188,7 @@ const styles = {
   methodButton: {
     padding: '10px 6px',
     border: '2px solid rgba(255,255,255,0.06)',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     background: 'rgba(255,255,255,0.02)',
     color: 'rgba(255,255,255,0.5)',
     fontSize: 11,
@@ -225,7 +225,7 @@ const styles = {
   },
   input: {
     padding: '10px 14px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid rgba(255,255,255,0.06)',
     background: 'rgba(8,12,20,0.6)',
     color: 'rgba(255,255,255,0.9)',
@@ -236,7 +236,7 @@ const styles = {
   },
   inputStatic: {
     padding: '10px 14px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     background: 'rgba(255,255,255,0.03)',
     color: '#fff',
     fontWeight: 700,
@@ -244,7 +244,7 @@ const styles = {
   },
   changeBox: {
     padding: '10px 14px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     background: 'rgba(16,185,129,0.08)',
     border: '1px solid rgba(16,185,129,0.15)',
     color: '#10b981',
@@ -262,7 +262,7 @@ const styles = {
   mixtoButton: {
     padding: 8,
     border: '1px solid rgba(255,255,255,0.06)',
-    borderRadius: 8,
+    borderRadius: 'var(--radius-standard)',
     background: 'transparent',
     color: 'rgba(255,255,255,0.4)',
     fontSize: 11,
@@ -296,7 +296,7 @@ const styles = {
   },
   mixtoMissingValue: {
     padding: '10px 14px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     background: 'rgba(239,68,68,0.08)',
     border: '1px solid rgba(239,68,68,0.15)',
     color: '#ef4444',
@@ -306,7 +306,7 @@ const styles = {
   },
   mixtoChangeValue: {
     padding: '10px 14px',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     background: 'rgba(16,185,129,0.08)',
     border: '1px solid rgba(16,185,129,0.15)',
     color: '#10b981',
@@ -323,7 +323,7 @@ const styles = {
     flex: 1,
     padding: 12,
     border: 'none',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     fontSize: 14,
     fontWeight: 700,
     cursor: 'pointer',
@@ -339,7 +339,7 @@ const styles = {
     flex: 1,
     padding: 12,
     border: 'none',
-    borderRadius: 10,
+    borderRadius: 'var(--radius-standard)',
     fontSize: 14,
     fontWeight: 700,
     cursor: 'pointer',
@@ -1396,7 +1396,7 @@ const CobroModal = ({
                     disabled={buscandoCliente || loading}
                     style={{
                       padding: '4px 12px',
-                      borderRadius: 6,
+                      borderRadius: 'var(--radius-standard)',
                       border: '1px solid rgba(16,185,129,0.3)',
                       background: 'rgba(16,185,129,0.08)',
                       color: '#10b981',
@@ -1747,7 +1747,7 @@ const CobroModal = ({
           <div style={{
             background: '#13131f',
             border: '1px solid rgba(255,255,255,0.08)',
-            borderRadius: 16,
+            borderRadius: 'var(--radius-standard)',
             padding: '32px 28px',
             maxWidth: 340,
             width: '90%',
@@ -1768,7 +1768,7 @@ const CobroModal = ({
                   background: 'linear-gradient(135deg,#10b981,#059669)',
                   color: '#fff',
                   border: 'none',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,
@@ -1786,7 +1786,7 @@ const CobroModal = ({
                   background: 'rgba(255,255,255,0.06)',
                   color: '#94a3b8',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 10,
+                  borderRadius: 'var(--radius-standard)',
                   padding: '11px 24px',
                   cursor: 'pointer',
                   fontWeight: 700,

@@ -239,7 +239,7 @@ export default function FaseInicial({
         marginTop: '12px',
         padding: '12px 20px',
         background: 'linear-gradient(135deg, #eff6ff, #dbeafe)',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #93c5fd',
         display: 'flex',
         alignItems: 'center',

@@ -144,7 +144,7 @@ export default function DatosPersonales({ paciente, onSave }) {
         <div className="odonto-alert error" style={{ 
           marginBottom: '16px', 
           padding: '10px 14px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           background: '#fef2f2',
           border: '1px solid #fecaca',
           color: '#991b1b',
@@ -157,7 +157,7 @@ export default function DatosPersonales({ paciente, onSave }) {
         <div className="odonto-alert success" style={{ 
           marginBottom: '16px', 
           padding: '10px 14px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           background: '#f0fdf4',
           border: '1px solid #bbf7d0',
           color: '#166534',
@@ -196,7 +196,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 className="odonto-detail-value"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -221,7 +221,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 className="odonto-detail-value"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -254,7 +254,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 className="odonto-detail-value"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -302,7 +302,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="0987654321"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -329,7 +329,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="correo@ejemplo.com"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -356,7 +356,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="Calle principal #123"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -393,7 +393,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="Ingeniero, Abogado, etc."
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -420,7 +420,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="Ecuatoriana"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -469,7 +469,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 placeholder="Penicilina, Látex, etc. (separar con comas)"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',
@@ -498,7 +498,7 @@ export default function DatosPersonales({ paciente, onSave }) {
                 rows="2"
                 style={{ 
                   padding: '6px 10px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: '1px solid #d1d5db',
                   fontSize: '13px',
                   fontFamily: 'inherit',

@@ -9,7 +9,7 @@
 .scheduled-card {
   background: rgba(22, 78, 68, 0.3);
   border: 1px solid rgba(16, 185, 129, 0.25);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 18px;
 }
 .card-header {
@@ -21,7 +21,7 @@
 .card-icon {
   background: rgba(16, 185, 129, 0.15);
   padding: 6px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 .card-title {
   font-weight: 700;
@@ -32,7 +32,7 @@
 .badge-pending, .badge-sent, .badge-failed {
   font-size: 11px;
   padding: 4px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
 }
 .badge-pending {
   background: rgba(245, 158, 11, 0.2);
@@ -69,7 +69,7 @@
   color: #ef4444;
   background: rgba(239,68,68,0.1);
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 .icon-btn {
   background: none;
@@ -80,7 +80,7 @@
   gap: 6px;
   font-size: 12px;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 .icon-btn.edit {
   color: #60a5fa;

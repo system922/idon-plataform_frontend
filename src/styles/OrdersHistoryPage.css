@@ -41,7 +41,7 @@
 .card-soft {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   box-shadow: 0 12px 30px rgba(0, 0, 0, 0.28);
   transition: all 0.2s ease;
@@ -110,7 +110,7 @@
   padding: 0 12px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 14px;
   font-family: inherit;
@@ -169,7 +169,7 @@
   padding: 0 12px 0 40px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 14px;
   font-family: inherit;
@@ -195,7 +195,7 @@
   padding: 0 18px;
   background: linear-gradient(135deg, #10b981, #059669);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -241,7 +241,7 @@
   border: 1px solid rgba(16, 185, 129, 0.4);
   color: #10b981;
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -264,7 +264,7 @@
   border: 1px solid rgba(245, 158, 11, 0.4);
   color: #fbbf24;
   padding: 10px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
   font-size: 13px;
   cursor: pointer;
@@ -288,7 +288,7 @@
 ============================================================ */
 .orders-table {
   overflow-x: auto;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 .orders-table table {
@@ -360,7 +360,7 @@
 .badge {
   display: inline-block;
   padding: 5px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -397,7 +397,7 @@
 
 .btn-action {
   padding: 6px 10px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
@@ -468,7 +468,7 @@
   gap: 12px;
   padding: 12px 16px;
   background: rgba(0, 0, 0, 0.25);
-  border-radius: 14px;
+  border-radius: var(--radius-standard);
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -485,7 +485,7 @@
   font-size: 13px;
   background: rgba(16, 185, 129, 0.15);
   padding: 5px 12px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .edit-badge {
@@ -493,7 +493,7 @@
   background: rgba(245, 158, 11, 0.2);
   color: #fbbf24;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
 }
 
@@ -512,18 +512,18 @@
 
 .items-list-modern::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .items-list-modern::-webkit-scrollbar-thumb {
   background: rgba(16, 185, 129, 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .item-row {
   border: 1px solid rgba(255, 255, 255, 0.08);
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 12px 14px;
   display: flex;
   justify-content: space-between;
@@ -620,7 +620,7 @@
   color: #10b981;
   font-size: 10px;
   padding: 2px 8px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 500;
 }
 
@@ -643,7 +643,7 @@
   border: none;
   cursor: pointer;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   transition: all 0.2s ease;
   display: flex;
   align-items: center;
@@ -703,7 +703,7 @@
   margin-top: 12px;
   padding: 14px 16px;
   background: linear-gradient(135deg, rgba(16, 185, 129, 0.15), rgba(16, 185, 129, 0.05));
-  border-radius: 14px;
+  border-radius: var(--radius-standard);
   font-size: 20px;
   font-weight: 900;
   color: #fff;
@@ -730,7 +730,7 @@
   border: none;
   color: white;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
@@ -758,7 +758,7 @@
   border: 1px solid rgba(239, 68, 68, 0.4);
   color: #ef4444;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-weight: 700;
   font-size: 14px;
   cursor: pointer;
@@ -796,7 +796,7 @@
   padding: 80px 20px;
   color: rgba(255, 255, 255, 0.4);
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   border: 1px dashed rgba(255, 255, 255, 0.1);
   min-height: 300px;
   display: flex;
@@ -815,7 +815,7 @@
 ============================================================ */
 .alert {
   padding: 14px 18px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
   margin-bottom: 14px;
@@ -972,7 +972,7 @@
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-left: 3px solid rgba(255, 255, 255, 0.12);
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
     margin-bottom: 4px;
     cursor: pointer;
   }
@@ -1014,7 +1014,7 @@
 
   .orders-table tbody td.mesa-num {
     background: rgba(0, 0, 0, 0.2);
-    border-radius: 9px 9px 0 0;
+    border-radius: var(--radius-standard) var(--radius-standard) 0 0;
     padding: 12px 14px;
     font-size: 14px;
   }

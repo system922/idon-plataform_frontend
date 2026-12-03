@@ -641,7 +641,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
         </div>
 
         {/* Resumen del período a cobrar */}
-        <div style={{ background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: '6px', marginBottom: '1rem' }}>
+        <div style={{ background: 'var(--bg-tertiary)', padding: '0.75rem', borderRadius: 'var(--radius-standard)', marginBottom: '1rem' }}>
           <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
             <strong>Período a cubrir:</strong>
           </div>
@@ -664,7 +664,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
             id="pay-months"
             value={months}
             onChange={(e) => setMonths(Number(e.target.value))}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)' }}
+            style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}
           >
             <option value={1}>1 mes</option>
             <option value={2}>2 meses</option>
@@ -688,7 +688,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
               }
             }}
             className="payments-pay-select"
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)' }}
+            style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}
           >
             <option value="transferencia">Transferencia Bancaria</option>
             <option value="efectivo">Efectivo</option>
@@ -709,7 +709,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
               onChange={(e) => setReference(e.target.value)}
               placeholder="Número de transferencia, comprobante, etc."
               className="payments-pay-input"
-              style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)' }}
+              style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}
             />
           </div>
         )}
@@ -725,7 +725,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
             value={invoiceCustomerName}
             onChange={(e) => setInvoiceCustomerName(e.target.value)}
             className="payments-pay-input"
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
+            style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
           />
           <label htmlFor="invoice-document-type" style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
             Tipo de identificación
@@ -744,7 +744,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
                 setInvoiceDocumentNumber('');
               }
             }}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
+            style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
           >
             <option value="cedula">Cédula</option>
             <option value="ruc">RUC</option>
@@ -763,7 +763,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
                 onChange={(e) => setInvoiceDocumentNumber(e.target.value)}
                 maxLength={invoiceDocumentType === 'ruc' ? 13 : invoiceDocumentType === 'cedula' ? 10 : 20}
                 className="payments-pay-input"
-                style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
+                style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)', marginBottom: '0.5rem' }}
               />
             </>
           )}
@@ -776,7 +776,7 @@ function PayModal({ row, initialMonths = 1, onClose, onConfirm }) {
             value={invoiceEmail}
             onChange={(e) => setInvoiceEmail(e.target.value)}
             className="payments-pay-input"
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '4px', border: '1px solid var(--border-color)', marginBottom: '0.75rem' }}
+            style={{ width: '100%', padding: '0.5rem', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)', marginBottom: '0.75rem' }}
           />
           <label style={{ display: 'block', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
             Notas (opcional)

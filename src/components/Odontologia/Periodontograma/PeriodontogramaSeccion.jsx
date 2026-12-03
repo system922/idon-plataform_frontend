@@ -354,7 +354,7 @@ export default function PeriodontogramaSeccion({
   }
 
   return (
-    <div className="odont-atender-section" style={{ background: '#ffffff', borderRadius: '12px' }}>
+    <div className="odont-atender-section" style={{ background: '#ffffff', borderRadius: 'var(--radius-standard)'}}>
       {/* HEADER */}
       <div style={{ 
         display: 'flex', 
@@ -380,7 +380,7 @@ export default function PeriodontogramaSeccion({
               color: '#22c55e',
               background: 'rgba(34, 197, 94, 0.1)',
               padding: '2px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '12px',
               fontWeight: 500
             }}>
@@ -394,7 +394,7 @@ export default function PeriodontogramaSeccion({
               color: '#f59e0b',
               background: 'rgba(245, 158, 11, 0.1)',
               padding: '2px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '12px',
               fontWeight: 500
             }}>
@@ -408,7 +408,7 @@ export default function PeriodontogramaSeccion({
               gap: '4px',
               color: '#3b82f6',
               padding: '2px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-standard)',
               fontSize: '12px',
               fontWeight: 500
             }}>
@@ -426,7 +426,7 @@ export default function PeriodontogramaSeccion({
               alignItems: 'center', 
               gap: '6px',
               padding: '8px 16px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#ffffff',
@@ -517,7 +517,7 @@ export default function PeriodontogramaSeccion({
           onClick={() => setActiveCara('V')}
           style={{
             padding: '6px 16px',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-standard)',
             border: 'none',
             fontSize: '13px',
             fontWeight: activeCara === 'V' ? 600 : 500,
@@ -534,7 +534,7 @@ export default function PeriodontogramaSeccion({
           onClick={() => setActiveCara('L')}
           style={{
             padding: '6px 16px',
-            borderRadius: '6px',
+            borderRadius: 'var(--radius-standard)',
             border: 'none',
             fontSize: '13px',
             fontWeight: activeCara === 'L' ? 600 : 500,

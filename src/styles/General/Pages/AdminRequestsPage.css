@@ -141,7 +141,7 @@
   background: rgba(16, 185, 129, 0.12);
   color: #10b981;
   padding: 4px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 700;
 }
@@ -153,7 +153,7 @@
   justify-content: center;
   width: 32px;
   height: 32px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   flex-shrink: 0;
   background: rgba(255, 140, 66, 0.12);
   color: #ff8c42;
@@ -180,7 +180,7 @@
   padding: 5px 14px;
   font-size: 12px;
   font-weight: 600;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color);
   background: var(--bg-tertiary);
   color: var(--text-secondary);
@@ -264,7 +264,7 @@
 .solicitud-modal-body .checklist-badge {
   font-size: 11px;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.1);
   color: #ff8c42;
   font-weight: 600;
@@ -296,7 +296,7 @@
   align-items: center;
   gap: 6px;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   transition: background 0.15s;
   font-size: 12px;
@@ -330,7 +330,7 @@
 .solicitud-save-message {
   margin-top: 14px;
   padding: 10px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
 }
@@ -350,7 +350,7 @@
 .solicitud-info-message {
   margin-top: 12px;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   background: rgba(99, 102, 241, 0.06);
   border: 1px solid rgba(99, 102, 241, 0.15);
@@ -387,7 +387,7 @@
   gap: 8px;
   padding: 8px 14px;
   background: rgba(239, 68, 68, 0.06);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   border: 1px solid rgba(239, 68, 68, 0.15);
   font-size: 13px;
   color: #ef4444;
@@ -401,12 +401,12 @@
 
 .solicitud-modal-body .checklist-items::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .solicitud-modal-body .checklist-items::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 /* ============================================

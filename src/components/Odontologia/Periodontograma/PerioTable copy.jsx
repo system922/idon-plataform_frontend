@@ -246,7 +246,7 @@ export default function PerioTable({ teethData, activeCara, onToothClick }) {
                 maxWidth: '800px',
                 display: 'block', 
                 margin: '0 auto',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid rgba(255,255,255,0.06)',
                 background: 'rgba(0,0,0,0.1)'
               }} 
@@ -335,7 +335,7 @@ export default function PerioTable({ teethData, activeCara, onToothClick }) {
           borderCollapse: 'collapse',
           fontSize: '13px',
           background: '#ffffff',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           overflow: 'hidden',
           boxShadow: '0 2px 8px rgba(0,0,0,0.04)'
         }}

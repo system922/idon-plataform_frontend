@@ -332,7 +332,7 @@ export default function ConfiguracionGeneral() {
               marginTop: '8px', 
               padding: '8px 12px', 
               background: '#fef3c7', 
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #f59e0b',
               fontSize: '14px',
               color: '#92400e'
@@ -404,7 +404,7 @@ export default function ConfiguracionGeneral() {
               min={5}
               step={5}
               required
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
             />
             <small className="odonto-form-help" style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               Duración estándar de cada cita (mínimo 5 minutos)
@@ -423,7 +423,7 @@ export default function ConfiguracionGeneral() {
               min={0}
               max={23}
               required
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
             />
             <small className="odonto-form-help" style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               Hora de inicio de la jornada (0-23)
@@ -442,7 +442,7 @@ export default function ConfiguracionGeneral() {
               min={0}
               max={23}
               required
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
             />
             <small className="odonto-form-help" style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               Hora de fin de la jornada (0-23)
@@ -461,7 +461,7 @@ export default function ConfiguracionGeneral() {
               min={0}
               step={5}
               required
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
             />
             <small className="odonto-form-help" style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               Tiempo de descanso entre citas
@@ -480,7 +480,7 @@ export default function ConfiguracionGeneral() {
               min={1}
               step={1}
               required
-              style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+              style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
             />
             <small className="odonto-form-help" style={{ color: '#6b7280', fontSize: '12px', marginTop: '4px', display: 'block' }}>
               Horas antes para enviar recordatorios (mínimo 1 hora)
@@ -517,7 +517,7 @@ export default function ConfiguracionGeneral() {
           marginTop: '20px', 
           padding: '16px', 
           background: '#f3f4f6', 
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e5e7eb'
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
@@ -540,7 +540,7 @@ export default function ConfiguracionGeneral() {
                 style={{
                   padding: '2px 8px',
                   background: '#ffffff',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   fontSize: '12px',
                   border: '1px solid #d1d5db'
                 }}
@@ -569,7 +569,7 @@ export default function ConfiguracionGeneral() {
               background: configExists ? '#2563eb' : '#059669',
               color: 'white',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               fontWeight: '600',
               cursor: saving ? 'not-allowed' : 'pointer',
               display: 'flex',
@@ -596,7 +596,7 @@ export default function ConfiguracionGeneral() {
         marginTop: '16px', 
         padding: '12px 16px', 
         background: '#f9fafb', 
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #e5e7eb',
         fontSize: '12px',
         color: '#6b7280',
@@ -615,7 +615,7 @@ export default function ConfiguracionGeneral() {
           <span style={{ 
             padding: '2px 8px', 
             background: '#dbeafe', 
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '11px',
             color: '#1e40af'
           }}>

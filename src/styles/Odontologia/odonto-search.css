@@ -134,7 +134,7 @@
 .odonto-cat-btn {
   padding: 6px 14px;
   border: 1px solid var(--border-color);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   background: white;
   cursor: pointer;
   font-size: 13px;

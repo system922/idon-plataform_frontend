@@ -27,9 +27,9 @@ function buildSimpleHtml(text, imageUrl = '') {
       : '<br>'
   ).join('');
   const imgBlock = imageUrl
-    ? `<img src="${imageUrl}" alt="" style="width:100%;border-radius:10px;margin-bottom:20px;display:block;max-height:320px;object-fit:cover" />`
+    ? `<img src="${imageUrl}" alt="" style="width:100%;border-radius:6px;margin-bottom:20px;display:block;max-height:320px;object-fit:cover" />`
     : '';
-  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1e293b"><div style="background:#ff8c42;padding:24px 28px;border-radius:10px 10px 0 0;text-align:center"><h1 style="color:#fff;margin:0;font-size:22px;letter-spacing:1px">{{business_name}}</h1>{{business_address}}</div><div style="background:#f8fafc;padding:28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 10px 10px">${imgBlock}<p style="margin:0 0 20px;font-size:15px">Hola <strong>{{customer_name}}</strong>,</p>${MARK_START}${lines}${MARK_END}<p style="margin:24px 0 0;font-size:11px;color:#cbd5e1;text-align:center">{{business_name}}{{business_address}}</p></div></div>`;
+  return `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#1e293b"><div style="background:#ff8c42;padding:24px 28px;border-radius:6px 6px 0 0;text-align:center"><h1 style="color:#fff;margin:0;font-size:22px;letter-spacing:1px">{{business_name}}</h1>{{business_address}}</div><div style="background:#f8fafc;padding:28px;border:1px solid #e2e8f0;border-top:none;border-radius:0 0 6px 6px">${imgBlock}<p style="margin:0 0 6px;font-size:15px">Hola <strong>{{customer_name}}</strong>,</p>${MARK_START}${lines}${MARK_END}<p style="margin:24px 0 0;font-size:11px;color:#cbd5e1;text-align:center">{{business_name}}{{business_address}}</p></div></div>`;
 }
 
 function extractSimpleText(html) {

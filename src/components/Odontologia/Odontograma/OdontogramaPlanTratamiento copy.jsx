@@ -61,7 +61,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
           alignItems: 'center',
           gap: '6px',
           padding: '6px 14px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px dashed #2563eb',
           background: 'transparent',
           color: '#2563eb',
@@ -91,7 +91,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onChange={(e) => setServicioId(e.target.value)}
         style={{
           padding: '6px 12px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e2e8f0',
           fontSize: '12px',
           background: '#fff',
@@ -114,7 +114,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onClick={handleAdd}
         style={{
           padding: '6px 16px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: 'linear-gradient(135deg, #2563eb, #1d4ed8)',
           color: '#fff',
@@ -139,7 +139,7 @@ const AgregarTratamiento = ({ toothNumber, tratamientosAPI, onAdd, disabled }) =
         onClick={() => setShowSelect(false)}
         style={{
           padding: '6px 8px',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: 'none',
           background: '#ef4444',
           color: '#fff',
@@ -191,7 +191,7 @@ const TratamientosDiente = ({
               gap: '10px',
               padding: '6px 12px',
               background: isCompletado ? '#f0fdf4' : '#f8fafc',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: isCompletado ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
               fontSize: '12px',
               transition: 'all 0.2s',
@@ -205,7 +205,7 @@ const TratamientosDiente = ({
                 fontWeight: 600,
                 color: '#0f172a',
                 padding: '2px 10px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 background: '#f1f5f9',
               }}
             >
@@ -219,7 +219,7 @@ const TratamientosDiente = ({
                   onChange={(e) => onUpdate(t.id || idx, { ...t, estado: e.target.value })}
                   style={{
                     padding: '4px 10px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: `1px solid ${estadoInfo.border}`,
                     fontSize: '10px',
                     background: '#fff',
@@ -240,7 +240,7 @@ const TratamientosDiente = ({
                   onClick={() => onCompletar(t.id || idx, t)}
                   style={{
                     padding: '4px 10px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: 'none',
                     background: '#10b981',
                     color: '#fff',
@@ -263,7 +263,7 @@ const TratamientosDiente = ({
                   onClick={() => onDelete(t.id || idx)}
                   style={{
                     padding: '4px 8px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: 'none',
                     background: 'transparent',
                     color: '#94a3b8',
@@ -352,7 +352,7 @@ export default function OdontogramaPlanTratamiento({
 
   if (isInicial) {
     return (
-      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
+      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
         <FiAlertCircle size={32} style={{ color: '#94a3b8', marginBottom: '12px' }} />
         <h4 style={{ color: '#475569', marginBottom: '8px' }}>Plan de Tratamiento no disponible</h4>
         <p style={{ color: '#94a3b8', fontSize: '14px' }}>El plan solo está disponible en la fase <strong>Evolución</strong>.</p>
@@ -362,7 +362,7 @@ export default function OdontogramaPlanTratamiento({
 
   if (isAlta) {
     return (
-      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
+      <div style={{ marginTop: '16px', background: '#ffffff', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', overflow: 'hidden', padding: '30px 20px', textAlign: 'center' }}>
         <FiCheckCircle size={32} style={{ color: '#10b981', marginBottom: '12px' }} />
         <h4 style={{ color: '#475569', marginBottom: '8px' }}>Fase de Alta</h4>
         <p style={{ color: '#94a3b8', fontSize: '14px' }}>Todos los tratamientos han sido completados exitosamente.</p>
@@ -385,7 +385,7 @@ export default function OdontogramaPlanTratamiento({
       style={{
         marginTop: '16px',
         background: '#ffffff',
-        borderRadius: '16px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #e2e8f0',
         overflow: 'hidden',
         boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
@@ -413,25 +413,25 @@ export default function OdontogramaPlanTratamiento({
           <h4 style={{ margin: 0, fontSize: '18px', fontWeight: 700, color: '#0f172a' }}>
             Plan de Tratamiento
           </h4>
-          <span style={{ background: '#2563eb', padding: '2px 14px', borderRadius: '20px', fontSize: '13px', color: '#ffffff', fontWeight: 600 }}>
+          <span style={{ background: '#2563eb', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '13px', color: '#ffffff', fontWeight: 600 }}>
             {totalTratamientos} {totalTratamientos === 1 ? 'tratamiento' : 'tratamientos'}
           </span>
           {allCompleted && (
-            <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ background: '#10b981', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#ffffff', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <FiCheckCircle size={14} /> Todos completados
             </span>
           )}
           {tratamientosPendientes.length > 0 && !allCompleted && (
-            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#92400e', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#92400e', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <FiClock size={14} /> {tratamientosPendientes.length} pendientes
             </span>
           )}
           {planGuardado ? (
-            <span style={{ background: '#dbeafe', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#1e40af', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ background: '#dbeafe', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#1e40af', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <FiCheckCircle size={14} /> Plan guardado
             </span>
           ) : hayTratamientos ? (
-            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: '20px', fontSize: '12px', color: '#92400e', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+            <span style={{ background: '#fef3c7', padding: '2px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', color: '#92400e', fontWeight: 500, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <FiEdit2 size={14} /> Sin guardar
             </span>
           ) : null}
@@ -447,7 +447,7 @@ export default function OdontogramaPlanTratamiento({
                 alignItems: 'center',
                 gap: '6px',
                 padding: '6px 18px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: 'none',
                 background: 'linear-gradient(135deg, #10b981, #059669)',
                 color: '#fff',
@@ -471,7 +471,7 @@ export default function OdontogramaPlanTratamiento({
               alignItems: 'center',
               gap: '6px',
               padding: '6px 18px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: planGuardado || !hayTratamientos ? '#94a3b8' : 'linear-gradient(135deg, #2563eb, #1d4ed8)',
               color: '#fff',
@@ -492,7 +492,7 @@ export default function OdontogramaPlanTratamiento({
               padding: '6px 14px',
               fontSize: '13px',
               border: '1px solid #e2e8f0',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               background: '#ffffff',
               cursor: 'pointer',
               display: 'inline-flex',
@@ -577,7 +577,7 @@ export default function OdontogramaPlanTratamiento({
                       key={toothKey}
                       style={{
                         background: isCompletado ? '#f0fdf4' : '#ffffff',
-                        borderRadius: '12px',
+                        borderRadius: 'var(--radius-standard)',
                         boxShadow: '0 1px 4px rgba(0,0,0,0.04)',
                         transition: 'all 0.2s',
                         opacity: isCompletado ? 0.85 : 1,
@@ -587,7 +587,7 @@ export default function OdontogramaPlanTratamiento({
                         #{toothKey}
                         {isCompletado && <span style={{ marginLeft: '6px', fontSize: '12px', color: '#10b981' }}><FiCheckCircle size={14} /></span>}
                         {tieneGlobal && (
-                          <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: '12px', fontWeight: 700 }}>GLOBAL</span>
+                          <span style={{ marginLeft: '6px', fontSize: '8px', background: '#ef4444', color: '#fff', padding: '1px 8px', borderRadius: 'var(--radius-standard)', fontWeight: 700 }}>GLOBAL</span>
                         )}
                       </td>
 
@@ -600,7 +600,7 @@ export default function OdontogramaPlanTratamiento({
                               style={{
                                 display: 'inline-block',
                                 padding: '2px 10px',
-                                borderRadius: '12px',
+                                borderRadius: 'var(--radius-standard)',
                                 background: `${condColor}22`,
                                 color: condColor,
                                 fontSize: '12px',
@@ -638,7 +638,7 @@ export default function OdontogramaPlanTratamiento({
                       </td>
 
                       <td style={{ padding: '12px 12px' }}>
-                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: '20px', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
+                        <span style={{ display: 'inline-block', padding: '4px 14px', borderRadius: 'var(--radius-standard)', fontSize: '12px', fontWeight: 600, background: estadoInfo.bg, color: estadoInfo.color, border: `1px solid ${estadoInfo.border}` }}>
                           {estadoInfo.label}
                         </span>
                       </td>
@@ -722,7 +722,7 @@ export default function OdontogramaPlanTratamiento({
                   alignItems: 'center',
                   gap: '8px',
                   padding: '8px 24px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   background: 'linear-gradient(135deg, #10b981, #059669)',
                   color: '#fff',

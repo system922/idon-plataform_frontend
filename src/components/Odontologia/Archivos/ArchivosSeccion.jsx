@@ -77,7 +77,7 @@ const ArchivosSeccion = ({ archivos = [], onAddFiles }) => {
       ) : (
         <div className="archivos-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(170px, 1fr))', gap: 16 }}>
           {grouped.map((archivo) => (
-            <div key={archivo.id} className="archivo-item" style={{ background: 'rgba(0,0,0,0.2)', padding: 16, borderRadius: 12, textAlign: 'center' }}>
+            <div key={archivo.id} className="archivo-item" style={{ background: 'rgba(0,0,0,0.2)', padding: 16, borderRadius: 'var(--radius-standard)', textAlign: 'center' }}>
               {renderIcon(archivo.type)}
               <div style={{ fontSize: 12, marginTop: 8, fontWeight: 600 }}>{archivo.name}</div>
               <span style={{ fontSize: 10, color: 'var(--odont-text-muted)' }}>{archivo.date} · {archivo.size}</span>

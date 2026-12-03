@@ -1181,7 +1181,8 @@ export default function PosGeneralPage() {
             <CustomCombobox options={[{ value: '', label: 'Todas las categorías' },
               ...categories.map(cat => ({ value: String(cat.id), label: cat.name }))]}
               value={selectedCategory !== null ? String(selectedCategory) : ''}
-              onChange={handleCategoryChange} placeholder="Categoría" />
+              onChange={handleCategoryChange} placeholder="Categoría" 
+              forceDropup={false}/>
 
             <div className="retail-product-grid">
               {filteredProducts.length === 0 ? (
@@ -1335,7 +1336,7 @@ export default function PosGeneralPage() {
                               }
                               setCouponVersion(v => v + 1);
                             }} style={{
-                              padding: '8px 10px', borderRadius: 6, textAlign: 'center', cursor: 'pointer',
+                              padding: '8px 10px', borderRadius: 'var(--radius-standard)', textAlign: 'center', cursor: 'pointer',
                               border: isSel ? '1px solid var(--accent, var(--primary))' : '1px solid var(--border, var(--border-color))',
                               background: isSel ? 'var(--accent-soft, var(--primary-bg))' : 'var(--bg-card)',
                               color: isSel ? 'var(--accent, var(--primary))' : 'var(--text-secondary)',
@@ -1350,7 +1351,7 @@ export default function PosGeneralPage() {
                     )}
 
                     {couponPendingSelect && (
-                      <div style={{ background: 'rgba(0,0,0,0.05)', borderRadius: 6, padding: 10, marginBottom: 10 }}>
+                      <div style={{ background: 'rgba(0,0,0,0.05)', borderRadius: 'var(--radius-standard)', padding: 10, marginBottom: 10 }}>
                         <div style={{ fontSize: 12, color: '#f59e0b', fontWeight: 600, marginBottom: 8 }}>
                           Cupón "{pendingCoupon?.name}" — selecciona qué ítem(s) reciben {pendingCoupon?.value}% de descuento:
                         </div>
@@ -1359,7 +1360,7 @@ export default function PosGeneralPage() {
                           return (
                             <div key={item.product_id} onClick={() => setCouponSelectedItemIds(prev =>
                               prev.includes(item.product_id) ? prev.filter(id => id !== item.product_id) : [...prev, item.product_id])}
-                              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderRadius: 6, cursor: 'pointer',
+                              style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px', borderRadius: 'var(--radius-standard)', cursor: 'pointer',
                                 background: checked ? 'var(--accent-soft, var(--primary-bg))' : 'var(--bg-card)', marginBottom: 4,
                                 border: `1px solid ${checked ? 'var(--accent, var(--primary))' : 'var(--border, var(--border-color))'}` }}>
                               <input type="checkbox" checked={checked} readOnly />
@@ -1382,7 +1383,7 @@ export default function PosGeneralPage() {
                     <div style={{ borderTop: '1px solid #E2E8F0', paddingTop: 10 }}>
                       {appliedCouponRef.current ? (
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, background: 'rgba(16,185,129,0.12)', border: '1px solid #10b981',
-                          borderRadius: 6, padding: '7px 10px' }}>
+                          borderRadius: 'var(--radius-standard)', padding: '7px 10px' }}>
                           <FiTag size={11} style={{ color: '#10b981' }} />
                           <span style={{ fontSize: 12, fontWeight: 700, color: '#10b981' }}>
                             {appliedCouponDiscount?.name || 'Cupón'} -{fmt(couponDiscountAmount)}
@@ -1394,7 +1395,7 @@ export default function PosGeneralPage() {
                           <input type="text" placeholder="Código de cupón" value={couponCodeInput}
                             onChange={e => { setCouponCodeInput(e.target.value.toUpperCase()); setCouponError(''); }}
                             onKeyPress={e => e.key === 'Enter' && aplicarCupon()}
-                            style={{ flex: 1, padding: '7px 10px', border: `1px solid ${couponError ? '#ef4444' : '#E2E8F0'}`, borderRadius: 6, fontSize: 13 }} />
+                            style={{ flex: 1, padding: '7px 10px', border: `1px solid ${couponError ? '#ef4444' : '#E2E8F0'}`, borderRadius: 'var(--radius-standard)', fontSize: 13 }} />
                           <IconTextButton variant="success" size="md" onClick={aplicarCupon}>Aplicar</IconTextButton>
                         </div>
                       )}

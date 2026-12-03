@@ -630,7 +630,7 @@
 
 .payroll-print-modal-container {
   background: linear-gradient(135deg, #1a1f2a, #141920);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   width: 90%;
   max-width: 480px;
   max-height: 90vh;
@@ -658,7 +658,7 @@
 .payroll-print-close-btn {
   background: rgba(255, 255, 255, 0.05);
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   width: 32px;
   height: 32px;
   cursor: pointer;
@@ -682,7 +682,7 @@
 .payroll-print-info-card {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 14px;
 }
 
@@ -699,7 +699,7 @@
 .payroll-print-detail-card {
   background: rgba(16, 185, 129, 0.05);
   border: 1px solid rgba(16, 185, 129, 0.2);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 14px;
 }
 
@@ -729,7 +729,7 @@
   padding: 10px 12px;
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #ef4444;
   font-size: 12px;
 }
@@ -741,7 +741,7 @@
   padding: 10px 12px;
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #10b981;
   font-size: 12px;
 }
@@ -757,7 +757,7 @@
   padding: 10px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #a0a0b0;
   font-weight: 600;
   font-size: 13px;
@@ -775,7 +775,7 @@
   padding: 10px;
   background: linear-gradient(135deg, #3b82f6, #2563eb);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: white;
   font-weight: 600;
   cursor: pointer;
@@ -786,7 +786,7 @@
   padding: 10px;
   background: linear-gradient(135deg, #10b981, #059669);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: white;
   font-weight: 600;
   cursor: pointer;

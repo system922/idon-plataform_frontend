@@ -161,7 +161,7 @@ function SalesTrendChart({ data, xKey, yKey, formatValue, height = 280, color })
             display: 'inline-block', 
             width: 20, 
             height: 3, 
-            borderRadius: 2,
+            borderRadius: 'var(--radius-standard)',
             background: color || 'var(--primary)'
           }} />
           Ventas
@@ -171,7 +171,7 @@ function SalesTrendChart({ data, xKey, yKey, formatValue, height = 280, color })
             display: 'inline-block', 
             width: 20, 
             height: 1.5, 
-            borderRadius: 2,
+            borderRadius: 'var(--radius-standard)',
             background: 'var(--text-muted)',
             borderTop: '1.5px dashed var(--text-muted)'
           }} />
@@ -319,7 +319,7 @@ function DailySalesChart({ data, labelKey, valueKey, formatValue, color }) {
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: `${color || 'var(--success)'}50`
           }} />
           Ventas
@@ -329,7 +329,7 @@ function DailySalesChart({ data, labelKey, valueKey, formatValue, color }) {
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: color || 'var(--success)',
             border: `2px solid ${color || 'var(--success)'}`
           }} />
@@ -462,7 +462,7 @@ function HourlySalesChart({ data, labelKey, valueKey, formatValue, color }) {
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: `${color || 'var(--primary)'}`
           }} />
           Hora pico
@@ -472,7 +472,7 @@ function HourlySalesChart({ data, labelKey, valueKey, formatValue, color }) {
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: `${color || 'var(--primary)'}40`
           }} />
           Actividad media
@@ -482,7 +482,7 @@ function HourlySalesChart({ data, labelKey, valueKey, formatValue, color }) {
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: `${color || 'var(--primary)'}10`
           }} />
           Baja actividad
@@ -541,7 +541,7 @@ export default function TabVentas({ data, formatUtils, COLORS, timeRange, setTim
       <div className="analytics-section">
         <div className="section-header">
           <h3><TrendingUp size={18} /> Tendencia de Ventas</h3>
-          <div className="chart-filters" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.04)', padding: '3px', borderRadius: '6px' }}>
+          <div className="chart-filters" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.04)', padding: '3px', borderRadius: 'var(--radius-standard)'}}>
             {['week', 'month', 'quarter', 'year'].map(filter => (
               <button
                 key={filter}
@@ -549,7 +549,7 @@ export default function TabVentas({ data, formatUtils, COLORS, timeRange, setTim
                 onClick={() => setTimeRange(filter)}
                 style={{
                   padding: '4px 12px',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   background: timeRange === filter ? 'rgba(104,66,254,0.2)' : 'transparent',
                   color: timeRange === filter ? '#8b5cf6' : 'rgba(255,255,255,0.4)',

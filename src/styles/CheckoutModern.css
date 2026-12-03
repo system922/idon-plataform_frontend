@@ -247,7 +247,7 @@
   background: var(--primary-gradient);
   color: var(--text-white);
   padding: var(--space-1) var(--space-4);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   letter-spacing: 0.5px;
@@ -262,7 +262,7 @@
 }
 .order-items::-webkit-scrollbar { width: 4px; }
 .order-items::-webkit-scrollbar-track { background: transparent; }
-.order-items::-webkit-scrollbar-thumb { background: rgba(249, 115, 22, 0.3); border-radius: 10px; }
+.order-items::-webkit-scrollbar-thumb { background: rgba(249, 115, 22, 0.3); border-radius: var(--radius-standard); }
 .order-items::-webkit-scrollbar-thumb:hover { background: rgba(249, 115, 22, 0.5); }
 
 .section-title {
@@ -294,7 +294,7 @@
   height: 16px;
   cursor: pointer;
   accent-color: var(--primary);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   flex-shrink: 0;
 }
 .item-line input[type="checkbox"]:checked ~ .item-name {
@@ -311,7 +311,7 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-extrabold);
   padding: 2px 7px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-primary);
   letter-spacing: 0.3px;
   font-family: var(--font-mono);
@@ -343,7 +343,7 @@
   background: var(--success-bg);
   color: var(--success);
   padding: 2px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
   margin-left: var(--space-2);
@@ -852,7 +852,7 @@
   color: var(--primary-dark);
   background: var(--primary-bg);
   padding: var(--space-1) var(--space-3);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -880,7 +880,7 @@
   gap: var(--space-2);
   cursor: pointer;
   padding: var(--space-1) var(--space-3);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-primary);
   background: var(--primary-bg);
   font-size: var(--font-size-xs);

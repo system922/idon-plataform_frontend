@@ -26,7 +26,7 @@ export default function RecetaForm({ receta, onSave }) {
   };
 
   return (
-    <div style={{ marginTop: 16, padding: 16, background: 'rgba(0,0,0,0.2)', borderRadius: 12, border: '1px solid rgba(104,66,254,0.2)' }}>
+    <div style={{ marginTop: 16, padding: 16, background: 'rgba(0,0,0,0.2)', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(104,66,254,0.2)' }}>
       <h5 style={{ color: '#fff', margin: '0 0 12px 0', display: 'flex', alignItems: 'center', gap: 8 }}>
         <FiPlus /> Receta Médica
       </h5>

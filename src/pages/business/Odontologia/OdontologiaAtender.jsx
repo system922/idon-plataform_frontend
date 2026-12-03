@@ -571,7 +571,7 @@ export default function OdontologiaAtender() {
     gap: '12px',
     padding: '12px 16px',
     background: '#f8fafc',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #e2e8f0',
     transition: 'all 0.2s ease'
   };
@@ -582,7 +582,7 @@ export default function OdontologiaAtender() {
     justifyContent: 'center',
     width: '36px',
     height: '36px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     background: color,
     color: '#fff',
     flexShrink: 0
@@ -615,7 +615,7 @@ export default function OdontologiaAtender() {
   const avatarStyle = {
     width: '70px',
     height: '70px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     flexShrink: 0,
     overflow: 'hidden',
     padding: '0px',

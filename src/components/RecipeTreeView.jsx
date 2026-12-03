@@ -19,7 +19,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
           gap: 8,
           padding: '6px 10px',
           backgroundColor: level === 0 ? 'rgba(0,79,57,0.1)' : 'rgba(255,255,255,0.03)',
-          borderRadius: 4,
+          borderRadius: 'var(--radius-standard)',
           cursor: 'pointer',
           fontWeight: level === 0 ? 700 : 500
         }}
@@ -51,7 +51,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
           color: 'var(--text-muted)',
           background: 'rgba(255,255,255,0.05)',
           padding: '2px 8px',
-          borderRadius: 12
+          borderRadius: 'var(--radius-standard)'
         }}>
           {recipe.yield_qty} {recipe.yield_unit}
         </span>
@@ -79,7 +79,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
                     padding: '4px 10px',
                     marginLeft: 20,
                     cursor: onIngredientClick ? 'pointer' : 'default',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-standard)',
                     fontSize: 13
                   }}
                   onClick={() => onIngredientClick?.(ing)}
@@ -102,7 +102,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
                       color: 'var(--text-muted)',
                       background: 'rgba(255,255,255,0.05)',
                       padding: '0 6px',
-                      borderRadius: 4
+                      borderRadius: 'var(--radius-standard)'
                     }}>
                       {ing.code}
                     </span>

@@ -14,13 +14,13 @@ function sriHeaders(token) {
 const card = {
   background: '#fff',
   border: '1.5px solid #e2e8f0',
-  borderRadius: 14,
+  borderRadius: 'var(--radius-standard)',
   padding: 24,
   boxShadow: '0 4px 24px rgba(90,60,170,0.07)',
 };
 
 const inputStyle = {
-  width: '100%', padding: '9px 11px', borderRadius: 7,
+  width: '100%', padding: '9px 11px', borderRadius: 'var(--radius-standard)',
   border: '1.5px solid #e2e8f0', fontSize: 13,
   boxSizing: 'border-box', outline: 'none',
 };
@@ -40,7 +40,7 @@ function Alert({ type, msg }) {
   };
   const s = styles[type] || styles.info;
   return (
-    <div style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.color, borderRadius: 8, padding: '9px 14px', fontSize: 13 }}>
+    <div style={{ background: s.bg, border: `1px solid ${s.border}`, color: s.color, borderRadius: 'var(--radius-standard)', padding: '9px 14px', fontSize: 13 }}>
       {msg}
     </div>
   );
@@ -78,14 +78,14 @@ function LoginPanel({ onLogin }) {
       <div style={{ ...card, width: 380 }}>
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: 28 }}>
-          <div style={{ width: 52, height: 52, borderRadius: 14, background: 'linear-gradient(135deg,#6842fe,#7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
+          <div style={{ width: 52, height: 52, borderRadius: 'var(--radius-standard)', background: 'linear-gradient(135deg,#6842fe,#7c3aed)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 14px' }}>
             <LogIn size={24} color="#fff" />
           </div>
           <div style={{ fontSize: 20, fontWeight: 800, color: '#1a202c' }}>Prueba SRI</div>
           <div style={{ fontSize: 13, color: '#64748b', marginTop: 4 }}>
             Inicia sesión en el backend f-sri
             <br />
-            <span style={{ fontSize: 11, background: '#f1f5f9', padding: '2px 7px', borderRadius: 20, marginTop: 4, display: 'inline-block' }}>
+            <span style={{ fontSize: 11, background: '#f1f5f9', padding: '2px 7px', borderRadius: 'var(--radius-standard)', marginTop: 4, display: 'inline-block' }}>
               {SRI_API}
             </span>
           </div>
@@ -116,7 +116,7 @@ function LoginPanel({ onLogin }) {
           <button
             type="submit" disabled={loading}
             style={{
-              marginTop: 4, padding: '10px 0', borderRadius: 8, border: 'none', fontWeight: 700, fontSize: 14,
+              marginTop: 4, padding: '10px 0', borderRadius: 'var(--radius-standard)', border: 'none', fontWeight: 700, fontSize: 14,
               background: loading ? '#a78bfa' : 'linear-gradient(135deg,#6842fe,#7c3aed)',
               color: '#fff', cursor: loading ? 'default' : 'pointer',
             }}
@@ -241,7 +241,7 @@ function SignaturePanel({ token }) {
         {/* ── Datos del emisor ── */}
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 20 }}>
-            <div style={{ width: 34, height: 34, borderRadius: 9, background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ width: 34, height: 34, borderRadius: 'var(--radius-standard)', background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
               <Settings size={16} color="#fff" />
             </div>
             <div>
@@ -283,7 +283,7 @@ function SignaturePanel({ token }) {
             <button
               onClick={handleSaveConfig} disabled={saving}
               style={{
-                marginTop: 4, padding: '10px 0', width: '100%', border: 'none', borderRadius: 8,
+                marginTop: 4, padding: '10px 0', width: '100%', border: 'none', borderRadius: 'var(--radius-standard)',
                 background: saving ? '#a78bfa' : 'linear-gradient(135deg,#6842fe,#7c3aed)',
                 color: '#fff', fontWeight: 700, fontSize: 14, cursor: saving ? 'default' : 'pointer',
               }}
@@ -306,7 +306,7 @@ function SignaturePanel({ token }) {
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: cfg?.has_signature ? 14 : 0 }}>
               <div style={{
-                width: 44, height: 44, borderRadius: 12,
+                width: 44, height: 44, borderRadius: 'var(--radius-standard)',
                 background: cfg?.has_signature ? 'rgba(34,197,94,0.15)' : 'rgba(225,29,72,0.1)',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
               }}>
@@ -340,7 +340,7 @@ function SignaturePanel({ token }) {
                     fontWeight: 700,
                     color: cfg.ambiente === '2' ? '#059669' : '#d97706',
                     background: cfg.ambiente === '2' ? 'rgba(5,150,105,0.1)' : 'rgba(217,119,6,0.1)',
-                    padding: '2px 8px', borderRadius: 20, fontSize: 12,
+                    padding: '2px 8px', borderRadius: 'var(--radius-standard)', fontSize: 12,
                   }}>
                     {cfg.ambiente === '2' ? 'Producción' : 'Pruebas'}
                   </span>
@@ -352,7 +352,7 @@ function SignaturePanel({ token }) {
           {/* Cargar firma */}
           <div style={card}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 18 }}>
-              <div style={{ width: 34, height: 34, borderRadius: 9, background: cfg?.has_signature ? 'linear-gradient(135deg,#f59e0b,#d97706)' : 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 34, height: 34, borderRadius: 'var(--radius-standard)', background: cfg?.has_signature ? 'linear-gradient(135deg,#f59e0b,#d97706)' : 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {cfg?.has_signature ? <Shield size={16} color="#fff" /> : <FilePlus size={16} color="#fff" />}
               </div>
               <div>
@@ -368,7 +368,7 @@ function SignaturePanel({ token }) {
                 <label style={labelStyle}>Archivo .p12</label>
                 <input
                   ref={fileRef} type="file" accept=".p12"
-                  style={{ width: '100%', padding: '8px 10px', borderRadius: 7, border: '1.5px dashed #e2e8f0', fontSize: 13, boxSizing: 'border-box', cursor: 'pointer', background: '#f8fafc' }}
+                  style={{ width: '100%', padding: '8px 10px', borderRadius: 'var(--radius-standard)', border: '1.5px dashed #e2e8f0', fontSize: 13, boxSizing: 'border-box', cursor: 'pointer', background: '#f8fafc' }}
                 />
               </div>
               <div>
@@ -383,7 +383,7 @@ function SignaturePanel({ token }) {
               <button
                 onClick={handleUpload} disabled={uploading}
                 style={{
-                  padding: '10px 0', width: '100%', border: 'none', borderRadius: 8,
+                  padding: '10px 0', width: '100%', border: 'none', borderRadius: 'var(--radius-standard)',
                   background: uploading ? '#d1d5db' : cfg?.has_signature
                     ? 'linear-gradient(135deg,#f59e0b,#d97706)'
                     : 'linear-gradient(135deg,#6842fe,#7c3aed)',
@@ -434,7 +434,7 @@ export default function SriConfigTestPage() {
 
         <button
           onClick={handleLogout}
-          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#fff', color: '#64748b', border: '1.5px solid #e2e8f0', borderRadius: 8, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: '#fff', color: '#64748b', border: '1.5px solid #e2e8f0', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
         >
           <LogOut size={14} /> Cerrar sesión
         </button>

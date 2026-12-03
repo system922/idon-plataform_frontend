@@ -172,8 +172,8 @@ export default function EinvoicingTestPage() {
   };
 
   // ── Styles ─────────────────────────────────────────────────────────────────
-  const card  = { background: 'var(--color-card,#fff)', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 14, padding: 24, boxShadow: '0 4px 24px rgba(90,60,170,0.06)' };
-  const inp   = { width: '100%', padding: '8px 11px', borderRadius: 7, border: '1.5px solid var(--color-border,#e2e8f0)', fontSize: 13, boxSizing: 'border-box', background: 'var(--color-bg,#fff)', color: 'var(--color-text,#1a202c)', outline: 'none' };
+  const card  = { background: 'var(--color-card,#fff)', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 'var(--radius-standard)', padding: 24, boxShadow: '0 4px 24px rgba(90,60,170,0.06)' };
+  const inp   = { width: '100%', padding: '8px 11px', borderRadius: 'var(--radius-standard)', border: '1.5px solid var(--color-border,#e2e8f0)', fontSize: 13, boxSizing: 'border-box', background: 'var(--color-bg,#fff)', color: 'var(--color-text,#1a202c)', outline: 'none' };
   const lbl   = { fontSize: 11, fontWeight: 700, display: 'block', marginBottom: 4, color: 'var(--color-text-muted,#64748b)', textTransform: 'uppercase', letterSpacing: '0.04em' };
 
   return (
@@ -182,7 +182,7 @@ export default function EinvoicingTestPage() {
       subtitle="Emitir comprobantes al SRI Ecuador"
       theme="business"
       headerAction={
-        <button onClick={loadList} disabled={listLoad} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
+        <button onClick={loadList} disabled={listLoad} style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '8px 14px', background: 'var(--color-primary)', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}>
           <RefreshCw size={13} style={{ animation: listLoad ? 'spin 1s linear infinite' : 'none' }} />
           Actualizar lista
         </button>
@@ -196,7 +196,7 @@ export default function EinvoicingTestPage() {
           {/* Cliente */}
           <div style={card}>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 14, display: 'flex', alignItems: 'center', gap: 8 }}>
-              <div style={{ width: 26, height: 26, borderRadius: 7, background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>👤</div>
+              <div style={{ width: 26, height: 26, borderRadius: 'var(--radius-standard)', background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>👤</div>
               Datos del cliente
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -229,10 +229,10 @@ export default function EinvoicingTestPage() {
           <div style={card}>
             <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 12, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <div style={{ width: 26, height: 26, borderRadius: 7, background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>📦</div>
+                <div style={{ width: 26, height: 26, borderRadius: 'var(--radius-standard)', background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 13 }}>📦</div>
                 Productos / servicios
               </div>
-              <button onClick={addItem} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', background: '#f0eeff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 5, cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
+              <button onClick={addItem} style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '4px 9px', background: '#f0eeff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontSize: 12, fontWeight: 600 }}>
                 <PlusCircle size={12} /> Agregar
               </button>
             </div>
@@ -271,7 +271,7 @@ export default function EinvoicingTestPage() {
               </div>
             </div>
 
-            <div style={{ background: '#f8fafc', borderRadius: 9, padding: '10px 14px', marginBottom: 14 }}>
+            <div style={{ background: '#f8fafc', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 14 }}>
               {[['Subtotal', subtotal], [`IVA ${ivaRate}%`, ivaAmount]].map(([l, v]) => (
                 <div key={l} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
                   <span style={{ color: '#64748b' }}>{l}</span>
@@ -284,12 +284,12 @@ export default function EinvoicingTestPage() {
             </div>
 
             {emitError && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 7, padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 'var(--radius-standard)', padding: '8px 12px', fontSize: 13, marginBottom: 12 }}>
                 <AlertCircle size={13} /> {emitError}
               </div>
             )}
 
-            <button onClick={handleEmit} disabled={emitting} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '11px', background: emitting ? '#a78bfa' : 'linear-gradient(135deg,#6842fe,#7c3aed)', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, fontSize: 14, cursor: emitting ? 'default' : 'pointer' }}>
+            <button onClick={handleEmit} disabled={emitting} style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: '11px', background: emitting ? '#a78bfa' : 'linear-gradient(135deg,#6842fe,#7c3aed)', color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)', fontWeight: 700, fontSize: 14, cursor: emitting ? 'default' : 'pointer' }}>
               <Send size={15} />
               {emitting ? 'Enviando al SRI...' : 'Emitir factura'}
             </button>
@@ -312,23 +312,23 @@ export default function EinvoicingTestPage() {
                   <div style={{ fontSize: 17, fontWeight: 900, color: '#6842fe' }}>${parseFloat(result.total || 0).toFixed(2)}</div>
                 </div>
                 {result.auth_number && (
-                  <div style={{ fontSize: 11, color: st.color, background: 'rgba(0,0,0,0.04)', borderRadius: 5, padding: '5px 8px', wordBreak: 'break-all', marginBottom: 10 }}>
+                  <div style={{ fontSize: 11, color: st.color, background: 'rgba(0,0,0,0.04)', borderRadius: 'var(--radius-standard)', padding: '5px 8px', wordBreak: 'break-all', marginBottom: 10 }}>
                     Auth: {result.auth_number}
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 7 }}>
                   {result.signed_xml && (
-                    <button onClick={() => handleDownloadPdf(result)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 7, cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
+                    <button onClick={() => handleDownloadPdf(result)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
                       <Download size={12} /> PDF
                     </button>
                   )}
                   {result.signed_xml && (
-                    <button onClick={() => handleDownloadXml(result)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#fff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 7, cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
+                    <button onClick={() => handleDownloadXml(result)} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#fff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
                       <Download size={12} /> XML
                     </button>
                   )}
                   {(result.status === 'pendiente' || result.status === 'rechazada') && (
-                    <button onClick={() => handleResend(result)} disabled={actionId === result.id} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: 7, cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
+                    <button onClick={() => handleResend(result)} disabled={actionId === result.id} style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, padding: '7px', background: '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 700, fontSize: 12 }}>
                       <Send size={12} /> {actionId === result.id ? '...' : 'Reenviar'}
                     </button>
                   )}
@@ -342,7 +342,7 @@ export default function EinvoicingTestPage() {
         <div style={card}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-              <div style={{ width: 30, height: 30, borderRadius: 8, background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <div style={{ width: 30, height: 30, borderRadius: 'var(--radius-standard)', background: 'linear-gradient(135deg,#6842fe,#a78bfa)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 <FileText size={15} color="#fff" />
               </div>
               <div>
@@ -355,7 +355,7 @@ export default function EinvoicingTestPage() {
                 const cnt = invoices.filter(i => i.status === k).length;
                 if (!cnt) return null;
                 return (
-                  <span key={k} style={{ fontSize: 11, fontWeight: 700, color: s.color, background: s.bg, border: `1px solid ${s.border}`, borderRadius: 20, padding: '2px 9px' }}>
+                  <span key={k} style={{ fontSize: 11, fontWeight: 700, color: s.color, background: s.bg, border: `1px solid ${s.border}`, borderRadius: 'var(--radius-standard)', padding: '2px 9px' }}>
                     {s.label}: {cnt}
                   </span>
                 );
@@ -364,7 +364,7 @@ export default function EinvoicingTestPage() {
           </div>
 
           {listErr && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 7, padding: '8px 12px', fontSize: 12, marginBottom: 12 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 'var(--radius-standard)', padding: '8px 12px', fontSize: 12, marginBottom: 12 }}>
               <AlertCircle size={13} /> {listErr}
             </div>
           )}
@@ -408,7 +408,7 @@ export default function EinvoicingTestPage() {
                         <td style={{ padding: '10px 8px', textAlign: 'right' }}>${parseFloat(inv.iva_amount || 0).toFixed(2)}</td>
                         <td style={{ padding: '10px 8px', textAlign: 'right', fontWeight: 800, color: '#059669' }}>${parseFloat(inv.total || 0).toFixed(2)}</td>
                         <td style={{ padding: '10px 8px', whiteSpace: 'nowrap' }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 20, padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 'var(--radius-standard)', padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
                             <Icon size={11} /> {st.label}
                           </span>
                           {inv.auth_number && (
@@ -420,17 +420,17 @@ export default function EinvoicingTestPage() {
                         <td style={{ padding: '10px 8px' }}>
                           <div style={{ display: 'flex', gap: 5, alignItems: 'center' }}>
                             {inv.signed_xml && (
-                              <button onClick={() => handleDownloadPdf(inv)} title="Descargar RIDE (PDF)" style={{ padding: '4px 7px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 4, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
+                              <button onClick={() => handleDownloadPdf(inv)} title="Descargar RIDE (PDF)" style={{ padding: '4px 7px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 'var(--radius-standard)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
                                 <Download size={10} /> PDF
                               </button>
                             )}
                             {inv.signed_xml && (
-                              <button onClick={() => handleDownloadXml(inv)} title="Descargar XML firmado" style={{ padding: '4px 7px', background: '#fff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 4, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
+                              <button onClick={() => handleDownloadXml(inv)} title="Descargar XML firmado" style={{ padding: '4px 7px', background: '#fff', color: '#6842fe', border: '1px solid #dad2fa', borderRadius: 'var(--radius-standard)', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
                                 <Download size={10} /> XML
                               </button>
                             )}
                             {(inv.status === 'pendiente' || inv.status === 'rechazada') && (
-                              <button onClick={() => handleResend(inv)} disabled={isActing} title="Reenviar al SRI" style={{ padding: '4px 7px', background: isActing ? '#f1f5f9' : '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: 4, cursor: isActing ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
+                              <button onClick={() => handleResend(inv)} disabled={isActing} title="Reenviar al SRI" style={{ padding: '4px 7px', background: isActing ? '#f1f5f9' : '#f0fdf4', color: '#15803d', border: '1px solid #bbf7d0', borderRadius: 'var(--radius-standard)', cursor: isActing ? 'default' : 'pointer', display: 'flex', alignItems: 'center', gap: 3, fontWeight: 600, fontSize: 11, whiteSpace: 'nowrap' }}>
                                 <Send size={10} /> {isActing ? '...' : 'Reenviar'}
                               </button>
                             )}

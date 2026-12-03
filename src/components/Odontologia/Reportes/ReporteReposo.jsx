@@ -155,7 +155,7 @@ export default function ReporteReposo({
       </div>
 
       {/* Selector de odontólogo */}
-      <div className="no-print" style={{ marginBottom: 16, padding: 12, background: 'var(--bg-tertiary)', borderRadius: 8, border: '1px solid var(--border-color)' }}>
+      <div className="no-print" style={{ marginBottom: 16, padding: 12, background: 'var(--bg-tertiary)', borderRadius: 'var(--radius-standard)', border: '1px solid var(--border-color)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
           <label style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-secondary)' }}>
             <FiUserCheck size={16} style={{ marginRight: 4 }} />
@@ -166,7 +166,7 @@ export default function ReporteReposo({
             onChange={handleDoctorChange}
             style={{ 
               padding: '6px 12px', 
-              borderRadius: 6, 
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid var(--border-color)',
               background: 'var(--bg-input)',
               color: 'var(--text-primary)',
@@ -406,7 +406,7 @@ export default function ReporteReposo({
 
       {/* Resumen de días (solo en pantalla) */}
       {reposoData.diasConcedidos && parseInt(reposoData.diasConcedidos) > 0 && (
-        <div className="no-print" style={{ marginTop: 16, padding: 12, background: 'var(--primary-bg)', borderRadius: 8, border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="no-print" style={{ marginTop: 16, padding: 12, background: 'var(--primary-bg)', borderRadius: 'var(--radius-standard)', border: '1px solid var(--primary)', display: 'flex', alignItems: 'center', gap: 12 }}>
           <FiClock size={20} style={{ color: 'var(--primary)' }} />
           <div>
             <strong>Resumen:</strong> {reposoData.diasConcedidos} días de reposo concedidos 

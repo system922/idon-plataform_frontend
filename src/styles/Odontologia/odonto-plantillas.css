@@ -15,12 +15,12 @@
 
 .odonto-plantilla-grid::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-plantilla-grid::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .odonto-plantilla-card {
@@ -76,7 +76,7 @@
 .odonto-plantilla-med-tag {
   background: #F7FAFC;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   color: var(--text-secondary);
   border: 1px solid var(--border-color);
@@ -100,7 +100,7 @@
   font-size: 12px;
   background: #FEF3C7;
   padding: 6px 10px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 /* Plantilla info en modal de creación */
@@ -129,7 +129,7 @@
   gap: 12px;
   padding: 4px 8px;
   background: white;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
 }
 

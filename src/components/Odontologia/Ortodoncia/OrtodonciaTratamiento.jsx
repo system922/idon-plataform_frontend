@@ -40,7 +40,7 @@ const styles = {
   },
   input: {
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -52,7 +52,7 @@ const styles = {
   },
   select: {
     padding: '8px 32px 8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -65,7 +65,7 @@ const styles = {
   },
   textarea: {
     padding: '8px 12px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1.5px solid #e2e8f0',
     background: '#ffffff',
     color: '#1e293b',
@@ -83,7 +83,7 @@ const styles = {
     alignItems: 'center',
     gap: '8px',
     padding: '10px 24px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     border: 'none',
     background: 'linear-gradient(135deg, #10b981, #059669)',
     color: '#ffffff',
@@ -102,7 +102,7 @@ const styles = {
     alignItems: 'center',
     gap: '6px',
     padding: '8px 16px',
-    borderRadius: '6px',
+    borderRadius: 'var(--radius-standard)',
     border: '1px solid #e2e8f0',
     background: '#ffffff',
     color: '#64748b',
@@ -113,7 +113,7 @@ const styles = {
   },
   message: {
     padding: '10px 14px',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     fontSize: '13px',
     display: 'flex',
     alignItems: 'center',
@@ -133,7 +133,7 @@ const styles = {
   infoBox: {
     background: '#f0fdf4',
     border: '1px solid #bbf7d0',
-    borderRadius: '8px',
+    borderRadius: 'var(--radius-standard)',
     padding: '12px 16px',
     marginTop: '12px',
     display: 'flex',
@@ -436,7 +436,7 @@ export default function OrtodonciaTratamiento({
         ...styles.marginTop, 
         padding: '16px',
         background: '#f8fafc',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid #e2e8f0',
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '12px' }}>
@@ -449,7 +449,7 @@ export default function OrtodonciaTratamiento({
             color: '#94a3b8', 
             background: '#f1f5f9', 
             padding: '2px 10px', 
-            borderRadius: '12px' 
+            borderRadius: 'var(--radius-standard)'
           }}>
             El costo total se calcula automáticamente
           </span>
@@ -486,7 +486,7 @@ export default function OrtodonciaTratamiento({
             <div style={{ 
               padding: '8px 12px', 
               background: '#ffffff', 
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1.5px solid #e2e8f0',
               fontSize: '13px',
               color: '#1e293b',
@@ -507,7 +507,7 @@ export default function OrtodonciaTratamiento({
             <div style={{ 
               padding: '8px 12px', 
               background: total > 0 ? '#f0fdf4' : '#f8fafc', 
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: `1.5px solid ${total > 0 ? '#10b981' : '#e2e8f0'}`,
               fontSize: '16px',
               color: total > 0 ? '#065f46' : '#94a3b8',

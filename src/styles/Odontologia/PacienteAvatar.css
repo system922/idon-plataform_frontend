@@ -333,7 +333,7 @@
   background-color: #1f2937;
   color: #ffffff;
   padding: 4px 10px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;

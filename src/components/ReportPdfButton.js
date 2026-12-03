@@ -295,7 +295,7 @@ export default function ReportPdfButton({ customConfig, dateRange, groupBy, titl
           background: generating || (!customConfig && !data)
             ? 'rgba(104,66,254,0.35)'
             : 'linear-gradient(135deg,#6842fe,#4a1dcc)',
-          color: '#fff', border: 'none', borderRadius: 8,
+          color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)',
           cursor: generating || (!customConfig && !data) ? 'not-allowed' : 'pointer',
           fontWeight: 700, fontSize: 13,
           transition: 'opacity 0.2s',

@@ -116,7 +116,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
                   style={{
                     width: '32px',
                     height: '32px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: form.color === col ? '3px solid var(--primary)' : '2px solid transparent',
                     backgroundColor: col,
                     cursor: 'pointer',
@@ -136,7 +136,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
                   padding: '2px',
                   cursor: 'pointer',
                   border: '2px solid var(--border-color)',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   background: 'white'
                 }}
               />
@@ -149,7 +149,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
             gap: '12px',
             padding: '12px',
             background: 'var(--bg-secondary)',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             border: '1px solid var(--border-color)'
           }}>
             <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
@@ -161,7 +161,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
               gap: '8px',
               padding: '6px 12px',
               background: form.color,
-              borderRadius: '4px',
+              borderRadius: 'var(--radius-standard)',
               color: '#fff',
               fontSize: 'var(--font-size-sm)',
               fontWeight: '500'
@@ -398,7 +398,7 @@ export default function PurchasesCategories() {
           <div style={{
             width: '16px',
             height: '16px',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-standard)',
             backgroundColor: item.color || '#95a5a6',
             flexShrink: 0
           }} />
@@ -414,7 +414,7 @@ export default function PurchasesCategories() {
           <div style={{
             width: '24px',
             height: '24px',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-standard)',
             backgroundColor: item.color || '#95a5a6',
             border: '1px solid var(--border-color)'
           }} />
@@ -551,7 +551,7 @@ export default function PurchasesCategories() {
             padding: '12px 16px',
             background: 'var(--danger-bg)',
             color: 'var(--danger)',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             marginBottom: '16px',
             display: 'flex',
             alignItems: 'center',
@@ -570,7 +570,7 @@ export default function PurchasesCategories() {
             padding: '12px 16px',
             background: 'var(--danger-bg)',
             color: 'var(--danger)',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             marginBottom: '16px',
             display: 'flex',
             alignItems: 'center',
@@ -589,7 +589,7 @@ export default function PurchasesCategories() {
             padding: '12px 16px',
             background: 'var(--success-bg)',
             color: 'var(--success)',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             marginBottom: '16px',
             display: 'flex',
             alignItems: 'center',

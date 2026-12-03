@@ -892,7 +892,7 @@ export default function AccountingExpensesPage() {
             height: 14px;
             background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
             background-size: 200% 100%;
-            border-radius: 4px;
+            border-radius: 6px;
             animation: shimmer 1.5s ease-in-out infinite;
           }
           .skeleton-number {

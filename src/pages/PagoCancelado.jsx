@@ -19,7 +19,7 @@ export default function PagoCancelado() {
           backgroundColor: '#6366f1',
           color: 'white',
           border: 'none',
-          borderRadius: '5px'
+          borderRadius: 'var(--radius-standard)'
         }}
       >
         Volver al Panel de Control

@@ -117,7 +117,7 @@ export default function EinvoicingSignaturePage() {
           marginBottom: 24,
           padding: '16px 20px',
           background: 'rgba(104,66,254,0.06)',
-          borderRadius: 12,
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid rgba(104,66,254,0.12)'
         }}>
           <div>
@@ -134,7 +134,7 @@ export default function EinvoicingSignaturePage() {
               display: 'flex', alignItems: 'center', gap: 8,
               padding: '8px 16px',
               background: 'linear-gradient(135deg,#6842fe,#7c3aed)',
-              color: '#fff', border: 'none', borderRadius: 8,
+              color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)',
               fontWeight: 600, fontSize: 13, cursor: 'pointer',
             }}
           >
@@ -279,7 +279,7 @@ export default function EinvoicingSignaturePage() {
           marginTop: 24,
           padding: '16px 20px',
           background: config.has_signature ? 'rgba(34,197,94,0.06)' : 'rgba(225,29,72,0.06)',
-          borderRadius: 12,
+          borderRadius: 'var(--radius-standard)',
           border: `1px solid ${config.has_signature ? 'rgba(34,197,94,0.2)' : 'rgba(225,29,72,0.2)'}`,
           display: 'flex',
           alignItems: 'center',

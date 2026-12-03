@@ -132,7 +132,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
               <select
                 value={data.movilidad}
                 onChange={(e) => handleChange('movilidad', parseInt(e.target.value))}
-                style={{ padding: '4px 6px', fontSize: '13px', borderRadius: '4px', border: '1px solid #e2e8f0', background: '#fff', width: '52px' }}
+                style={{ padding: '4px 6px', fontSize: '13px', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', background: '#fff', width: '52px' }}
               >
                 <option value="0">0</option>
                 <option value="1">1</option>
@@ -146,7 +146,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
               <select
                 value={data.furcacion}
                 onChange={(e) => handleChange('furcacion', parseInt(e.target.value))}
-                style={{ padding: '4px 6px', fontSize: '13px', borderRadius: '4px', border: '1px solid #e2e8f0', background: '#fff', width: '52px' }}
+                style={{ padding: '4px 6px', fontSize: '13px', borderRadius: 'var(--radius-standard)', border: '1px solid #e2e8f0', background: '#fff', width: '52px' }}
               >
                 <option value="0">0</option>
                 <option value="1">1</option>
@@ -173,7 +173,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
               gap: '4px',
               margin: '12px 0 14px',
               background: '#f1f5f9',
-              borderRadius: '10px',
+              borderRadius: 'var(--radius-standard)',
               padding: '4px',
               border: '1px solid #e2e8f0',
             }}
@@ -185,7 +185,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
                 flex: 1,
                 padding: '6px 12px',
                 border: 'none',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 fontSize: '13px',
                 fontWeight: 600,
                 background: activeCara === 'V' ? '#ffffff' : 'transparent',
@@ -217,7 +217,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
                 flex: 1,
                 padding: '6px 12px',
                 border: 'none',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 fontSize: '13px',
                 fontWeight: 600,
                 background: activeCara === 'L' ? '#ffffff' : 'transparent',
@@ -271,7 +271,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
               style={{
                 fontSize: '13px',
                 padding: '6px 5px',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e2e8f0',
                 width: '100%',
                 resize: 'vertical',
@@ -288,7 +288,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
             onClick={onClose}
             style={{
               padding: '6px 16px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               background: '#fff',
               color: '#64748b',
@@ -307,7 +307,7 @@ export default function ToothModal({ toothNumber, toothData, onSave, onClose }) 
             onClick={handleSave}
             style={{
               padding: '6px 20px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#fff',

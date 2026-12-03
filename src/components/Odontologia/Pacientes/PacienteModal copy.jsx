@@ -635,7 +635,7 @@ export const PacienteModal = ({
                   style={{ 
                     width: '100%', 
                     padding: '8px 12px', 
-                    borderRadius: '6px', 
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db', 
                     resize: 'vertical',
                     fontFamily: 'inherit',

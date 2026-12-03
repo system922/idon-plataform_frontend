@@ -8,7 +8,7 @@
   top: 80px;
   right: 24px;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
   z-index: 1000;
@@ -46,7 +46,7 @@
   padding: 8px 16px;
   background: rgba(104, 66, 254, 0.15);
   border: 1px solid rgba(104, 66, 254, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #6842fe;
   font-size: 13px;
   font-weight: 600;
@@ -97,7 +97,7 @@
 .reports-stat-card {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(104, 66, 254, 0.2);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   display: flex;
   align-items: center;
@@ -113,7 +113,7 @@
 .stat-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -167,7 +167,7 @@
   padding: 0 12px 0 40px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
 }
@@ -183,7 +183,7 @@
   gap: 8px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 0 12px;
   height: 42px;
 }
@@ -213,7 +213,7 @@
   padding: 0 32px 0 12px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   cursor: pointer;
@@ -228,7 +228,7 @@
   padding: 0 20px;
   background: rgba(239, 68, 68, 0.15);
   border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #ef4444;
   font-size: 13px;
   font-weight: 600;
@@ -244,7 +244,7 @@
 .reports-table-container {
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
 }
 
@@ -316,7 +316,7 @@
 .status-badge {
   display: inline-block;
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -344,7 +344,7 @@
   cursor: pointer;
   padding: 6px;
   color: rgba(255, 255, 255, 0.5);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   transition: all 0.2s;
 }
 
@@ -368,7 +368,7 @@
   border: 1px solid rgba(104, 66, 254, 0.3);
   color: #6842fe;
   padding: 6px 16px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   font-weight: 600;
   font-size: 12px;
@@ -437,7 +437,7 @@
 .reports-modal {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(104, 66, 254, 0.3);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   width: 100%;
   max-width: 600px;
   max-height: 90vh;
@@ -565,7 +565,7 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #ef4444;
   padding: 8px 24px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
   cursor: pointer;
 }

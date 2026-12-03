@@ -43,11 +43,11 @@ export default function UnderConstructionPage({ title, subtitle, icon, accentCol
       <div style={{
         background: 'rgba(255,255,255,0.03)',
         border: `1px dashed ${accentColor}40`,
-        borderRadius: 18, padding: '56px 40px', textAlign: 'center',
+        borderRadius: 'var(--radius-standard)', padding: '56px 40px', textAlign: 'center',
       }}>
         {/* Icon */}
         <div style={{
-          width: 72, height: 72, borderRadius: 20,
+          width: 72, height: 72, borderRadius: 'var(--radius-standard)',
           background: `${accentColor}15`,
           border: `1px solid ${accentColor}30`,
           display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -68,7 +68,7 @@ export default function UnderConstructionPage({ title, subtitle, icon, accentCol
           margin: '20px 0 0', color: 'rgba(255,255,255,0.2)',
           fontSize: 12, fontFamily: 'monospace',
           background: 'rgba(0,0,0,0.25)', display: 'inline-block',
-          padding: '5px 12px', borderRadius: 6,
+          padding: '5px 12px', borderRadius: 'var(--radius-standard)',
         }}>
           {pathname}
         </p>

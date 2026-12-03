@@ -667,7 +667,7 @@ export default function PlantillasPage() {
                 <div key={idx} style={{
                   background: '#f8fafc',
                   padding: '12px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   marginBottom: '10px',
                   border: '1px solid #e2e8f0'
                 }}>
@@ -683,7 +683,7 @@ export default function PlantillasPage() {
                           newMed[idx].medicamento_id = '';
                           setForm({ ...form, medicamentos: newMed });
                         }}
-                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+                        style={{ width: '100%', padding: '6px 10px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
                       >
                         <option value="">Seleccionar</option>
                         {categorias.map(c => (
@@ -702,7 +702,7 @@ export default function PlantillasPage() {
                           setForm({ ...form, medicamentos: newMed });
                         }}
                         disabled={!med.categoria_id}
-                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+                        style={{ width: '100%', padding: '6px 10px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
                       >
                         <option value="">Seleccionar</option>
                         {tipos.map(t => (
@@ -723,7 +723,7 @@ export default function PlantillasPage() {
                           setForm({ ...form, medicamentos: newMed });
                         }}
                         disabled={!med.categoria_id || !med.tipo_id}
-                        style={{ width: '100%', padding: '6px 10px', borderRadius: '6px', border: '1px solid #d1d5db' }}
+                        style={{ width: '100%', padding: '6px 10px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db' }}
                       >
                         <option value="">Seleccionar</option>
                         {medicamentosFiltrados.map(m => (
@@ -793,7 +793,7 @@ export default function PlantillasPage() {
                           padding: '6px 12px',
                           background: 'transparent',
                           border: '1px solid #e2e8f0',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-standard)',
                           cursor: 'pointer',
                           color: '#94a3b8'
                         }}
@@ -825,7 +825,7 @@ export default function PlantillasPage() {
                 padding: '6px 14px',
                 background: 'transparent',
                 border: '1px dashed #d1d5db',
-                borderRadius: '6px',
+                borderRadius: 'var(--radius-standard)',
                 cursor: 'pointer',
                 color: '#6b7280',
                 fontSize: '13px',
@@ -900,7 +900,7 @@ export default function PlantillasPage() {
                   <div key={idx} style={{
                     background: '#f8fafc',
                     padding: '10px 14px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     marginBottom: '6px',
                     border: '1px solid #e2e8f0'
                   }}>

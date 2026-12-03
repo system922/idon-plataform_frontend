@@ -205,7 +205,7 @@
 
 .skeleton-text {
   height: 12px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .skeleton-circle {

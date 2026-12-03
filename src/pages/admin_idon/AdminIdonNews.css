@@ -14,7 +14,7 @@
 .news-type-badge {
   display: inline-block;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
   border: 1px solid;
@@ -52,7 +52,7 @@
   font-size: 9px;
   font-weight: 700;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -69,7 +69,7 @@
 
 .news-status-btn {
   padding: 3px 14px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
   border: none;
@@ -110,7 +110,7 @@
   color: var(--text-primary);
   background: var(--bg-tertiary);
   padding: 2px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 /* ══════════════════════════════════════════════════════════
@@ -264,7 +264,7 @@
 .news-image-thumb {
   width: 50px;
   height: 50px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
   background: var(--bg-tertiary);
   border: 1px solid var(--border-light);
@@ -292,7 +292,7 @@
   position: relative;
   width: 120px;
   height: 120px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
   border: 2px solid var(--border-light);
   background: var(--bg-tertiary);
@@ -332,7 +332,7 @@
   align-items: center;
   justify-content: center;
   border: 2px dashed var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   transition: var(--transition);
   cursor: pointer;

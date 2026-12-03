@@ -32,7 +32,7 @@
 ────────────────────────────────────────────── */
 .cierre-modal-container {
   background: linear-gradient(135deg, #0f0f1a 0%, #0a0a12 100%);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   border: 1px solid rgba(249, 115, 22, 0.2);
   width: 100%;
   max-width: 1200px;
@@ -86,7 +86,7 @@
   color: #a0a0b0;
   cursor: pointer;
   padding: 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   display: flex;
   transition: all 0.2s;
 }
@@ -111,11 +111,11 @@
 }
 .cierre-modal-content::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.03);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 .cierre-modal-content::-webkit-scrollbar-thumb {
   background: rgba(249, 115, 22, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 .cierre-modal-content::-webkit-scrollbar-thumb:hover {
   background: rgba(249, 115, 22, 0.5);
@@ -133,7 +133,7 @@
 
 .card-info {
   background: rgba(18, 18, 28, 0.6);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   border: 1px solid rgba(249, 115, 22, 0.1);
   overflow: hidden;
   transition: all 0.2s;
@@ -223,7 +223,7 @@
 ────────────────────────────────────────────── */
 .cierre-section {
   background: rgba(18, 18, 28, 0.5);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 16px 20px;
   margin-bottom: 20px;
   border: 1px solid rgba(249, 115, 22, 0.08);
@@ -261,7 +261,7 @@
 
 .denom-group {
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 12px 16px;
 }
 
@@ -312,7 +312,7 @@
 .denom-input {
   background: #1a1a2e;
   border: 1px solid rgba(249, 115, 22, 0.4);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 8px 6px;
   color: #f97316;
   font-size: 0.9rem;
@@ -392,7 +392,7 @@
 .comparativa-card,
 .observaciones-card {
   background: rgba(18, 18, 28, 0.5);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 16px 20px;
   border: 1px solid rgba(249, 115, 22, 0.08);
 }
@@ -447,7 +447,7 @@
 .ingreso-input-field {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(249, 115, 22, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 8px 12px;
   color: #f0f0f8;
   font-size: 0.85rem;
@@ -504,7 +504,7 @@
   background: rgba(249, 115, 22, 0.08);
   margin: 6px -8px;
   padding: 8px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .comparativa-row .total-value {
@@ -532,7 +532,7 @@
   margin-top: 12px;
   padding: 8px 12px;
   background: rgba(239, 68, 68, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   gap: 8px;
@@ -558,7 +558,7 @@
   width: 100%;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(249, 115, 22, 0.2);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 12px 16px;
   color: #f0f0f8;
   font-size: 0.85rem;
@@ -578,7 +578,7 @@
   background: rgba(239, 68, 68, 0.1);
   border-left: 3px solid #ef4444;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   color: #fca5a5;
   font-size: 0.8rem;
   margin-bottom: 16px;
@@ -588,7 +588,7 @@
   background: rgba(16, 185, 129, 0.08);
   border-left: 3px solid #10b981;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -616,7 +616,7 @@
 .btn-cancelar {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 10px 24px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -640,7 +640,7 @@
 .btn-guardar {
   background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 10px 24px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -697,7 +697,7 @@
 .btn-print-modern {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 10px 20px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -742,7 +742,7 @@
 .btn-pdf-modern {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   border: none;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 10px 20px;
   font-size: 0.8rem;
   font-weight: 600;
@@ -787,7 +787,7 @@
 .btn-print-small-modern {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 7px 14px;
   font-size: 0.7rem;
   font-weight: 600;
@@ -807,7 +807,7 @@
 .btn-pdf-small-modern {
   background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 7px 14px;
   font-size: 0.7rem;
   font-weight: 600;

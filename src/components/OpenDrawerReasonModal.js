@@ -42,11 +42,11 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
       alignItems: 'center', justifyContent: 'center'
     }}>
       <form onSubmit={handleSubmit}
-        style={{ background: '#fff', borderRadius: 10, padding: 28, minWidth: 320 }}>
+        style={{ background: '#fff', borderRadius: 'var(--radius-standard)', padding: 28, minWidth: 320 }}>
         <h3 style={{ marginBottom: 10 }}>Registrar Motivo de Apertura de Caja</h3>
 
         <select
-          style={{ width: '100%', marginBottom: 15, padding: 8, borderRadius: 6 }}
+          style={{ width: '100%', marginBottom: 15, padding: 8, borderRadius: 'var(--radius-standard)'}}
           value={reasonType}
           disabled={submitting}
           onChange={e => setReasonType(e.target.value)}
@@ -68,7 +68,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
             <div style={{ marginBottom: 10 }}>
               <label style={{ display: 'block', marginBottom: 4, fontSize: 13 }}>Método de pago</label>
               <select
-                style={{ width: '100%', padding: 8, borderRadius: 6 }}
+                style={{ width: '100%', padding: 8, borderRadius: 'var(--radius-standard)'}}
                 value={paymentMethod}
                 onChange={e => setPaymentMethod(e.target.value)}
                 disabled={submitting}
@@ -89,7 +89,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
                 onChange={e => setAmount(e.target.value)}
                 disabled={submitting}
                 required
-                style={{ width: '100%', padding: 8, borderRadius: 6, boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: 8, borderRadius: 'var(--radius-standard)', boxSizing: 'border-box' }}
               />
             </div>
             <div style={{ marginBottom: 10 }}>
@@ -100,7 +100,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
                 value={concept}
                 onChange={e => setConcept(e.target.value)}
                 disabled={submitting}
-                style={{ width: '100%', padding: 8, borderRadius: 6, boxSizing: 'border-box' }}
+                style={{ width: '100%', padding: 8, borderRadius: 'var(--radius-standard)', boxSizing: 'border-box' }}
               />
             </div>
           </div>
@@ -115,7 +115,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
             <button
               type="submit"
               disabled={submitting || (isIngreso && !amount)}
-              style={{ background: '#13d06d', color: '#104818', border: 0, fontWeight: 600, borderRadius: 6, padding: '9px 20px' }}
+              style={{ background: '#13d06d', color: '#104818', border: 0, fontWeight: 600, borderRadius: 'var(--radius-standard)', padding: '9px 20px' }}
             >
               {submitting
                 ? (isIngreso ? 'Registrando...' : 'Abriendo...')
@@ -125,7 +125,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
               type="button"
               onClick={onClose}
               disabled={submitting}
-              style={{ background: '#eee', border: 0, borderRadius: 6, padding: '9px 20px', fontWeight: 600 }}
+              style={{ background: '#eee', border: 0, borderRadius: 'var(--radius-standard)', padding: '9px 20px', fontWeight: 600 }}
             >
               Cancelar
             </button>

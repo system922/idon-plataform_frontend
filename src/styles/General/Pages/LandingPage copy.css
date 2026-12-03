@@ -250,7 +250,7 @@ body, h1, h2, h3, h4, h5, h6, p, li, a, span, div {
   aspect-ratio: 634 / 272;
   object-fit: contain;
   background-color: var(--bg-body);
-  border-radius: 5px;
+  border-radius: var(--radius-standard);
   box-shadow: var(--shadow-md);
   transition: var(--transition);
   border: 1px solid var(--border-light);
@@ -1442,7 +1442,7 @@ body, h1, h2, h3, h4, h5, h6, p, li, a, span, div {
 .skeleton-block {
   background: linear-gradient(90deg, #edf1f5 25%, #f8fafc 50%, #edf1f5 75%);
   background-size: 200% 100%;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   animation: blog-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
@@ -1963,7 +1963,7 @@ picture img {
   cursor: pointer;
   color: var(--text-primary);
   padding: 0.3rem;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   transition: background 0.2s;
 }
 

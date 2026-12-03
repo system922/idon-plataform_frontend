@@ -47,7 +47,7 @@ const DiscountSection = ({
     <div style={{ 
       background: 'var(--bg-tertiary, #f8fafc)', 
       border: '1px solid var(--border-color, #E2E8F0)', 
-      borderRadius: 'var(--radius-sm, 6px)',
+      borderRadius: 'var(--radius-sm, var(--radius-standard))',
       marginBottom: '12px', 
       marginTop: '5px',
       color: 'var(--text-primary, #1A202C)', 
@@ -127,7 +127,7 @@ const DiscountSection = ({
                       }}
                       style={{ 
                         padding: '8px 10px', 
-                        borderRadius: 'var(--radius-sm, 6px)', 
+                        borderRadius: 'var(--radius-sm, var(--radius-standard))',
                         border: isSelected ? '2px solid var(--success, #10b981)' : '1px solid var(--border-color, #E2E8F0)', 
                         background: isSelected ? 'var(--success-bg, rgba(16,185,129,0.2))' : 'var(--bg-secondary, #ffffff)', 
                         color: isSelected ? 'var(--success, #10b981)' : 'var(--text-secondary, #4A5568)', 
@@ -174,7 +174,7 @@ const DiscountSection = ({
               gap: '8px', 
               marginBottom: '10px', 
               background: 'var(--bg-tertiary, rgba(0,0,0,0.05))', 
-              borderRadius: 'var(--radius-sm, 6px)', 
+              borderRadius: 'var(--radius-sm, var(--radius-standard))',
               padding: '10px' 
             }}>
               <div style={{ 
@@ -208,7 +208,7 @@ const DiscountSection = ({
                         gap: '10px', 
                         cursor: 'pointer', 
                         padding: '8px 12px', 
-                        borderRadius: 'var(--radius-sm, 6px)', 
+                        borderRadius: 'var(--radius-sm, var(--radius-standard))',
                         background: checked ? 'var(--purple-bg, rgba(99,102,241,0.15))' : 'var(--bg-secondary, rgba(255,255,255,0.04))', 
                         border: `1px solid ${checked ? 'var(--purple, #6366f1)' : 'var(--border-color, #E2E8F0)'}` 
                       }}
@@ -304,7 +304,7 @@ const DiscountSection = ({
                   gap: '5px', 
                   background: 'var(--success-bg, rgba(16,185,129,0.12))', 
                   border: '1px solid var(--success, #10b981)', 
-                  borderRadius: 'var(--radius-sm, 6px)', 
+                  borderRadius: 'var(--radius-sm, var(--radius-standard))',
                   padding: '7px 10px', 
                   flexShrink: 0 
                 }}>
@@ -350,7 +350,7 @@ const DiscountSection = ({
                         minWidth: 0, 
                         background: 'var(--bg-input, #ffffff)', 
                         border: `1px solid ${slot.error ? 'var(--danger, #ef4444)' : 'var(--border-color, #E2E8F0)'}`, 
-                        borderRadius: 'var(--radius-sm, 6px)', 
+                        borderRadius: 'var(--radius-sm, var(--radius-standard))',
                         color: 'var(--text-primary, #1A202C)', 
                         padding: '7px 10px', 
                         fontSize: 'var(--font-size-base, 13px)', 

@@ -217,7 +217,7 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
   const modeButtonStyle = (isActive) => ({
     flex: 1,
     padding: '8px 12px',
-    borderRadius: 'var(--radius-sm, 8px)',
+    borderRadius: 'var(--radius-sm, var(--radius-standard))',
     fontSize: 'var(--font-size-sm, 12px)',
     fontWeight: 'var(--font-weight-bold, 700)',
     border: isActive ? '2px solid var(--primary, #f97316)' : '1px solid var(--border-color, #E2E8F0)',

@@ -648,7 +648,7 @@ export default function InvoiceReprintPage() {
             style={{
               padding: '6px 12px 6px 34px',
               border: '1px solid var(--border-color)',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               width: '100%',
               fontSize: '12px',
               background: 'var(--bg-input)',

@@ -77,8 +77,72 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 // ─── Helper para convertir a número seguro ───────────────────────────────────
 const toNumber = (val) => Number(val) || 0;
 
+function ReceivablePaymentsHistory({ receivableId }) {
+  const [payments, setPayments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadPayments = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const response = await fetchWithAuth(`/accounting-receivable/receivables/${receivableId}/payments`);
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'No se pudo cargar el historial');
+        if (active) setPayments(Array.isArray(data.data) ? data.data : []);
+      } catch (err) {
+        if (active) setError(err.message || 'No se pudo cargar el historial');
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadPayments();
+    return () => { active = false; };
+  }, [receivableId]);
+
+  return (
+    <section style={{ marginTop: '20px' }}>
+      <h3>Historial de pagos</h3>
+      {loading && <p>Cargando pagos...</p>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {!loading && !error && !payments.length && <p>No hay pagos registrados.</p>}
+      {!loading && !error && payments.length > 0 && (
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Monto</th>
+                <th>Método</th>
+                <th>Referencia</th>
+                <th>Notas</th>
+                <th>Registrado por</th>
+              </tr>
+            </thead>
+            <tbody>
+              {payments.map(payment => (
+                <tr key={payment.id}>
+                  <td>{payment.paid_at ? new Date(payment.paid_at).toLocaleString('es-EC') : '—'}</td>
+                  <td>${toNumber(payment.amount).toFixed(2)}</td>
+                  <td>{payment.payment_method || '—'}</td>
+                  <td>{payment.reference_number || '—'}</td>
+                  <td>{payment.notes || '—'}</td>
+                  <td>{payment.registered_by_name || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  );
+}
+
 // ─── Modal de Edición de Cuenta por Cobrar ──────────────────────────────────
-function ReceivableEditModal({ receivable, customers, onClose, onSave, saving }) {
+function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, viewOnly = false }) {
   const [form, setForm] = useState({
     customer_id: '',
     customer_cedula: '',
@@ -108,6 +172,7 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving })
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (viewOnly) return;
     if (!form.customer_id) {
       setError('Seleccione un cliente');
       return;
@@ -135,32 +200,37 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving })
   const selectedCustomer = customers.find(c => c.id === form.customer_id);
   const customerName = selectedCustomer?.name || '';
   const isPaid = receivable?.status === 'paid';
+  const readOnly = isPaid || viewOnly;
 
   return (
     <Modal
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={onClose}
-      title="Editar cuenta por cobrar"
+      title={viewOnly ? 'Cuenta por cobrar e historial' : 'Editar cuenta por cobrar'}
       size="lg"
       footer={
         <ButtonGroup>
-          <IconTextButton 
-            variant="secondary" 
-            size="md" 
-            onClick={onClose} 
-            disabled={saving}>
-            Cancelar
+          <IconTextButton
+            variant="secondary"
+            size="md"
+            onClick={onClose}
+            disabled={saving}
+          >
+            {viewOnly ? 'Cerrar' : 'Cancelar'}
           </IconTextButton>
-          <IconTextButton 
-            variant="primary" 
-            size="md" 
-            type="submit" 
-            disabled={saving || isPaid} 
-            loading={saving} 
-            form="receivable-edit-form">
-            {isPaid ? 'Cuenta pagada - No editable' : (saving ? 'Guardando...' : 'Guardar cambios')}
-          </IconTextButton>
+          {!viewOnly && (
+            <IconTextButton
+              variant="primary"
+              size="md"
+              type="submit"
+              disabled={saving || isPaid}
+              loading={saving}
+              form="receivable-edit-form"
+            >
+              {isPaid ? 'Cuenta pagada - No editable' : (saving ? 'Guardando...' : 'Guardar cambios')}
+            </IconTextButton>
+          )}
         </ButtonGroup>
       }
     >
@@ -230,7 +300,7 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving })
               type="date"
               value={form.due_date}
               onChange={e => setForm({ ...form, due_date: e.target.value })}
-              disabled={isPaid}
+              disabled={readOnly}
             />
           </div>
           <div className="form-group">
@@ -257,10 +327,11 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving })
             onChange={e => setForm({ ...form, notes: e.target.value })}
             rows={3}
             placeholder="Notas adicionales..."
-            disabled={isPaid}
+            disabled={readOnly}
           />
         </div>
       </form>
+      <ReceivablePaymentsHistory receivableId={receivable.id} />
     </Modal>
   );
 }
@@ -306,6 +377,7 @@ export default function AccountingReceivablePage() {
   const [customEndDate, setCustomEndDate] = useState('');
   const [showEditModal, setShowEditModal] = useState(false);
   const [editingReceivable, setEditingReceivable] = useState(null);
+  const [receivableModalViewOnly, setReceivableModalViewOnly] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [pendingReceivablePayment, setPendingReceivablePayment] = useState(null);
@@ -861,9 +933,17 @@ export default function AccountingReceivablePage() {
       return;
     }
     setEditingReceivable(receivable);
+    setReceivableModalViewOnly(false);
     setError('');
     setShowEditModal(true);
   }, [alert]);
+
+  const openReceivableHistory = useCallback((receivable) => {
+    setEditingReceivable(receivable);
+    setReceivableModalViewOnly(true);
+    setError('');
+    setShowEditModal(true);
+  }, []);
 
   // ─── Badge de estado ──────────────────────────────────────────────────────
   const getStatusBadge = (status) => {
@@ -951,6 +1031,14 @@ export default function AccountingReceivablePage() {
               variant="info"
               size="sm"
               inline={true}
+              icon={<FiClock size={14} />}
+              onClick={() => openReceivableHistory(item)}
+              title="Historial de pagos"
+            />
+            <IconTextButton
+              variant="info"
+              size="sm"
+              inline={true}
               icon={<FiEdit2 size={14} />}
               onClick={() => openEditReceivable(item)}
               title={isPaid ? "Cuenta pagada - No editable" : "Editar"}
@@ -969,7 +1057,7 @@ export default function AccountingReceivablePage() {
         );
       }
     }
-  ], [handleDeleteReceivable, handleNavigateToPayment, openEditReceivable]);
+  ], [handleDeleteReceivable, handleNavigateToPayment, openEditReceivable, openReceivableHistory]);
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
@@ -1111,7 +1199,12 @@ export default function AccountingReceivablePage() {
         <ReceivableEditModal
           receivable={editingReceivable}
           customers={customers}
-          onClose={() => { setShowEditModal(false); setEditingReceivable(null); }}
+          viewOnly={receivableModalViewOnly}
+          onClose={() => {
+            setShowEditModal(false);
+            setEditingReceivable(null);
+            setReceivableModalViewOnly(false);
+          }}
           onSave={handleSaveReceivable}
           saving={saving}
         />

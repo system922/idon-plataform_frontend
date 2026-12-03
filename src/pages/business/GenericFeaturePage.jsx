@@ -84,10 +84,10 @@ export default function GenericFeaturePage({ moduleName, featureName }) {
       {/* Placeholder */}
       <div style={{
         background: 'rgba(255,255,255,.03)', border: '1px dashed rgba(255,140,66,.3)',
-        borderRadius: 16, padding: '48px 40px', textAlign: 'center',
+        borderRadius: 'var(--radius-standard)', padding: '48px 40px', textAlign: 'center',
       }}>
         <div style={{
-          width: 64, height: 64, borderRadius: 16, margin: '0 auto 20px',
+          width: 64, height: 64, borderRadius: 'var(--radius-standard)', margin: '0 auto 20px',
           background: 'rgba(255,140,66,.1)',
           display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ff8c42',
         }}>

@@ -440,7 +440,7 @@
 .cfg-settings-template .sri-card {
   margin-bottom: 0;
   border: 1px solid var(--cfg-border);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
 }

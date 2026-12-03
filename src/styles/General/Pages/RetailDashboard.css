@@ -1,10 +1,10 @@
 .rd-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--page-section-gap, 16px);
   width: 100%;
   min-width: 0;
-  padding: 4px 0 28px;
+  padding: 0 0 28px;
 }
 
 .rd-retail-dashboard-template .page-template-title {
@@ -20,7 +20,7 @@
   min-width: 0;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   box-shadow: none;
 }
 
@@ -83,7 +83,7 @@
 .rd-charts {
   display: grid;
   grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
-  gap: 16px;
+  gap: var(--page-section-gap, 16px);
   min-width: 0;
 }
 
@@ -222,7 +222,7 @@
   height: 4px;
   overflow: hidden;
   background: var(--border-light);
-  border-radius: 2px;
+  border-radius: var(--radius-standard);
 }
 
 .rd-minibar > span {
@@ -273,7 +273,7 @@
   height: 4px;
   overflow: hidden;
   background: var(--border-light);
-  border-radius: 2px;
+  border-radius: var(--radius-standard);
 }
 
 .rd-share-fill {
@@ -307,7 +307,7 @@
   display: block;
   height: 10px;
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .rd-skeleton-label {
@@ -413,7 +413,7 @@
 .rd-panel .recharts-default-tooltip {
   background: #111827 !important;
   border: 1px solid #374151 !important;
-  border-radius: 6px !important;
+  border-radius: var(--radius-standard) !important;
   box-shadow: none !important;
 }
 
@@ -473,7 +473,7 @@
 @media (max-width: 480px) {
   .rd-page,
   .rd-charts {
-    gap: 12px;
+    gap: var(--page-section-gap, 16px);
   }
 
   .rd-kpi-strip {
@@ -579,4 +579,8 @@
     animation: none;
     transition: none;
   }
+}
+
+.dashboard-stat-kpis {
+  margin-bottom: var(--page-section-gap, 16px);
 }

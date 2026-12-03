@@ -18,7 +18,7 @@
   gap: 8px;
   padding: 10px 20px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 14px;
   font-weight: 500;
   cursor: pointer;
@@ -63,7 +63,7 @@
 /* Tabla de backups */
 .backups-table-container {
   background: #1a1a1e;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #2a2a2a;
   overflow: hidden;
 }
@@ -114,7 +114,7 @@
   align-items: center;
   gap: 6px;
   padding: 3px 12px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 500;
 }
@@ -163,7 +163,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: #888;
   cursor: pointer;
@@ -193,7 +193,7 @@
   margin-top: 24px;
   background: #1a1a1e;
   border: 1px solid #2a2a2a;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   padding: 20px 24px;
 }
 
@@ -225,7 +225,7 @@
 .backup-setting-item input {
   background: #121216;
   border: 1px solid #2a2a2a;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   padding: 8px 12px;
   color: #fff;
   font-size: 14px;
@@ -262,7 +262,7 @@
   width: 48px;
   height: 26px;
   background: #2a2a2a;
-  border-radius: 13px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   transition: background 0.3s;
 }
@@ -301,7 +301,7 @@
   text-align: center;
   padding: 60px 20px;
   background: #1a1a1e;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #2a2a2a;
 }
 

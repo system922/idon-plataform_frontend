@@ -1015,7 +1015,7 @@ export default function BusinessLayout({ user, onLogout }) {
               </div>
             )}
             {printerError && !loading && (
-              <div className="business-warning" style={{ backgroundColor: '#fce4e4', color: '#991b1b', padding: '8px', borderRadius: '4px', marginBottom: '10px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <div className="business-warning" style={{ backgroundColor: '#fce4e4', color: '#991b1b', padding: '8px', borderRadius: 'var(--radius-standard)', marginBottom: '10px', fontSize: '12px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <FiAlertCircle size={14} />
                 Error de impresora: {printerError}
               </div>

@@ -57,7 +57,7 @@ export default function EinvoicingReportsPage() {
         <button
           onClick={load}
           disabled={loading}
-          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 6, cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 14px', background: 'var(--color-primary)', color: 'white', border: 'none', borderRadius: 'var(--radius-standard)', cursor: 'pointer', fontWeight: 600, fontSize: 13 }}
         >
           <RefreshCw size={14} style={{ animation: loading ? 'spin 1s linear infinite' : 'none' }} />
           Actualizar
@@ -65,7 +65,7 @@ export default function EinvoicingReportsPage() {
       }
     >
       {error && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#fef2f2', border: '1px solid #fecaca', color: '#b91c1c', borderRadius: 'var(--radius-standard)', padding: '10px 14px', marginBottom: 12, fontSize: 13 }}>
           <AlertCircle size={15} /> {error}
         </div>
       )}
@@ -88,7 +88,7 @@ export default function EinvoicingReportsPage() {
         </div>
       </div>
 
-      <div className="einv-table-container" style={{ overflowX: 'auto', background: '#fff', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 12 }}>
+      <div className="einv-table-container" style={{ overflowX: 'auto', background: '#fff', border: '1.5px solid var(--color-border,#e2e8f0)', borderRadius: 'var(--radius-standard)'}}>
         <table className="einv-table" style={{ width: '100%', fontSize: 13, borderCollapse: 'collapse' }}>
           <thead>
             <tr style={{ background: '#f8fafc', borderBottom: '2px solid var(--color-border,#e2e8f0)' }}>
@@ -125,7 +125,7 @@ export default function EinvoicingReportsPage() {
                 <tr key={item.id} className="einv-tbody-tr" style={{ borderBottom: '1px solid #f1f5f9' }}>
                   <td className="einv-td" data-label="Reporte" style={{ padding: '11px 10px', fontWeight: 700, color: '#1e293b' }}>{item.name || '—'}</td>
                   <td className="einv-td" data-label="Tipo" style={{ padding: '11px 10px' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: tp.color, background: tp.bg, border: `1px solid ${tp.border}`, borderRadius: 20, padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: tp.color, background: tp.bg, border: `1px solid ${tp.border}`, borderRadius: 'var(--radius-standard)', padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
                       {tp.label}
                     </span>
                   </td>
@@ -133,7 +133,7 @@ export default function EinvoicingReportsPage() {
                   <td className="einv-td" data-label="Fecha generación" style={{ padding: '11px 10px', whiteSpace: 'nowrap', color: '#64748b' }}>{date}</td>
                   <td className="einv-td" data-label="Total comprobantes" style={{ padding: '11px 10px', textAlign: 'right', fontWeight: 700 }}>{item.total_vouchers ?? '—'}</td>
                   <td className="einv-td" data-label="Estado" style={{ padding: '11px 10px', textAlign: 'center' }}>
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 20, padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: st.color, background: st.bg, border: `1px solid ${st.border}`, borderRadius: 'var(--radius-standard)', padding: '3px 9px', fontWeight: 700, fontSize: 11 }}>
                       <st.Icon size={11} /> {st.label}
                     </span>
                   </td>
@@ -142,7 +142,7 @@ export default function EinvoicingReportsPage() {
                       <a
                         href={item.file_url}
                         download
-                        style={{ padding: '4px 8px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 4, cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600, fontSize: 11, textDecoration: 'none' }}
+                        style={{ padding: '4px 8px', background: '#fff7ed', color: '#b45309', border: '1px solid #fcd34d', borderRadius: 'var(--radius-standard)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: 4, fontWeight: 600, fontSize: 11, textDecoration: 'none' }}
                       >
                         <Download size={11} /> Descargar
                       </a>

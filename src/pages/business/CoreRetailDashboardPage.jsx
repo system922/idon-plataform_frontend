@@ -309,7 +309,7 @@ export default function RetailDashboardPage() {
                       contentStyle={{
                         background: '#111827',
                         border: '1px solid #374151',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-standard)',
                         color: '#f9fafb',
                         fontSize: 12,
                         padding: '7px 10px',

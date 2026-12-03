@@ -97,7 +97,7 @@ const PrescripcionesSeccion = ({ paciente, odontologo, recetas = [], onSaveRecet
       </div>
 
       {filteredRecetas.map((rec, idx) => (
-        <div key={idx} className="receta-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 12, marginBottom: 16 }}>
+        <div key={idx} className="receta-card" style={{ background: 'rgba(0,0,0,0.15)', padding: 16, borderRadius: 'var(--radius-standard)', marginBottom: 16 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8, gap: 12, flexWrap: 'wrap' }}>
             <h4 style={{ margin: 0 }}>Receta N°{rec.id}</h4>
             <span style={{ fontSize: 12, color: 'var(--odont-text-muted)' }}>Creado el: {rec.created_at} por {rec.doctor}</span>

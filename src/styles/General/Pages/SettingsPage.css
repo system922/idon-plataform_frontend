@@ -6,7 +6,7 @@
 }
 
 .cfg-settings-template .page-template-header {
-  margin-bottom: 12px;
+  margin-bottom: var(--page-section-gap, 16px);
   padding: 8px 0 12px;
   border-bottom: 1px solid var(--cfg-border);
 }
@@ -34,7 +34,7 @@
 .cfg-settings-template .cfg-refresh-btn {
   padding: 8px 12px;
   border: 1px solid var(--cfg-accent);
-  border-radius: 5px;
+  border-radius: var(--radius-standard);
   background: var(--cfg-accent);
   color: var(--text-white, #fff);
   font-size: 13px;
@@ -63,7 +63,7 @@
   min-width: 0;
   overflow: hidden;
   border: 1px solid var(--cfg-border);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   background: var(--bg-card);
   box-shadow: var(--shadow-sm, 0 1px 2px rgba(0, 0, 0, 0.05));
 }
@@ -117,7 +117,7 @@
   min-height: 0;
   padding: 5px 10px;
   border: 1px solid var(--cfg-border);
-  border-radius: 5px;
+  border-radius: var(--radius-standard);
   background: transparent;
   color: var(--text-primary);
   font-size: 12px;
@@ -236,7 +236,7 @@
 .cfg-skeleton .cfg-skeleton-subtitle,
 .cfg-skeleton .cfg-skeleton-button {
   display: block;
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
   background: var(--cfg-border);
 }
 

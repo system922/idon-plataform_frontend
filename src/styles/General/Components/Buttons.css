@@ -13,7 +13,7 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-4);
   border: 1px solid transparent;
-  border-radius: 8px;  /* ← Cambiado a 8px fijos para consistencia */
+  border-radius: var(--radius-standard);  /* ← Cambiado a 8px fijos para consistencia */
   font-family: var(--font-family);
   font-size: var(--font-size-sm);
   font-weight: var(--font-weight-medium);
@@ -50,7 +50,7 @@
   font-size: var(--font-size-xs);
   min-height: 24px;
   min-width: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-sm {
@@ -58,7 +58,7 @@
   font-size: var(--font-size-xs);
   min-height: 28px;
   min-width: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-md {
@@ -66,7 +66,7 @@
   font-size: var(--font-size-sm);
   min-height: 36px;
   min-width: 36px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-lg {
@@ -74,7 +74,7 @@
   font-size: var(--font-size-base);
   min-height: 44px;
   min-width: 44px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-xl {
@@ -82,7 +82,7 @@
   font-size: var(--font-size-md);
   min-height: 52px;
   min-width: 52px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 /* ─── Botones con ícono ────────────────────────────────────────── */
@@ -91,35 +91,35 @@
   padding: var(--space-2);
   min-width: 36px;
   aspect-ratio: 1 / 1;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-icon.btn-xs {
   padding: var(--space-1);
   min-width: 24px;
   aspect-ratio: 1 / 1;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-icon.btn-sm {
   padding: var(--space-1);
   min-width: 28px;
   aspect-ratio: 1 / 1;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-icon.btn-lg {
   padding: var(--space-3);
   min-width: 44px;
   aspect-ratio: 1 / 1;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
 }
 
 .btn-icon.btn-xl {
   padding: var(--space-4);
   min-width: 52px;
   aspect-ratio: 1 / 1;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 /* ─── Variantes de color ───────────────────────────────────────── */
@@ -551,7 +551,7 @@
   font-size: var(--font-size-xs);
   min-height: 24px;
   min-width: 24px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 /* ─── Grupo de botones CON SEPARACIÓN ──────────────────────────── */
@@ -574,23 +574,23 @@
 
 .btn-group .btn,
 .btn-group-vertical .btn {
-  border-radius: 8px;  /* ← Mantienen su radio individual */
+  border-radius: var(--radius-standard);  /* ← Mantienen su radio individual */
   border-right-width: 1px;  /* ← Mantienen su borde */
 }
 
 .btn-group .btn:first-child,
 .btn-group-vertical .btn:first-child {
-  border-radius: 8px;  /* ← Mismo radio que cualquier botón */
+  border-radius: var(--radius-standard);  /* ← Mismo radio que cualquier botón */
 }
 
 .btn-group .btn:last-child,
 .btn-group-vertical .btn:last-child {
-  border-radius: 8px;  /* ← Mismo radio que cualquier botón */
+  border-radius: var(--radius-standard);  /* ← Mismo radio que cualquier botón */
 }
 
 .btn-group .btn:not(:first-child):not(:last-child),
 .btn-group-vertical .btn:not(:first-child):not(:last-child) {
-  border-radius: 8px;  /* ← Mismo radio que cualquier botón */
+  border-radius: var(--radius-standard);  /* ← Mismo radio que cualquier botón */
 }
 
 /* ─── Botones con ícono ───────────────────────────────────────── */

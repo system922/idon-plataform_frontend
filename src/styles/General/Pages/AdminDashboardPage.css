@@ -24,7 +24,7 @@
   padding: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   box-shadow: none;
 }
 
@@ -112,7 +112,7 @@
   min-height: 64px;
   padding: 10px 12px;
   background: transparent;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .admin-dashboard-container .admin-action-btn:hover {
@@ -301,13 +301,13 @@
   flex: 1;
   height: 6px;
   background: var(--bg-tertiary);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   overflow: hidden;
 }
 
 .admin-module-bar {
   height: 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   transition: width 0.6s ease;
   min-width: 4px;
 }

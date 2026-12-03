@@ -91,12 +91,13 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
             placeholder="Elige motivo..."
             filterable={false}
             disabled={submitting}
+            forceDropup={false}
           />
 
           {reasonType === 'egreso_compra' && (
             <div style={{
               padding: '10px 14px',
-              borderRadius: 'var(--radius-sm, 8px)',
+              borderRadius: 'var(--radius-sm, var(--radius-standard))',
               background: 'var(--info-bg, rgba(59, 130, 246, 0.08))',
               color: 'var(--info, #3b82f6)',
               fontSize: 'var(--font-size-sm, 12px)',
@@ -174,7 +175,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
           {error && (
             <div style={{
               padding: '8px 12px',
-              borderRadius: 'var(--radius-sm, 8px)',
+              borderRadius: 'var(--radius-sm, var(--radius-standard))',
               background: 'var(--danger-bg, rgba(239, 68, 68, 0.08))',
               color: 'var(--danger, #ef4444)',
               fontSize: 'var(--font-size-sm, 12px)',
@@ -419,7 +420,7 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
       {err && (
         <div style={{
           padding: '8px 12px',
-          borderRadius: 'var(--radius-sm, 8px)',
+          borderRadius: 'var(--radius-sm, var(--radius-standard))',
           background: 'var(--danger-bg, rgba(239, 68, 68, 0.08))',
           color: 'var(--danger, #ef4444)',
           fontSize: 'var(--font-size-sm, 12px)',
@@ -467,7 +468,7 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
             {modalErr && (
               <div style={{
                 padding: '8px 12px',
-                borderRadius: 'var(--radius-sm, 8px)',
+                borderRadius: 'var(--radius-sm, var(--radius-standard))',
                 background: 'var(--danger-bg, rgba(239, 68, 68, 0.08))',
                 color: 'var(--danger, #ef4444)',
                 fontSize: 'var(--font-size-sm, 12px)',
@@ -489,8 +490,8 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
             }}>
               <ButtonGroup>
                 <IconTextButton
-                  variant="danger"
-                  size="md"
+                  variant=""
+                  size="sm"
                   icon={<X size={14} />}
                   onClick={() => { 
                     if (!submitting) {
@@ -504,7 +505,7 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
                 </IconTextButton>
                 <IconTextButton
                   variant="success"
-                  size="md"
+                  size="sm"
                   type="submit"
                   icon={<Save size={14} />}
                   disabled={submitting || !password.trim()}

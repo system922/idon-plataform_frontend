@@ -57,7 +57,7 @@ export default function OdontogramaStatusBar({
           color: '#4ade80',
           background: 'rgba(74, 222, 128, 0.1)',
           padding: '2px 10px',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '12px'
         }}>
           <FiCheckCircle size={14} /> Caso finalizado
@@ -71,7 +71,7 @@ export default function OdontogramaStatusBar({
           color: '#facc15',
           background: 'rgba(250, 204, 21, 0.1)',
           padding: '2px 10px',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '12px'
         }}>
           <FiEdit2 size={14} /> Plan de tratamiento
@@ -90,7 +90,7 @@ export default function OdontogramaStatusBar({
           color: '#3b82f6',
           background: 'rgba(59, 130, 246, 0.1)',
           padding: '2px 10px',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '12px'
         }}>
           <FiTool size={14} /> Solo diagnóstico
@@ -104,7 +104,7 @@ export default function OdontogramaStatusBar({
           color: '#94a3b8',
           background: 'rgba(148, 163, 184, 0.1)',
           padding: '2px 10px',
-          borderRadius: '12px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '12px'
         }}>
           <FiLock size={14} /> Bloqueado

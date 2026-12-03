@@ -630,7 +630,7 @@ export default function CitaModal({
                   <div style={{
                     padding: '8px 12px',
                     backgroundColor: '#f3f4f6',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db',
                   }}>
                     {patientData?.document_number || searchTerm || 'No disponible'}
@@ -761,7 +761,7 @@ export default function CitaModal({
                       padding: '8px 12px', 
                       fontSize: '13px',
                       background: '#fef3c7',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--radius-standard)',
                       border: '1px solid #fcd34d',
                       color: '#92400e'
                     }}>
@@ -925,7 +925,7 @@ export default function CitaModal({
                   style={{
                     width: '100%',
                     padding: '10px 12px',
-                    borderRadius: '6px',
+                    borderRadius: 'var(--radius-standard)',
                     border: '1px solid #d1d5db',
                     resize: 'vertical',
                     fontFamily: 'inherit',

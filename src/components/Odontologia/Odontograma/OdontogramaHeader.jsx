@@ -39,7 +39,7 @@ export default function OdontogramaHeader({
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
         {/* Fases */}
-        <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: '8px' }}>
+        <div style={{ display: 'flex', gap: '4px', background: '#f1f5f9', padding: '3px', borderRadius: 'var(--radius-standard)'}}>
           {PHASES.map((phase) => {
             let isDisabled = false;
             let disabledReason = '';
@@ -66,7 +66,7 @@ export default function OdontogramaHeader({
                 }}
                 style={{
                   padding: '6px 14px',
-                  borderRadius: '6px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   fontSize: '12px',
                   fontWeight: isActive ? 600 : 500,
@@ -101,7 +101,7 @@ export default function OdontogramaHeader({
               alignItems: 'center',
               gap: '6px',
               padding: '6px 14px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e2e8f0',
               background: modoMultiple ? 'linear-gradient(135deg, #10b981, #059669)' : '#f8fafc',
               color: modoMultiple ? '#fff' : '#475569',
@@ -124,7 +124,7 @@ export default function OdontogramaHeader({
               alignItems: 'center',
               gap: '6px',
               padding: '6px 14px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: showPlanTratamiento
                 ? 'linear-gradient(135deg, #6366f1, #4f46e5)'
@@ -154,7 +154,7 @@ export default function OdontogramaHeader({
               alignItems: 'center',
               gap: '6px',
               padding: '6px 14px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               border: 'none',
               background: 'linear-gradient(135deg, #10b981, #059669)',
               color: '#fff',
@@ -177,7 +177,7 @@ export default function OdontogramaHeader({
             alignItems: 'center',
             gap: '4px',
             padding: '4px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '10px',
             color: '#64748b',
             background: '#f1f5f9'
@@ -194,7 +194,7 @@ export default function OdontogramaHeader({
             alignItems: 'center',
             gap: '4px',
             padding: '4px 10px',
-            borderRadius: '12px',
+            borderRadius: 'var(--radius-standard)',
             fontSize: '10px',
             color: '#1e40af',
             background: '#dbeafe',

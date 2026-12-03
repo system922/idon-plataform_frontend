@@ -264,7 +264,7 @@ const DataTable = ({ teeth, rows, teethData, activeCara, onToothClick, imageSrc,
             width: '100%',
             height: 'auto',
             display: 'block',
-            borderRadius: '4px',
+            borderRadius: 'var(--radius-standard)',
           }}
         />
       </td>
@@ -295,7 +295,7 @@ const DataTable = ({ teeth, rows, teethData, activeCara, onToothClick, imageSrc,
         borderCollapse: 'collapse',
         fontSize: '13px',
         background: '#ffffff',
-        borderRadius: '8px',
+        borderRadius: 'var(--radius-standard)',
         overflow: 'hidden',
         boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
         margin: '0 auto',

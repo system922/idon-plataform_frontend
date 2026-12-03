@@ -6,7 +6,7 @@
 .accounting-tax-container .tax-type {
   display: inline-block;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 0.8rem;
   font-weight: 500;
 }
@@ -136,7 +136,7 @@
   font-weight: 600;
   font-size: 0.75rem;
   padding: 1px 8px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   min-width: 60px;
   text-align: center;
 }

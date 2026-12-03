@@ -269,7 +269,7 @@ function TopCustomersChart({ data, labelKey, valueKey, formatValue, color, onSel
             display: 'inline-block', 
             width: 12, 
             height: 12, 
-            borderRadius: 3,
+            borderRadius: 'var(--radius-standard)',
             background: `${color || 'var(--primary)'}60`
           }} />
           Resto
@@ -495,7 +495,7 @@ function InsightCard({ icon: Icon, text, type = 'info' }) {
       alignItems: 'center',
       gap: '10px',
       padding: '10px 14px',
-      borderRadius: '8px',
+      borderRadius: 'var(--radius-standard)',
       background: style.bg,
       border: `1px solid ${style.border}`,
       color: style.color,
@@ -591,7 +591,7 @@ export default function TabResumen({ data, formatUtils, COLORS, timeRange, setTi
       <div className="analytics-section">
         <div className="section-header">
           <h3><TrendingUp size={18} /> Ventas en el tiempo</h3>
-          <div className="chart-filters" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.04)', padding: '3px', borderRadius: '6px' }}>
+          <div className="chart-filters" style={{ display: 'flex', gap: '4px', background: 'rgba(255,255,255,0.04)', padding: '3px', borderRadius: 'var(--radius-standard)'}}>
             {['week', 'month', 'quarter', 'year'].map(filter => (
               <button
                 key={filter}
@@ -599,7 +599,7 @@ export default function TabResumen({ data, formatUtils, COLORS, timeRange, setTi
                 onClick={() => setTimeRange(filter)}
                 style={{
                   padding: '4px 12px',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   border: 'none',
                   background: timeRange === filter ? 'var(--bg-primary)' : 'transparent',
                   color: timeRange === filter ? 'var(--primary)' : 'var(--text-muted)',
@@ -683,12 +683,12 @@ export default function TabResumen({ data, formatUtils, COLORS, timeRange, setTi
               <div className="clv-card" style={{ gridColumn: '1 / -1' }}>
                 <span className="clv-value">{formatUtils.currency(clv.avg_projected_annual)}</span>
                 <span className="clv-label">Valor anual proyectado</span>
-                <div style={{ marginTop: '8px', height: '4px', background: 'rgba(255,255,255,0.05)', borderRadius: '2px', overflow: 'hidden' }}>
+                <div style={{ marginTop: '8px', height: '4px', background: 'rgba(255,255,255,0.05)', borderRadius: 'var(--radius-standard)', overflow: 'hidden' }}>
                   <div style={{
                     width: `${Math.min((clv.avg_clv / 100) * 100, 100)}%`,
                     height: '100%',
                     background: `linear-gradient(90deg, ${COLORS.primary}, ${COLORS.success})`,
-                    borderRadius: '2px',
+                    borderRadius: 'var(--radius-standard)',
                     transition: 'width 0.8s ease'
                   }} />
                 </div>

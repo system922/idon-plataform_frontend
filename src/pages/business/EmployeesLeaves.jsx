@@ -202,13 +202,13 @@ export default function EmployeesLeavesPage() {
 const card = {
   background:'rgba(255,255,255,0.03)',
   border:'1px solid rgba(255,255,255,0.1)',
-  borderRadius:12,
+  borderRadius:'var(--radius-standard)',
   padding:20
 };
 
 const input = {
   padding:10,
-  borderRadius:8,
+  borderRadius:'var(--radius-standard)',
   background:'rgba(0,0,0,0.3)',
   color:'#fff',
   border:'1px solid rgba(255,255,255,0.1)'
@@ -219,7 +219,7 @@ const btnPrimary = {
   color:'#fff',
   border:'none',
   padding:'8px 16px',
-  borderRadius:8
+  borderRadius:'var(--radius-standard)'
 };
 
 const btnSecondary = {
@@ -227,7 +227,7 @@ const btnSecondary = {
   border:'1px solid rgba(255,255,255,0.2)',
   color:'#fff',
   padding:'8px 16px',
-  borderRadius:8
+  borderRadius:'var(--radius-standard)'
 };
 
 const approveBtn = {
@@ -235,7 +235,7 @@ const approveBtn = {
   border:'none',
   padding:6,
   marginRight:6,
-  borderRadius:6,
+  borderRadius:'var(--radius-standard)',
   cursor:'pointer'
 };
 
@@ -243,7 +243,7 @@ const rejectBtn = {
   background:'#ef4444',
   border:'none',
   padding:6,
-  borderRadius:6,
+  borderRadius:'var(--radius-standard)',
   cursor:'pointer'
 };
 
@@ -265,7 +265,7 @@ const overlay = {
 
 const modal = {
   background:'#141920',
-  borderRadius:12,
+  borderRadius:'var(--radius-standard)',
   width:400
 };
 
@@ -284,7 +284,7 @@ const footer = {
 
 const searchInput = {
   padding:'8px 12px 8px 30px',
-  borderRadius:8,
+  borderRadius:'var(--radius-standard)',
   background:'rgba(0,0,0,0.3)',
   color:'#fff'
 };

@@ -205,7 +205,7 @@ const CollapsibleHelp = ({ tab, formType, formAppliesTo, categoryMode, comboMode
         style={{
           background: 'var(--bg-tertiary, #f8fafc)',
           border: '1px solid var(--border-color, #E2E8F0)',
-          borderRadius: 'var(--radius-sm, 8px)',
+          borderRadius: 'var(--radius-sm, var(--radius-standard))',
           padding: '6px 12px',  // Reducido de 8px 14px
           cursor: 'pointer',
           display: 'flex',
@@ -225,7 +225,7 @@ const CollapsibleHelp = ({ tab, formType, formAppliesTo, categoryMode, comboMode
       {isOpen && (
         <div style={{
           padding: '10px 14px',  // Reducido de 12px 16px
-          borderRadius: 'var(--radius-sm, 8px)',
+          borderRadius: 'var(--radius-sm, var(--radius-standard))',
           marginTop: '6px',  // Reducido de 8px
           borderLeft: '3px solid var(--primary, #f97316)',  // Reducido de 4px
           fontSize: '12px',  // Reducido de 14px

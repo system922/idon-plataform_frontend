@@ -73,7 +73,7 @@
 .collapse-btn {
   width: 32px;
   height: 32px;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--border-color, #E2E8F0);
   color: var(--sb-text, #4A5568);
@@ -134,7 +134,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   cursor: pointer;
   transition: all var(--transition-fast);
   color: var(--sb-text, #4A5568);
@@ -215,7 +215,7 @@
   align-items: center;
   gap: 10px;
   padding: 8px 12px;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   cursor: pointer;
   color: var(--sb-text, #4A5568);
   font-size: 12.5px;
@@ -290,7 +290,7 @@
 .menu-item.sidebar-caja-abrir {
   background: linear-gradient(135deg, var(--bg-active, rgba(249, 115, 22, 0.10)), var(--primary-bg, rgba(249, 115, 22, 0.08)));
   border: 1px solid var(--border-primary, rgba(249, 115, 22, 0.3));
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-lg, var(--radius-standard));
   margin: 8px 12px;
   padding: 10px 14px !important;
   cursor: pointer;
@@ -340,7 +340,7 @@
 .menu-item.sidebar-caja-cerrar {
   background: var(--primary, #f97316) !important;
   border: 1px solid var(--primary, #f97316) !important;
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-lg, var(--radius-standard));
   margin: 8px 12px !important;
   padding: 10px 14px !important;
   cursor: pointer;
@@ -439,7 +439,7 @@
   align-items: center;
   gap: 12px;
   padding: 8px 12px;
-  border-radius: var(--radius-md, 10px);
+  border-radius: var(--radius-md, var(--radius-standard));
   cursor: pointer;
   transition: all var(--transition-fast);
   border: 1px solid transparent;
@@ -499,7 +499,7 @@
   color: var(--primary, #f97316);
   background: var(--bg-active, rgba(249, 115, 22, 0.10));
   border: 1px solid var(--border-primary, rgba(249, 115, 22, 0.3));
-  border-radius: var(--radius-xs, 6px);
+  border-radius: var(--radius-xs, var(--radius-standard));
   padding: 1px 6px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -529,7 +529,7 @@
   right: 10px;
   background: var(--bg-secondary, #ffffff) !important;
   border: 1px solid var(--border-color, #E2E8F0) !important;
-  border-radius: var(--radius-lg, 12px);
+  border-radius: var(--radius-lg, var(--radius-standard));
   overflow: hidden;
   box-shadow: var(--shadow-lg, 0 8px 24px rgba(0, 0, 0, 0.1));
   animation: dropUp 0.14s ease;
@@ -731,7 +731,7 @@
     padding: 10px 12px !important;
     gap: 10px !important;
     min-height: unset !important;
-    border-radius: 10px !important;
+    border-radius: var(--radius-standard) !important;
   }
 
   .sidebar-modern:not(.collapsed) .section-icon {
@@ -767,7 +767,7 @@
     padding: 8px 12px !important;
     font-size: 12px !important;
     gap: 10px !important;
-    border-radius: 8px !important;
+    border-radius: var(--radius-standard) !important;
   }
 
   .sidebar-modern:not(.collapsed) .menu-icon {
@@ -875,7 +875,7 @@
     align-items: center !important;
     padding: 10px 0 !important;
     border-left: none !important;
-    border-radius: 10px !important;
+    border-radius: var(--radius-standard) !important;
     border-left-color: transparent !important;
   }
 

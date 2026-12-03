@@ -83,7 +83,7 @@ export default function CitaDetailModal({
           alignItems: 'center',
           gap: '6px',
           padding: '4px 14px',
-          borderRadius: '20px',
+          borderRadius: 'var(--radius-standard)',
           fontSize: '13px',
           fontWeight: 600,
           background: statusBadge.class === 'scheduled' ? '#dbeafe' : 

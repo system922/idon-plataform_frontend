@@ -55,7 +55,7 @@ const OrderDetails = ({
               alignItems: 'center', 
               gap: '6px',
               padding: '4px 10px',
-              borderRadius: '6px',
+              borderRadius: 'var(--radius-standard)',
               background: tieneFacturaIndividual ? 'var(--bg-primary)' : 'transparent',
               border: `1px solid ${tieneFacturaIndividual ? 'var(--border-color)' : 'transparent'}`,
               cursor: 'pointer',

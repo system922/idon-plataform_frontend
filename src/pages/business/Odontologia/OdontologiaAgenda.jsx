@@ -1219,7 +1219,7 @@ export default function OdontologiaAgenda() {
             `4px solid ${color}`,
           padding:
             '6px 8px',
-          borderRadius: 6,
+          borderRadius: 'var(--radius-standard)',
           fontSize: 12,
           marginBottom: 4,
           cursor: 'pointer',
@@ -1327,7 +1327,7 @@ export default function OdontologiaAgenda() {
                       'pointer',
                     padding:
                       '6px 0',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-standard)',
                     display:
                       'inline-flex',
                     alignItems:
@@ -1365,7 +1365,7 @@ export default function OdontologiaAgenda() {
                       'pointer',
                     padding:
                       '6px 0',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-standard)',
                     display:
                       'inline-flex',
                     alignItems:
@@ -1403,7 +1403,7 @@ export default function OdontologiaAgenda() {
                       'pointer',
                     padding:
                       '6px 0',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-standard)',
                     display:
                       'inline-flex',
                     alignItems:
@@ -1441,7 +1441,7 @@ export default function OdontologiaAgenda() {
                       'pointer',
                     padding:
                       '6px 0',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-standard)',
                     display:
                       'inline-flex',
                     alignItems:
@@ -1580,7 +1580,7 @@ export default function OdontologiaAgenda() {
             marginBottom: 16,
             padding:
               '12px 16px',
-            borderRadius: 8,
+            borderRadius: 'var(--radius-standard)',
             background:
               '#eff6ff',
             border:
@@ -2145,7 +2145,7 @@ export default function OdontologiaAgenda() {
                     padding:
                       '10px 32px',
                     borderRadius:
-                      8,
+                      'var(--radius-standard)',
                     border:
                       'none',
                     color:
@@ -2194,7 +2194,7 @@ export default function OdontologiaAgenda() {
                 boxShadow:
                   '0 30px 80px rgba(0,0,0,0.6)',
                 borderRadius:
-                  '20px',
+                  'var(--radius-standard)',
                 overflow:
                   'hidden',
               }}
@@ -2279,7 +2279,7 @@ export default function OdontologiaAgenda() {
                     padding:
                       '10px 28px',
                     borderRadius:
-                      10,
+                      'var(--radius-standard)',
                     color:
                       '#fff',
                     fontSize:

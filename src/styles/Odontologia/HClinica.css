@@ -54,7 +54,7 @@
 .hc-stat-icon {
   width: 56px;
   height: 56px;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -259,12 +259,12 @@
 
 .hc-search-dropdown::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-search-dropdown::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-search-dropdown::-webkit-scrollbar-thumb:hover {
@@ -501,7 +501,7 @@
   color: var(--text-muted);
   background: var(--bg-primary);
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-list-items {
@@ -516,12 +516,12 @@
 
 .hc-list-items::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-list-items::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-list-items::-webkit-scrollbar-thumb:hover {
@@ -581,7 +581,7 @@
   width: 32px;
   height: 32px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -664,12 +664,12 @@
 
 .hc-view::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-view::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-view-header {
@@ -707,7 +707,7 @@
   font-family: monospace;
   background: var(--bg-tertiary);
   padding: 4px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   border: 1px solid var(--border-color);
 }
 
@@ -766,12 +766,12 @@
 
 .hc-view-json::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-view-json::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-view-footer {
@@ -799,12 +799,12 @@
 
 .hc-form::-webkit-scrollbar-track {
   background: var(--bg-tertiary);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-form::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .hc-form-title {
@@ -959,7 +959,7 @@
 .hc-modal-close {
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   color: var(--text-muted);
   padding: 4px;
@@ -1118,7 +1118,7 @@
 .hc-patient-banner-close {
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   color: #ffffff;
   cursor: pointer;
   padding: 8px;
@@ -1336,7 +1336,7 @@
     width: 36px;
     height: 36px;
     font-size: 16px;
-    border-radius: 12px;
+    border-radius: var(--radius-standard);
   }
   
   .hc-stat-value {

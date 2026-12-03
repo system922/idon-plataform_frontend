@@ -20,7 +20,7 @@
 
 .odont-stat-card {
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 18px 20px;
   display: flex;
   align-items: center;
@@ -38,7 +38,7 @@
 .odont-stat-icon {
   width: 58px;
   height: 58px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -93,7 +93,7 @@
   margin-bottom: 20px;
   background: #ffffff;
   padding: 12px 16px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   border: 1px solid #e9edf2;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.02);
 }
@@ -101,7 +101,7 @@
 .odont-btn-icon {
   background: transparent;
   border: 1px solid #e2e8f0;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 6px 10px;
   cursor: pointer;
   color: #475569;
@@ -121,7 +121,7 @@
   color: #0f172a;
   border: 1px solid #e2e8f0;
   padding: 6px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-weight: 500;
   font-size: 13px;
   cursor: pointer;
@@ -140,7 +140,7 @@
   color: #fff;
   border: none;
   padding: 8px 18px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-weight: 500;
   font-size: 14px;
   cursor: pointer;
@@ -162,7 +162,7 @@
   align-items: center;
   background: #f1f3f4; /* gris claro estilo iOS */
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 4px 12px;
   transition: all 0.2s ease;
   min-width: 220px;
@@ -257,7 +257,7 @@
 .odont-agenda-container {
   overflow-x: auto;
   margin-top: 0px;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   border: 1px solid #e2e8f0;
   background: #ffffff;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.04);
@@ -350,7 +350,7 @@
   background: rgba(59, 130, 246, 0.08);
   border-left: 4px solid #3b82f6;
   padding: 6px 8px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   margin-bottom: 4px;
   cursor: pointer;
@@ -378,7 +378,7 @@
 .odont-agenda-cita .cita-status-badge {
   font-size: 9px;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   color: #fff;
   background: #3b82f6;
   flex-shrink: 0;
@@ -409,7 +409,7 @@
 .odont-agenda-cita .cita-actions button {
   background: rgba(0, 0, 0, 0.04);
   border: none;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   padding: 2px 6px;
   transition: background 0.15s;
@@ -443,7 +443,7 @@
 
 .odont-modal {
   background: #ffffff;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   max-width: 90vw;
   max-height: 90vh;
   width: 100%;
@@ -577,7 +577,7 @@
 .odont-modal-llamada {
   max-width: 420px !important; /* Más estrecho */
   width: 100%;
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   background: #1e293b; /* Fondo oscuro para contraste */
   box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
 }

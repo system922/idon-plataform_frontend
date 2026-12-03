@@ -319,11 +319,11 @@ function SegmentComparisonChart({ data, formatUtils }) {
         color: 'var(--text-muted)'
       }}>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 2, background: 'var(--primary)', opacity: 0.7 }} />
+          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 'var(--radius-standard)', background: 'var(--primary)', opacity: 0.7 }} />
           Clientes
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 2, background: 'var(--warning)' }} />
+          <span style={{ display: 'inline-block', width: 20, height: 3, borderRadius: 'var(--radius-standard)', background: 'var(--warning)' }} />
           Gasto promedio
         </span>
         <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
@@ -398,7 +398,7 @@ function SegmentMetricsTable({ segments, segmentConfigs, formatUtils, total }) {
                     fontWeight: 600,
                     background: `${loyaltyColor}15`,
                     padding: '2px 10px',
-                    borderRadius: '12px',
+                    borderRadius: 'var(--radius-standard)',
                     fontSize: '12px'
                   }}>
                     {loyaltyLevel}

@@ -16,7 +16,7 @@
     var(--bg-tertiary) 75%
   );
   background-size: 200% 100%;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   animation: admin-skeleton-shimmer 1.4s ease-in-out infinite;
 }
 
@@ -70,7 +70,7 @@
   padding: 16px;
   background: var(--bg-card);
   border: 1px solid var(--border-color);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
 }
 
 .admin-skeleton-table-heading {
@@ -89,7 +89,7 @@
 .admin-skeleton-table {
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
+  border-radius: var(--radius-standard);
 }
 
 .admin-skeleton-table-row {
@@ -148,7 +148,7 @@
 .admin-skeleton-chart-bars .admin-skeleton-block {
   width: min(5%, 26px);
   min-height: 12px;
-  border-radius: 3px 3px 0 0;
+  border-radius: var(--radius-standard) var(--radius-standard) 0 0;
 }
 
 .admin-skeleton-side-panel {

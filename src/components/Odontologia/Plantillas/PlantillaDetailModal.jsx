@@ -121,7 +121,7 @@ export default function PlantillaDetailModal({
                   <div key={idx} className="odonto-med-item" style={{
                     background: '#f8fafc',
                     padding: '12px 16px',
-                    borderRadius: '8px',
+                    borderRadius: 'var(--radius-standard)',
                     marginBottom: '8px',
                     border: '1px solid #e2e8f0'
                   }}>
@@ -139,7 +139,7 @@ export default function PlantillaDetailModal({
                           background: '#dbeafe',
                           color: '#1e40af',
                           padding: '2px 10px',
-                          borderRadius: '12px',
+                          borderRadius: 'var(--radius-standard)',
                           fontSize: '12px',
                           fontWeight: '600'
                         }}>
@@ -192,7 +192,7 @@ export default function PlantillaDetailModal({
               <p className="odonto-instructions-text" style={{
                 background: '#f8fafc',
                 padding: '12px 16px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #e2e8f0',
                 whiteSpace: 'pre-wrap'
               }}>
@@ -208,7 +208,7 @@ export default function PlantillaDetailModal({
               <div className="odonto-warning-box" style={{
                 background: '#fef2f2',
                 padding: '12px 16px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #fecaca',
                 display: 'flex',
                 alignItems: 'flex-start',

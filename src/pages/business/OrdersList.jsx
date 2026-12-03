@@ -82,7 +82,7 @@ export default function OrdersList() {
             style={{
               width: '100%',
               padding: '10px 12px 10px 36px',
-              borderRadius: '8px',
+              borderRadius: 'var(--radius-standard)',
               border: '1px solid #e5e7eb',
               backgroundColor: '#f9fafb',
               fontSize: '12px'
@@ -95,7 +95,7 @@ export default function OrdersList() {
           onChange={(e) => setFilters({ ...filters, status: e.target.value })}
           style={{
             padding: '10px 12px',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             border: '1px solid #e5e7eb',
             backgroundColor: '#f9fafb',
             fontSize: '12px',
@@ -113,7 +113,7 @@ export default function OrdersList() {
           onClick={loadOrders}
           style={{
             padding: '10px 16px',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             border: 'none',
             backgroundColor: '#ff8c42',
             color: '#fff',
@@ -136,14 +136,14 @@ export default function OrdersList() {
           padding: '40px',
           color: '#9ca3af',
           backgroundColor: '#f9fafb',
-          borderRadius: '8px'
+          borderRadius: 'var(--radius-standard)'
         }}>
           <p>No hay órdenes para mostrar</p>
         </div>
       ) : (
         <div style={{
           overflowX: 'auto',
-          borderRadius: '8px',
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid #e5e7eb',
           backgroundColor: '#ffffff'
         }}>
@@ -181,7 +181,7 @@ export default function OrdersList() {
                     <span style={{
                       display: 'inline-block',
                       padding: '4px 8px',
-                      borderRadius: '6px',
+                      borderRadius: 'var(--radius-standard)',
                       backgroundColor: statusColors[order.status] + '20',
                       color: statusColors[order.status],
                       fontSize: '11px',

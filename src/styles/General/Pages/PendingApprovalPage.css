@@ -31,7 +31,7 @@
 .pending-card {
   background: var(--bg-secondary, #ffffff);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius, 16px);
+  border-radius: var(--radius, var(--radius-standard));
   padding: var(--space-1, --space-1) var(--space-1, --space-1);
   max-width: 100%;
   width: 100%;
@@ -73,7 +73,7 @@
 /* ── Alertas ── */
 .pending-alert {
   padding: var(--space-3, 12px) var(--space-4, 16px);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   margin-bottom: var(--space-5, 20px);
   font-size: var(--font-size-sm, 14px);
   display: flex;
@@ -236,7 +236,7 @@
 .pending-email-banner {
   background: var(--bg-primary);
   border: var(--bg-primary);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-1, --space-0) var(--space-1, --space-1);
   display: flex;
   align-items: center;
@@ -287,7 +287,7 @@
   background: var(--primary-gradient, linear-gradient(135deg, #f97316, #ea580c));
   color: var(--text-white, #ffffff);
   border: none;
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-3, 12px) var(--space-5, 20px);
   font-weight: var(--font-weight-bold, 700);
   font-size: var(--font-size-sm, 14px);
@@ -335,7 +335,7 @@
   background: var(--bg-tertiary, #f8fafc);
   color: var(--text-secondary, #4A5568);
   border: 1px solid var(--border-color, #E2E8F0);
-  border-radius: var(--radius-sm, 8px);
+  border-radius: var(--radius-sm, var(--radius-standard));
   padding: var(--space-3, 12px) var(--space-5, 20px);
   font-weight: var(--font-weight-semibold, 600);
   font-size: var(--font-size-sm, 14px);
@@ -399,7 +399,7 @@
 
   .pending-card {
     max-width: 100%;
-    border-radius: var(--radius-md, 10px);
+    border-radius: var(--radius-md, var(--radius-standard));
     padding: var(--space-4, 16px) var(--space-3, 12px);
     box-shadow: var(--shadow, 0 2px 8px rgba(0, 0, 0, 0.06));
     margin: 0;
@@ -521,7 +521,7 @@
 
   .pending-card {
     padding: var(--space-3, 12px) var(--space-2, 8px);
-    border-radius: var(--radius-sm, 8px);
+    border-radius: var(--radius-sm, var(--radius-standard));
     min-height: calc(100vh - 80px);
     min-height: calc(100dvh - 80px);
   }

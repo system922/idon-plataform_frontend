@@ -42,7 +42,7 @@
 
 .purchase-order-products {
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 16px;
   background: var(--surface-secondary);
 }
@@ -77,7 +77,7 @@
   text-align: left;
   border: 1px solid var(--border-color);
   background: var(--background-primary);
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 12px;
   cursor: pointer;
   transition: all 0.2s;
@@ -134,7 +134,7 @@
   background: var(--warning-bg);
   color: var(--warning);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   display: inline-block;
 }
 
@@ -174,14 +174,14 @@
   color: var(--text-secondary);
   background: var(--bg-secondary);
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 /* ─── EMPTY STATE ────────────────────────────────────────────── */
 
 .purchase-order-empty {
   border: 1px dashed var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 30px;
   text-align: center;
   color: var(--text-secondary);
@@ -215,12 +215,12 @@
 
 .purchase-order-items-list::-webkit-scrollbar-track {
   background: var(--bg-secondary);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .purchase-order-items-list::-webkit-scrollbar-thumb {
   background: var(--border-color);
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
 }
 
 .purchase-order-items-list::-webkit-scrollbar-thumb:hover {
@@ -231,7 +231,7 @@
 
 .purchase-order-item {
   border: 1px solid var(--border-color);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   padding: 14px;
   background: var(--background-primary);
 }
@@ -291,7 +291,7 @@
   background: var(--warning-bg);
   color: var(--warning);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   margin-top: 2px;
 }
 
@@ -303,7 +303,7 @@
   background: var(--warning-bg);
   color: var(--warning);
   padding: 2px 8px;
-  border-radius: 4px;
+  border-radius: var(--radius-standard);
   margin-top: 2px;
 }
 

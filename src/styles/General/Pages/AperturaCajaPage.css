@@ -63,7 +63,7 @@
 /* ── Información del usuario ── */
 .apertura-user-info {
   background: #f8f9fa;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   padding: 10px 14px;
   margin-top: 0px;
   margin-bottom: 16px;
@@ -91,7 +91,7 @@
   font-size: 9px;
   font-weight: 600;
   padding: 2px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   text-transform: uppercase;
   letter-spacing: 0.5px;
 }
@@ -113,7 +113,7 @@
   border: 1px solid #fecaca;
   color: #dc2626;
   padding: 10px 14px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   display: flex;
   align-items: center;

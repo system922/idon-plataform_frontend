@@ -11,7 +11,7 @@ export default function OrtodonciaHeader({ ortodonciaId, saving, onSave }) {
       padding: '16px 20px',
       borderBottom: '1px solid #e2e8f0',
       background: '#fafbfc',
-      borderRadius: '8px 8px 0 0'
+      borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0'
     }}>
       <div>
         <h3 style={{
@@ -32,7 +32,7 @@ export default function OrtodonciaHeader({ ortodonciaId, saving, onSave }) {
               color: '#64748b',
               background: '#f1f5f9',
               padding: '2px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-standard)',
               marginLeft: '8px'
             }}>
               ID: {ortodonciaId.slice(0, 8)}

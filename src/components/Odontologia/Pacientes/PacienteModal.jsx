@@ -492,7 +492,7 @@ export const PacienteModal = ({
       >
         <div className="paciente-modal-content" style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
           {error && (
-            <div className="odonto-error-message" style={{ color: '#dc2626', fontSize: '14px', padding: '8px 12px', backgroundColor: '#fef2f2', borderRadius: '6px', border: '1px solid #fca5a5' }}>
+            <div className="odonto-error-message" style={{ color: '#dc2626', fontSize: '14px', padding: '8px 12px', backgroundColor: '#fef2f2', borderRadius: 'var(--radius-standard)', border: '1px solid #fca5a5' }}>
               {error}
             </div>
           )}
@@ -668,7 +668,7 @@ export const PacienteModal = ({
             {/* Antecedentes médicos - full width */}
             <div className="odonto-form-group" style={{ marginTop: '4px' }}>
               <label>Antecedentes médicos</label>
-              <textarea name="medical_history" value={form.medical_history} onChange={handleChange} placeholder="Historial médico relevante del paciente..." rows={2} style={{ width: '100%', padding: '8px 12px', borderRadius: '6px', border: '1px solid #d1d5db', resize: 'vertical', fontFamily: 'inherit', fontSize: '13px' }} />
+              <textarea name="medical_history" value={form.medical_history} onChange={handleChange} placeholder="Historial médico relevante del paciente..." rows={2} style={{ width: '100%', padding: '8px 12px', borderRadius: 'var(--radius-standard)', border: '1px solid #d1d5db', resize: 'vertical', fontFamily: 'inherit', fontSize: '13px' }} />
             </div>
           </form>
         </div>

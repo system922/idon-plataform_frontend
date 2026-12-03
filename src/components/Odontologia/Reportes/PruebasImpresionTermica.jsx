@@ -163,7 +163,7 @@ export default function PruebasImpresionTermica({
       <div style={{
         padding: 12,
         background: 'var(--bg-tertiary)',
-        borderRadius: 8,
+        borderRadius: 'var(--radius-standard)',
         border: '1px solid var(--border-color)',
         marginBottom: 16,
         display: 'flex',
@@ -187,7 +187,7 @@ export default function PruebasImpresionTermica({
       {resultado && (
         <div style={{
           padding: '10px 16px',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
           marginBottom: 16,
           background: resultado.success ? 'rgba(16,185,129,0.1)' : 'rgba(239,68,68,0.1)',
           border: `1px solid ${resultado.success ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}`,
@@ -205,7 +205,7 @@ export default function PruebasImpresionTermica({
       {printerError && (
         <div style={{
           padding: '10px 16px',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
           marginBottom: 16,
           background: 'rgba(239,68,68,0.1)',
           border: '1px solid rgba(239,68,68,0.2)',
@@ -238,7 +238,7 @@ export default function PruebasImpresionTermica({
         <div style={{
           padding: 12,
           background: 'var(--bg-tertiary)',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid var(--border-color)',
         }}>
           <h4 style={{ margin: '0 0 8px', fontSize: 13 }}>📋 Diagnósticos de prueba</h4>
@@ -256,7 +256,7 @@ export default function PruebasImpresionTermica({
         <div style={{
           padding: 12,
           background: 'var(--bg-tertiary)',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
           border: '1px solid var(--border-color)',
         }}>
           <h4 style={{ margin: '0 0 8px', fontSize: 13 }}>ℹ️ Información del ticket</h4>
@@ -308,7 +308,7 @@ export default function PruebasImpresionTermica({
           disabled={imprimiendo}
           style={{
             padding: '8px 16px',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-standard)',
             border: '1px solid var(--border-color)',
             background: 'var(--bg-card)',
             color: 'var(--text-primary)',

@@ -12,7 +12,7 @@
   top: 80px;
   right: 24px;
   padding: 12px 20px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
   z-index: 1000;
@@ -53,7 +53,7 @@
 .crm-stat-card {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   display: flex;
   align-items: center;
@@ -69,7 +69,7 @@
 .stat-icon {
   width: 52px;
   height: 52px;
-  border-radius: 14px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +123,7 @@
 .crm-list-panel {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 20px;
 }
 
@@ -148,7 +148,7 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #10b981;
   padding: 8px 16px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
@@ -192,7 +192,7 @@
   padding: 0 12px 0 40px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
 }
@@ -207,7 +207,7 @@
   padding: 0 32px 0 12px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   cursor: pointer;
@@ -222,7 +222,7 @@
   width: 42px;
   background: rgba(16, 185, 129, 0.15);
   border: 1px solid rgba(16, 185, 129, 0.3);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: #10b981;
   cursor: pointer;
   display: flex;
@@ -246,7 +246,7 @@
   align-items: center;
   gap: 12px;
   padding: 14px;
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   margin-bottom: 8px;
   background: rgba(0, 0, 0, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.05);
@@ -268,7 +268,7 @@
   width: 48px;
   height: 48px;
   background: linear-gradient(135deg, #10b981, #059669);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -331,7 +331,7 @@
   border: none;
   cursor: pointer;
   padding: 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   transition: all 0.2s ease;
 }
 
@@ -355,7 +355,7 @@
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
   padding: 2px 8px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 10px;
   font-weight: 600;
 }
@@ -376,7 +376,7 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #10b981;
   padding: 8px 20px;
-  border-radius: 8px;
+  border-radius: var(--radius-standard);
   cursor: pointer;
   font-weight: 600;
   transition: all 0.2s ease;
@@ -400,7 +400,7 @@
 .crm-detail-panel {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(16, 185, 129, 0.15);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   padding: 20px;
   min-height: 500px;
 }
@@ -441,7 +441,7 @@
   width: 72px;
   height: 72px;
   background: linear-gradient(135deg, #10b981, #059669);
-  border-radius: 16px;
+  border-radius: var(--radius-standard);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -468,7 +468,7 @@
   background: rgba(16, 185, 129, 0.15);
   color: #10b981;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 600;
 }
@@ -477,7 +477,7 @@
   background: rgba(239, 68, 68, 0.15);
   color: #ef4444;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 12px;
   font-weight: 600;
 }
@@ -549,7 +549,7 @@
   margin-bottom: 20px;
   padding: 16px;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 12px;
+  border-radius: var(--radius-standard);
 }
 
 .detail-notes p {
@@ -570,7 +570,7 @@
   gap: 16px;
   padding: 12px;
   background: rgba(0, 0, 0, 0.2);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   margin-bottom: 8px;
   font-size: 12px;
 }
@@ -599,7 +599,7 @@
 
 .order-status {
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
@@ -638,7 +638,7 @@
 .crm-modal {
   background: linear-gradient(135deg, #1a1f2a 0%, #141920 100%);
   border: 1px solid rgba(16, 185, 129, 0.2);
-  border-radius: 20px;
+  border-radius: var(--radius-standard);
   width: 100%;
   max-width: 550px;
   max-height: 90vh;
@@ -706,7 +706,7 @@
   padding: 10px 12px;
   background: rgba(0, 0, 0, 0.3);
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   color: rgba(255, 255, 255, 0.9);
   font-size: 13px;
   transition: all 0.2s;
@@ -749,7 +749,7 @@
   border: 1px solid rgba(239, 68, 68, 0.3);
   color: #ef4444;
   padding: 10px 20px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
   cursor: pointer;
   transition: all 0.2s;
@@ -764,7 +764,7 @@
   border: 1px solid rgba(16, 185, 129, 0.3);
   color: #10b981;
   padding: 10px 24px;
-  border-radius: 10px;
+  border-radius: var(--radius-standard);
   font-weight: 600;
   cursor: pointer;
   display: flex;
@@ -794,12 +794,12 @@
 .detail-orders .orders-list::-webkit-scrollbar-track,
 .crm-modal-body::-webkit-scrollbar-track {
   background: rgba(255, 255, 255, 0.05);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }
 
 .crm-customers-list::-webkit-scrollbar-thumb,
 .detail-orders .orders-list::-webkit-scrollbar-thumb,
 .crm-modal-body::-webkit-scrollbar-thumb {
   background: rgba(16, 185, 129, 0.3);
-  border-radius: 3px;
+  border-radius: var(--radius-standard);
 }

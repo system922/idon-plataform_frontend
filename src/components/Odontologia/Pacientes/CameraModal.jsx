@@ -240,7 +240,7 @@ export const CameraModal = ({ isOpen, onCapture, onClose }) => {
                 style={{
                   width: '100%',
                   maxHeight: '400px',
-                  borderRadius: '8px',
+                  borderRadius: 'var(--radius-standard)',
                   background: '#1a1a2e',
                   display: 'block'
                 }}
@@ -257,7 +257,7 @@ export const CameraModal = ({ isOpen, onCapture, onClose }) => {
               style={{
                 width: '100%',
                 maxHeight: '400px',
-                borderRadius: '8px',
+                borderRadius: 'var(--radius-standard)',
                 objectFit: 'contain',
                 background: '#1a1a2e'
               }}

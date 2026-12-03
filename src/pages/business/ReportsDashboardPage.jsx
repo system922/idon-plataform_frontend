@@ -54,7 +54,7 @@ export default function ReportsDashboardPage() {
         {/* Ventas */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px',
           display: 'flex',
@@ -74,7 +74,7 @@ export default function ReportsDashboardPage() {
         {/* Ingresos */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px', display: 'flex', flexDirection: 'column'
         }}>
@@ -87,7 +87,7 @@ export default function ReportsDashboardPage() {
         {/* Egresos */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px', display: 'flex', flexDirection: 'column'
         }}>
@@ -100,7 +100,7 @@ export default function ReportsDashboardPage() {
         {/* Ticket promedio */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px', display: 'flex', flexDirection: 'column'
         }}>
@@ -113,7 +113,7 @@ export default function ReportsDashboardPage() {
         {/* Clientes */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px', display: 'flex', flexDirection: 'column'
         }}>
@@ -126,7 +126,7 @@ export default function ReportsDashboardPage() {
         {/* Producto destacado */}
         <div style={{
           background: 'var(--color-card)',
-          borderRadius: 10,
+          borderRadius: 'var(--radius-standard)',
           border: '1.5px solid var(--color-border)',
           padding: '19px 20px', display: 'flex', flexDirection: 'column'
         }}>
@@ -137,7 +137,7 @@ export default function ReportsDashboardPage() {
 
       {/* Pequeña gráfica demo, reemplaza por react-chartjs-2 si deseas */}
       <div style={{
-        background: 'var(--color-card)', borderRadius: 14, border: '1.8px solid var(--color-border)',
+        background: 'var(--color-card)', borderRadius: 'var(--radius-standard)', border: '1.8px solid var(--color-border)',
         padding: '24px 20px', marginBottom: 24, marginTop: 0, maxWidth: 600
       }}>
         <div style={{ fontWeight: 700, fontSize: 15, color: '#6842fe', marginBottom: 10 }}>
@@ -149,7 +149,7 @@ export default function ReportsDashboardPage() {
               <div style={{
                 height: (d.value * 1.5) + 10,
                 background: 'linear-gradient(135deg,#6842fe 0%,#7c3aed 100%)',
-                borderRadius: '9px 9px 0 0',
+                borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0',
                 margin: '0 auto',
                 width: 27,
                 transition: 'height 0.3s'
@@ -164,7 +164,7 @@ export default function ReportsDashboardPage() {
       {/* Top productos lista */}
       <div style={{
         background: 'var(--color-card)',
-        borderRadius: 10, border: '1.5px solid var(--color-border)',
+        borderRadius: 'var(--radius-standard)', border: '1.5px solid var(--color-border)',
         padding: '18px 12px'
       }}>
         <div style={{

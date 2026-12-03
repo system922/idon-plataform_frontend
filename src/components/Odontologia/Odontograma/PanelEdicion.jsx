@@ -54,7 +54,7 @@ export default function PanelEdicion({ toothNumber, data, onUpdate, onClose }) {
               onClick={() => conditions.includes(key) ? handleRemoveCondition(key) : handleAddCondition(key)}
               style={{
                 padding: '4px 10px',
-                borderRadius: 20,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #ccc',
                 background: conditions.includes(key) ? color : '#f1f5f9',
                 color: conditions.includes(key) ? '#fff' : '#333',
@@ -77,7 +77,7 @@ export default function PanelEdicion({ toothNumber, data, onUpdate, onClose }) {
               onClick={() => handleToggleSurface(surf)}
               style={{
                 padding: '4px 12px',
-                borderRadius: 20,
+                borderRadius: 'var(--radius-standard)',
                 border: '1px solid #ccc',
                 background: surfaces.includes(surf) ? '#3b82f6' : '#f1f5f9',
                 color: surfaces.includes(surf) ? '#fff' : '#333',
@@ -97,7 +97,7 @@ export default function PanelEdicion({ toothNumber, data, onUpdate, onClose }) {
           type="text"
           value={treatment}
           onChange={(e) => setTreatment(e.target.value)}
-          style={{ width: '100%', marginTop: 6, padding: 8, borderRadius: 6, border: '1px solid #ccc' }}
+          style={{ width: '100%', marginTop: 6, padding: 8, borderRadius: 'var(--radius-standard)', border: '1px solid #ccc' }}
           placeholder="Ej: Endodoncia, Obturación..."
         />
       </div>
@@ -111,7 +111,7 @@ export default function PanelEdicion({ toothNumber, data, onUpdate, onClose }) {
           background: '#0f172a',
           color: '#fff',
           border: 'none',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-standard)',
           cursor: 'pointer',
           fontWeight: 600,
         }}

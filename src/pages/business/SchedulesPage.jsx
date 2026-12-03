@@ -54,7 +54,7 @@ export default function ShiftsPage() {
         background: 'var(--color-primary)',
         color: 'white',
         border: 'none',
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-standard)',
         cursor: 'pointer',
         display: 'flex',
         alignItems: 'center',
@@ -70,7 +70,7 @@ export default function ShiftsPage() {
         background: 'var(--color-primary)',
         color: 'white',
         border: 'none',
-        borderRadius: '6px',
+        borderRadius: 'var(--radius-standard)',
         cursor: 'pointer',
         fontWeight: '600'
       }}>
@@ -96,7 +96,7 @@ export default function ShiftsPage() {
           <div key={s.id} style={{
             background: 'var(--color-card)',
             border: '1px solid var(--color-border)',
-            borderRadius: '8px',
+            borderRadius: 'var(--radius-standard)',
             padding: '18px',
             color: 'var(--color-text)',
             display: 'flex',
@@ -130,7 +130,7 @@ export default function ShiftsPage() {
               <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
                 <FiClock size={13} /> 
                 {s.entry} <span style={{color:'#aaa'}}>a</span> {s.exit}
-                <span style={{marginLeft:8, background:'rgba(104,66,254,0.06)', borderRadius:6, padding:'2px 9px'}}>
+                <span style={{marginLeft:8, background:'rgba(104,66,254,0.06)', borderRadius:'var(--radius-standard)', padding:'2px 9px'}}>
                   {s.break && <>Descanso: <span style={{fontWeight:'500'}}>{s.break}</span></>}
                 </span>
               </div>
@@ -142,7 +142,7 @@ export default function ShiftsPage() {
                 background: 'var(--color-primary)',
                 color: 'white',
                 border: 'none',
-                borderRadius: '4px',
+                borderRadius: 'var(--radius-standard)',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -161,7 +161,7 @@ export default function ShiftsPage() {
                   background: '#c33',
                   color: 'white',
                   border: 'none',
-                  borderRadius: '4px',
+                  borderRadius: 'var(--radius-standard)',
                   cursor: 'pointer',
                   display: 'flex',
                   alignItems: 'center',
