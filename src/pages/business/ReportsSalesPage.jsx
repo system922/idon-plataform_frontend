@@ -107,7 +107,7 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
 
   const factura = detail?.factura || {};
   const orden = detail?.orden || {};
-  const descuento = Number(factura.descuento ?? sale.descuento ?? 0);
+  const descuento = Number(factura.descuento ?? sale?.descuento ?? 0);
 
   return (
     <Modal
