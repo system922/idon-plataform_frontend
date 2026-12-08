@@ -1,4 +1,17 @@
 {
+  "rewrites": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*(facebookexternalhit|Facebot|LinkedInBot|Twitterbot|Xbot|WhatsApp|TelegramBot|Slackbot|Discordbot|Pinterestbot).*"
+        }
+      ],
+      "destination": "/api/social-preview"
+    }
+  ],
   "headers": [
     {
       "source": "/static/(.*)",
