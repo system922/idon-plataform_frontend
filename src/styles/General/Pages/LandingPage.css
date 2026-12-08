@@ -2846,6 +2846,9 @@ picture img {
 
 .landing-device-viewport {
   display: flex;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   min-height: 0;
   flex: 1 1 0;
   align-items: center;
@@ -2856,6 +2859,9 @@ picture img {
 .landing-devices {
   display: grid;
   width: min(1300px, 100%, calc(320vh - 850px));
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   grid-template-columns:
     minmax(0, 1fr)
     min(clamp(190px, 15vw, 250px), max(80px, calc(45vh - 40px)))
@@ -2885,7 +2891,7 @@ picture img {
 }
 
 .landing-device__monitor-frame {
-  aspect-ratio: 16 / 8;
+  aspect-ratio: 1918 / 832;
   padding: 1px;
   border: 3px solid #2a2a3e;
   border-radius: 8px;
@@ -2902,8 +2908,10 @@ picture img {
 .landing-device__screen img {
   display: block;
   width: 100%;
-  height: 100%;
-  object-fit: fill;
+  max-width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
 }
 
 .landing-device__monitor-neck {
@@ -3024,6 +3032,9 @@ picture img {
   bottom: clamp(0.5rem, 2vh, 1.25rem);
   left: 0;
   display: flex;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
   flex: 0 0 auto;
   align-items: center;
   justify-content: center;
@@ -3122,14 +3133,22 @@ picture img {
 
 @media (max-width: 768px) {
   .landing-product {
+    height: auto;
+    max-height: none;
+    min-height: 0;
+    justify-content: flex-start;
     padding-top: clamp(0.75rem, 3vh, 1.5rem);
     padding-bottom: clamp(0.75rem, 3vh, 1.5rem);
   }
 
+  .landing-device-viewport {
+    flex: 0 0 clamp(300px, 44vh, 340px);
+  }
+
   .landing-devices {
-    grid-template-columns: minmax(0, 1fr) min(28vw, 150px) min(18vw, 96px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(24vw, 120px)) minmax(0, min(16vw, 80px));
     align-items: end;
-    gap: 0.5rem;
+    gap: clamp(0.35rem, 1.5vw, 0.65rem);
     padding: 0 0.25rem 0.75rem;
   }
 
@@ -3157,19 +3176,25 @@ picture img {
 
   .landing-devices--desktop .landing-device--desktop {
     grid-column: 1;
-    width: min(90vw, 720px, calc(210vh - 483px));
+    width: min(90vw, 600px, calc(210vh - 483px), 100%);
   }
 
   .landing-devices--tablet .landing-device--tablet {
     grid-column: 1;
-    width: min(55vw, 300px, max(120px, calc(70vh - 161px)));
+    width: min(55vw, 220px, max(120px, calc(70vh - 161px)));
     justify-self: center;
   }
 
   .landing-devices--phone .landing-device--phone {
     grid-column: 1;
-    width: min(34vw, 180px, max(90px, calc(44vh - 101px)));
+    width: min(34vw, 160px, max(90px, calc(44vh - 101px)));
     justify-self: center;
+  }
+
+  .landing-carousel-controls {
+    position: static;
+    inset: auto;
+    margin: 0.5rem auto 0;
   }
 }
 
@@ -3186,7 +3211,8 @@ picture img {
   }
 
   .landing-devices {
-    column-gap: 0.75rem;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(22vw, 100px)) minmax(0, min(15vw, 70px));
+    column-gap: clamp(0.35rem, 2vw, 0.65rem);
   }
 
   .landing-devices--tablet .landing-device--tablet {
