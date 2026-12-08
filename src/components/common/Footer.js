@@ -15,7 +15,7 @@ export default function Footer({ variant = 'dark' }) {
         </span>
         <span className="saas-footer__version">v2.0.1</span>
         <span className="saas-footer__divider" />
-        <span className="saas-footer__copy">© 2026 IDON CONTROL by SYSTEM DESIGN</span>
+        <span className="saas-footer__copy">© 2026 IDON CONTROL v2.0.1 by SYSTEM DESIGN</span>
       </div>
 
       <div className="saas-footer__links">
