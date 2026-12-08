@@ -1,231 +1,148 @@
-/* ============================================================
-   FOOTER.CSS - IDON SaaS Footer
-   Usa variables de general-variables.css
-   ============================================================ */
-
 .saas-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4, 16px);
-  padding: var(--space-2, 11px) var(--space-6, 24px);
   width: 100%;
-  box-sizing: border-box;
   flex-shrink: 0;
+  box-sizing: border-box;
+  padding: 0.45rem 1rem;
+  border-top: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #4a5568;
   font-family: var(--font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif);
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1.4;
   -webkit-font-smoothing: antialiased;
 }
 
 .saas-footer--dark {
-  background: var(--bg-tertiary);
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  background: #f7fafc;
 }
 
 .saas-footer--light {
-  background: transparent;
-  border-top: 1px solid var(--border-color, rgba(0, 0, 0, 0.08));
+  background: #fff;
 }
 
-/* ── Brand ── */
+.saas-footer__content {
+  display: flex;
+  width: 100%;
+  max-width: 1200px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0 auto;
+}
+
 .saas-footer__brand {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: var(--space-2, 10px);
-  flex-shrink: 0;
+  gap: 0.45rem;
+  white-space: nowrap;
 }
 
 .saas-footer__logo {
-  font-size: var(--font-size-sm, 13px);
-  font-weight: var(--font-weight-extrabold, 800);
-  letter-spacing: -0.3px;
+  display: inline-flex;
+  align-items: baseline;
+  color: #111827;
+  font-size: 0.85rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1;
 }
 
-.saas-footer__logo-id {
-  color: var(--text-muted, #1A202C);
-}
-
-.saas-footer--dark .saas-footer__logo-id {
-  color: var(--text-white, #ffffff);
-}
-.saas-footer--light .saas-footer__logo-id {
-  color: var(--text-primary, #1A202C);
+.saas-footer__logo-id,
+.saas-footer__logo-name {
+  color: #111827;
 }
 
 .saas-footer__logo-on {
-  color: var(--primary, #f97316);
+  color: #f97316;
+}
+
+.saas-footer__version-separator {
+  color: #a0aec0;
 }
 
 .saas-footer__version {
-  font-size: var(--font-size-xs, 10px);
-  font-weight: var(--font-weight-semibold, 600);
-  color: var(--text-muted, rgba(255, 255, 255, 0.22));
-  background: rgba(255, 255, 255, 0.06);
-  padding: 2px 7px;
-  border-radius: var(--radius-standard);
-  letter-spacing: 0.3px;
-}
-
-.saas-footer--light .saas-footer__version {
-  color: var(--text-dim, rgba(0, 0, 0, 0.3));
-  background: var(--bg-tertiary, rgba(0, 0, 0, 0.05));
-}
-
-.saas-footer__divider {
-  width: 1px;
-  height: var(--space-3, 12px);
-  background: rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-}
-
-.saas-footer--light .saas-footer__divider {
-  background: var(--border-color, rgba(0, 0, 0, 0.12));
+  color: #4a5568;
+  font-size: 0.75rem;
+  font-weight: 400;
 }
 
 .saas-footer__copy {
-  font-size: var(--font-size-xs, 11px);
-  color: var(--text-muted, rgba(255, 255, 255, 0.3));
+  flex: 1 1 auto;
+  color: #4a5568;
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: center;
   white-space: nowrap;
-  letter-spacing: 0.2px;
 }
 
-.saas-footer--light .saas-footer__copy {
-  color: var(--text-muted, rgba(0, 0, 0, 0.4));
-}
-
-/* ── Links ── */
 .saas-footer__links {
   display: flex;
+  flex: 0 0 auto;
   align-items: center;
-  gap: var(--space-2, 8px);
-  flex-shrink: 0;
-}
-
-.saas-footer__sep {
-  font-size: var(--font-size-xs, 11px);
-  color: var(--text-dim, rgba(255, 255, 255, 0.12));
-  user-select: none;
-}
-
-.saas-footer--light .saas-footer__sep {
-  color: var(--text-dim, rgba(0, 0, 0, 0.15));
+  gap: 0.45rem;
+  white-space: nowrap;
 }
 
 .saas-footer__link {
-  background: none;
-  border: none;
-  padding: 0;
-  font-family: inherit;
-  font-size: var(--font-size-xs, 11px);
-  cursor: pointer;
-  color: var(--text-muted, rgba(255, 255, 255, 0.3));
-  transition: color var(--transition-fast, 0.15s ease);
-  text-decoration: none;
-  white-space: nowrap;
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: var(--space-1, 4px);
-}
-
-.saas-footer--light .saas-footer__link {
-  color: var(--text-muted, rgba(0, 0, 0, 0.4));
+  gap: 0.35rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #4a5568;
+  cursor: pointer;
+  font: inherit;
+  text-decoration: none;
+  transition: color 150ms ease;
 }
 
 .saas-footer__link:hover {
-  color: var(--text-primary, rgba(255, 255, 255, 0.75));
+  color: #f97316;
 }
 
-.saas-footer--light .saas-footer__link:hover {
-  color: var(--text-primary, rgba(0, 0, 0, 0.75));
+.saas-footer__link:focus-visible {
+  border-radius: 2px;
+  outline: 2px solid #f97316;
+  outline-offset: 3px;
 }
 
-/* WhatsApp dot */
+.saas-footer__sep {
+  color: #a0aec0;
+  user-select: none;
+}
+
 .saas-footer__wa-dot {
-  width: 6px;
-  height: 6px;
+  width: 0.4rem;
+  height: 0.4rem;
+  flex: 0 0 auto;
   border-radius: 50%;
-  background: var(--success, #25d366);
-  box-shadow: 0 0 5px var(--success-bg, rgba(37, 211, 102, 0.55));
-  flex-shrink: 0;
+  background: #25d366;
 }
-
-.saas-footer__link--whatsapp:hover {
-  color: var(--success, #25d366) !important;
-}
-
-/* ============================================================
-   ✅ RESPONSIVE - TODO EN UNA SOLA FILA
-   ============================================================ */
 
 @media (max-width: 768px) {
   .saas-footer {
-    flex-direction: row;  /* ← Mantener en fila */
-    flex-wrap: wrap;      /* ← Permitir wrap si es necesario */
+    padding: 0.5rem 0.75rem;
+  }
+
+  .saas-footer__content {
+    flex-direction: column;
     justify-content: center;
-    gap: 6px 14px;        /* ← Espacio reducido */
-    padding: 10px 12px;
-  }
-
-  .saas-footer__brand {
-    gap: 6px;
-  }
-
-  .saas-footer__logo {
-    font-size: 12px;
-  }
-
-  .saas-footer__version {
-    font-size: 8px;
-    padding: 1px 5px;
+    gap: 0.3rem;
+    text-align: center;
   }
 
   .saas-footer__copy {
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .saas-footer__divider {
-    height: 10px;
+    flex: 0 1 auto;
+    white-space: normal;
   }
 
   .saas-footer__links {
-    gap: 4px;
-  }
-
-  .saas-footer__link {
-    font-size: 10px;
-  }
-
-  .saas-footer__sep {
-    font-size: 10px;
-  }
-
-  .saas-footer__wa-dot {
-    width: 5px;
-    height: 5px;
-  }
-}
-
-/* ─── Móviles muy pequeños ─── */
-@media (max-width: 480px) {
-  .saas-footer {
-    gap: 4px 10px;
-    padding: 8px 8px;
-  }
-
-  .saas-footer__logo {
-    font-size: 11px;
-  }
-
-  .saas-footer__copy {
-    font-size: 9px;
-  }
-
-  .saas-footer__link {
-    font-size: 9px;
-  }
-
-  .saas-footer__divider {
-    height: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.15rem 0.4rem;
+    white-space: normal;
   }
 }
