@@ -4,8 +4,9 @@
   "description": "IDON: Software de gestión para negocios en Ecuador. Facturación electrónica SRI, control de inventario, POS y CRM desde $10/mes. ¡Simplifica tu negocio hoy!",
   "icons": [
     {
-      "src": "favicon_1.ico",
-      "type": "image/x-icon"
+      "src": "favicon.ico",
+      "type": "image/x-icon",
+      "sizes": "256x256"
     },
     {
       "src": "isotipo_512.png",
