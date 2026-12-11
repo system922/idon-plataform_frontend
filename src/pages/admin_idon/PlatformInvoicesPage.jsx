@@ -104,9 +104,17 @@ export default function PlatformInvoicesPage() {
   const handleRetry = async (invoice) => {
     setActingInvoice(invoice.billing_history_id);
     try {
-      await adminApi.post(`/admin/einvoicing/payments/${invoice.billing_history_id}/emit`, {});
+      const result = await adminApi.post(`/admin/einvoicing/payments/${invoice.billing_history_id}/emit?retry=true`, {});
       await load();
-      await alert.success('Factura emitida y enviada a autorización del SRI.', 'Factura Emitida');
+      const status = result.data?.status || result.data?.data?.status;
+      if (status === 'pendiente') {
+        await alert.info(
+          'La factura está pendiente de autorización por el SRI.',
+          'Factura Pendiente'
+        );
+      } else {
+        await alert.success('Factura emitida y enviada a autorización del SRI.', 'Factura Emitida');
+      }
     } catch (retryError) {
       alert.error(`No se pudo emitir la factura: ${retryError.response?.data?.message || retryError.message}`);
     } finally {
@@ -197,7 +205,7 @@ export default function PlatformInvoicesPage() {
                 )}
               </>
             )}
-            {!invoice.invoice_id && ['error', 'pendiente'].includes(invoice.invoice_status) && (
+            {['error', 'pendiente'].includes(status) && (
               <button
                 type="button"
                 disabled={actingInvoice === invoice.billing_history_id}
