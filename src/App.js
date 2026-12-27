@@ -24,6 +24,7 @@ import { businessRoutes } from './routes/businessRoutes';
 import { useBusinessNavigation } from './hooks/useBusinessNavigation';
 import { PlatformAdminRouteGuard } from './components/RouteGuard';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
+import AppUpdateNotice from './components/AppUpdateNotice';
 
 import AdminLayout from './admin/layout/AdminLayout';
 const AdminDashboard = lazy(() => import('./pages/admin_idon/AdminDashboard'));
@@ -1093,9 +1094,16 @@ function AppContent() {
 // =============================================
 function AppShell() {
   const location = useLocation();
-  if (location.pathname === '/terms-and-conditions') return <TermsAndConditions />;
-  if (location.pathname === '/privacy-policy') return <PrivacyPolicy />;
-  return <AppContent />;
+  return (
+    <>
+      <AppUpdateNotice />
+      {location.pathname === '/terms-and-conditions'
+        ? <TermsAndConditions />
+        : location.pathname === '/privacy-policy'
+          ? <PrivacyPolicy />
+          : <AppContent />}
+    </>
+  );
 }
 
 // =============================================

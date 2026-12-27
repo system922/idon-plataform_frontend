@@ -34,7 +34,7 @@
   },
   "scripts": {
     "start": "craco start",
-    "prebuild": "node -e \"require('fs').writeFileSync('public/meta.json', JSON.stringify({v: Date.now()}))\"",
+    "prebuild": "node -e \"const fs=require('fs'); const v=process.env.VERCEL_URL || process.env.VERCEL_GIT_COMMIT_SHA || Date.now(); fs.writeFileSync('public/meta.json', JSON.stringify({v:String(v)}));\"",
     "build": "cross-env DISABLE_ESLINT_PLUGIN=true craco build",
     "eject": "react-scripts eject"
   },

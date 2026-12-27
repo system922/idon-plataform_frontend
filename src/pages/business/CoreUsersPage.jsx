@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
@@ -27,12 +27,18 @@ import '../../styles/General/Pages/UsersPage.css';
 
 export default function CoreUsersPage() {
   const { user } = useSession();
+  const {
+    ownerBusinesses: ownerTreeBusinesses = [],
+    ownerTreeLoading = false,
+    ownerTreeError,
+  } = useOutletContext() || {};
   const { getPagePermissions } = useBusinessNavigation();
   const [searchParams] = useSearchParams();
   const isOwner = user?.isOwner === true ||
     user?.is_owner === true ||
     user?.userType === 'owner' ||
     user?.roleCode === 'owner';
+  const ownerBusinesses = isOwner ? ownerTreeBusinesses : [];
   const selectedBusinessId = isOwner ? searchParams.get('businessId') || '' : '';
   const pagePermissions = getPagePermissions('core', 'core.users');
   const canCreateUsers = isOwner || pagePermissions.canCreate === true;
@@ -54,7 +60,6 @@ export default function CoreUsersPage() {
   const [modalError, setModalError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
   const [businessUsers, setBusinessUsers] = useState([]);
-  const [ownerBusinesses, setOwnerBusinesses] = useState([]);
   const [branchOptions, setBranchOptions] = useState([]);
   const [assignmentUser, setAssignmentUser] = useState(null);
   const [selectedBranchIds, setSelectedBranchIds] = useState([]);
@@ -225,17 +230,16 @@ export default function CoreUsersPage() {
   }, [editingUser, form]);
 
   const load = useCallback(async () => {
+    if (isOwner && ownerTreeLoading) return;
     setLoading(true);
     setLoadError('');
     try {
       if (isOwner) {
-        const ownerTreeResponse = await fetchWithAuth('/owner/tree');
-        const ownerTreeData = await ownerTreeResponse.json();
-        if (!ownerTreeResponse.ok || !Array.isArray(ownerTreeData.data)) {
-          throw new Error(ownerTreeData.message || ownerTreeData.error || 'No se pudieron cargar los empresas del dueño');
+        if (ownerTreeError) {
+          throw new Error(ownerTreeError);
         }
 
-        const businesses = ownerTreeData.data;
+        const businesses = ownerBusinesses;
         const businessesToLoad = selectedBusinessId
           ? businesses.filter(business => String(business.id) === String(selectedBusinessId))
           : businesses;
@@ -308,7 +312,6 @@ export default function CoreUsersPage() {
           };
         }));
 
-        setOwnerBusinesses(businesses);
         setUsers(businessData.flatMap(item => item.users));
         setRoles(businessData.flatMap(item => item.roles));
         setBusinessUsers(businessData.flatMap(item => item.businessUsers));
@@ -328,7 +331,6 @@ export default function CoreUsersPage() {
               }))
             : []
         );
-        setOwnerBusinesses([]);
         setBusinessUsers(
           Array.isArray(data.users)
             ? data.users.map(userRecord => ({
@@ -353,7 +355,13 @@ export default function CoreUsersPage() {
     } finally {
       setLoading(false);
     }
-  }, [isOwner, selectedBusinessId]);
+  }, [
+    isOwner,
+    ownerBusinesses,
+    ownerTreeError,
+    ownerTreeLoading,
+    selectedBusinessId,
+  ]);
 
   useEffect(() => {
     if (isOwner) return;

@@ -9,7 +9,7 @@ import SidebarModern, {
   resolveMappedSidebarIcon,
 } from '../../components/SidebarModern';
 import {
-  FiAlertCircle, FiMenu, FiRefreshCw, FiX,
+  FiAlertCircle, FiMenu, FiX,
 } from 'react-icons/fi';
 import Footer from '../../components/common/Footer';
 
@@ -19,13 +19,11 @@ import CashCloseSummaryModal from '../../pages/business/CashCloseSummaryModal';
 import { usePrinterService } from '../../services/usePrinterService';
 import { useQzTray } from '../../components/useQzTray';
 import { useAutoPrint } from '../../hooks/useAutoPrint';
-import { useAppVersion } from '../../hooks/useAppVersion';
 import Modal from '../../components/General/Modal';
 import { ButtonGroup, IconTextButton } from '../../components/General/Button';
 // BusinessLayout.jsx - Agregar al inicio del archivo
 import LoadingOverlay from '../../components/General/LoadingOverlay';
 import RouteContentFallback from '../../components/General/RouteContentFallback';
-import '../../styles/General/Components/AppUpdateNotice.css';
 import { subscribeToSocketEvent } from '../../services/socketManager';
 import { PageMetaProvider } from '../../context/PageMetaContext';
 import { InboxProvider } from '../../hooks/useInbox';
@@ -607,8 +605,6 @@ export default function BusinessLayout() {
     onPrinterError: reportPrinterError,
   });
 
-  const { updateReady, countdown } = useAppVersion();
-
   const { playOrderReady } = useSoundAlert();
 
   useEffect(() => {
@@ -1014,22 +1010,6 @@ export default function BusinessLayout() {
         businessId={new URLSearchParams(location.search).get('businessId')}
       >
         <>
-      {updateReady && (
-        <div className="app-update-notice" role="status" aria-live="polite">
-          <span className="app-update-notice__icon" aria-hidden="true">
-            <FiRefreshCw size={18} />
-          </span>
-          <span className="app-update-notice__copy">
-            <strong>Nueva versión disponible</strong>
-            <span>Actualizando en {countdown}s. Guarda tu trabajo.</span>
-          </span>
-          <span className="app-update-notice__countdown" aria-label={`Actualizando en ${countdown} segundos`}>
-            {countdown}
-            <small>s</small>
-          </span>
-        </div>
-      )}
-
       {aperturaChecked && closedToday && !mostrarCierreForm && !isClosedCashSummaryRoute && !mostrarResumenCierre && (
         <Modal
           isOpen={true}

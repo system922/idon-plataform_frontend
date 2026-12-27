@@ -184,7 +184,7 @@ export const SessionProvider = ({ children }) => {
   }, []);
 
   // ─── Función auxiliar para cargar negocios ──────────────────────────
-  const loadBusinesses = useCallback(async (userData) => {
+  const loadBusinesses = useCallback(async (userData, knownBusinesses) => {
     if (userData?.userType === 'admin_idon') {
       setBusinesses([]);
       setBusinessContext(null, null);
@@ -230,66 +230,69 @@ export const SessionProvider = ({ children }) => {
     sessionStorage.removeItem('activeEmissionPointId');
 
     try {
-      const bizResponse = await api.get('/auth/businesses');
-      if (bizResponse.data?.ok && Array.isArray(bizResponse.data?.data)) {
-        const bizList = bizResponse.data.data;
-        setBusinesses(bizList);
-        const hasMultiple = bizList.length > 1;
-        setRequiresBusinessSelection(hasMultiple);
-        if (bizList.length === 1 && !isOwner) {
-          const singleBiz = bizList[0];
-          const selectionResponse = await api.post('/auth/select-business', {
-            businessId: singleBiz.id,
-          });
-          const selection = selectionResponse.data?.data;
-          const selectedUser = selection?.user;
-          if (!selectionResponse.data?.success || !selectedUser?.businessId) {
-            throw new Error('No se pudo seleccionar el negocio disponible');
-          }
-          const biz = {
-            ...singleBiz,
-            ...selectedUser.business,
-            id: selectedUser.businessId,
-            schemaName: selectedUser.schemaName || singleBiz.schemaName ||
-              singleBiz.schema_name,
-          };
-          setSelectedBusiness(biz);
-          setBusinessContext(biz.id, biz.schemaName);
-          const selectedBranches = Array.isArray(selection.branches)
-            ? selection.branches
-            : [];
-          setBranches(selectedBranches);
-          sessionStorage.setItem('activeBranches', JSON.stringify(selectedBranches));
-          if (selectedBranches.length === 1) {
-            const branchResponse = await api.post('/auth/select-branch', {
-              branchId: selectedBranches[0].id,
-            });
-            const branch = branchResponse.data?.data?.branch;
-            if (!branchResponse.data?.success || !branch?.id) {
-              throw new Error('No se pudo seleccionar la sucursal disponible');
-            }
-
-            const branchId = String(branch.id);
-            const availableEmissionPoints = Array.isArray(branch.emissionPoints)
-              ? branch.emissionPoints.filter(point => point.available !== false)
-              : [];
-            setActiveBranchId(branchId);
-            setActiveCashSession(null);
-            sessionStorage.setItem('activeBranchId', branchId);
-            setEmissionPoints(availableEmissionPoints);
-            setUser(current => current
-              ? { ...current, branchId }
-              : current);
-            setRequiresBranchSelection(false);
-            setActiveEmissionPointId(null);
-            sessionStorage.removeItem('activeEmissionPointId');
-            setRequiresEmissionPointSelection(false);
-          } else {
-            setRequiresBranchSelection(selectedBranches.length > 1);
-          }
+      let bizList = knownBusinesses;
+      if (!Array.isArray(bizList)) {
+        const bizResponse = await api.get('/auth/businesses');
+        if (!bizResponse.data?.ok || !Array.isArray(bizResponse.data?.data)) {
+          throw new Error('El servidor devolvió una lista de empresas inválida');
         }
-      } else {
-        throw new Error('El servidor devolvió una lista de empresas inválida');
+        bizList = bizResponse.data.data;
+      }
+
+      setBusinesses(bizList);
+      const hasMultiple = bizList.length > 1;
+      setRequiresBusinessSelection(hasMultiple);
+      if (bizList.length === 1 && !isOwner) {
+        const singleBiz = bizList[0];
+        const selectionResponse = await api.post('/auth/select-business', {
+          businessId: singleBiz.id,
+        });
+        const selection = selectionResponse.data?.data;
+        const selectedUser = selection?.user;
+        if (!selectionResponse.data?.success || !selectedUser?.businessId) {
+          throw new Error('No se pudo seleccionar el negocio disponible');
+        }
+        const biz = {
+          ...singleBiz,
+          ...selectedUser.business,
+          id: selectedUser.businessId,
+          schemaName: selectedUser.schemaName || singleBiz.schemaName ||
+            singleBiz.schema_name,
+        };
+        setSelectedBusiness(biz);
+        setBusinessContext(biz.id, biz.schemaName);
+        const selectedBranches = Array.isArray(selection.branches)
+          ? selection.branches
+          : [];
+        setBranches(selectedBranches);
+        sessionStorage.setItem('activeBranches', JSON.stringify(selectedBranches));
+        if (selectedBranches.length === 1) {
+          const branchResponse = await api.post('/auth/select-branch', {
+            branchId: selectedBranches[0].id,
+          });
+          const branch = branchResponse.data?.data?.branch;
+          if (!branchResponse.data?.success || !branch?.id) {
+            throw new Error('No se pudo seleccionar la sucursal disponible');
+          }
+
+          const branchId = String(branch.id);
+          const availableEmissionPoints = Array.isArray(branch.emissionPoints)
+            ? branch.emissionPoints.filter(point => point.available !== false)
+            : [];
+          setActiveBranchId(branchId);
+          setActiveCashSession(null);
+          sessionStorage.setItem('activeBranchId', branchId);
+          setEmissionPoints(availableEmissionPoints);
+          setUser(current => current
+            ? { ...current, branchId }
+            : current);
+          setRequiresBranchSelection(false);
+          setActiveEmissionPointId(null);
+          sessionStorage.removeItem('activeEmissionPointId');
+          setRequiresEmissionPointSelection(false);
+        } else {
+          setRequiresBranchSelection(selectedBranches.length > 1);
+        }
       }
     } catch (error) {
       console.error('Error cargando empresas del usuario:', error);
@@ -535,7 +538,10 @@ export const SessionProvider = ({ children }) => {
         }
 
         if (!userData.businessId) {
-          await loadBusinesses(normalizedUser);
+          await loadBusinesses(
+            normalizedUser,
+            Array.isArray(bizList) ? bizList : undefined
+          );
         }
         scheduleTokenRefresh();
         

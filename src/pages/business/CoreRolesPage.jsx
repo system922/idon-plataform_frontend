@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
-import { useSearchParams } from 'react-router-dom';
+import { useOutletContext, useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
@@ -147,6 +147,10 @@ function RoleModal({ role, onClose, onSave, saving, modules, compact = false }) 
 
 export default function RolesPage() {
   const { user, loading: sessionLoading } = useSession();
+  const {
+    ownerBusinesses = [],
+    ownerTreeLoading = false,
+  } = useOutletContext() || {};
   const [searchParams] = useSearchParams();
   const selectedBusinessId = searchParams.get('businessId') || '';
   const isOwner = user?.isOwner === true ||
@@ -171,8 +175,6 @@ export default function RolesPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedModule, setSelectedModule] = useState('');
-  const [ownerBusinesses, setOwnerBusinesses] = useState([]);
-  const [ownerBusinessesLoaded, setOwnerBusinessesLoaded] = useState(false);
   const rolesRequestRef = useRef(0);
   const moduleFilterOptions = [
     { value: '', label: 'Todos los módulos' },
@@ -196,35 +198,6 @@ export default function RolesPage() {
     setSearchTerm('');
     setSelectedModule('');
   }, [selectedBusinessId]);
-
-  useEffect(() => {
-    if (sessionLoading) return undefined;
-    if (!isOwner) {
-      setOwnerBusinessesLoaded(true);
-      return undefined;
-    }
-
-    let active = true;
-    setOwnerBusinessesLoaded(false);
-
-    const loadOwnerBusinesses = async () => {
-      try {
-        const response = await fetchWithAuth('/owner/tree');
-        const data = await response.json();
-        if (!response.ok || !Array.isArray(data.data)) {
-          throw new Error(data.message || data.error || 'No se pudieron cargar tus empresas');
-        }
-        if (active) setOwnerBusinesses(data.data);
-      } catch (loadError) {
-        if (active) setError(loadError.message || 'No se pudieron cargar tus empresas');
-      } finally {
-        if (active) setOwnerBusinessesLoaded(true);
-      }
-    };
-
-    loadOwnerBusinesses();
-    return () => { active = false; };
-  }, [isOwner, sessionLoading]);
 
   useEffect(() => {
     if (sessionLoading) return undefined;
@@ -652,7 +625,7 @@ export default function RolesPage() {
   const pageLoading = sessionLoading ||
     loading ||
     modulesLoading ||
-    (isOwner && !ownerBusinessesLoaded) ||
+    (isOwner && ownerTreeLoading) ||
     !rolesReady ||
     !modulesReady;
 

@@ -1,26 +1,28 @@
-import React, { useEffect } from 'react';
+import React, { lazy, Suspense, useEffect } from 'react';
 import { Navigate, useNavigate, useOutletContext, useParams } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import RouteGuard from '../../components/RouteGuard';
 import LoadingOverlay from '../../components/General/LoadingOverlay';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import GenericFeaturePage from '../business/GenericFeaturePage';
-import ReportsAdvancedPage from '../business/ReportsAdvancedPage';
-import ReportsCollaborators from '../business/ReportsCollaborators';
-import ReportsCustomersPage from '../business/ReportsCustomersPage';
-import ReportsInventoryPage from '../business/ReportsInventoryPage';
-import ReportProducts from '../business/ReportsProductsPage';
-import ReportProfitPage from '../business/ReportsProfitPage';
-import ReportsSales from '../business/ReportsSalesPage';
-import CashRegisterReportsPage from '../business/CashRegisterReportsPage';
-import EinvoicingInvoicesPage from '../business/EinvoicingInvoicesPage';
-import CreditNotes from '../business/EinvoicingCreditNotesPage';
-import DebitNotes from '../business/EinvoicingDebitNotesPage';
-import EinvoicingVoidPage from '../business/EinvoicingVoidPage';
-import EinvoicingRemissionsPage from '../business/EinvoicingRemissionsPage';
-import EinvoicingReportsPage from '../business/EinvoicingReportsPage';
-import EinvoicingRetentionsPage from '../business/EinvoicingRetentionsPage';
+import RouteContentFallback from '../../components/General/RouteContentFallback';
 import './OwnerBusinessFeaturePage.css';
+
+const ReportsAdvancedPage = lazy(() => import('../business/ReportsAdvancedPage'));
+const ReportsCollaborators = lazy(() => import('../business/ReportsCollaborators'));
+const ReportsCustomersPage = lazy(() => import('../business/ReportsCustomersPage'));
+const ReportsInventoryPage = lazy(() => import('../business/ReportsInventoryPage'));
+const ReportProducts = lazy(() => import('../business/ReportsProductsPage'));
+const ReportProfitPage = lazy(() => import('../business/ReportsProfitPage'));
+const ReportsSales = lazy(() => import('../business/ReportsSalesPage'));
+const CashRegisterReportsPage = lazy(() => import('../business/CashRegisterReportsPage'));
+const EinvoicingInvoicesPage = lazy(() => import('../business/EinvoicingInvoicesPage'));
+const CreditNotes = lazy(() => import('../business/EinvoicingCreditNotesPage'));
+const DebitNotes = lazy(() => import('../business/EinvoicingDebitNotesPage'));
+const EinvoicingVoidPage = lazy(() => import('../business/EinvoicingVoidPage'));
+const EinvoicingRemissionsPage = lazy(() => import('../business/EinvoicingRemissionsPage'));
+const EinvoicingReportsPage = lazy(() => import('../business/EinvoicingReportsPage'));
+const EinvoicingRetentionsPage = lazy(() => import('../business/EinvoicingRetentionsPage'));
 
 const REPORT_PAGES = {
   'reports.advanced': ReportsAdvancedPage,
@@ -257,16 +259,18 @@ export default function OwnerBusinessFeaturePage({ moduleCode: moduleCodeOverrid
           />
         </div>
       )}
-      <RouteGuard moduleCode={moduleCode} pageCode={pageCode}>
-        {hasInlineBusinessFilter
-          ? (
-            <PageComponent
-              key={String(business.id)}
-              ownerBusinessFilter={ownerBusinessFilter}
-            />
-          )
-          : <PageComponent />}
-      </RouteGuard>
+      <Suspense fallback={<RouteContentFallback />}>
+        <RouteGuard moduleCode={moduleCode} pageCode={pageCode}>
+          {hasInlineBusinessFilter
+            ? (
+              <PageComponent
+                key={String(business.id)}
+                ownerBusinessFilter={ownerBusinessFilter}
+              />
+            )
+            : <PageComponent />}
+        </RouteGuard>
+      </Suspense>
     </div>
   );
 }

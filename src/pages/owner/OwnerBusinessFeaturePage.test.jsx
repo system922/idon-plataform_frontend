@@ -1,5 +1,5 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import OwnerBusinessFeaturePage from './OwnerBusinessFeaturePage';
 
 const mockUseParams = jest.fn();
@@ -74,18 +74,19 @@ beforeEach(() => {
   });
   mockUseSession.mockReturnValue({
     selectedBusiness: business,
-    setSelectedBusiness: jest.fn(),
+    branches: [],
+    selectBusiness: jest.fn().mockResolvedValue({ success: true }),
   });
 });
 
-test('opens the selected business feature page', () => {
+test('opens the selected business feature page', async () => {
   render(<OwnerBusinessFeaturePage />);
 
-  expect(screen.getByText('Sales report with company filter')).toBeInTheDocument();
+  expect(await screen.findByText('Sales report with company filter')).toBeInTheDocument();
   expect(screen.queryByText('Business filter')).not.toBeInTheDocument();
 });
 
-test('updates the business context before navigating between owner reports', () => {
+test('updates the business context before navigating between owner reports', async () => {
   const nextBusiness = {
     id: 'business-2',
     name: 'Empresa Dos',
@@ -102,13 +103,13 @@ test('updates the business context before navigating between owner reports', () 
       }],
     }],
   };
-  const setSelectedBusiness = jest.fn();
+  const selectBusiness = jest.fn().mockResolvedValue({ success: true });
   const navigate = jest.fn();
   mockUseNavigate.mockReturnValue(navigate);
   mockUseSession.mockReturnValue({
     selectedBusiness: business,
     branches: [],
-    setSelectedBusiness,
+    selectBusiness,
   });
   mockUseOutletContext.mockReturnValue({
     ownerBusinesses: [business, nextBusiness],
@@ -121,30 +122,25 @@ test('updates the business context before navigating between owner reports', () 
   });
 
   render(<OwnerBusinessFeaturePage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Select company' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Select company' }));
 
-  expect(setSelectedBusiness).toHaveBeenCalledWith(
-    nextBusiness,
-    nextBusiness.branches
-  );
-  expect(navigate).toHaveBeenCalledWith(
-    '/reports/reports.sales'
-  );
-  expect(setSelectedBusiness.mock.invocationCallOrder[0]).toBeLessThan(
+  expect(selectBusiness).toHaveBeenCalledWith(nextBusiness.id);
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith('/reports/reports.sales'));
+  expect(selectBusiness.mock.invocationCallOrder[0]).toBeLessThan(
     navigate.mock.invocationCallOrder[0]
   );
 });
 
-test('opens a report from a short owner URL using the selected accessible business', () => {
+test('opens a report from a short owner URL using the selected accessible business', async () => {
   mockUseParams.mockReturnValue({ pageCode: 'reports.sales' });
 
   render(<OwnerBusinessFeaturePage />);
 
-  expect(screen.getByText('Sales report with company filter')).toBeInTheDocument();
+  expect(await screen.findByText('Sales report with company filter')).toBeInTheDocument();
   expect(screen.queryByText('Business filter')).not.toBeInTheDocument();
 });
 
-test('opens an e-invoicing page from a short owner URL', () => {
+test('opens an e-invoicing page from a short owner URL', async () => {
   mockUseParams.mockReturnValue({ pageCode: 'einvoicing.status' });
   mockUseOutletContext.mockReturnValue({
     ownerBusinesses: [business],
@@ -166,10 +162,10 @@ test('opens an e-invoicing page from a short owner URL', () => {
 
   render(<OwnerBusinessFeaturePage moduleCode="einvoicing" />);
 
-  expect(screen.getByText('Electronic invoices')).toBeInTheDocument();
+  expect(await screen.findByText('Electronic invoices')).toBeInTheDocument();
 });
 
-test('renders the owner company filter inline on the profit report', () => {
+test('renders the owner company filter inline on the profit report', async () => {
   mockUseParams.mockReturnValue({
     businessId: business.id,
     moduleCode: 'reports',
@@ -195,24 +191,25 @@ test('renders the owner company filter inline on the profit report', () => {
 
   render(<OwnerBusinessFeaturePage />);
 
-  expect(screen.getByText('Profit report with company filter')).toBeInTheDocument();
+  expect(await screen.findByText('Profit report with company filter')).toBeInTheDocument();
   expect(screen.queryByText('Business filter')).not.toBeInTheDocument();
 });
 
 test('switches to the requested business before rendering its feature', () => {
-  const setSelectedBusiness = jest.fn();
+  const selectBusiness = jest.fn(() => new Promise(() => {}));
   mockUseSession.mockReturnValue({
     selectedBusiness: { id: 'business-2', schemaName: 'tenant_two' },
-    setSelectedBusiness,
+    branches: [],
+    selectBusiness,
   });
 
   render(<OwnerBusinessFeaturePage />);
 
-  expect(setSelectedBusiness).toHaveBeenCalledWith(business, []);
+  expect(selectBusiness).toHaveBeenCalledWith(business.id);
   expect(screen.getByText('Loading')).toBeInTheDocument();
 });
 
-test('renders the owner company filter inline for e-invoicing pages', () => {
+test('renders the owner company filter inline for e-invoicing pages', async () => {
   mockUseParams.mockReturnValue({
     businessId: business.id,
     moduleCode: 'einvoicing',
@@ -238,6 +235,6 @@ test('renders the owner company filter inline for e-invoicing pages', () => {
 
   render(<OwnerBusinessFeaturePage />);
 
-  expect(screen.getByText('Void invoices with company filter')).toBeInTheDocument();
+  expect(await screen.findByText('Void invoices with company filter')).toBeInTheDocument();
   expect(screen.queryByText('Business filter')).not.toBeInTheDocument();
 });

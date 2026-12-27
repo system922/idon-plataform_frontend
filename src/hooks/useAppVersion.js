@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-const CHECK_INTERVAL_MS = 3 * 60 * 1000; // 3 minutos
+const CHECK_INTERVAL_MS = 60 * 1000;
+const APP_BUILD_VERSION = process.env.REACT_APP_BUILD_VERSION || 'development';
 
 export function useAppVersion() {
-  const initialVersion = useRef(null);
   const checkRef = useRef(() => {});
   const [updateReady, setUpdateReady] = useState(false);
   const [countdown, setCountdown]     = useState(5);
@@ -11,9 +11,10 @@ export function useAppVersion() {
   useEffect(() => {
     let active = true;
     let inFlight = false;
+    let updateDetected = false;
     let controller = null;
     const check = async () => {
-      if (!active || inFlight) return;
+      if (!active || inFlight || updateDetected) return;
       inFlight = true;
       controller = new AbortController();
       try {
@@ -25,9 +26,8 @@ export function useAppVersion() {
         const data = await response.json();
         if (!active || data.v == null) return;
 
-        if (initialVersion.current === null) {
-          initialVersion.current = data.v;
-        } else if (data.v !== initialVersion.current) {
+        if (String(data.v) !== APP_BUILD_VERSION) {
+          updateDetected = true;
           setUpdateReady(true);
         }
       } catch {
