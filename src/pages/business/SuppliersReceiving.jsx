@@ -1,5 +1,6 @@
 // pages/Inventory/PurchaseReceipts.jsx
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import {
   FiPlus,
@@ -13,7 +14,8 @@ import {
   FiCheck,
   FiArrowLeft,
   FiDollarSign,
-  FiPrinter
+  FiPrinter,
+  FiSearch
 } from 'react-icons/fi';
 
 import PageTemplate from '../../components/PageTemplate';
@@ -22,12 +24,17 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 import { fetchWithAuth } from '../../config/api';
 import { useAlert } from '../../components/ConfirmContext';
 import { useConfirm } from '../../context/ConfirmContext';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import { formatCentsInput } from '../../utils/amountInput';
+import TreasuryPaymentSourceSelector from './treasury/TreasuryPaymentSourceSelector';
+import './SuppliersReceiving.css';
 
 
 // ============================================================
@@ -92,15 +99,24 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 // MODAL DE PAGO DE RECEPCIÓN (PARA PAGAR DESDE EL LISTADO)
 // ============================================================
 
-function PaymentModal({ receipt, onClose, onConfirm, saving }) {
+function PaymentModal({ receipt, branches, onClose, onConfirm, saving }) {
   const [paymentMethod, setPaymentMethod] = useState('cash');
   const [paymentAmount, setPaymentAmount] = useState('');
   const [reference, setReference] = useState('');
+  const [paymentSource, setPaymentSource] = useState({
+    scope: 'business',
+    branchId: '',
+    boxId: '',
+  });
+  const [sourceValid, setSourceValid] = useState(false);
+  const [idempotencyKey] = useState(
+    () => `receipt-${receipt?.id || 'payment'}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
   const [error, setError] = useState('');
 
   React.useEffect(() => {
     if (receipt) {
-      setPaymentAmount(String(receipt.total || 0));
+      setPaymentAmount(String(receipt.pending_balance ?? receipt.total ?? 0));
     }
   }, [receipt]);
 
@@ -110,6 +126,14 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
       setError('El monto debe ser mayor a 0');
       return;
     }
+    if (parseFloat(paymentAmount) > Number(receipt?.pending_balance ?? receipt?.total ?? 0)) {
+      setError('El monto no puede superar el saldo pendiente de la recepción');
+      return;
+    }
+    if (!sourceValid) {
+      setError('Seleccione una caja central válida y verifique el saldo del método');
+      return;
+    }
     if ((paymentMethod === 'card' || paymentMethod === 'transfer') && !reference) {
       setError('Ingrese el número de referencia');
       return;
@@ -117,7 +141,9 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
     onConfirm({
       paymentMethod,
       amount: parseFloat(paymentAmount),
-      reference: reference || null
+      reference: reference || null,
+      paymentSource,
+      idempotencyKey
     });
   };
 
@@ -125,6 +151,7 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
     { value: 'cash', label: 'Efectivo' },
     { value: 'card', label: 'Tarjeta' },
     { value: 'transfer', label: 'Transferencia' },
+    { value: 'other', label: 'Otro' },
   ];
 
   return (
@@ -167,13 +194,12 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div>
           <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-            Total a pagar
+            Saldo pendiente
           </label>
           <Input
             min="0"
             value={paymentAmount}
             onChange={setPaymentAmount}
-            disabled
             size="md"
           />
         </div>
@@ -182,14 +208,13 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
           <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
             Método de pago *
           </label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={paymentOptions}
             value={paymentMethod}
             onChange={setPaymentMethod}
             placeholder="Seleccionar método..."
             filterable={false}
-            forceDropup={false}
-            size="md"
+            size="sm"
           />
         </div>
 
@@ -208,6 +233,16 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
           </div>
         )}
 
+        <TreasuryPaymentSourceSelector
+          branches={branches}
+          value={paymentSource}
+          onChange={setPaymentSource}
+          onValidityChange={setSourceValid}
+          paymentMethod={paymentMethod}
+          amount={paymentAmount}
+          disabled={saving}
+        />
+
         <div style={{
           padding: '10px 14px',
           borderRadius: 'var(--radius-standard)',
@@ -216,9 +251,7 @@ function PaymentModal({ receipt, onClose, onConfirm, saving }) {
           fontSize: '12px',
           border: '1px solid rgba(59, 130, 246, 0.2)',
         }}>
-          {paymentMethod === 'cash' && 'Se abrirá el cajón para registrar el pago en efectivo.'}
-          {paymentMethod === 'card' && 'Se registrará el pago con tarjeta.'}
-          {paymentMethod === 'transfer' && 'Se registrará la transferencia bancaria.'}
+          El pago se registra contra la cuenta por pagar vinculada a esta recepción.
         </div>
       </div>
     </Modal>
@@ -236,10 +269,17 @@ function PaymentOptionsModal({
   onConfirm, 
   supplierGroups,
   receiptNumber,
-  saving 
+  saving,
+  branches = []
 }) {
   const [activeSupplierIndex, setActiveSupplierIndex] = useState(0);
   const [supplierData, setSupplierData] = useState({});
+  const [paymentSource, setPaymentSource] = useState({
+    scope: 'business',
+    branchId: '',
+    boxId: '',
+  });
+  const [sourceValid, setSourceValid] = useState(false);
   const [error, setError] = useState('');
   const [isProcessing, setIsProcessing] = useState(false);
 
@@ -260,29 +300,43 @@ function PaymentOptionsModal({
     return { abono, isFull };
   };
 
+  const formatAbonoInput = (value) => {
+    const rawValue = String(value ?? '');
+    const digits = rawValue.replace(/\D/g, '');
+    if (rawValue.trim() && digits && /^0+$/.test(digits)) return '0.00';
+    return formatCentsInput(value);
+  };
+
   // Obtener los datos del proveedor activo
   const getSupplierFields = (id) => {
-    if (!id) return { invoiceNumber: '', abonoAmount: '', dueDate: '' };
+    if (!id) return { invoiceNumber: '', abonoAmount: '', dueDate: '', paymentMethod: 'cash', paymentReference: '' };
     return supplierData[id] || { 
       invoiceNumber: '', 
       abonoAmount: '', 
-      dueDate: new Date().toISOString().split('T')[0] 
+      dueDate: new Date().toISOString().split('T')[0],
+      paymentMethod: 'cash',
+      paymentReference: '',
     };
   };
 
   // Actualizar datos de un proveedor específico
   const updateSupplierField = (id, field, value) => {
-    setSupplierData(prev => ({
-      ...prev,
-      [id]: {
-        ...(prev[id] || { 
+    setSupplierData(prev => {
+      const fields = {
+        ...(prev[id] || {
           invoiceNumber: '', 
           abonoAmount: '', 
-          dueDate: new Date().toISOString().split('T')[0] 
+          dueDate: new Date().toISOString().split('T')[0],
+          paymentMethod: 'cash',
+          paymentReference: '',
         }),
         [field]: value
+      };
+      if (field === 'paymentMethod' && !['card', 'transfer'].includes(value)) {
+        fields.paymentReference = '';
       }
-    }));
+      return { ...prev, [id]: fields };
+    });
   };
 
   // Inicializar datos para todos los proveedores al abrir
@@ -295,12 +349,16 @@ function PaymentOptionsModal({
         initialData[group.supplier_id] = {
           invoiceNumber: '',
           abonoAmount: '',
-          dueDate: today
+          dueDate: today,
+          paymentMethod: 'cash',
+          paymentReference: '',
         };
       });
       
       setSupplierData(initialData);
       setActiveSupplierIndex(0);
+      setPaymentSource({ scope: 'business', branchId: '', boxId: '' });
+      setSourceValid(false);
       setError('');
       setIsProcessing(false);
     }
@@ -313,12 +371,16 @@ function PaymentOptionsModal({
     
     const supplierId = activeSupplier.supplier_id;
     const fields = getSupplierFields(supplierId);
+    const paymentMethod = fields.paymentMethod || 'cash';
     
     const totalValue = Number(total) || 0;
     const { abono: abonoValue, isFull: isFullPayment } = getPaymentState(
       fields.abonoAmount,
       totalValue
     );
+    const paymentReference = abonoValue > 0 && ['card', 'transfer'].includes(paymentMethod)
+      ? fields.paymentReference || null
+      : null;
 
     // Validar N° Factura (obligatorio)
     if (!fields.invoiceNumber.trim()) {
@@ -334,6 +396,10 @@ function PaymentOptionsModal({
 
     if (abonoValue > totalValue) {
       setError(`El abono no puede ser mayor al total (${money(totalValue)})`);
+      return;
+    }
+    if (abonoValue > 0 && !sourceValid) {
+      setError('Seleccione una caja central válida y verifique el saldo del método');
       return;
     }
 
@@ -358,8 +424,8 @@ function PaymentOptionsModal({
       supplierGroups: supplierGroups,
       activeSupplierIndex: activeSupplierIndex,
       paymentOption: isFullPayment ? 'pay_now' : 'pay_later',
-      paymentMethod: 'cash',
-      paymentReference: null,
+      paymentMethod,
+      paymentReference,
       amount: totalValue,
       invoiceNumber: fields.invoiceNumber.trim(),
       dueDate: isFullPayment ? null : (fields.dueDate || null),
@@ -369,7 +435,8 @@ function PaymentOptionsModal({
       supplier_id: supplierId,
       supplier_name: supplierName,
       isFullPayment: isFullPayment,
-      allSupplierData: supplierData
+      allSupplierData: supplierData,
+      paymentSource
     };
 
     // La recepción se guarda una sola vez, con la configuración de todos los proveedores.
@@ -391,6 +458,20 @@ function PaymentOptionsModal({
   );
   const remainingBalance = totalValue - abonoValue;
   const showDueDate = !isFullPayment;
+  const activePaymentMethod = activeFields.paymentMethod || 'cash';
+  const showPaymentReference = abonoValue > 0 &&
+    ['card', 'transfer'].includes(activePaymentMethod);
+  const plannedPaymentsByMethod = (supplierGroups || []).reduce((totals, group) => {
+    const fields = getSupplierFields(group.supplier_id);
+    const planned = getPaymentState(fields.abonoAmount, group.total).abono;
+    const method = fields.paymentMethod || 'cash';
+    totals[method] = (totals[method] || 0) + planned;
+    return totals;
+  }, {});
+  const paymentSourceLabel = paymentSource.scope === 'branch'
+    ? branches.find(item => String(item.id) === String(paymentSource.branchId))?.name ||
+      `Sucursal ${paymentSource.branchId}`
+    : 'BUSINESS';
 
   // Si no hay proveedores, no renderizar
   if (!supplierGroups || supplierGroups.length === 0) {
@@ -405,7 +486,9 @@ function PaymentOptionsModal({
       closeOnOverlayClick={false}
       isOpen={isOpen}
       onClose={onClose}
-      title="Finalizar recepción"
+      title={receiptNumber
+        ? `Finalizar recepción: ${receiptNumber}`
+        : 'Finalizar recepción'}
       size="md"
       footer={
         <>
@@ -431,7 +514,7 @@ function PaymentOptionsModal({
             <ButtonGroup>
               <IconTextButton
                 variant=""
-                size="md"
+                size="sm"
                 onClick={onClose}
                 disabled={saving || isProcessing}
               >
@@ -439,7 +522,7 @@ function PaymentOptionsModal({
               </IconTextButton>
               <IconTextButton
                 variant="success"
-                size="md"
+                size="sm"
                 icon={<FiCheck size={14} />}
                 onClick={handleConfirm}
                 disabled={saving || isProcessing || !activeFields.invoiceNumber.trim()}
@@ -457,14 +540,14 @@ function PaymentOptionsModal({
         </>
       }
     >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {/* Tabs de proveedores */}
         {supplierGroups.length > 1 && (
           <div style={{ 
             display: 'flex', 
             gap: '8px', 
             borderBottom: '1px solid var(--border, #e9ecef)',
-            paddingBottom: '12px',
+            paddingBottom: '8px',
             flexWrap: 'wrap'
           }}>
             {supplierGroups.map((group, index) => {
@@ -484,7 +567,7 @@ function PaymentOptionsModal({
                     }
                   }}
                   style={{
-                    padding: '8px 16px',
+                    padding: '5px 10px',
                     borderRadius: 'var(--radius-standard)',
                     border: isActive 
                       ? '2px solid var(--primary, #2563eb)' 
@@ -497,7 +580,7 @@ function PaymentOptionsModal({
                         ? 'var(--success-bg, rgba(40, 167, 69, 0.08))'
                         : 'var(--bg-white, #fff)',
                     cursor: isProcessing ? 'default' : 'pointer',
-                    fontSize: '13px',
+                    fontSize: '11px',
                     fontWeight: isActive ? '600' : '400',
                     color: isActive 
                       ? 'var(--primary, #2563eb)' 
@@ -541,22 +624,18 @@ function PaymentOptionsModal({
 
         {/* Información de la recepción */}
         <div style={{
-          padding: '16px',
+          padding: '10px 12px',
           borderRadius: 'var(--radius-standard)',
           background: 'var(--bg-secondary, #f8f9fa)',
           border: '1px solid var(--border, #e9ecef)'
         }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
-            <span style={{ fontWeight: 600 }}>Recepción:</span>
-            <span>{receiptNumber || '—'}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '8px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, marginBottom: 4, fontSize: 12 }}>
             <span style={{ fontWeight: 600 }}>Proveedor:</span>
-            <span style={{ fontWeight: 'bold' }}>{supplierName}</span>
+            <span style={{ fontWeight: 600, textAlign: 'right' }}>{supplierName}</span>
           </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center', fontSize: 12 }}>
             <span style={{ fontWeight: 600 }}>Total a pagar:</span>
-            <span style={{ fontSize: '18px', fontWeight: 'bold', color: 'var(--success, #28a745)' }}>
+            <span style={{ fontSize: 14, fontWeight: 700, color: 'var(--success, #28a745)' }}>
               {money(totalValue)}
             </span>
           </div>
@@ -564,102 +643,158 @@ function PaymentOptionsModal({
 
         {/* Campos de ingreso - USANDO DATOS DEL PROVEEDOR ACTIVO */}
         <div style={{
-          padding: '16px',
+          padding: '10px 12px',
           borderRadius: 'var(--radius-standard)',
           background: 'var(--bg-secondary, #f8f9fa)',
           border: '1px solid var(--border, #e9ecef)'
         }}>
-          {/* N° Factura (obligatorio) */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              N° Factura *
-            </label>
-            <Input
-              type="text"
-              value={activeFields.invoiceNumber}
-              onChange={(value) => updateSupplierField(supplierId, 'invoiceNumber', value)}
-              placeholder="Número de factura"
-              size="md"
-              required
-              disabled={isProcessing}
-            />
+          <div className="supplier-receiving-invoice-total-row">
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                N° Factura *
+              </label>
+              <Input
+                type="text"
+                value={activeFields.invoiceNumber}
+                onChange={(value) => updateSupplierField(supplierId, 'invoiceNumber', value)}
+                placeholder="Número de factura"
+                size="sm"
+                required
+                disabled={isProcessing}
+              />
+            </div>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                Monto Total
+              </label>
+              <Input
+                type="text"
+                value={money(totalValue)}
+                disabled
+                size="sm"
+              />
+            </div>
           </div>
 
-          {/* Monto Total (no editable) */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              Monto Total
-            </label>
-            <Input
-              type="text"
-              value={money(totalValue)}
-              disabled
-              size="md"
-            />
-          </div>
+          <div className={`supplier-receiving-payment-row ${
+            abonoValue > 0
+              ? showPaymentReference
+                ? 'supplier-receiving-payment-row--three-columns'
+                : 'supplier-receiving-payment-row--two-columns'
+              : 'supplier-receiving-payment-row--one-column'
+          }`}>
+            {abonoValue > 0 && (
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                  Método de pago *
+                </label>
+                <CustomCombobox
+                  options={[
+                    { value: 'cash', label: 'Efectivo' },
+                    { value: 'card', label: 'Tarjeta' },
+                    { value: 'transfer', label: 'Transferencia' },
+                    { value: 'other', label: 'Otro' },
+                  ]}
+                  value={activePaymentMethod}
+                  onChange={value => updateSupplierField(supplierId, 'paymentMethod', value)}
+                  ariaLabel="Método de pago"
+                  disabled={isProcessing}
+                  forceDropup={false}
+                  filterable={false}
+                  size="sm"
+                  className="compact-page-filter"
+                />
+              </div>
+            )}
 
-          {/* Abono (opcional) */}
-          <div style={{ marginBottom: '12px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
-              Abono (opcional)
-            </label>
-            <Input
-              type="number"
-              step="0.01"
-              min="0"
-              max={totalValue}
-              value={activeFields.abonoAmount}
-              onChange={(value) => {
-                updateSupplierField(supplierId, 'abonoAmount', value);
-                setError('');
-              }}
-              placeholder="Monto a abonar (vacío = pago total)"
-              size="md"
-              disabled={isProcessing}
-            />
-            {!isFullPayment && (
-              <div style={{ marginTop: '4px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                Saldo pendiente: <strong>{money(remainingBalance)}</strong>
+            <div>
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                Abono (opcional)
+              </label>
+              <Input
+                type="money"
+                inputMode="numeric"
+                value={formatAbonoInput(activeFields.abonoAmount)}
+                onChange={(value) => {
+                  updateSupplierField(supplierId, 'abonoAmount', formatAbonoInput(value));
+                  setError('');
+                }}
+                placeholder="0.00"
+                size="sm"
+                disabled={isProcessing}
+              />
+              {!isFullPayment && (
+                <div style={{ marginTop: 3, fontSize: 10, color: 'var(--text-secondary)' }}>
+                  Saldo pendiente: <strong>{money(remainingBalance)}</strong>
+                </div>
+              )}
+            </div>
+
+            {showPaymentReference && (
+              <div>
+                <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
+                  Referencia
+                </label>
+                <Input
+                  value={activeFields.paymentReference || ''}
+                  onChange={value => updateSupplierField(supplierId, 'paymentReference', value)}
+                  placeholder="Referencia del pago"
+                  size="sm"
+                  disabled={isProcessing}
+                />
               </div>
             )}
           </div>
 
-          {/* Fecha de vencimiento - solo se muestra si es pago parcial */}
           {showDueDate && (
-            <div>
-              <label style={{ display: 'block', fontSize: '12px', fontWeight: 600, marginBottom: '4px' }}>
+            <div className="supplier-receiving-due-date">
+              <label style={{ display: 'block', fontSize: 11, fontWeight: 600, marginBottom: 3 }}>
                 Fecha de vencimiento *
               </label>
               <Input
                 type="date"
                 value={activeFields.dueDate}
                 onChange={(value) => updateSupplierField(supplierId, 'dueDate', value)}
-                size="md"
+                size="sm"
                 disabled={isProcessing}
               />
             </div>
           )}
 
+          {abonoValue > 0 && (
+            <TreasuryPaymentSourceSelector
+              branches={branches}
+              value={paymentSource}
+              onChange={setPaymentSource}
+              onValidityChange={setSourceValid}
+              paymentMethod={activeFields.paymentMethod || 'cash'}
+              amount={plannedPaymentsByMethod[activeFields.paymentMethod || 'cash'] || 0}
+              disabled={isProcessing}
+            />
+          )}
+
           {/* Mensaje de confirmación */}
           <div style={{
-            marginTop: '12px',
-            padding: '10px 14px',
-            borderRadius: 'var(--radius-standard)',
+            marginTop: '8px',
+            padding: '8px 10px',
+            borderRadius: '8px',
             background: isFullPayment
               ? 'var(--success-bg, rgba(40, 167, 69, 0.08))' 
               : 'var(--warning-bg, rgba(255, 193, 7, 0.08))',
             border: isFullPayment
-              ? '1px solid rgba(40, 167, 69, 0.2)'
-              : '1px solid rgba(255, 193, 7, 0.2)',
-            fontSize: '13px',
+              ? '1px solid rgba(5, 150, 105, 0.28)'
+              : '1px solid rgba(217, 119, 6, 0.3)',
+            fontSize: '12px',
+            fontWeight: 500,
+            lineHeight: 1.4,
             color: isFullPayment
-              ? 'var(--success, #28a745)'
-              : 'var(--warning, #ffc107)'
+              ? 'var(--success-dark, #047857)'
+              : 'var(--warning-dark, #b45309)'
           }}>
             {isFullPayment ? (
-              'Se registrará el pago total. La recepción quedará como pagada.'
+              `Se registrará el pago total en la caja central ${paymentSourceLabel}.`
             ) : (
-              `Se creará cuenta por pagar con saldo pendiente de ${money(remainingBalance)}`
+              `El abono se registrará en caja central ${paymentSourceLabel}; se creará cuenta por pagar con saldo pendiente de ${money(remainingBalance)}`
             )}
           </div>
         </div>
@@ -677,6 +812,8 @@ const dateFilterOptions = [
   { value: 'today', label: 'Hoy' },
   { value: 'week', label: 'Esta semana' },
   { value: 'month', label: 'Este mes' },
+  { value: 'quarter', label: 'Este trimestre' },
+  { value: 'year', label: 'Este año' },
   { value: 'custom', label: 'Personalizado' },
 ];
 
@@ -695,8 +832,10 @@ function ReceiptModal({
   onClose,
   pendingOrders,
   suppliers: allSuppliers,
+  branches = [],
   onSave,
-  saving
+  saving,
+  initialOrderId
 }) {
   const alert = useAlert();
   const confirm = useConfirm();
@@ -718,11 +857,11 @@ function ReceiptModal({
   const orderOptions = useMemo(() => {
     return pendingOrders.map(order => ({
       value: order.id,
-      label: `${order.order_number} - ${order.supplier_name || 'Sin proveedor'} (${order.pending_items} pendientes)`
+      label: `${order.order_number}`
     }));
   }, [pendingOrders]);
 
-  const loadOrderItems = async (orderId) => {
+  const loadOrderItems = useCallback(async (orderId) => {
     if (!orderId) {
       setOrderItems([]);
       setReceiptItems([]);
@@ -838,7 +977,20 @@ function ReceiptModal({
     } finally {
       setLoadingItems(false);
     }
-  };
+  }, [allSuppliers, alert]);
+
+  const loadOrderItemsRef = useRef(loadOrderItems);
+  const initialOrderLoadedRef = useRef('');
+  useEffect(() => {
+    loadOrderItemsRef.current = loadOrderItems;
+  }, [loadOrderItems]);
+
+  useEffect(() => {
+    if (initialOrderId && initialOrderLoadedRef.current !== initialOrderId) {
+      initialOrderLoadedRef.current = initialOrderId;
+      loadOrderItemsRef.current(initialOrderId);
+    }
+  }, [initialOrderId]);
 
   const handleOrderSelect = (value) => {
     setSelectedOrder(null);
@@ -1052,7 +1204,7 @@ function ReceiptModal({
 
     const confirmed = await confirm.showConfirm({
       title: 'Confirmar recepción',
-      message: `¿Estás seguro de recibir ${allItems.length} items de la orden ${selectedOrder.order_number}?`,
+      message: `¿Estás seguro de recibir ${allItems.length} items de la orden ${selectedOrder.order_number} en la Bodega Central de la empresa?`,
       confirmText: 'Recibir mercadería',
       cancelText: 'Cancelar',
       danger: false,
@@ -1095,7 +1247,8 @@ function ReceiptModal({
         supplierGroups,
         activeSupplierIndex,
         supplier_name,
-        allSupplierData
+        allSupplierData,
+        paymentSource
       } = paymentData;
       
       const activeGroup = supplierGroups[activeSupplierIndex];
@@ -1129,6 +1282,9 @@ function ReceiptModal({
               || effectiveAbono === group.total);
         
         const effectivePaymentOption = effectiveIsFullPayment ? 'pay_now' : 'pay_later';
+        const effectivePaymentMethod = supplierFields.paymentMethod ||
+          paymentData.paymentMethod ||
+          'cash';
         
         return {
           supplier_id: group.supplier_id,
@@ -1140,8 +1296,10 @@ function ReceiptModal({
             notes: item.notes || null
           })),
           payment_option: effectivePaymentOption,
-          payment_method: effectiveIsFullPayment ? 'cash' : null,
-          payment_reference: null,
+          payment_method: effectiveAbono > 0 ? effectivePaymentMethod : null,
+          payment_reference: effectiveAbono > 0
+            ? supplierFields.paymentReference || paymentData.paymentReference || null
+            : null,
           invoice_number: effectiveInvoiceNumber,
           due_date: effectiveDueDate,
           abono_amount: effectiveIsFullPayment ? group.total : effectiveAbono,
@@ -1154,8 +1312,13 @@ function ReceiptModal({
         notes: notes || null,
         supplier_groups: supplierGroupsWithPayment,
         payment_option: isFullPayment ? 'pay_now' : 'pay_later',
-        payment_method: 'cash',
-        payment_reference: null,
+        payment_method: paymentData.paymentMethod || 'cash',
+        payment_reference: paymentData.paymentReference || null,
+        cash_central_box_id: paymentSource?.boxId || null,
+        cash_central_scope: paymentSource?.boxId ? paymentSource.scope : null,
+        branch_id: paymentSource?.scope === 'branch' && paymentSource.branchId
+          ? Number(paymentSource.branchId)
+          : null,
         invoice_number: invNumber || null,
         due_date: isFullPayment ? null : (due || null),
         abono_amount: isFullPayment ? 0 : (abono || 0),
@@ -1196,220 +1359,411 @@ function ReceiptModal({
     }
   };
 
-  const renderAssignmentTable = () => (
-    <div className="receipt-items">
-      <div className="receipt-items-header">
-        <strong>Items a recibir {selectedOrder && (
-                <div className="receipt-order-info">
-                  Orden #{selectedOrder.order_number} - {receiptItems.length} items pendientes
-                  {orderType && (
-                    <span className="receipt-order-type" style={{ marginLeft: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
-                      ({orderType === 'COMMERCIAL' ? 'Comercial' : 'Manufacturado'})
-                    </span>
-                  )}
-                </div>
-              )}
-        </strong>
-      </div>
+  const renderReceiptItemsSkeleton = () => {
+    const columnWidths = ['8%', '23%', '38%', '10%', '12%', '9%'];
+    const skeletonBlock = (width, height) => ({
+      width,
+      height,
+      borderRadius: 4,
+      background: 'linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%)',
+      backgroundSize: '200% 100%',
+      animation: 'receiptItemsShimmer 1.4s ease-in-out infinite',
+    });
 
-      <div className="receipt-items-table-wrapper">
-        <table className="receipt-items-table">
+    return (
+      <div
+        className="receipt-items-table-wrapper"
+        role="status"
+        aria-label="Cargando items de la orden"
+        aria-busy="true"
+        style={{ overflowX: 'hidden', minWidth: 0 }}
+      >
+        <style>{`
+          @keyframes receiptItemsShimmer {
+            from { background-position: 100% 0; }
+            to { background-position: -100% 0; }
+          }
+        `}</style>
+        <table
+          style={{
+            width: '100%',
+            minWidth: 0,
+            tableLayout: 'fixed',
+            borderCollapse: 'collapse',
+          }}
+        >
+          <colgroup>
+            {columnWidths.map((width, index) => <col key={index} style={{ width }} />)}
+          </colgroup>
           <thead>
             <tr>
-              <th className="receipt-col-center">Código</th>
-              <th>Producto</th>
-              <th className="receipt-col-center" style={{ minWidth: '220px' }}>Proveedor *</th>
-              <th className="receipt-col-center">Cantidad</th>
-              <th className="receipt-col-center">Precio unit. *</th>
-              <th className="receipt-col-center" style={{ width: '60px' }}>Acciones</th>
+              {columnWidths.map((_, index) => (
+                <th key={index} style={{ padding: '4px', borderBottom: '1px solid var(--border-color)' }}>
+                  <div style={skeletonBlock(index === 2 ? '82%' : '58%', 8)} />
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody>
-            {receiptItems.map((item) => {
-              const supplierOpts = getSupplierOptions(item.purchase_order_item_id);
-              const hasSupplier = item.supplier_id && item.supplier_id !== '';
-              
-              return (
-                <tr key={item.tempId} className={!hasSupplier ? 'receipt-row-warning' : ''}>
-                  <td className="receipt-col-center">{item.product_code || '—'}</td>
-                  <td><strong>{item.product_name}</strong></td>
-                  <td className="receipt-col-center" style={{ minWidth: '220px' }}>
-                    <CustomCombobox
-                      key={`supplier-${item.tempId}`}
-                      options={supplierOpts}
-                      value={item.supplier_id || ''}
-                      onChange={(value) => {
-                        handleSupplierChange(item.tempId, value, item.purchase_order_item_id);
-                      }}
-                      placeholder="Seleccionar proveedor..."
-                      filterable={true}
-                      size="sm"
-                      forceDropup={false}
-                    />
-                    <div style={{ marginTop: '2px' }}>
-                      {!hasSupplier ? (
-                        <span className="receipt-field-error">Requerido</span>
-                      ) : (
-                        (() => {
-                          const suppliers = productSuppliers[item.purchase_order_item_id] || [];
-                          const selected = suppliers.find(s => s.id === item.supplier_id);
-                          return selected?.has_history === false ? (
-                            <span className="receipt-field-info" style={{ fontSize: '11px', color: 'var(--warning)' }}>
-                              Nuevo proveedor - Ingresa precio
-                            </span>
-                          ) : (
-                            <span className="receipt-field-success" style={{ fontSize: '11px', color: 'var(--success)' }}>
-                              Proveedor asignado
-                            </span>
-                          );
-                        })()
+            {Array.from({ length: 4 }, (_, rowIndex) => (
+              <tr key={rowIndex}>
+                {columnWidths.map((_, columnIndex) => (
+                  <td
+                    key={columnIndex}
+                    style={{
+                      height: 26,
+                      padding: '3px 4px',
+                      borderBottom: '1px solid var(--border-color-light)',
+                    }}
+                  >
+                    <div
+                      style={skeletonBlock(
+                        ['58%', '62%', '92%', '68%', '72%', '50%'][columnIndex],
+                        columnIndex === 2 || columnIndex === 3 || columnIndex === 4 ? 18 : 9
                       )}
-                    </div>
-                  </td>
-                  <td className="receipt-col-center">
-                    <Input
-                      type="number"
-                      min="0"
-                      step="1"
-                      value={item.quantity}
-                      onChange={(value) => updateReceiptItem(item.tempId, 'quantity', value)}
-                      size="sm"
-                      className="receipt-input-quantity"
                     />
                   </td>
-                  <td className="receipt-col-center">
-                    <Input
-                      type="number"
-                      min="0"
-                      step="0.01"
-                      value={item.unit_cost || ''}
-                      onChange={(value) => updateReceiptItem(item.tempId, 'unit_cost', value)}
-                      size="sm"
-                      className="receipt-input-cost"
-                      placeholder={hasSupplier ? '0.00' : '0.00'}
-                      disabled={!hasSupplier}
-                    />
-                  </td>
-                  <td className="receipt-col-center">
-                    <IconTextButton
-                      variant="danger"
-                      size="sm"
-                      inline={true}
-                      icon={<FiTrash2 size={14} />}
-                      onClick={() => removeReceiptItem(item.tempId)}
-                      tooltip="Eliminar"
-                    />
-                  </td>
-                </tr>
-              );
-            })}
+                ))}
+              </tr>
+            ))}
           </tbody>
-          <tfoot>
-            <tr>
-              <td colSpan="3" className="receipt-footer-label">
-                Total items: {totals.items}
-                {totals.itemsWithSupplier < totals.items && (
-                  <span className="receipt-footer-warning">
-                    {totals.items - totals.itemsWithSupplier} sin proveedor
-                  </span>
-                )}
-                {totals.itemsWithPrice < totals.items && totals.itemsWithSupplier === totals.items && (
-                  <span className="receipt-footer-warning">
-                    {totals.items - totals.itemsWithPrice} sin precio
-                  </span>
-                )}
-              </td>
-              <td></td>
-              <td className="receipt-footer-total">
-                <strong>Total: {money(totals.subtotal)}</strong>
-              </td>
-              <td></td>
-            </tr>
-          </tfoot>
         </table>
       </div>
-    </div>
-  );
+    );
+  };
 
-  const renderGroupedView = () => (
-    <div className="supplier-groups">
-      {Object.values(groupedBySupplier).map((group) => {
-        const groupTotal = group.items.reduce((sum, item) => sum + Number(item.line_total || 0), 0);
-        
-        return (
-          <div key={group.supplier_id} className="supplier-receipt-card">
-            <div className="supplier-receipt-header">
-              <div className="supplier-receipt-header-left">
-                <FiTruck size={20} style={{ color: 'var(--primary)' }} />
-                <div>
-                  <strong>{group.supplier_name}</strong>
-                  <span className="supplier-item-count">
-                    {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
+  const renderAssignmentTable = () => {
+    const tableHeaderStyle = {
+      padding: '3px 4px',
+      fontSize: 9,
+      lineHeight: 1.1,
+      verticalAlign: 'middle',
+      whiteSpace: 'nowrap',
+    };
+    const tableCellStyle = {
+      padding: '2px 4px',
+      fontSize: 10,
+      lineHeight: 1.2,
+      verticalAlign: 'middle',
+    };
+
+    return (
+      <div className="receipt-items">
+        <div
+          className="receipt-items-header"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: 8,
+            padding: '6px 8px',
+          }}
+        >
+          <div
+            className="receipt-items-heading"
+            style={{ display: 'flex', alignItems: 'baseline', gap: 5, whiteSpace: 'nowrap' }}
+          >
+            <strong style={{ fontSize: 11 }}>Items a recibir de</strong>
+            {selectedOrder && (
+              <span style={{ fontSize: 10, whiteSpace: 'nowrap' }}>
+                Orden #{selectedOrder.order_number} - {receiptItems.length} items pendientes
+                {orderType && (
+                  <span style={{ marginLeft: 3 }}>
+                    ({orderType === 'COMMERCIAL' ? 'Comercial' : 'Manufacturado'})
                   </span>
-                </div>
-              </div>
-            </div>
+                )}
+              </span>
+            )}
+          </div>
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+              marginTop: 0,
+              color: 'var(--text-secondary)',
+              fontSize: 10,
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <FiPackage size={12} />
+            Destino: Bodega Central.
+          </div>
+        </div>
 
-            <table className="receipt-items-table">
-              <thead>
-                <tr>
-                  <th className="receipt-col-center">Código</th>
-                  <th>Producto</th>
-                  <th className="receipt-col-center">Cantidad</th>
-                  <th className="receipt-col-right">Costo unit.</th>
-                  <th className="receipt-col-right">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {group.items.map((item) => (
-                  <tr key={item.tempId}>
-                    <td className="receipt-col-center">{item.product_code || '—'}</td>
-                    <td><strong>{item.product_name}</strong></td>
-                    <td className="receipt-col-center">
-                      <Input
-                        type="number"
-                        min="0"
-                        step="1"
-                        value={item.quantity}
-                        onChange={(value) => updateReceiptItem(item.tempId, 'quantity', value)}
-                        size="sm"
-                        className="receipt-input-quantity"
-                      />
+        <div
+          className="receipt-items-table-wrapper"
+          style={{ overflowX: 'hidden', minWidth: 0 }}
+        >
+          <table
+            className="receipt-items-table"
+            style={{
+              width: '100%',
+              minWidth: 0,
+              tableLayout: 'fixed',
+              borderCollapse: 'collapse',
+              fontSize: 10,
+            }}
+          >
+            <colgroup>
+              <col style={{ width: '8%' }} />
+              <col style={{ width: '23%' }} />
+              <col style={{ width: '38%' }} />
+              <col style={{ width: '10%' }} />
+              <col style={{ width: '12%' }} />
+              <col style={{ width: '9%' }} />
+            </colgroup>
+            <thead>
+              <tr>
+                <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Código</th>
+                <th style={{ ...tableHeaderStyle, textAlign: 'left' }}>Producto</th>
+                <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Proveedor *</th>
+                <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Cantidad</th>
+                <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Precio unit. *</th>
+                <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {receiptItems.map((item) => {
+                const supplierOpts = getSupplierOptions(item.purchase_order_item_id);
+                const hasSupplier = item.supplier_id && item.supplier_id !== '';
+
+                return (
+                  <tr key={item.tempId} className={!hasSupplier ? 'receipt-row-warning' : ''}>
+                    <td className="receipt-col-center" style={tableCellStyle}>{item.product_code || '—'}</td>
+                    <td style={tableCellStyle}>
+                      <strong style={{ fontSize: 10, fontWeight: 600 }}>{item.product_name}</strong>
                     </td>
-                    <td className="receipt-col-right">
-                      <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={item.unit_cost}
-                        onChange={(value) => updateReceiptItem(item.tempId, 'unit_cost', value)}
+                    <td className="receipt-col-center" style={tableCellStyle}>
+                      <CustomCombobox forceDropup={false}
+                        key={`supplier-${item.tempId}`}
+                        options={supplierOpts}
+                        value={item.supplier_id || ''}
+                        onChange={(value) => {
+                          handleSupplierChange(item.tempId, value, item.purchase_order_item_id);
+                        }}
+                        placeholder="Seleccionar proveedor..."
+                        filterable={true}
                         size="sm"
-                        className="receipt-input-cost"
                       />
+                      {hasSupplier && (
+                        <div style={{ marginTop: 1, fontSize: 9, lineHeight: 1.1 }}>
+                          {(() => {
+                            const suppliers = productSuppliers[item.purchase_order_item_id] || [];
+                            const selected = suppliers.find(s => s.id === item.supplier_id);
+                            return selected?.has_history === false && (
+                              <span style={{ color: 'var(--warning)' }}>
+                                Nuevo proveedor - Ingresa precio
+                              </span>
+                            );
+                          })()}
+                        </div>
+                      )}
                     </td>
-                    <td className="receipt-col-right receipt-item-total">
-                      {money(item.line_total || 0)}
+                    <td className="receipt-col-center" style={tableCellStyle}>
+                      <div style={{ width: 56, margin: '0 auto' }}>
+                        <Input
+                          type="number"
+                          min="0"
+                          step="1"
+                          value={item.quantity}
+                          onChange={(value) => updateReceiptItem(item.tempId, 'quantity', value)}
+                          size="xs"
+                        />
+                      </div>
+                    </td>
+                    <td className="receipt-col-center" style={tableCellStyle}>
+                      <div style={{ width: 64, margin: '0 auto' }}>
+                        <Input
+                          type="money"
+                          inputMode="numeric"
+                          value={formatCentsInput(item.unit_cost)}
+                          onChange={(value) => updateReceiptItem(
+                            item.tempId,
+                            'unit_cost',
+                            formatCentsInput(value)
+                          )}
+                          size="xs"
+                          placeholder="0.00"
+                          disabled={!hasSupplier}
+                        />
+                      </div>
+                    </td>
+                    <td className="receipt-col-center" style={tableCellStyle}>
+                      <IconTextButton
+                        variant="danger"
+                        size="xs"
+                        inline={true}
+                        icon={<FiTrash2 size={11} />}
+                        onClick={() => removeReceiptItem(item.tempId)}
+                        tooltip="Eliminar"
+                      />
                     </td>
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <td colSpan="3" className="receipt-footer-label">
-                    Total proveedor
-                  </td>
-                  <td></td>
-                  <td className="receipt-footer-total">
-                    <strong>{money(groupTotal)}</strong>
-                  </td>
-                </tr>
-              </tfoot>
-            </table>
-          </div>
-        );
-      })}
-    </div>
-  );
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr>
+                <td colSpan="3" className="receipt-footer-label" style={{ ...tableCellStyle, fontSize: 10 }}>
+                  Total items: {totals.items}
+                  {totals.itemsWithSupplier < totals.items && (
+                    <span className="receipt-footer-warning" style={{ marginLeft: 6, fontSize: 9 }}>
+                      {totals.items - totals.itemsWithSupplier} sin proveedor
+                    </span>
+                  )}
+                  {totals.itemsWithPrice < totals.items && totals.itemsWithSupplier === totals.items && (
+                    <span className="receipt-footer-warning" style={{ marginLeft: 6, fontSize: 9 }}>
+                      {totals.items - totals.itemsWithPrice} sin precio
+                    </span>
+                  )}
+                </td>
+                <td style={tableCellStyle}></td>
+                <td className="receipt-footer-total" style={{ ...tableCellStyle, fontSize: 10 }}>
+                  <strong style={{ fontSize: 11 }}>Total: {money(totals.subtotal)}</strong>
+                </td>
+                <td style={tableCellStyle}></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    );
+  };
+
+  const renderGroupedView = () => {
+    const tableHeaderStyle = {
+      padding: '3px 4px',
+      fontSize: 9,
+      lineHeight: 1.1,
+      verticalAlign: 'middle',
+      whiteSpace: 'nowrap',
+    };
+    const tableCellStyle = {
+      padding: '2px 4px',
+      fontSize: 10,
+      lineHeight: 1.2,
+      verticalAlign: 'middle',
+    };
+
+    return (
+      <div className="supplier-groups" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {Object.values(groupedBySupplier).map((group) => {
+          const groupTotal = group.items.reduce((sum, item) => sum + Number(item.line_total || 0), 0);
+
+          return (
+            <div key={group.supplier_id} className="supplier-receipt-card" style={{ marginBottom: 0 }}>
+              <div
+                className="supplier-receipt-header"
+                style={{ padding: '6px 8px', minHeight: 0 }}
+              >
+                <div
+                  className="supplier-receipt-header-left"
+                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  <FiTruck size={14} style={{ color: 'var(--primary)' }} />
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+                    <strong style={{ fontSize: 12, fontWeight: 600 }}>{group.supplier_name}</strong>
+                    <span className="supplier-item-count" style={{ fontSize: 10 }}>
+                      {group.items.length} {group.items.length === 1 ? 'item' : 'items'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div style={{ overflowX: 'hidden', minWidth: 0 }}>
+                <table
+                  className="receipt-items-table"
+                  style={{
+                    width: '100%',
+                    minWidth: 0,
+                    tableLayout: 'fixed',
+                    borderCollapse: 'collapse',
+                    fontSize: 10,
+                  }}
+                >
+                  <colgroup>
+                    <col style={{ width: '10%' }} />
+                    <col style={{ width: '34%' }} />
+                    <col style={{ width: '12%' }} />
+                    <col style={{ width: '20%' }} />
+                    <col style={{ width: '24%' }} />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Código</th>
+                      <th style={{ ...tableHeaderStyle, textAlign: 'left' }}>Producto</th>
+                      <th className="receipt-col-center" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Cantidad</th>
+                      <th className="receipt-col-right" style={{ ...tableHeaderStyle, textAlign: 'center' }}>Costo unit.</th>
+                      <th className="receipt-col-right" style={{ ...tableHeaderStyle, textAlign: 'right' }}>Total</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {group.items.map((item) => (
+                      <tr key={item.tempId}>
+                        <td className="receipt-col-center" style={{ ...tableCellStyle, textAlign: 'center' }}>
+                          {item.product_code || '—'}
+                        </td>
+                        <td style={{ ...tableCellStyle, textAlign: 'left' }}>
+                          <strong style={{ fontSize: 10, fontWeight: 600 }}>{item.product_name}</strong>
+                        </td>
+                        <td className="receipt-col-center" style={{ ...tableCellStyle, textAlign: 'center' }}>
+                          <div style={{ width: 56, margin: '0 auto' }}>
+                            <Input
+                              type="number"
+                              min="0"
+                              step="1"
+                              value={item.quantity}
+                              onChange={(value) => updateReceiptItem(item.tempId, 'quantity', value)}
+                              size="xs"
+                            />
+                          </div>
+                        </td>
+                        <td className="receipt-col-right" style={{ ...tableCellStyle, textAlign: 'center' }}>
+                          <div style={{ width: 64, margin: '0 auto' }}>
+                            <Input
+                              type="money"
+                              inputMode="numeric"
+                              value={formatCentsInput(item.unit_cost)}
+                              onChange={(value) => updateReceiptItem(
+                                item.tempId,
+                                'unit_cost',
+                                formatCentsInput(value)
+                              )}
+                              size="xs"
+                            />
+                          </div>
+                        </td>
+                        <td
+                          className="receipt-col-right receipt-item-total"
+                          style={{ ...tableCellStyle, textAlign: 'right' }}
+                        >
+                          {money(item.line_total || 0)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    <tr>
+                      <td colSpan="3" className="receipt-footer-label" style={{ ...tableCellStyle, fontSize: 10 }}>
+                        Total proveedor
+                      </td>
+                      <td style={tableCellStyle}></td>
+                      <td className="receipt-footer-total" style={tableCellStyle}>
+                        <strong style={{ fontSize: 11 }}>{money(groupTotal)}</strong>
+                      </td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
 
   const renderFooter = () => {
     if (showGroupedView) {
@@ -1417,7 +1771,7 @@ function ReceiptModal({
         <ButtonGroup>
           <IconTextButton
             variant=""
-            size="md"
+            size="sm"
             icon={<FiArrowLeft size={14} />}
             onClick={handleBackToAssignment}
             disabled={saving}
@@ -1427,7 +1781,7 @@ function ReceiptModal({
 
           <IconTextButton
             variant="success"
-            size="md"
+            size="sm"
             icon={<FiTruck size={14} />}
             onClick={handleSubmit}
             loading={saving}
@@ -1443,7 +1797,7 @@ function ReceiptModal({
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           icon={<FiX size={14} />}
           onClick={onClose}
           disabled={saving}
@@ -1453,7 +1807,7 @@ function ReceiptModal({
 
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={handleGroupBySupplier}
           disabled={saving || receiptItems.length === 0}
@@ -1470,8 +1824,8 @@ function ReceiptModal({
         closeOnOverlayClick={false}
         isOpen={true}
         onClose={onClose}
-        title={showGroupedView ? 'Revisar recepción por proveedor' : 'Nueva recepción de mercadería'}
-        size="full"
+        title={showGroupedView ? 'Revisar recepción de mercadería' : 'Nueva recepción de mercadería'}
+        size="xl"
         footer={
           <>
             {error && (
@@ -1483,24 +1837,65 @@ function ReceiptModal({
           </>
         }
       >
-        <div className="receipt-modal-content">
-          <div className="receipt-header">
-            <div className="form-group">
-              <label>Orden de compra *</label>
-              <CustomCombobox
+        <div className="receipt-modal-content" style={{ gap: 8, padding: 0 }}>
+          <div
+            className="receipt-header"
+            style={{
+              gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+              alignItems: 'center',
+              gap: 10,
+              paddingBottom: 8,
+            }}
+          >
+            <div
+              className="form-group"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'max-content minmax(0, 1fr)',
+                alignItems: 'center',
+                gap: 8,
+                minWidth: 0,
+                marginBottom: 0,
+              }}
+            >
+              <label style={{ margin: 0, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                Orden de compra *
+              </label>
+              <CustomCombobox forceDropup={false}
                 options={orderOptions}
                 value={selectedOrder?.id || ''}
                 onChange={handleOrderSelect}
                 placeholder="Seleccionar orden pendiente..."
                 filterable={true}
-                size="md"
+                size="sm"
                 disabled={showGroupedView}
               />
             </div>
 
-            <div className="form-group">
-              <label>Proveedores asignados</label>
-              <div className="receipt-supplier-summary">
+            <div
+              className="form-group"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'max-content minmax(0, 1fr)',
+                alignItems: 'center',
+                gap: 8,
+                minWidth: 0,
+                marginBottom: 0,
+              }}
+            >
+              <label style={{ margin: 0, fontSize: 11, fontWeight: 600, whiteSpace: 'nowrap' }}>
+                Proveedores asignados
+              </label>
+              <div
+                className="receipt-supplier-summary"
+                style={{
+                  margin: 0,
+                  padding: 0,
+                  background: 'transparent',
+                  fontSize: 10,
+                  whiteSpace: 'nowrap',
+                }}
+              >
                 {showGroupedView ? (
                   <span style={{ color: 'var(--success)' }}>
                     {Object.keys(groupedBySupplier).length} proveedor(es) - {receiptItems.length} items
@@ -1516,7 +1911,7 @@ function ReceiptModal({
                   </span>
                 ) : (
                   <span className="receipt-supplier-warning">
-                    Asigna un proveedor y precio a cada producto
+                    Asigna proveedor
                   </span>
                 )}
               </div>
@@ -1524,7 +1919,7 @@ function ReceiptModal({
           </div>
 
           {loadingItems ? (
-            <div className="receipt-loading">Cargando items de la orden...</div>
+            renderReceiptItemsSkeleton()
           ) : receiptItems.length > 0 ? (
             showGroupedView ? renderGroupedView() : renderAssignmentTable()
           ) : selectedOrder ? (
@@ -1570,6 +1965,7 @@ function ReceiptModal({
         supplierGroups={allSupplierGroups}
         receiptNumber={selectedOrder?.order_number || ''}
         saving={paymentSaving || saving}
+        branches={branches}
       />
     </>
   );
@@ -1586,7 +1982,7 @@ function ReceiptDetailModal({ receipt, items, onClose }) {
       isOpen={true}
       onClose={onClose}
       title={`Detalle de recepción #${receipt?.receipt_number || ''}`}
-      size="xl"
+      size="lg"
       className="receipt-detail-modal"
       footer={
         <ButtonGroup>
@@ -1626,10 +2022,64 @@ function ReceiptDetailModal({ receipt, items, onClose }) {
             </p>
           </div>
           <div className="receipt-detail-field">
+            <label>Método de pago</label>
+            <p>{receipt?.payment_method || '—'}</p>
+          </div>
+          <div className="receipt-detail-field">
+            <label>Caja central</label>
+            <p>{receipt?.cash_central_box_id
+              ? [
+                receipt.cash_central_box_code,
+                receipt.cash_central_box_name,
+                receipt.cash_central_scope === 'business'
+                  ? 'BUSINESS'
+                  : receipt.cash_central_branch_id
+                    ? `Sucursal ${receipt.cash_central_branch_id}`
+                    : null
+              ].filter(Boolean).join(' · ') || receipt.cash_central_box_id
+              : 'No informada'}</p>
+          </div>
+          <div className="receipt-detail-field">
+            <label>Movimiento de Tesorería</label>
+            <p>{receipt?.central_movement_id || 'No vinculado / no informado'}</p>
+          </div>
+          <div className="receipt-detail-field">
+            <label>Referencia de pago</label>
+            <p>{receipt?.payment_reference || '—'}</p>
+          </div>
+          <div className="receipt-detail-field">
             <label>Items</label>
             <p>{items?.length || 0}</p>
           </div>
         </div>
+
+        {receipt?.payments?.length > 0 && (
+          <div style={{ marginTop: 16 }}>
+            <h4>Historial de pagos</h4>
+            <div style={{ display: 'grid', gap: 8 }}>
+              {receipt.payments.map(payment => (
+                <div key={payment.id} style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  gap: 12,
+                  padding: 10,
+                  border: '1px solid var(--border, #e9ecef)',
+                  borderRadius: 6,
+                  fontSize: 12,
+                }}>
+                  <span>
+                    {payment.payment_method || 'Método no informado'} · {money(payment.amount)}
+                    {payment.cash_central_box_id &&
+                      ` · Caja ${payment.cash_central_box_code || payment.cash_central_box_id}${payment.cash_central_box_name ? ` - ${payment.cash_central_box_name}` : ''}`}
+                  </span>
+                  <span>{payment.central_movement_id
+                    ? `Movimiento ${payment.central_movement_id}`
+                    : 'Sin movimiento central'}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {receipt?.notes && (
           <div className="receipt-detail-notes">
@@ -1679,10 +2129,12 @@ function ReceiptDetailModal({ receipt, items, onClose }) {
 // ============================================================
 
 export default function PurchaseReceipts() {
-  const { user, selectedBusiness } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { user, selectedBusiness, branches = [] } = useSession();
   const alert = useAlert();
   const confirm = useConfirm();
-  const { openCashDrawer } = usePrinterService();
+  const canPrint = usePrintPermission('suppliers', 'suppliers.receiving', 'create');
+  const { openCashDrawer } = usePrinterService({ enabled: canPrint });
 
   const [receipts, setReceipts] = useState([]);
   const [pendingOrders, setPendingOrders] = useState([]);
@@ -1694,6 +2146,7 @@ export default function PurchaseReceipts() {
   const [error, setError] = useState('');
 
   const [showModal, setShowModal] = useState(false);
+  const [initialOrderId, setInitialOrderId] = useState('');
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [selectedReceipt, setSelectedReceipt] = useState(null);
   const [receiptItems, setReceiptItems] = useState([]);
@@ -1750,6 +2203,30 @@ export default function PurchaseReceipts() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    const requestedOrderId = searchParams.get('orderId');
+    if (!requestedOrderId || loading) return;
+
+    const pendingOrder = pendingOrders.find(
+      order => String(order.id) === requestedOrderId
+    );
+
+    setSearchParams(currentParams => {
+      const nextParams = new URLSearchParams(currentParams);
+      nextParams.delete('orderId');
+      return nextParams;
+    }, { replace: true });
+
+    if (!pendingOrder) {
+      setError('La orden seleccionada no está pendiente de recepción.');
+      return;
+    }
+
+    setError('');
+    setInitialOrderId(String(pendingOrder.id));
+    setShowModal(true);
+  }, [loading, pendingOrders, searchParams, setSearchParams]);
+
   const handleRefresh = async () => {
     setRefreshing(true);
     await loadData();
@@ -1764,55 +2241,75 @@ export default function PurchaseReceipts() {
     const schemaLocal = selectedBusiness?.schemaName || user?.schemaName;
 
     try {
-      const { paymentMethod, amount, reference } = paymentData;
-
-      const auditRes = await fetchWithAuth('/audit-log', {
+      const { paymentMethod, amount, reference, paymentSource, idempotencyKey } = paymentData;
+      const paymentRes = await fetchWithAuth(`/purchase-receipts/${paymentReceipt.id}/payments`, {
         method: 'POST',
+        headers: { 'Idempotency-Key': idempotencyKey },
         body: JSON.stringify({
-          user_id: operador.id || user?.id,
-          table_name: 'purchase_receipts',
-          action: 'purchase_payment',
-          description: `Pago de recepción #${paymentReceipt.receipt_number} por $${amount.toFixed(2)} - Método: ${paymentMethod}`,
-          new_values: {
-            receipt_id: paymentReceipt.id,
-            receipt_number: paymentReceipt.receipt_number,
-            amount: amount,
-            payment_method: paymentMethod,
-            reference: reference,
-            schema: schemaLocal
-          },
-          reason: 'Pago de compra'
-        })
-      });
-
-      if (!auditRes.ok) {
-        const data = await auditRes.json().catch(() => ({}));
-        throw new Error(data?.error || 'Error registrando auditoría');
-      }
-
-      const updateRes = await fetchWithAuth(`/purchase-receipts/${paymentReceipt.id}/status`, {
-        method: 'PATCH',
-        body: JSON.stringify({
-          status: 'paid',
+          amount,
           payment_method: paymentMethod,
           payment_reference: reference || null,
-          paid_at: new Date().toISOString()
+          cash_central_box_id: paymentSource?.boxId || null,
+          cash_central_scope: paymentSource?.boxId ? paymentSource.scope : null,
+          branch_id: paymentSource?.scope === 'branch' && paymentSource.branchId
+            ? Number(paymentSource.branchId)
+            : null,
+          idempotencyKey
         })
       });
-
-      if (!updateRes.ok) {
-        const data = await updateRes.json().catch(() => ({}));
-        throw new Error(data?.error || 'Error actualizando estado de la recepción');
+      const paymentResult = await paymentRes.json();
+      if (!paymentRes.ok) {
+        throw new Error(paymentResult?.error || 'Error registrando el pago de la recepción');
       }
 
-      if (paymentMethod === 'cash') {
+      let auditWarning = '';
+      try {
+        const auditRes = await fetchWithAuth('/audit-log', {
+          method: 'POST',
+          body: JSON.stringify({
+            user_id: operador.id || user?.id,
+            table_name: 'purchase_receipts',
+            action: 'purchase_payment',
+            description: `Pago de recepción #${paymentReceipt.receipt_number} por $${amount.toFixed(2)} - Método: ${paymentMethod}`,
+            new_values: {
+              receipt_id: paymentReceipt.id,
+              receipt_number: paymentReceipt.receipt_number,
+              amount,
+              payment_method: paymentMethod,
+              cash_central_box_id: paymentResult.data?.cashCentralBoxId || null,
+              central_movement_id: paymentResult.data?.centralMovementId || null,
+              reference,
+              schema: schemaLocal
+            },
+            reason: 'Pago de compra'
+          })
+        });
+        if (!auditRes.ok) {
+          const auditResult = await auditRes.json();
+          auditWarning = auditResult?.error || 'No se pudo registrar la auditoría del pago.';
+        }
+      } catch (auditError) {
+        auditWarning = auditError.message || 'No se pudo registrar la auditoría del pago.';
+      }
+
+      if (canPrint && paymentMethod === 'cash') {
         await openCashDrawer().catch(() => {});
       }
 
       await loadData();
       setShowPaymentModal(false);
       setPaymentReceipt(null);
-      await alert.success(`Recepción #${paymentReceipt.receipt_number} pagada correctamente por $${amount.toFixed(2)}`, '✅ Pago registrado');
+      const paymentLabel = Number(paymentResult.data?.pendingBalance) > 0
+        ? 'Abono registrado'
+        : 'Recepción pagada';
+      const centralLabel = paymentResult.data?.centralMovementId
+        ? `Movimiento central ${paymentResult.data.centralMovementId}.`
+        : 'El pago quedó registrado sin movimiento central.';
+      await alert.success(
+        `${paymentLabel} por $${amount.toFixed(2)}. ${centralLabel}`,
+        'Pago registrado'
+      );
+      if (auditWarning) await alert.warning(auditWarning);
 
     } catch (err) {
       setError(err.message || 'Error al procesar el pago');
@@ -1840,21 +2337,28 @@ export default function PurchaseReceipts() {
 
       case 'week': {
         const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - today.getDay());
+        weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
         weekStart.setHours(0, 0, 0, 0);
-        
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 7);
+        weekEnd.setMilliseconds(-1);
         const dateTimestamp = date.getTime();
-        const weekStartTimestamp = weekStart.getTime();
-        const todayEndTimestamp = new Date(today);
-        todayEndTimestamp.setHours(23, 59, 59, 999);
-        
-        return dateTimestamp >= weekStartTimestamp && 
-               dateTimestamp <= todayEndTimestamp.getTime();
+        return dateTimestamp >= weekStart.getTime() &&
+               dateTimestamp <= weekEnd.getTime();
       }
 
       case 'month': {
         return date.getMonth() === today.getMonth() && 
                date.getFullYear() === today.getFullYear();
+      }
+
+      case 'quarter': {
+        return Math.floor(date.getMonth() / 3) === Math.floor(today.getMonth() / 3) &&
+          date.getFullYear() === today.getFullYear();
+      }
+
+      case 'year': {
+        return date.getFullYear() === today.getFullYear();
       }
 
       case 'custom': {
@@ -1884,6 +2388,8 @@ export default function PurchaseReceipts() {
       result = result.filter(receipt =>
         String(receipt.receipt_number || '').toLowerCase().includes(search) ||
         String(receipt.order_number || '').toLowerCase().includes(search) ||
+        String(receipt.mesa_numero || '').toLowerCase().includes(search) ||
+        String(receipt.id || '').toLowerCase().includes(search) ||
         String(receipt.supplier_name || '').toLowerCase().includes(search)
       );
     }
@@ -2035,6 +2541,23 @@ export default function PurchaseReceipts() {
       }
     },
     {
+      accessor: 'central_movement_id',
+      label: 'Tesorería',
+      render: item => (
+        <div>
+          <span>{item.payment_method || 'Método no informado'}</span>
+          <small style={{ display: 'block' }}>
+            {item.central_movement_id
+              ? `Movimiento ${item.central_movement_id}`
+              : item.status === 'paid'
+                ? 'Sin movimiento central informado'
+                : 'Sin pago central registrado'}
+          </small>
+          {item.payment_reference && <small style={{ display: 'block' }}>Ref. {item.payment_reference}</small>}
+        </div>
+      ),
+    },
+    {
       accessor: 'actions',
       label: 'Acciones',
       align: 'center',
@@ -2103,65 +2626,88 @@ export default function PurchaseReceipts() {
   ];
 
   const toolbar = (
-    <div className="users-toolbar" style={{ position: 'relative' }}>
-      <div style={{ minWidth: '150px'}}>
+    <div className="supplier-receiving-toolbar">
+      <div className="supplier-receiving-filter-control supplier-receiving-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar recepciones</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="supplier-receiving-search"
+          aria-label="Buscar recepciones"
+          placeholder="Buscar recepción..."
+        />
+      </div>
+      <span className="filter-toolbar-intro supplier-receiving-filter-intro">Filtrar por:</span>
+      <div className="supplier-receiving-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Período</span>
         <CustomCombobox
+          forceDropup={false}
           options={dateFilterOptions}
           value={dateFilter}
           onChange={(value) => {
-            setDateFilter(value);
             if (value === 'custom') {
               setShowCustomDate(true);
-            } else {
-              setShowCustomDate(false);
-              setCustomStartDate('');
-              setCustomEndDate('');
+              return;
             }
+            setDateFilter(value);
+            setShowCustomDate(false);
+            setCustomStartDate('');
+            setCustomEndDate('');
           }}
           placeholder="Filtrar por fecha..."
           filterable={false}
-          size="md"
-          forceDropup={false}
+          size="sm"
+          className="supplier-receiving-filter-combobox"
         />
       </div>
-      <div style={{ minWidth: '160px'}}>
+      <div className="supplier-receiving-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
         <CustomCombobox
+          forceDropup={false}
           options={statusFilterOptions}
           value={statusFilter}
           onChange={setStatusFilter}
           placeholder="Filtrar por estado..."
           filterable={false}
-          size="md"
-          forceDropup={false}
+          size="sm"
+          className="supplier-receiving-filter-combobox"
         />
       </div>
-      <ButtonGroup>
-        <IconTextButton
-          variant=""
-          size="sm"
-          icon={<FiX size={14} />}
-          onClick={() => {
-            setSearchTerm('');
-            setDateFilter('all');
-            setStatusFilter('all');
-            setCustomStartDate('');
-            setCustomEndDate('');
-            setShowCustomDate(false);
-          }}
-        >
-          Limpiar
-        </IconTextButton>
+      <div className="supplier-receiving-toolbar-actions">
+        <ButtonGroup>
+        {(searchTerm || dateFilter !== 'all' || statusFilter !== 'all' || customStartDate || customEndDate) && (
+          <IconTextButton
+            variant=""
+            size="sm"
+            icon={<FiX size={14} />}
+            onClick={() => {
+              setSearchTerm('');
+              setDateFilter('all');
+              setStatusFilter('all');
+              setCustomStartDate('');
+              setCustomEndDate('');
+              setShowCustomDate(false);
+            }}
+          >
+            Limpiar
+          </IconTextButton>
+        )}
 
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => setShowModal(true)}
           disabled={pendingOrders.length === 0}
         >
           Nueva recepción
         </IconTextButton>
-      </ButtonGroup>
+        </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -2186,6 +2732,7 @@ export default function PurchaseReceipts() {
         subtitle="Gestión de recepciones de compras"
         theme="business"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -2207,6 +2754,7 @@ export default function PurchaseReceipts() {
       subtitle="Gestión de recepciones de compras"
       theme="business"
       loading={loading}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {error && (
@@ -2223,8 +2771,8 @@ export default function PurchaseReceipts() {
         title="Recepciones de mercadería"
         subtitle={`${filteredReceipts.length} ${filteredReceipts.length === 1 ? 'recepción' : 'recepciones'}`}
         toolbar={toolbar}
-        searchable={true}
-        searchFields={['order_number', 'mesa_numero', 'id']}
+        searchable={false}
+        className="compact-page-table supplier-receiving-table"
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -2238,16 +2786,21 @@ export default function PurchaseReceipts() {
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact={true}
       />
 
       {showModal && (
         <ReceiptModal
-          onClose={() => setShowModal(false)}
+          onClose={() => {
+            setShowModal(false);
+            setInitialOrderId('');
+          }}
           pendingOrders={pendingOrders}
           suppliers={suppliers}
+          branches={branches}
           onSave={handleSaveReceipt}
           saving={saving}
+          initialOrderId={initialOrderId}
         />
       )}
 
@@ -2266,6 +2819,7 @@ export default function PurchaseReceipts() {
       {showPaymentModal && paymentReceipt && (
         <PaymentModal
           receipt={paymentReceipt}
+          branches={branches}
           onClose={() => {
             setShowPaymentModal(false);
             setPaymentReceipt(null);

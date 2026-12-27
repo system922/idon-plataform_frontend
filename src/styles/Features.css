@@ -2,32 +2,12 @@
    FEATURES - ESTILOS ESPECÍFICOS
    ============================================ */
 
-/* ─── Toolbar ───────────────────────────────────────────────────────────── */
-.features-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  width: 100%;
+.admin-features-toolbar {
+  gap: 8px;
 }
 
-.features-filters {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  flex: 1;
-}
-
-.features-filter {
-  min-width: 180px;
-  flex: 1;
-  max-width: 280px;
-}
-
-.features-filter-status {
-  max-width: 180px;
-  flex: 0 1 auto;
+.admin-features-toolbar > .btn-group {
+  flex: 0 0 auto;
 }
 
 /* ─── Tabla - Descripción ──────────────────────────────────────────────── */
@@ -68,23 +48,43 @@
 }
 
 /* ─── MODAL ─────────────────────────────────────────────────────────────── */
-.features-modal .modal-content {
-  max-width: 500px;
-  width: 95vw;
-  max-height: 92vh;
+.features-modal {
+  max-width: 500px !important;
+  width: min(94vw, 500px) !important;
+  max-height: 86vh !important;
+}
+
+.features-modal > .modal-header {
+  padding: 11px 16px !important;
+}
+
+.features-modal > .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.features-modal > div:nth-child(2) {
+  padding: 14px 16px !important;
+}
+
+.features-modal > .modal-footer {
+  padding: 9px 16px !important;
+}
+
+.features-modal .modal-footer .btn-group {
+  gap: 8px;
 }
 
 .features-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px 0;
+  gap: 10px;
+  padding: 0;
 }
 
 .features-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 10px;
 }
 
 .features-form-group {
@@ -94,7 +94,7 @@
 }
 
 .features-form-group label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -102,7 +102,7 @@
 }
 
 .features-form-group .input-container textarea {
-  min-height: 60px;
+  min-height: 52px;
   resize: vertical;
 }
 
@@ -112,8 +112,8 @@
 
 .features-checkboxes {
   display: flex;
-  gap: 20px;
-  margin-top: 4px;
+  gap: 14px;
+  margin-top: 0;
   flex-wrap: wrap;
 }
 
@@ -122,9 +122,9 @@
   align-items: center;
   gap: 8px;
   cursor: pointer;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--text-secondary);
-  padding: 4px 0;
+  padding: 2px 0;
 }
 
 .features-checkbox input[type="checkbox"] {
@@ -140,27 +140,6 @@
 
 /* ─── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .features-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .features-filters {
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .features-filter {
-    max-width: 100%;
-    min-width: unset;
-  }
-
-  .features-filter-status {
-    max-width: 100%;
-    flex: 1;
-  }
-
   .features-form-row {
     grid-template-columns: 1fr;
   }

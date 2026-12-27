@@ -304,3 +304,196 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ─── Modales compactos de compras ─────────────────────────────────────── */
+.purchase-category-modal,
+.purchase-expense-modal,
+.purchase-expense-detail-modal {
+  max-height: min(82vh, 680px) !important;
+}
+
+.purchase-category-modal .modal-header,
+.purchase-expense-modal .modal-header,
+.purchase-expense-detail-modal .modal-header {
+  padding: 10px 14px !important;
+}
+
+.purchase-category-modal .modal-header h2,
+.purchase-expense-modal .modal-header h2,
+.purchase-expense-detail-modal .modal-header h2 {
+  font-size: var(--font-size-md, 16px) !important;
+}
+
+.purchase-category-modal > div:nth-child(2),
+.purchase-expense-modal > div:nth-child(2),
+.purchase-expense-detail-modal > div:nth-child(2) {
+  padding: 12px !important;
+  min-height: 0 !important;
+}
+
+.purchase-category-modal .modal-footer,
+.purchase-expense-modal .modal-footer,
+.purchase-expense-detail-modal .modal-footer {
+  padding: 8px 14px !important;
+}
+
+.purchase-category-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.purchase-category-form .form-group {
+  margin: 0;
+}
+
+.purchase-category-form .form-group > label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: var(--font-size-sm, 12px) !important;
+}
+
+.purchase-category-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.purchase-category-color-swatch {
+  flex: 0 0 28px;
+  width: 28px !important;
+  height: 28px !important;
+  min-width: 28px !important;
+  min-height: 28px !important;
+  padding: 0 !important;
+  border-radius: 6px !important;
+}
+
+.purchase-category-color-input {
+  flex: 0 0 32px;
+  width: 32px !important;
+}
+
+.purchase-category-color-input .input-wrapper {
+  width: 32px;
+  min-height: 32px;
+}
+
+.purchase-category-color-input .input-field {
+  min-width: 0;
+  min-height: 28px;
+}
+
+.purchase-category-preview {
+  flex-wrap: wrap;
+  row-gap: 6px !important;
+}
+
+.purchase-category-preview-chip {
+  padding: 4px 8px !important;
+  font-size: var(--font-size-xs, 11px) !important;
+}
+
+.purchase-category-modal .purchase-category-modal-actions,
+.purchase-expense-modal .purchase-expense-modal-actions,
+.purchase-expense-detail-modal .purchase-expense-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  gap: 8px;
+}
+
+.purchase-category-modal-error {
+  font-size: var(--font-size-xs, 11px);
+}
+
+.purchase-expense-modal {
+  max-width: 560px !important;
+}
+
+.purchase-expense-modal .modal-error-text {
+  margin-bottom: 6px !important;
+  font-size: var(--font-size-xs, 11px);
+}
+
+.purchase-expense-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.purchase-expense-grid .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0;
+}
+
+.purchase-expense-grid .purchase-expense-description {
+  grid-column: 1 / -1;
+}
+
+.purchase-expense-grid .form-group > label {
+  font-size: var(--font-size-sm, 12px) !important;
+}
+
+.purchase-expense-grid .input-container .input-wrapper {
+  min-height: 32px;
+}
+
+.purchase-expense-detail-modal {
+  max-width: 560px !important;
+}
+
+.purchase-expense-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.purchase-expense-detail-item {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.purchase-expense-detail-item.is-wide {
+  grid-column: 1 / -1;
+}
+
+.purchase-expense-detail-item dt {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs, 11px);
+  font-weight: var(--font-weight-medium);
+  text-transform: uppercase;
+}
+
+.purchase-expense-detail-item dd {
+  margin: 4px 0 0;
+  color: var(--text-primary);
+  font-size: var(--font-size-sm, 12px);
+  overflow-wrap: anywhere;
+}
+
+.purchase-expense-detail-item.is-amount dd {
+  color: var(--success);
+  font-size: var(--font-size-lg, 18px);
+  font-weight: var(--font-weight-bold);
+}
+
+@media (max-width: 600px) {
+  .purchase-expense-grid,
+  .purchase-expense-details {
+    grid-template-columns: 1fr;
+  }
+
+  .purchase-expense-grid .purchase-expense-description,
+  .purchase-expense-detail-item.is-wide {
+    grid-column: 1;
+  }
+}

@@ -1,8 +1,15 @@
 import React from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
-export default function SalesChartSection({ salesData }) {
+export default function SalesChartSection({ salesData, periodLabel = 'los últimos 30 días' }) {
   const isEmpty = !salesData || salesData.length === 0;
+  const emptyMessage = periodLabel === 'Hoy'
+    ? 'Sin ventas hoy'
+    : periodLabel === 'Todas las fechas'
+      ? 'Sin ventas registradas'
+      : periodLabel === 'Personalizado'
+        ? 'Sin ventas en el período seleccionado'
+        : `Sin ventas en ${periodLabel.toLowerCase()}`;
 
   // Custom Tooltip
   const CustomTooltip = ({ active, payload, label }) => {
@@ -56,7 +63,7 @@ export default function SalesChartSection({ salesData }) {
           color: 'var(--text-muted)', 
           fontSize: 'var(--font-size-base)' 
         }}>
-          Sin ventas en los últimos 30 días
+          {emptyMessage}
         </div>
       ) : (
         <ResponsiveContainer width="100%" height={230}>

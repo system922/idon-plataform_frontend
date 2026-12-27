@@ -28,35 +28,16 @@
   max-width: 400px;
 }
 
-/* ─── Stats Grid ────────────────────────────────────────────── */
-.att-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: var(--space-4);
-  margin-bottom: var(--space-6);
+/* ─── Summary KPIs ──────────────────────────────────────────── */
+.att-summary-kpis {
+  margin-bottom: 0;
 }
 
-.att-stat-card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
-  padding: var(--space-4);
-  transition: var(--transition);
+.att-summary-kpis .rd-kpi {
+  padding: var(--space-3) var(--space-4);
 }
 
-.att-stat-card:hover {
-  box-shadow: var(--shadow);
-}
-
-.att-stat-value {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-}
-
-.att-stat-label {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
+.att-summary-kpis .rd-kpi-value {
   margin-top: var(--space-1);
 }
 
@@ -64,7 +45,7 @@
 .att-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-  gap: var(--space-4);
+  gap: var(--space-3);
 }
 
 /* ─── Card de asistencia ────────────────────────────────────── */
@@ -72,7 +53,7 @@
   background: var(--bg-card);
   border: 1px solid var(--border-color);
   border-radius: var(--radius-md);
-  padding: var(--space-4);
+  padding: var(--space-3);
   transition: var(--transition);
 }
 
@@ -83,7 +64,7 @@
 
 .att-header {
   display: flex;
-  gap: var(--space-3);
+  gap: var(--space-2);
   align-items: center;
 }
 
@@ -114,7 +95,7 @@
 
 .att-cedula {
   font-size: var(--font-size-xs);
-  margin: var(--space-2) 0;
+  margin: var(--space-1) 0;
   color: var(--text-muted);
 }
 
@@ -122,7 +103,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   font-size: var(--font-size-sm);
-  gap: var(--space-2);
+  gap: var(--space-1);
   color: var(--text-secondary);
 }
 
@@ -137,7 +118,7 @@
 }
 
 .att-status {
-  margin-top: var(--space-3);
+  margin-top: var(--space-2);
   font-weight: var(--font-weight-bold);
   display: flex;
   align-items: center;
@@ -405,20 +386,12 @@
     width: 100%;
   }
 
-  .att-stats-grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .att-times {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 480px) {
-  .att-stats-grid {
-    grid-template-columns: 1fr;
-  }
-
   .att-grid {
     grid-template-columns: 1fr;
   }

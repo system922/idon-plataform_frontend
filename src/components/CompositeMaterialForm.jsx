@@ -5,6 +5,7 @@ import Modal from './General/Modal';
 import Input from './General/Input';
 import CustomCombobox from './General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from './General/Button';
+import { normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
 
 const UNIT_OPTIONS = [
   { value: 'unidad', label: 'Unidad' },
@@ -87,17 +88,22 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
       alert('Selecciona una materia prima');
       return;
     }
-    if (!newIngredient.quantity || newIngredient.quantity <= 0) {
+    const quantity = parseDecimalInput(newIngredient.quantity);
+    if (quantity === null || quantity <= 0) {
       alert('La cantidad debe ser mayor a 0');
       return;
     }
 
     const material = rawMaterials.find(m => String(m.id) === String(newIngredient.raw_material_id));
-    const unitCost = newIngredient.unit_cost || material?.unit_cost || 0;
-    const totalCost = newIngredient.quantity * unitCost;
+    const unitCost = parseDecimalInput(newIngredient.unit_cost) ||
+      Number(material?.unit_cost) ||
+      0;
+    const totalCost = quantity * unitCost;
     
     const ingredient = {
       ...newIngredient,
+      quantity,
+      unit_cost: unitCost,
       raw_material_name: material?.name || '',
       raw_material_code: material?.code || '',
       raw_material_unit: material?.unit || '',
@@ -164,7 +170,11 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
 
   const handleSubmit = async () => {
     const newErrors = {};
+    const yieldQuantity = parseDecimalInput(form.recipe.yield_qty);
     if (!form.name) newErrors.name = 'El nombre es requerido';
+    if (yieldQuantity === null || yieldQuantity <= 0) {
+      newErrors.yield_qty = 'El rendimiento debe ser mayor a 0';
+    }
     if (form.recipe.ingredients.length === 0) {
       newErrors.ingredients = 'La receta debe tener al menos un ingrediente';
     }
@@ -178,11 +188,11 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
         name: form.name,
         description: form.description,
         unit: form.unit,
-        unit_cost: calculateTotalCost() / form.recipe.yield_qty,
+        unit_cost: calculateTotalCost() / yieldQuantity,
         is_composite: true,
         recipe: {
           description: form.recipe.description || `Receta de ${form.name}`,
-          yield_qty: form.recipe.yield_qty || 1,
+          yield_qty: yieldQuantity,
           yield_unit: form.recipe.yield_unit || 'unidad',
           ingredients: form.recipe.ingredients.map(ing => ({
             raw_material_id: ing.raw_material_id,
@@ -207,8 +217,8 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
   const footer = (
     <ButtonGroup>
       <IconTextButton
-        variant="danger"
-        size="md"
+        variant=""
+        size="sm"
         icon={<X size={14} />}
         onClick={onClose}
         disabled={saving}
@@ -217,7 +227,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
       </IconTextButton>
       <IconTextButton
         variant="success"
-        size="md"
+        size="sm"
         icon={<Check size={14} />}
         onClick={handleSubmit}
         disabled={saving || !form.name || form.recipe.ingredients.length === 0}
@@ -233,19 +243,20 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
       isOpen={isOpen}
       onClose={onClose}
       title="Nueva Materia Prima Compuesta (Subreceta)"
-      size="xl"
+      size="lg"
+      className="composite-material-form-modal"
       footer={footer}
       closeOnOverlayClick={false}
       
     >
-      <div style={{ display: 'grid', gridTemplateColumns: '0.5fr 1.5fr', gap: '12px' }}>
+      <div className="composite-material-form-grid">
         <div className="form-group">
           <label>Código *</label>
           <Input
             value={form.code}
             onChange={(val) => setForm({ ...form, code: val })}
             placeholder="MPC-001"
-            size="md"
+            size="sm"
             disabled
           />
         </div>
@@ -256,33 +267,35 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
             value={form.name}
             onChange={(val) => setForm({ ...form, name: val })}
             placeholder="Ej: Salsa BBQ, Aderezo César"
-            size="md"
+            size="sm"
             error={errors.name}
           />
           {errors.name && <small style={{ color: 'var(--danger)' }}>{errors.name}</small>}
         </div>
 
         {/* Descripción + U. Medida en la misma fila */}
-        <div className="form-group" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
+        <div className="form-group composite-material-description-unit" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px' }}>
           <div>
             <label>Descripción</label>
             <Input
               type="textarea"
+              className="composite-material-description-input"
               rows={2}
               value={form.description}
               onChange={(val) => setForm({ ...form, description: val })}
               placeholder="Descripción de la subreceta"
-              size="md"
+              size="sm"
             />
           </div>
           <div>
             <label>U. Medida</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={UNIT_OPTIONS}
               value={form.unit}
               onChange={(val) => setForm({ ...form, unit: val })}
               placeholder="Seleccionar unidad"
               filterable
+              size="sm"
             />
           </div>
         </div>
@@ -290,17 +303,19 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
         <div className="form-group">
           <label>Rendimiento</label>
           <Input
-            type="number"
-            min="0.001"
-            step="0.001"
+            type="text"
+            inputMode="decimal"
             value={form.recipe.yield_qty}
             onChange={(val) => setForm({
               ...form,
-              recipe: { ...form.recipe, yield_qty: Number(val) }
+              recipe: { ...form.recipe, yield_qty: normalizeDecimalInput(val) }
             })}
-            size="md"
+            size="sm"
             placeholder="1"
           />
+          {errors.yield_qty && (
+            <small style={{ color: 'var(--danger)', fontSize: 10 }}>{errors.yield_qty}</small>
+          )}
           <small style={{ color: 'var(--text-muted)', fontSize: 10 }}>
             Cantidad que produce esta receta
           </small>
@@ -315,7 +330,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
               recipe: { ...form.recipe, yield_unit: val }
             })}
             placeholder="unidad, porción, litro..."
-            size="md"
+            size="sm"
           />
         </div>
 
@@ -323,6 +338,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
           <label>Descripción de la receta</label>
           <Input
             type="textarea"
+            className="composite-recipe-description-input"
             rows={1}
             value={form.recipe.description}
             onChange={(val) => setForm({
@@ -330,14 +346,14 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
               recipe: { ...form.recipe, description: val }
             })}
             placeholder="Instrucciones o descripción de la receta"
-            size="md"
+            size="sm"
           />
         </div>
       </div>
 
       {/* Ingredientes */}
-      <div style={{ marginTop: 20, borderTop: '1px solid var(--border-color)', paddingTop: 16 }}>
-        <h4 style={{ marginBottom: 12, display: 'flex', alignItems: 'center', gap: 8 }}>
+      <div className="composite-material-ingredients">
+        <h4 style={{ marginBottom: 8, display: 'flex', alignItems: 'center', gap: 8 }}>
           <Layers size={16} />
           Ingredientes de la receta
           <span style={{ fontSize: 12, color: 'var(--text-muted)', fontWeight: 'normal' }}>
@@ -351,10 +367,10 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
         </h4>
 
         {/* Formulario para agregar ingredientes */}
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr auto', gap: 10, marginBottom: 12 }}>
-          <div className="form-group">
+        <div className="component-entry-grid composite-ingredient-entry">
+          <div className="form-group component-material-field">
             <label>Materia Prima</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={rawMaterials
                 .filter(m => m.is_active !== false && !m.is_composite)
                 .map(m => ({ label: `${m.name} (${m.code})`, value: String(m.id) }))}
@@ -371,23 +387,26 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
               }}
               placeholder="Seleccionar materia prima"
               filterable
+              size="sm"
             />
           </div>
           <div className="form-group">
             <label>Cantidad</label>
             <Input
-              type="number"
-              min="0"
-              step="0.001"
+              type="text"
+              inputMode="decimal"
               value={newIngredient.quantity}
-              onChange={(val) => setNewIngredient({ ...newIngredient, quantity: Number(val) })}
+              onChange={(val) => setNewIngredient({
+                ...newIngredient,
+                quantity: normalizeDecimalInput(val)
+              })}
               size="sm"
               placeholder="1"
             />
           </div>
           <div className="form-group">
             <label>Unidad</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={UNIT_OPTIONS}
               value={newIngredient.unit || ''}
               onChange={(val) => setNewIngredient({ ...newIngredient, unit: val })}
@@ -399,16 +418,18 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
           <div className="form-group">
             <label>Costo unit.</label>
             <Input
-              type="number"
-              min="0"
-              step="0.01"
+              type="text"
+              inputMode="decimal"
               value={newIngredient.unit_cost}
-              onChange={(val) => setNewIngredient({ ...newIngredient, unit_cost: Number(val) })}
+              onChange={(val) => setNewIngredient({
+                ...newIngredient,
+                unit_cost: normalizeDecimalInput(val)
+              })}
               size="sm"
-              placeholder="0.00"
+              placeholder="0.0000"
             />
           </div>
-          <div style={{ display: 'flex', alignItems: 'end', gap: 4 }}>
+          <div className="component-entry-actions composite-ingredient-actions" style={{ display: 'flex', alignItems: 'end', gap: 4 }}>
             <IconTextButton
               variant="success"
               size="sm"
@@ -420,7 +441,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
             </IconTextButton>
             {editingIngredient && (
               <IconTextButton
-                variant="secondary"
+                variant=""
                 size="sm"
                 onClick={() => {
                   setEditingIngredient(null);
@@ -441,7 +462,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
           </div>
         ) : (
           <div style={{ overflowX: 'auto' }}>
-            <table className="table table-striped table-hover" style={{ width: '100%', fontSize: 13 }}>
+            <table className="table table-striped table-hover composite-ingredients-table" style={{ width: '100%', fontSize: 12 }}>
               <thead>
                 <tr>
                   <th>Materia Prima</th>
@@ -460,9 +481,9 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
                     <td>{ing.raw_material_code || '—'}</td>
                     <td>{ing.quantity}</td>
                     <td>{ing.unit || '—'}</td>
-                    <td>${Number(ing.unit_cost).toFixed(2)}</td>
+                    <td>${Number(ing.unit_cost).toFixed(4)}</td>
                     <td style={{ fontWeight: 700, color: 'var(--success)' }}>
-                      ${Number(ing.total_cost).toFixed(2)}
+                      ${Number(ing.total_cost).toFixed(4)}
                     </td>
                     <td>
                       <ButtonGroup>
@@ -488,12 +509,12 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
               <tfoot>
                 <tr style={{ fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.05)' }}>
                   <td colSpan="5" style={{ textAlign: 'right' }}>Costo total de la receta:</td>
-                  <td style={{ color: 'var(--success)' }}>${calculateTotalCost().toFixed(2)}</td>
+                  <td style={{ color: 'var(--success)' }}>${calculateTotalCost().toFixed(4)}</td>
                   <td></td>
                 </tr>
                 <tr style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   <td colSpan="7" style={{ textAlign: 'right' }}>
-                    Costo por unidad ({form.unit}): ${(calculateTotalCost() / (form.recipe.yield_qty || 1)).toFixed(2)}
+                    Costo por unidad ({form.unit}): ${(calculateTotalCost() / (parseDecimalInput(form.recipe.yield_qty) || 1)).toFixed(4)}
                   </td>
                 </tr>
               </tfoot>

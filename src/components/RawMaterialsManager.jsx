@@ -11,6 +11,7 @@ import CustomCombobox from './General/CustomCombobox';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAlert } from '../components/ConfirmContext';
 import CompositeMaterialForm from '../components/CompositeMaterialForm';
+import { normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
 
 // ─── UNIDADES DE MEDIDA ──────────────────────────────────────────────
 const UNIT_OPTIONS = [
@@ -38,7 +39,6 @@ const EMPTY_MATERIAL = {
   name: '',
   description: '',
   unit: 'unidad',
-  stock: 0,
   min_stock: 0,
   unit_cost: 0,
   barcode: '',
@@ -56,14 +56,34 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
   const [showCompositeForm, setShowCompositeForm] = useState(false);
   const [editingMaterial, setEditingMaterial] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [stockAdjustmentOpen, setStockAdjustmentOpen] = useState(false);
+  const [stockAdjustmentSaving, setStockAdjustmentSaving] = useState(false);
+  const [stockAdjustmentMaterial, setStockAdjustmentMaterial] = useState(null);
+  const [warehouses, setWarehouses] = useState([]);
+  const [warehouseStock, setWarehouseStock] = useState(null);
+  const [lastStockMovement, setLastStockMovement] = useState(null);
+  const [stockAdjustment, setStockAdjustment] = useState({
+    warehouse_id: '',
+    type: 'entrada',
+    quantity: '',
+    unit_cost: '',
+    reason: '',
+  });
   const [form, setForm] = useState({ ...EMPTY_MATERIAL });
   const [errors, setErrors] = useState({});
+  const isMaterialFormDirty = Boolean(editingMaterial && (
+    form.name !== (editingMaterial.name || '') ||
+    form.description !== (editingMaterial.description || '') ||
+    form.unit !== (editingMaterial.unit || 'unidad') ||
+    (parseDecimalInput(form.unit_cost) ?? 0) !== (parseDecimalInput(editingMaterial.unit_cost) ?? 0) ||
+    (parseDecimalInput(form.min_stock) ?? 0) !== (parseDecimalInput(editingMaterial.min_stock) ?? 0)
+  ));
 
   // ── Cargar materias primas ──
   const loadMaterials = async () => {
     setLoading(true);
     try {
-      const res = await fetchWithAuth('/api/raw-materials');
+      const res = await fetchWithAuth('/raw-materials');
       if (!res.ok) throw new Error('Error al cargar materias primas');
       const data = await res.json();
       setMaterials(Array.isArray(data) ? data : []);
@@ -89,7 +109,6 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         name: material.name || '',
         description: material.description || '',
         unit: material.unit || 'unidad',
-        stock: material.stock || 0,
         min_stock: material.min_stock || 0,
         unit_cost: material.unit_cost || 0,
         barcode: material.barcode || '',
@@ -109,8 +128,91 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
     setForm({ ...EMPTY_MATERIAL });
   };
 
+  const openStockAdjustment = async (material) => {
+    setStockAdjustmentMaterial(material);
+    setWarehouseStock(null);
+    setLastStockMovement(null);
+    setStockAdjustment({
+      warehouse_id: '',
+      type: 'entrada',
+      quantity: '',
+      unit_cost: '',
+      reason: '',
+    });
+    setStockAdjustmentOpen(true);
+    try {
+      const [warehouseResponse, stockResponse] = await Promise.all([
+        fetchWithAuth('/inventory/warehouses'),
+        fetchWithAuth(`/raw-materials/${material.id}/stock`),
+      ]);
+      if (!warehouseResponse.ok) throw new Error('No se pudieron cargar las bodegas activas');
+      if (!stockResponse.ok) {
+        const errorBody = await stockResponse.json();
+        throw new Error(errorBody.error || 'No se pudo consultar el stock por bodega');
+      }
+      const [warehouseData, stockData] = await Promise.all([
+        warehouseResponse.json(),
+        stockResponse.json(),
+      ]);
+      const activeWarehouses = Array.isArray(warehouseData) ? warehouseData : [];
+      setWarehouses(activeWarehouses);
+      setWarehouseStock(stockData);
+      setStockAdjustment(current => ({
+        ...current,
+        warehouse_id: activeWarehouses.length ? String(activeWarehouses[0].id) : '',
+      }));
+    } catch (error) {
+      alert.error(error.message);
+    }
+  };
+
+  const saveStockAdjustment = async () => {
+    const quantity = Number(stockAdjustment.quantity);
+    if (!stockAdjustment.warehouse_id || !Number.isFinite(quantity) || quantity <= 0 ||
+        !stockAdjustment.reason.trim()) {
+      alert.error('Selecciona una bodega, indica una cantidad positiva y escribe el motivo.');
+      return;
+    }
+
+    setStockAdjustmentSaving(true);
+    try {
+      const response = await fetchWithAuth(
+        `/raw-materials/${stockAdjustmentMaterial.id}/movements`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            warehouse_id: Number(stockAdjustment.warehouse_id),
+            type: stockAdjustment.type,
+            quantity,
+            unit_cost: stockAdjustment.type === 'entrada' && stockAdjustment.unit_cost !== ''
+              ? Number(stockAdjustment.unit_cost)
+              : undefined,
+            reason: stockAdjustment.reason.trim(),
+          }),
+        }
+      );
+      const responseBody = await response.json();
+      if (!response.ok) throw new Error(responseBody.error || 'No se pudo guardar el ajuste');
+      setLastStockMovement(responseBody);
+      await alert.success('Ajuste de materia prima registrado');
+      await loadMaterials();
+      const stockResponse = await fetchWithAuth(
+        `/raw-materials/${stockAdjustmentMaterial.id}/stock`
+      );
+      if (!stockResponse.ok) throw new Error('El ajuste se guardó, pero no se pudo actualizar el resumen por bodega');
+      setWarehouseStock(await stockResponse.json());
+      if (onRefresh) onRefresh();
+    } catch (error) {
+      alert.error(error.message);
+    } finally {
+      setStockAdjustmentSaving(false);
+    }
+  };
+
   // ── Guardar materia prima simple ──
   const handleSave = async () => {
+    if (editingMaterial && !isMaterialFormDirty) return;
+
     // Validar
     const newErrors = {};
     if (!form.code) newErrors.code = 'El código es requerido';
@@ -121,16 +223,21 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
 
     setSaving(true);
     try {
-      const url = editingMaterial ? `/api/raw-materials/${editingMaterial.id}` : '/api/raw-materials';
+      const url = editingMaterial ? `/raw-materials/${editingMaterial.id}` : '/raw-materials';
       const method = editingMaterial ? 'PUT' : 'POST';
       const res = await fetchWithAuth(url, {
         method,
-        body: JSON.stringify(form),
+        body: JSON.stringify({
+          ...form,
+          min_stock: parseDecimalInput(form.min_stock) ?? 0,
+          unit_cost: parseDecimalInput(form.unit_cost) ?? 0
+        }),
       });
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || 'Error al guardar');
       }
+      setSaving(false);
       await alert.success(editingMaterial ? 'Materia prima actualizada' : 'Materia prima creada');
       closeForm();
       loadMaterials();
@@ -152,7 +259,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
     })) return;
 
     try {
-      const res = await fetchWithAuth(`/api/raw-materials/${material.id}`, { method: 'DELETE' });
+      const res = await fetchWithAuth(`/raw-materials/${material.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
       await alert.success('Materia prima eliminada');
       loadMaterials();
@@ -165,7 +272,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
   // ── Guardar materia prima compuesta ──
   const handleSaveComposite = async (data) => {
     try {
-      const res = await fetchWithAuth('/api/raw-materials/composite', {
+      const res = await fetchWithAuth('/raw-materials/composite', {
         method: 'POST',
         body: JSON.stringify(data),
       });
@@ -236,7 +343,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
     {
       accessor: 'unit_cost',
       label: 'Costo unit.',
-      render: (item) => <span>${Number(item.unit_cost || 0).toFixed(2)}</span>,
+      render: (item) => <span>${Number(item.unit_cost || 0).toFixed(4)}</span>,
     },
     {
       accessor: 'stock',
@@ -259,19 +366,23 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         </span>
       ),
     },
-    
-  ];
-
-  // ── Render de fila ──
-  const renderRow = (item) => (
-    <tr key={item.id} className={`table-row ${!item.is_active ? 'users-row-inactive' : ''}`}>
-      {columns.map((col, idx) => (
-        <td key={idx} className="table-cell" data-label={col.label}>
-          {col.render ? col.render(item) : item[col.accessor]}
-        </td>
-      ))}
-      <td className="table-cell table-actions-cell">
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      searchable: false,
+      render: (item) => (
         <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            inline={true}
+            icon={<RefreshCw size={12} />}
+            onClick={() => openStockAdjustment(item)}
+            title="Ajustar stock por bodega"
+          >
+            Ajustar
+          </IconTextButton>
           <IconTextButton
             variant="blue"
             size="sm"
@@ -293,18 +404,33 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
             Eliminar
           </IconTextButton>
         </ButtonGroup>
-      </td>
+      ),
+    },
+  ];
+
+  // ── Render de fila ──
+  const renderRow = (item, index, visibleColumns = columns) => (
+    <tr key={item.id || index} className={`table-row ${!item.is_active ? 'users-row-inactive' : ''}`}>
+      {visibleColumns.map((col, idx) => (
+        <td
+          key={idx}
+          className={`table-cell ${col.accessor === 'actions' ? 'table-actions-cell' : ''}`}
+          data-label={col.label}
+        >
+          {col.render ? col.render(item) : item[col.accessor]}
+        </td>
+      ))}
     </tr>
   );
 
   // ── Toolbar ──
   const toolbar = (
-    <div className="users-toolbar">
+    <div className="raw-materials-manager-toolbar">
       <SearchInput
         value={search}
         onChange={setSearch}
         placeholder="Buscar materia prima..."
-        size="md"
+        size="sm"
         variant="bordered"
         className="users-search-input"
         onClear={() => setSearch('')}
@@ -313,7 +439,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
       <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<Plus size={13} />}
           onClick={() => openForm()}
           disabled={saving || loading}
@@ -322,7 +448,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         </IconTextButton>
         <IconTextButton
           variant="info"
-          size="md"
+          size="sm"
           icon={<Layers size={13} />}
           onClick={() => setShowCompositeForm(true)}
           disabled={saving || loading}
@@ -336,8 +462,8 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
   const footer = (
     <ButtonGroup>
       <IconTextButton
-        variant="danger"
-        size="md"
+        variant=""
+        size="sm"
         icon={<X size={14} />}
         onClick={onClose}
       >
@@ -353,6 +479,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         onClose={onClose}
         title="Materia Prima"
         size="xl"
+        className="raw-materials-manager-modal"
         footer={footer}
         closeOnOverlayClick={false}
       >
@@ -373,7 +500,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
         />
       </Modal>
 
@@ -383,11 +510,12 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         onClose={closeForm}
         title={editingMaterial ? 'Editar Materia Prima' : 'Nueva Materia Prima'}
         size="md"
+        className="raw-material-form-modal"
         footer={
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
-              size="md"
+              variant=""
+              size="sm"
               icon={<X size={14} />}
               onClick={closeForm}
               disabled={saving}
@@ -396,10 +524,16 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<Check size={14} />}
               onClick={handleSave}
-              disabled={saving || !form.code || !form.name || !form.unit}
+              disabled={
+                saving ||
+                !form.code ||
+                !form.name ||
+                !form.unit ||
+                (Boolean(editingMaterial) && !isMaterialFormDirty)
+              }
               loading={saving}
             >
               {editingMaterial ? 'Actualizar' : 'Crear'}
@@ -407,14 +541,14 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
           </ButtonGroup>
         }
       >
-        <div style={{ display: 'grid', gridTemplateColumns: '0.5fr 1.5fr', gap: '12px' }}>
+        <div className="raw-material-form-grid">
           <div className="form-group">
             <label>Código *</label>
             <Input
               value={form.code}
               onChange={(val) => setForm({ ...form, code: val })}
               placeholder="MP-001"
-              size="md"
+              size="sm"
               error={errors.code}
               disabled={!!editingMaterial}
             />
@@ -427,76 +561,209 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
               value={form.name}
               onChange={(val) => setForm({ ...form, name: val })}
               placeholder="Nombre de la materia prima"
-              size="md"
+              size="sm"
               error={errors.name}
             />
             {errors.name && <small style={{ color: 'var(--danger)' }}>{errors.name}</small>}
           </div>
 
           {/* Descripción + U. Medida en la misma fila */}
-          <div className="form-group" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '12px' }}>
+          <div className="form-group raw-material-description-unit" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '8px' }}>
             <div>
               <label>Descripción</label>
               <Input
                 type="textarea"
+                className="raw-material-description-input"
                 rows={2}
                 value={form.description}
                 onChange={(val) => setForm({ ...form, description: val })}
                 placeholder="Descripción de la materia prima"
-                size="md"
+                size="sm"
               />
             </div>
             <div>
               <label>U. Medida *</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={UNIT_OPTIONS}
                 value={form.unit}
                 onChange={(val) => setForm({ ...form, unit: val })}
                 placeholder="Seleccionar unidad"
                 filterable
+                size="sm"
               />
               {errors.unit && <small style={{ color: 'var(--danger)' }}>{errors.unit}</small>}
             </div>
           </div>
-          {/* Costo Unitario + Stock Inicial + Stock Mínimo en la misma fila */}
-          <div className="form-group" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '12px' }}>
+          {/* Costo Unitario + Stock Mínimo */}
+          <div className="form-group raw-material-cost-stock" style={{ gridColumn: '1 / -1', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
             <div>
               <label>Costo Unitario</label>
               <Input
-                type="number"
-                min="0"
-                step="0.01"
+                type="text"
+                inputMode="decimal"
                 value={form.unit_cost}
-                onChange={(val) => setForm({ ...form, unit_cost: Number(val) })}
-                placeholder="0.00"
-                size="md"
-              />
-            </div>
-            <div>
-              <label>Stock Inicial</label>
-              <Input
-                type="number"
-                min="0"
-                step="0.001"
-                value={form.stock}
-                onChange={(val) => setForm({ ...form, stock: Number(val) })}
-                placeholder="0"
-                size="md"
+                onChange={(val) => setForm({
+                  ...form,
+                  unit_cost: normalizeDecimalInput(val)
+                })}
+                placeholder="0.0000"
+                size="sm"
               />
             </div>
             <div>
               <label>Stock Mínimo</label>
               <Input
-                type="number"
-                min="0"
-                step="0.001"
+                type="text"
+                inputMode="decimal"
                 value={form.min_stock}
-                onChange={(val) => setForm({ ...form, min_stock: Number(val) })}
+                onChange={(val) => setForm({
+                  ...form,
+                  min_stock: normalizeDecimalInput(val)
+                })}
                 placeholder="0"
-                size="md"
+                size="sm"
+              />
+            </div>
+            <div style={{ gridColumn: '1 / -1', color: 'var(--text-muted)', fontSize: 11 }}>
+              Las existencias se administran por bodega mediante recepciones y movimientos.
+            </div>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        isOpen={stockAdjustmentOpen}
+        onClose={() => setStockAdjustmentOpen(false)}
+        title={`Ajuste por bodega${stockAdjustmentMaterial ? ` · ${stockAdjustmentMaterial.name}` : ''}`}
+        size="md"
+        className="raw-material-adjustment-modal"
+        footer={
+          <ButtonGroup>
+            <IconTextButton
+              variant="danger"
+              size="sm"
+              icon={<X size={14} />}
+              onClick={() => setStockAdjustmentOpen(false)}
+              disabled={stockAdjustmentSaving}
+            >
+              Cerrar
+            </IconTextButton>
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Check size={14} />}
+              onClick={saveStockAdjustment}
+              disabled={stockAdjustmentSaving || !stockAdjustment.warehouse_id ||
+                !stockAdjustment.quantity || !stockAdjustment.reason.trim()}
+              loading={stockAdjustmentSaving}
+            >
+              Registrar ajuste
+            </IconTextButton>
+          </ButtonGroup>
+        }
+      >
+        <div className="raw-material-adjustment-form">
+          <div className="form-group">
+            <label>Bodega activa *</label>
+            <CustomCombobox forceDropup={false}
+              options={warehouses.map(warehouse => ({
+                value: String(warehouse.id),
+                label: `${warehouse.name} · ${warehouse.type}`,
+              }))}
+              value={stockAdjustment.warehouse_id}
+              onChange={value => setStockAdjustment(current => ({ ...current, warehouse_id: value }))}
+              placeholder="Seleccionar bodega"
+              filterable
+              size="sm"
+              disabled={stockAdjustmentSaving}
+            />
+            {warehouseStock && (
+              <small style={{ color: 'var(--text-muted)' }}>
+                Existencia en esta bodega: {warehouseStock.warehouses?.find(
+                  row => String(row.warehouse_id) === stockAdjustment.warehouse_id
+                )?.quantity || 0}
+              </small>
+            )}
+          </div>
+          <div className="form-row">
+            <div className="form-group">
+              <label>Tipo de movimiento *</label>
+              <CustomCombobox forceDropup={false}
+                options={[
+                  { value: 'entrada', label: 'Entrada' },
+                  { value: 'salida', label: 'Salida' },
+                ]}
+                value={stockAdjustment.type}
+                onChange={value => setStockAdjustment(current => ({ ...current, type: value }))}
+                placeholder="Seleccionar tipo"
+                filterable={false}
+                size="sm"
+                disabled={stockAdjustmentSaving}
+              />
+            </div>
+            <div className="form-group">
+              <label>Cantidad *</label>
+              <Input
+                type="number"
+                min="0.001"
+                step="0.001"
+                value={stockAdjustment.quantity}
+                onChange={value => setStockAdjustment(current => ({ ...current, quantity: value }))}
+                placeholder="0.000"
+                size="sm"
+                disabled={stockAdjustmentSaving}
               />
             </div>
           </div>
+          {stockAdjustment.type === 'entrada' && (
+            <div className="form-group">
+              <label>Costo unitario (opcional)</label>
+              <Input
+                type="number"
+                min="0"
+                step="0.0001"
+                value={stockAdjustment.unit_cost}
+                onChange={value => setStockAdjustment(current => ({ ...current, unit_cost: value }))}
+                placeholder="Usar el costo promedio actual"
+                size="sm"
+                disabled={stockAdjustmentSaving}
+              />
+            </div>
+          )}
+          <div className="form-group">
+            <label>Motivo *</label>
+            <Input
+              type="textarea"
+              className="raw-material-adjustment-reason"
+              rows={3}
+              value={stockAdjustment.reason}
+              onChange={value => setStockAdjustment(current => ({ ...current, reason: value }))}
+              placeholder="Describe por qué se realiza el ajuste"
+              size="sm"
+              disabled={stockAdjustmentSaving}
+            />
+          </div>
+          {lastStockMovement && (
+            <small style={{ color: 'var(--text-muted)' }}>
+              Registrado {new Date(lastStockMovement.created_at).toLocaleString()} · responsable {lastStockMovement.created_by}
+            </small>
+          )}
+          {warehouseStock && (
+            <div className="form-group raw-material-warehouse-stock-summary">
+              <strong>Existencias por bodega</strong>
+              <div className="raw-material-warehouse-stock-list">
+                {warehouseStock.warehouses?.map(row => (
+                  <div key={row.warehouse_id} className="raw-material-warehouse-stock-row">
+                    <span>{row.warehouse_name}</span>
+                    <strong>{row.quantity}</strong>
+                  </div>
+                ))}
+              </div>
+              <small className="raw-material-historical-stock" style={{ color: 'var(--text-muted)' }}>
+                Saldo histórico aún no asignado: {warehouseStock.historical_unassigned_stock}
+              </small>
+            </div>
+          )}
         </div>
       </Modal>
 

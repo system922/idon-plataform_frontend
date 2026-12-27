@@ -5,7 +5,12 @@ import { useSession } from '../context/SessionContext';
 import { fetchWithAuth } from '../config/api';
 
 export const useCheckout = () => {
-  const { user, selectedBusiness } = useSession();
+  const {
+    user,
+    selectedBusiness,
+    activeBranchId,
+    activeCashSession
+  } = useSession();
   const location = useLocation();
 
   const autoSelectRef = useRef(location.state?.orderNumber || null);
@@ -155,9 +160,15 @@ export const useCheckout = () => {
   // ─── loadOrders ──────────────────────────────────────────────────
   const loadOrders = useCallback(async () => {
     try {
+      const branchId = activeBranchId ||
+        activeCashSession?.branch_id ||
+        activeCashSession?.branchId;
+      const branchQuery = branchId
+        ? `?branch_id=${encodeURIComponent(branchId)}`
+        : '';
       const [res, prodRes] = await Promise.all([
         fetchWithAuth('/ordenes'),
-        fetchWithAuth('/products'),
+        fetchWithAuth(`/products${branchQuery}`),
       ]);
       const raw = await res.json();
       const todosActivos = Array.isArray(raw) ? raw.filter(o => o.status !== 'paid' && o.status !== 'cancelled') : [];
@@ -299,7 +310,16 @@ export const useCheckout = () => {
     } catch (err) {
       console.error('Error en loadOrders:', err);
     }
-  }, [draftOrder, clienteCedula, clienteNombre, clienteEmail, orderNotes]);
+  }, [
+    draftOrder,
+    clienteCedula,
+    clienteNombre,
+    clienteEmail,
+    orderNotes,
+    activeBranchId,
+    activeCashSession?.branch_id,
+    activeCashSession?.branchId
+  ]);
 
   // ─── ESCUCHAR CAMBIOS EN location.state ──────────────────────────
   useEffect(() => {
@@ -326,7 +346,7 @@ export const useCheckout = () => {
   useEffect(() => {
     loadOrders();
     loadFiscalConfig();
-  }, [selectedBusiness]);
+  }, [selectedBusiness, loadOrders]);
 
   // ─── Reset ─────────────────────────────────────────────────────────
   const resetForm = useCallback(async () => {

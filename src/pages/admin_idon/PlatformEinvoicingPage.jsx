@@ -81,6 +81,7 @@ export default function PlatformEinvoicingPage() {
     try {
       const response = await adminApi.put('/admin/einvoicing/config', config);
       setConfig({ ...EMPTY_CONFIG, ...(response.data || {}) });
+      setSaving(false);
       await alert.success('Configuración de facturación guardada.', 'Configuración de Facturación Guardada');
     } catch (saveError) {
       alert.error(`Error al guardar: ${saveError.message}`);

@@ -1,19 +1,20 @@
 export const ADMIN_MENU = [
   {
     label: 'General',
-    icon: 'dashboard',
+    icon: 'layout-dashboard',
     subitems: [
       { label: 'Dashboard', path: '/admin/dashboard' },
+      { label: 'Mi perfil', path: '/admin/profile' },
     ],
   },
   {
-    label: 'Negocios',
+    label: 'Empresas',
     icon: 'building',
     subitems: [
       { label: 'Solicitudes de Registro', path: '/admin/requests' },
       { label: 'Gestión de Clientes', path: '/admin/businesses' },
-      { label: 'Tipos de Negocios', path: '/admin/business-types' },
-      { label: 'Estadísticas por Negocio', path: '/admin/business-stats' },
+      { label: 'Tipos de Empresas', path: '/admin/business-types' },
+      { label: 'Estadísticas por Empresa', path: '/admin/business-stats' },
     ],
   },
   {

@@ -52,7 +52,7 @@ export function BusinessStatusGuard({ children }) {
           }
         }
       } catch (error) {
-        console.error('Error verificando estado del negocio:', error);
+        console.error('Error verificando estado de la empresa:', error);
         
         // Si es 401 o 403, hacer logout
         if (error.response?.status === 401 || error.response?.status === 403) {

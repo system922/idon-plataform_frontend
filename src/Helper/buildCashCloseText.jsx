@@ -94,7 +94,7 @@ export function buildCashCloseText(
     const bizName =
       biz.trade_name && biz.trade_name !== biz.company_name
         ? biz.trade_name
-        : biz.company_name || 'NEGOCIO';
+        : biz.company_name || 'EMPRESA';
     wrap(bizName.toUpperCase()).forEach(l => (out += center(l) + '\n'));
     if (biz.address) wrap(biz.address).forEach(l => (out += center(l) + '\n'));
     if (biz.city || biz.country)

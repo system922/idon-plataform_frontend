@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, Printer, Edit2, Trash2, Save, Calendar, RefreshCw } from 'react-feather';
 import qz from 'qz-tray';
+import { getQzCertificate } from '../../services/qzCertificate';
 import PageTemplate from '../../components/PageTemplate';
 import { useBusinessContext } from '../../admin/config/BusinessContext';
 import AddItemModal from '../../components/AddItemModal';
@@ -151,10 +152,10 @@ export default function OrdersHistoryPage() {
           setPrinterConnected(true);
           return;
         }
-        const certData = await fetchWithAuth('/api/print/cert').then(r => r.text());
-        qz.security.setCertificatePromise(async () => certData);
+        await getQzCertificate();
+        qz.security.setCertificatePromise(getQzCertificate);
         qz.security.setSignaturePromise(async (toSign) => {
-          const r = await fetchWithAuth('/api/print/sign', {
+          const r = await fetchWithAuth('/print/sign', {
             method: 'POST',
             body: JSON.stringify({ data: toSign }),
           });

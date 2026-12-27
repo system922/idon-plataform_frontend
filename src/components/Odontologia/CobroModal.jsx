@@ -20,8 +20,8 @@ import Modal from '../General/Modal';
 import Input from '../../components/General/Input';
 import { IconTextButton, ButtonGroup } from '../General/Button';
 import { fetchWithAuth } from '../../config/apiBase_';
-import { useQzTray } from '../../components/useQzTray';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 
 const FORMA_PAGO_MAP = { cash: '01', card: '19', transfer: '20', mixto: '01' };
 
@@ -35,9 +35,8 @@ const CobroModal = ({
   currencySymbol = 'US$',
   bizInfo = null,
 }) => {
-  // ── Hooks de impresión ──────────────────────────────────────────
-  const { printerError } = useQzTray();
-  const { print } = usePrinterService();
+  const canPrintReceipt = usePrintPermission('odontologia', 'odontologia.pacientes', 'create');
+  const { print } = usePrinterService({ enabled: canPrintReceipt });
 
   // ── Estados ──────────────────────────────────────────────────────
   const [loading, setLoading] = useState(false);
@@ -78,10 +77,13 @@ const CobroModal = ({
   const [usuarioModificoCedula, setUsuarioModificoCedula] = useState(false);
 
   // ── Función await para impresión ──────────────────────────────
-  const awaitPrintDecision = () => new Promise(res => {
-    printResolveRef.current = res;
-    setShowPrintModal(true);
-  });
+  const awaitPrintDecision = () => {
+    if (!canPrintReceipt) return Promise.resolve(false);
+    return new Promise(res => {
+      printResolveRef.current = res;
+      setShowPrintModal(true);
+    });
+  };
 
   const handlePrintDecision = (v) => {
     setShowPrintModal(false);
@@ -1217,21 +1219,6 @@ const CobroModal = ({
           color: '#10b981',
         }}>{success}</div>
       )}
-      {printerError && (
-        <div style={{
-          padding: '12px 16px',
-          borderRadius: 'var(--radius-standard)',
-          marginBottom: 12,
-          fontSize: 13,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 8,
-          background: 'rgba(239,68,68,0.08)',
-          border: '1px solid rgba(239,68,68,0.15)',
-          color: '#ef4444',
-        }}>⚠️ {printerError}</div>
-      )}
-
       {/* MÉTODOS DE PAGO */}
       <div style={{
         display: 'grid',
@@ -1822,7 +1809,7 @@ const CobroModal = ({
       </Modal>
 
       {/* MODAL DE IMPRESIÓN - Se mantiene igual */}
-      {showPrintModal && (
+      {canPrintReceipt && showPrintModal && (
         <div style={{
           position: 'fixed',
           inset: 0,

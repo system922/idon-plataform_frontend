@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
 import { useSession } from '../../context/SessionContext';
 import {
   FiRefreshCw,
+  FiSearch,
   FiX,
   FiFileText,
   FiAlertCircle,
@@ -21,18 +23,21 @@ import {
   FiUser,
   FiCalendar,
   FiHash,
+  FiMapPin,
   FiList,
   FiArrowRight,
   FiCheckCircle,
   FiXCircle,
   FiShield
 } from 'react-icons/fi';
-import { fetchWithAuth } from '../../config/api';
+import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
 import Table from '../../components/General/Table';
-import { ButtonGroup, IconTextButton } from '../../components/General/Button';
+import Button, { ButtonGroup, IconTextButton } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import '../../styles/Audit.css';
 
 
 // ─── HELPERS GENÉRICOS ──────────────────────────────────────────────────
@@ -47,12 +52,6 @@ function getCurrentEcuadorDate() {
   return new Date().toLocaleDateString('en-CA', {
     timeZone: 'America/Guayaquil',
   });
-}
-
-function formatDateForDisplay(dateStr) {
-  if (!dateStr) return '';
-  const [year, month, day] = dateStr.split('-');
-  return `${day}/${month}/${year}`;
 }
 
 function extractDateFromTimestamp(timestamp) {
@@ -75,6 +74,14 @@ function formatTimestamp(timestamp) {
     second: '2-digit',
   });
 }
+
+const auditDateFilterOptions = [
+  { value: 'all', label: 'Todas' },
+  { value: 'today', label: 'Hoy' },
+  { value: 'week', label: 'Esta semana' },
+  { value: 'month', label: 'Este mes' },
+  { value: 'custom', label: 'Personalizado' },
+];
 
 // ─── DETECCIÓN DE TIPO DE DATOS ──────────────────────────────────────
 
@@ -149,7 +156,7 @@ function getFieldLabel(key) {
     product_id: 'Producto',
     supplier_id: 'Proveedor',
     client_id: 'Cliente',
-    business_id: 'Negocio',
+    business_id: 'Empresa',
     module: 'Módulo',
     page: 'Página',
     path: 'Ruta',
@@ -218,7 +225,7 @@ function getActionStyle(action) {
     'a_caja': { label: 'APERTURA DE CAJA', color: '#10b981', icon: <FiSunrise size={14} /> },
     'caja_abierta': { label: 'CAJA ABIERTA', color: '#f59e0b', icon: <FiSun size={14} /> },
     'cierre_caja': { label: 'CIERRE DE CAJA', color: '#3b82f6', icon: <FiLock size={14} /> },
-    'c_business': { label: 'CIERRE DE NEGOCIO', color: '#3b82f6', icon: <FiLock size={14} /> },
+    'c_business': { label: 'CIERRE DE EMPRESA', color: '#3b82f6', icon: <FiLock size={14} /> },
     'c_caja': { label: 'CIERRE DE CAJA', color: '#3b82f6', icon: <FiLock size={14} /> },
     'ingreso_extra': { label: 'INGRESO EXTRA', color: '#8b5cf6', icon: <FiPlusCircle size={14} /> },
     'income_extra': { label: 'INGRESO EXTRA', color: '#8b5cf6', icon: <FiPlusCircle size={14} /> },
@@ -749,6 +756,12 @@ function AuditDetailModal({ log, onClose }) {
           </div>
           <div>
             <div className="audit-info-label">
+              <FiMapPin size={12} /> Sucursal
+            </div>
+            <div className="audit-info-value">{log.branch_name || 'Sin sucursal'}</div>
+          </div>
+          <div>
+            <div className="audit-info-label">
               <FiHash size={12} /> Tabla
             </div>
             <div className="audit-info-value">{log.table_name || 'N/A'}</div>
@@ -774,38 +787,102 @@ function AuditDetailModal({ log, onClose }) {
 
 export default function CoreAuditLog() {
   const { user } = useSession();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedBusinessId = searchParams.get('businessId') || 'all';
+  const isOwner = user?.isOwner === true ||
+    user?.is_owner === true ||
+    user?.userType === 'owner' ||
+    user?.roleCode === 'owner';
   const [logs, setLogs] = useState([]);
+  const [ownerBusinesses, setOwnerBusinesses] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [err, setErr] = useState('');
-  const [selectedDate, setSelectedDate] = useState(getCurrentEcuadorDate());
+  const [dateFilter, setDateFilter] = useState('today');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [showDateRangeModal, setShowDateRangeModal] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedUser, setSelectedUser] = useState('all');
+  const [selectedBranch, setSelectedBranch] = useState('all');
+  const [selectedAction, setSelectedAction] = useState('all');
   const [itemsPerPage, setItemsPerPage] = useState(10);
   const [selectedLog, setSelectedLog] = useState(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const activeBusiness = ownerBusinesses.find(
+    business => String(business.id) === String(selectedBusinessId)
+  );
 
   const loadAuditLogs = useCallback(async () => {
     setLoading(true);
     setErr('');
     try {
-      const res = await fetchWithAuth('/audit-log');
-      const data = await res.json();
-      const logsWithMeta = (Array.isArray(data.logs) ? data.logs : []).map((log) => {
-        let metadata = {};
-        try {
-          if (log.metadata) {
-            metadata = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
-          }
-          if (log.new_values && typeof log.new_values === 'object') {
-            metadata = { ...metadata, ...log.new_values };
-          }
-          if (log.old_values && typeof log.old_values === 'object') {
-            metadata = { ...metadata, ...log.old_values };
-          }
-        } catch (_) {
-          // ignore
+      let businessLogSets;
+      if (isOwner) {
+        const ownerTreeResponse = await fetchWithAuth('/owner/tree');
+        const ownerTreeData = await ownerTreeResponse.json();
+        if (!ownerTreeResponse.ok || !Array.isArray(ownerTreeData.data)) {
+          throw new Error(ownerTreeData.message || ownerTreeData.error || 'No se pudieron cargar tus empresas');
         }
-        return { ...log, metadata };
-      });
+
+        const businesses = ownerTreeData.data;
+        setOwnerBusinesses(businesses);
+        const businessesToLoad = selectedBusinessId === 'all'
+          ? businesses
+          : businesses.filter(business => String(business.id) === String(selectedBusinessId));
+        if (selectedBusinessId !== 'all' && businessesToLoad.length === 0) {
+          throw new Error('No tienes acceso a la empresa seleccionada');
+        }
+
+        businessLogSets = await Promise.all(businessesToLoad.map(async business => {
+          const response = await fetchWithAuth('/audit-log', {
+            headers: getOwnerBusinessHeaders(business.id)
+          });
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(`${business.name}: ${data.message || data.error || 'No se pudo cargar la auditoría'}`);
+          }
+          return {
+            business,
+            logs: Array.isArray(data.logs) ? data.logs : []
+          };
+        }));
+      } else {
+        const response = await fetchWithAuth('/audit-log');
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || data.error || 'No se pudo cargar la auditoría');
+        }
+        businessLogSets = [{ business: null, logs: Array.isArray(data.logs) ? data.logs : [] }];
+      }
+
+      const logsWithMeta = businessLogSets.flatMap(({ business, logs: businessLogs }) =>
+        businessLogs.map((log) => {
+          let metadata = {};
+          try {
+            if (log.metadata) {
+              metadata = typeof log.metadata === 'string' ? JSON.parse(log.metadata) : log.metadata;
+            }
+            if (log.new_values && typeof log.new_values === 'object') {
+              metadata = { ...metadata, ...log.new_values };
+            }
+            if (log.old_values && typeof log.old_values === 'object') {
+              metadata = { ...metadata, ...log.old_values };
+            }
+          } catch (_) {
+            // ignore
+          }
+          return {
+            ...log,
+            metadata,
+            ...(business ? {
+              business_id: business.id,
+              business_name: business.name,
+              tableKey: `${business.id}:${log.id}`
+            } : {})
+          };
+        })
+      );
       setLogs(logsWithMeta);
     } catch (error) {
       setLogs([]);
@@ -813,20 +890,100 @@ export default function CoreAuditLog() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [isOwner, selectedBusinessId]);
 
   useEffect(() => {
     loadAuditLogs();
   }, [loadAuditLogs]);
 
+  const userFilterOptions = useMemo(() => {
+    const users = [...new Set(logs.map(log =>
+      String(log.user_display_name || log.user_id || 'Desconocido')
+    ))].sort((a, b) => a.localeCompare(b, 'es'));
+    return [
+      { label: 'Todos los usuarios', value: 'all' },
+      ...users.map(value => ({ label: value, value }))
+    ];
+  }, [logs]);
+
+  const branchFilterOptions = useMemo(() => {
+    const branches = [...new Set(logs.map(log => String(log.branch_name || 'Sin sucursal')))]
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    return [
+      { label: 'Todas las sucursales', value: 'all' },
+      ...branches.map(value => ({ label: value, value }))
+    ];
+  }, [logs]);
+
+  const actionFilterOptions = useMemo(() => {
+    const actions = [...new Set(logs.map(log => String(log.action || '__missing__')))]
+      .sort((a, b) => a.localeCompare(b, 'es'));
+    return [
+      { label: 'Todas las acciones', value: 'all' },
+      ...actions.map(value => ({
+        label: value === '__missing__' ? 'Sin acción' : getActionStyle(value).label,
+        value
+      }))
+    ];
+  }, [logs]);
+
   const filteredData = useMemo(() => {
-    if (!selectedDate) return logs;
+    const normalizedSearch = searchTerm.trim().toLocaleLowerCase();
+    const today = getCurrentEcuadorDate();
+    const weekStart = new Date(`${today}T12:00:00Z`);
+    weekStart.setUTCDate(weekStart.getUTCDate() - weekStart.getUTCDay());
+    const weekStartKey = weekStart.toISOString().slice(0, 10);
+
     return logs.filter((log) => {
-      if (!log.created_at) return false;
-      const logDateStr = extractDateFromTimestamp(log.created_at);
-      return logDateStr === selectedDate;
+      if (dateFilter !== 'all') {
+        if (!log.created_at) return false;
+        const logDateStr = extractDateFromTimestamp(log.created_at);
+        if (!logDateStr) return false;
+        if (dateFilter === 'today' && logDateStr !== today) return false;
+        if (dateFilter === 'week' && logDateStr < weekStartKey) return false;
+        if (dateFilter === 'month' && logDateStr.slice(0, 7) !== today.slice(0, 7)) return false;
+        if (
+          dateFilter === 'custom' &&
+          customStartDate &&
+          customEndDate &&
+          (logDateStr < customStartDate || logDateStr > customEndDate)
+        ) return false;
+      }
+
+      const user = String(log.user_display_name || log.user_id || 'Desconocido');
+      const branch = String(log.branch_name || 'Sin sucursal');
+      const action = String(log.action || '__missing__');
+      if (selectedUser !== 'all' && user !== selectedUser) return false;
+      if (selectedBranch !== 'all' && branch !== selectedBranch) return false;
+      if (selectedAction !== 'all' && action !== selectedAction) return false;
+
+      if (normalizedSearch) {
+        const searchable = [
+          log.business_name,
+          user,
+          log.user_email,
+          branch,
+          log.action,
+          getActionStyle(log.action).label,
+          log.description,
+          log.table_name,
+          log.record_id,
+        ].filter(Boolean).join(' ').toLocaleLowerCase();
+        if (!searchable.includes(normalizedSearch)) return false;
+      }
+
+      return true;
     });
-  }, [logs, selectedDate]);
+  }, [
+    logs,
+    dateFilter,
+    customStartDate,
+    customEndDate,
+    selectedUser,
+    selectedBranch,
+    selectedAction,
+    searchTerm
+  ]);
 
   const sortedData = useMemo(() => {
     return [...filteredData].sort((a, b) => {
@@ -842,8 +999,20 @@ export default function CoreAuditLog() {
     setRefreshing(false);
   };
 
-  const clearDateFilter = () => {
-    setSelectedDate('');
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedUser('all');
+    setSelectedBranch('all');
+    setSelectedAction('all');
+    setDateFilter('today');
+    setCustomStartDate('');
+    setCustomEndDate('');
+    setShowDateRangeModal(false);
+    if (isOwner && selectedBusinessId !== 'all') {
+      const nextParams = new URLSearchParams(searchParams);
+      nextParams.delete('businessId');
+      setSearchParams(nextParams);
+    }
   };
 
   const handleViewDetail = (log) => {
@@ -852,6 +1021,11 @@ export default function CoreAuditLog() {
   };
 
   const columns = [
+    ...(isOwner ? [{
+      accessor: 'business_name',
+      label: 'Empresa',
+      render: item => <span>{item.business_name}</span>
+    }] : []),
     {
       accessor: 'created_at',
       label: 'Fecha/Hora',
@@ -869,6 +1043,11 @@ export default function CoreAuditLog() {
           <span>{item.user_display_name || item.user_id || 'Desconocido'}</span>
         </div>
       ),
+    },
+    {
+      accessor: 'branch_name',
+      label: 'Sucursal',
+      render: item => <span>{item.branch_name || 'Sin sucursal'}</span>
     },
     {
       accessor: 'action',
@@ -894,7 +1073,7 @@ export default function CoreAuditLog() {
     },
     {
       accessor: 'actions',
-      label: '',
+      label: 'Acciones',
       align: 'center',
       width: 'small',
       render: (item) => (
@@ -912,27 +1091,138 @@ export default function CoreAuditLog() {
     },
   ];
 
+  const hasActiveFilters = Boolean(
+    searchTerm.trim() ||
+    selectedUser !== 'all' ||
+    selectedBranch !== 'all' ||
+    selectedAction !== 'all' ||
+    dateFilter !== 'today' ||
+    (isOwner && selectedBusinessId !== 'all')
+  );
+
   const toolbar = (
-    <div className="audit-toolbar">
-      <div className="audit-filter">
+    <div className={`audit-toolbar core-audit-filter-toolbar${isOwner ? ' audit-toolbar-owner' : ''}`}>
+      <div className="audit-filter audit-filter-search">
+        <label className="audit-filter-label" htmlFor="audit-search">Buscar registro</label>
         <Input
-          variant="date"  
-          type="date"
-          value={selectedDate}
-          onChange={setSelectedDate}
-          size="md"
-          placeholder="Filtrar por fecha"
+          id="audit-search"
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="audit-search-input"
+          placeholder="Buscar usuario, acción o descripción..."
+          aria-label="Buscar usuario, acción o descripción"
         />
-        {selectedDate && (
-          <button
-            onClick={clearDateFilter}
-            className="audit-filter-clear"
-            title="Limpiar filtro"
-          >
-            <FiX size={16} />
-          </button>
-        )}
       </div>
+      <span className="audit-filter-intro">Filtrar por:</span>
+      {isOwner && (
+        <div className="audit-filter audit-filter-business">
+          <span className="audit-filter-label">Empresa</span>
+          <CustomCombobox forceDropup={false}
+            options={[
+              { label: 'Todas las empresas', value: 'all' },
+              ...ownerBusinesses.map(business => ({
+                label: business.name,
+                value: String(business.id)
+              }))
+            ]}
+            value={selectedBusinessId}
+            onChange={businessId => {
+              setSelectedUser('all');
+              setSelectedBranch('all');
+              setSelectedAction('all');
+              const nextParams = new URLSearchParams(searchParams);
+              if (businessId && businessId !== 'all') nextParams.set('businessId', businessId);
+              else nextParams.delete('businessId');
+              setSearchParams(nextParams);
+            }}
+            placeholder="Filtrar por empresa"
+            ariaLabel="Empresa"
+            filterable
+            size="sm"
+            className="audit-filter-combobox"
+          />
+        </div>
+      )}
+      <div className="audit-filter audit-filter-branch">
+        <span className="audit-filter-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchFilterOptions}
+          value={selectedBranch}
+          onChange={setSelectedBranch}
+          placeholder="Todas las sucursales"
+          ariaLabel="Sucursal"
+          filterable
+          size="sm"
+          className="audit-filter-combobox"
+        />
+      </div>
+      <div className="audit-filter">
+        <span className="audit-filter-label">Usuario</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={userFilterOptions}
+          value={selectedUser}
+          onChange={setSelectedUser}
+          placeholder="Todos los usuarios"
+          ariaLabel="Usuario"
+          filterable
+          size="sm"
+          className="audit-filter-combobox"
+        />
+      </div>
+      <div className="audit-filter">
+        <span className="audit-filter-label">Acción</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={actionFilterOptions}
+          value={selectedAction}
+          onChange={setSelectedAction}
+          placeholder="Todas las acciones"
+          ariaLabel="Acción"
+          filterable
+          size="sm"
+          className="audit-filter-combobox"
+        />
+      </div>
+      <div className="audit-filter">
+        <span className="audit-filter-label">Fecha</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={auditDateFilterOptions}
+          value={dateFilter}
+          onChange={value => {
+            setDateFilter(value);
+            if (value === 'custom') {
+              setShowDateRangeModal(true);
+            } else {
+              setShowDateRangeModal(false);
+              setCustomStartDate('');
+              setCustomEndDate('');
+            }
+          }}
+          placeholder="Fecha"
+          ariaLabel="Fecha"
+          filterable={false}
+          size="sm"
+          className="audit-filter-combobox"
+        />
+      </div>
+      {hasActiveFilters && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={clearFilters}
+          className="audit-clear-all"
+        >
+          Limpiar filtros
+        </IconTextButton>
+      )}
     </div>
   );
 
@@ -951,18 +1241,25 @@ export default function CoreAuditLog() {
   if (loading) {
     return (
       <PageTemplate
-        title="Auditoría del Negocio"
-        subtitle="Registro completo de todas las acciones del sistema"
+        title="Auditoría de la empresa"
+        subtitle={isOwner
+          ? activeBusiness
+            ? `Registro de acciones de ${activeBusiness.name}`
+            : 'Registro de acciones de todos tus empresas'
+          : 'Registro completo de todas las acciones del sistema'}
         theme="business"
+        className="compact-page-template"
         loading={false}
         headerAction={refreshButton}
       >
         <TableSkeleton 
           rows={6}
-          columns={5}
+          columns={isOwner ? 7 : 6}
           title="Registros de auditoría"
           subtitle="Cargando auditoría..."
-          columnWidths={['1.5fr', '1.2fr', '0.8fr', '2fr', '0.8fr']}
+          columnWidths={isOwner
+            ? ['1.2fr', '1.4fr', '1.1fr', '1.1fr', '0.8fr', '2fr', '0.8fr']
+            : ['1.5fr', '1.2fr', '1.1fr', '0.8fr', '2fr', '0.8fr']}
           toolbarWidth={160}
           showSearch={true}
         />
@@ -973,9 +1270,14 @@ export default function CoreAuditLog() {
   return (
     <>
       <PageTemplate
-        title="Auditoría del Negocio"
-        subtitle="Registro completo de todas las acciones del sistema"
+        title="Auditoría de la empresa"
+        subtitle={isOwner
+          ? activeBusiness
+            ? `Registro de acciones de ${activeBusiness.name}`
+            : 'Registro de acciones de todos tus empresas'
+          : 'Registro completo de todas las acciones del sistema'}
         theme="business"
+        className="compact-page-template"
         loading={loading}
         headerAction={refreshButton}
       >
@@ -989,32 +1291,77 @@ export default function CoreAuditLog() {
           <Table
             data={sortedData}
             columns={columns}
-            keyField="id"
+            keyField={isOwner ? 'tableKey' : 'id'}
             title="Registros de auditoría"
             subtitle={`${sortedData.length} ${
               sortedData.length === 1 ? 'registro' : 'registros'
             } encontrados`}
             toolbar={toolbar}
-            searchable={true}
-            searchPlaceholder="Ej: usuario o acción..."
-            searchFields={['user_display_name', 'action', 'description']}
+            searchable={false}
             pagination={true}
             itemsPerPage={itemsPerPage}
             itemsPerPageOptions={[10, 15]}
             onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
             loading={loading}
-            emptyMessage={
-              selectedDate
-                ? `No hay auditoría para el día ${formatDateForDisplay(selectedDate)}`
-                : 'No hay registros de auditoría'
-            }
+            emptyMessage={dateFilter === 'today'
+              ? 'No hay registros de auditoría para hoy'
+              : 'No hay registros de auditoría con los filtros seleccionados'}
             striped
             hoverable
             bordered={false}
             compact={false}
+            className="audit-table"
           />
         </div>
       </PageTemplate>
+
+      {showDateRangeModal && (
+        <Modal
+          isOpen={showDateRangeModal}
+          onClose={() => setShowDateRangeModal(false)}
+          title="Seleccionar fechas"
+          size="sm"
+          footer={
+            <ButtonGroup>
+              <Button
+                variant="secondary"
+                outline
+                size="sm"
+                onClick={() => setShowDateRangeModal(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                disabled={!customStartDate || !customEndDate || customStartDate > customEndDate}
+                onClick={() => setShowDateRangeModal(false)}
+              >
+                Aplicar
+              </Button>
+            </ButtonGroup>
+          }
+        >
+          <div className="audit-date-range-fields">
+            <label>
+              Desde
+              <input
+                type="date"
+                value={customStartDate}
+                onChange={event => setCustomStartDate(event.target.value)}
+              />
+            </label>
+            <label>
+              Hasta
+              <input
+                type="date"
+                value={customEndDate}
+                onChange={event => setCustomEndDate(event.target.value)}
+              />
+            </label>
+          </div>
+        </Modal>
+      )}
 
       {showDetailModal && (
         <AuditDetailModal

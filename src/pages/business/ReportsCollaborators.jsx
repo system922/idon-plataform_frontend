@@ -8,6 +8,7 @@ import Modal from '../../components/General/Modal';
 import { ButtonGroup } from '../../components/General/Button';
 import SearchInput from '../../components/General/SearchInput';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import {
   Award,
   AlertCircle, Check
@@ -21,6 +22,7 @@ import {
 
 import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const ECUADOR_TIME_ZONE = 'America/Guayaquil';
@@ -40,6 +42,71 @@ const formatDate = (dateValue) => {
   if (isNaN(date.getTime())) return String(dateValue);
   return ECUADOR_DATE_FORMATTER.format(date);
 };
+
+const formatDateSpanish = (dateValue) => {
+  if (!dateValue) return '';
+  const date = typeof dateValue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateValue)
+    ? new Date(`${dateValue}T12:00:00.000Z`)
+    : dateValue instanceof Date ? dateValue : new Date(dateValue);
+  if (Number.isNaN(date.getTime())) return String(dateValue);
+  return date.toLocaleDateString('es-EC', {
+    weekday: 'short',
+    day: '2-digit',
+    month: 'short',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
+};
+
+const getFiniteNumber = (...values) => {
+  for (const value of values) {
+    if (value == null || value === '') continue;
+    const number = Number(value);
+    if (Number.isFinite(number)) return number;
+  }
+  return null;
+};
+
+const fmtCurrency = value => `$${Number(value ?? 0).toFixed(2)}`;
+const fmtPercent = value => `${Number(value ?? 0).toFixed(1)}%`;
+const fmtNumber = value => Number(value ?? 0).toLocaleString('es-EC');
+
+const COLLABORATOR_SUMMARY_EXCEL_COLUMNS = [
+  { label: 'Colaborador', key: 'name', align: 'left', width: 24 },
+  { label: 'Ventas ($)', key: 'ventas', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Costo FIFO ($)', key: 'costo', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Ganancia ($)', key: 'ganancia', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Margen (%)', key: 'margen', align: 'right', width: 12, numFmt: '0.0"%"' },
+];
+
+const COLLABORATOR_DETAIL_EXCEL_COLUMNS = [
+  { label: 'Colaborador', key: 'name', align: 'left', width: 24 },
+  { label: 'Email', key: 'email', align: 'left', width: 22 },
+  { label: 'Órdenes', key: 'orders', align: 'right', width: 8, numFmt: '#,##0', total: true },
+  { label: 'Items', key: 'itemsSold', align: 'right', width: 8, numFmt: '#,##0', total: true },
+  { label: 'Ventas ($)', key: 'ventas', align: 'right', width: 12, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Costo FIFO ($)', key: 'costo', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Ganancia ($)', key: 'ganancia', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  { label: 'Margen (%)', key: 'margen', align: 'right', width: 10, numFmt: '0.0"%"' },
+  { label: 'Ticket Prom. ($)', key: 'ticketPromedio', align: 'right', width: 14, numFmt: '"$"#,##0.00' },
+];
+
+const COLLABORATOR_SUMMARY_PDF_COLUMNS = [
+  { label: 'Colaborador', key: 'name', align: 'left' },
+  { label: 'Ventas ($)', key: 'ventas', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Costo FIFO ($)', key: 'costo', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Ganancia ($)', key: 'ganancia', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Margen (%)', key: 'margen', align: 'right', formatter: fmtPercent },
+];
+
+const COLLABORATOR_DETAIL_PDF_COLUMNS = [
+  { label: 'Colaborador', key: 'name', align: 'left' },
+  { label: 'Órdenes', key: 'orders', align: 'right', formatter: fmtNumber, total: true },
+  { label: 'Ventas ($)', key: 'ventas', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Costo FIFO ($)', key: 'costo', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Ganancia ($)', key: 'ganancia', align: 'right', formatter: fmtCurrency, total: true },
+  { label: 'Margen (%)', key: 'margen', align: 'right', formatter: fmtPercent },
+];
 
 const MONTHS = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
 
@@ -118,13 +185,14 @@ const PositionBadge = ({ index }) => {
 };
 
 // ─── Componente principal ───────────────────────────────────────────────
-export default function ReportsCollaborators() {
-  const { user } = useSession();
+export default function ReportsCollaborators({ ownerBusinessFilter = null } = {}) {
+  const { user, branches = [] } = useSession();
 
   const [dateRange, setDateRange] = useState('month');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [showCustomDate, setShowCustomDate] = useState(false);
+  const [branchFilter, setBranchFilter] = useState('all');
 
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -135,6 +203,7 @@ export default function ReportsCollaborators() {
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const chartBarRef = useRef(null);
+  const requestIdRef = useRef(0);
 
   const dateOptions = useMemo(() => ([
     { value: 'all',     label: 'Todas las fechas' },
@@ -146,26 +215,72 @@ export default function ReportsCollaborators() {
     { value: 'custom',  label: 'Personalizado' }
   ]), []);
 
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.flatMap(branch => {
+      const branchId = branch.id ?? branch.branch_id;
+      if (branchId == null) return [];
+      const branchName = branch.name || branch.branch_name || `Sucursal ${branchId}`;
+      return [{
+        value: String(branchId),
+        label: `${branch.code || branch.branch_code ? `${branch.code || branch.branch_code} · ` : ''}${branchName}`,
+      }];
+    }),
+  ], [branches]);
+
+  const resolvedRange = useMemo(
+    () => getDateRangeFromPeriod(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate]
+  );
+  const { from, to } = resolvedRange;
+  const periodSpanish = useMemo(() => {
+    if (!from || !to) return '';
+    const [fromYear, fromMonth] = from.split('-');
+    const [toYear, toMonth] = to.split('-');
+    const formatDateOnly = date => {
+      const [year, month, day] = date.split('-');
+      return `${day}/${month}/${year}`;
+    };
+
+    if (fromYear === toYear && fromMonth === toMonth) {
+      const monthName = new Intl.DateTimeFormat('es-EC', {
+        month: 'long',
+        timeZone: 'UTC',
+      }).format(new Date(Date.UTC(Number(fromYear), Number(fromMonth) - 1, 1)));
+      return `${monthName} ${fromYear} al ${formatDateOnly(to)}`;
+    }
+
+    return `${formatDateOnly(from)} al ${formatDateOnly(to)}`;
+  }, [from, to]);
+
   // ─── Cargar reporte ────────────────────────────────────────────────
   const loadReport = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true); setError('');
     try {
-      const { from, to } = getDateRangeFromPeriod(dateRange, customStartDate, customEndDate);
       if (!from || !to) { setLoading(false); return; }
 
-      const url = `/reports/collaborators?from=${from}&to=${to}`;
+      const params = new URLSearchParams({ from, to });
+      if (branchFilter !== 'all') params.set('branch_id', String(branchFilter));
+      const url = `/reports/collaborators?${params.toString()}`;
       const res = await fetchWithAuth(url);
       const result = await res.json();
       if (!res.ok) throw new Error(result.error || `HTTP ${res.status}`);
+      if (requestId !== requestIdRef.current) return;
       setData(result);
     } catch (err) {
-      setError(err.message || 'Error desconocido al cargar reporte');
+      if (requestId === requestIdRef.current) {
+        setError(err.message || 'Error desconocido al cargar reporte');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [dateRange, customStartDate, customEndDate]);
+  }, [branchFilter, from, to]);
 
-  useEffect(() => { loadReport(); }, [loadReport]);
+  useEffect(() => {
+    loadReport();
+    return () => { requestIdRef.current += 1; };
+  }, [loadReport]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -173,59 +288,117 @@ export default function ReportsCollaborators() {
     setRefreshing(false);
   }, [loadReport]);
 
-  // ─── Totales ──────────────────────────────────────────────────────
-  const totals = useMemo(() => {
-    if (!data?.totals) {
-      return {
-        totalVentas: 0, totalCosto: 0, gananciaNeta: 0, margen: 0,
-        totalOrdenes: 0, totalColaboradores: 0, totalItems: 0,
-        ticketPromedio: 0, topColaborador: '—',
-      };
-    }
-    const t = data.totals;
-    return {
-      totalVentas: Number(t.total_ventas) || 0,
-      totalCosto: Number(t.total_costo) || 0,
-      gananciaNeta: Number(t.total_ganancia) || 0,
-      margen: Number(t.margen) || 0,
-      totalOrdenes: Number(t.total_ordenes) || 0,
-      totalColaboradores: Number(t.total_colaboradores) || 0,
-      totalItems: Number(t.total_items) || 0,
-      ticketPromedio: Number(t.ticket_promedio) || 0,
-      topColaborador: t.top_colaborador || '—',
-    };
+  const collaboratorSourceRows = useMemo(() => {
+    const sources = [
+      data?.collaborators,
+      data?.summary?.by_collaborator,
+      data?.totals?.by_collaborator,
+    ];
+    return sources.find(source => Array.isArray(source) && source.length)
+      || sources.find(Array.isArray)
+      || [];
   }, [data]);
 
   // ─── Datos de tabla por colaborador ────────────────────────────────
-  const collaboratorsData = useMemo(() => {
-    if (!data?.collaborators || !Array.isArray(data.collaborators)) return [];
-    return data.collaborators.map((c) => ({
-      id: c.collaborator_id,
-      collaborator_id: c.collaborator_id,
-      name: c.full_name || `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.email || 'Sin nombre',
+  const collaboratorsData = useMemo(() => collaboratorSourceRows.map((c, index) => {
+    const name = c.full_name
+      || c.collaborator_name
+      || c.name
+      || `${c.first_name || ''} ${c.last_name || ''}`.trim()
+      || c.email
+      || 'Sin nombre';
+    const ventas = getFiniteNumber(c.total_sales, c.ventas, c.sales_total, c.sales) ?? 0;
+    const costo = getFiniteNumber(c.total_cost, c.costo, c.cost) ?? 0;
+    const ganancia = getFiniteNumber(c.total_profit, c.ganancia, c.profit) ?? (ventas - costo);
+    const margen = getFiniteNumber(c.margin, c.margen)
+      ?? (ventas > 0 ? (ganancia / ventas) * 100 : 0);
+    const id = c.collaborator_id ?? c.id ?? c.employee_id ?? `collaborator-${index}`;
+
+    return {
+      id,
+      collaborator_id: c.collaborator_id ?? id,
+      name,
       email: c.email || '',
       position: c.position || '',
-      orders: Number(c.orders) || 0,
-      itemsSold: Number(c.items_sold) || 0,
-      ventas: Number(c.total_sales) || 0,
-      costo: Number(c.total_cost) || 0,
-      ganancia: Number(c.total_profit) || 0,
-      margen: Number(c.margin) || 0,
-      ticketPromedio: Number(c.ticket_promedio) || 0,
-      iva: Number(c.total_iva) || 0,
-      discounts: Number(c.total_discounts) || 0,
-      firstSale: c.first_sale || null,
-      lastSale: c.last_sale || null,
-    }));
-  }, [data]);
+      orders: getFiniteNumber(c.orders, c.total_orders) ?? 0,
+      itemsSold: getFiniteNumber(c.items_sold, c.itemsSold, c.items) ?? 0,
+      ventas,
+      costo,
+      ganancia,
+      margen,
+      ticketPromedio: getFiniteNumber(c.ticket_promedio, c.average_ticket) ?? (
+        getFiniteNumber(c.orders, c.total_orders) > 0
+          ? ventas / getFiniteNumber(c.orders, c.total_orders)
+          : 0
+      ),
+      iva: getFiniteNumber(c.total_iva, c.iva) ?? 0,
+      discounts: getFiniteNumber(c.total_discounts, c.discounts) ?? 0,
+      firstSale: c.first_sale ?? c.firstSale ?? null,
+      lastSale: c.last_sale ?? c.lastSale ?? null,
+    };
+  }), [collaboratorSourceRows]);
+
+  // ─── Totales ──────────────────────────────────────────────────────
+  const totals = useMemo(() => {
+    const summarySources = [data?.summary, data?.totals]
+      .filter(source => source && typeof source === 'object');
+    const fromSummary = (...keys) => {
+      for (const source of summarySources) {
+        const value = getFiniteNumber(...keys.map(key => source[key]));
+        if (value !== null) return value;
+      }
+      return null;
+    };
+    const sumRows = key => collaboratorsData.reduce((sum, collaborator) => sum + collaborator[key], 0);
+
+    const totalVentas = fromSummary('total_ventas', 'total_sales', 'totalVentas') ?? sumRows('ventas');
+    const totalCosto = fromSummary('total_costo', 'total_cost', 'totalCosto') ?? sumRows('costo');
+    const gananciaNeta = fromSummary('total_ganancia', 'total_profit', 'gananciaNeta')
+      ?? sumRows('ganancia');
+    const margen = fromSummary('margen', 'margin')
+      ?? (totalVentas > 0 ? (gananciaNeta / totalVentas) * 100 : 0);
+    const totalOrdenes = fromSummary('total_ordenes', 'total_orders', 'totalOrdenes')
+      ?? sumRows('orders');
+    const totalColaboradores = fromSummary('total_colaboradores', 'total_collaborators')
+      ?? collaboratorsData.length;
+    const totalItems = fromSummary('total_items', 'totalItems') ?? sumRows('itemsSold');
+    const ticketPromedio = fromSummary('ticket_promedio', 'average_ticket')
+      ?? (totalOrdenes > 0 ? totalVentas / totalOrdenes : 0);
+    const topColaborador = summarySources
+      .map(source => source.top_colaborador ?? source.top_collaborator)
+      .find(Boolean)
+      || collaboratorsData[0]?.name
+      || '—';
+
+    return {
+      totalVentas,
+      totalCosto,
+      gananciaNeta,
+      margen,
+      totalOrdenes,
+      totalColaboradores,
+      totalItems,
+      ticketPromedio,
+      topColaborador,
+    };
+  }, [collaboratorsData, data]);
+
+  const collaboratorSummaryRows = useMemo(() => collaboratorsData.map(collaborator => ({
+    name: collaborator.name,
+    ventas: collaborator.ventas,
+    costo: collaborator.costo,
+    ganancia: collaborator.ganancia,
+    margen: collaborator.margen,
+  })), [collaboratorsData]);
 
   // ─── Datos de tabla por día ────────────────────────────────────────
-  const dailyData = useMemo(() => {
+  const sortedTableRows = useMemo(() => {
     if (!data?.timeline || !Array.isArray(data.timeline)) return [];
     return data.timeline.map((d) => ({
       id: d.date,
+      date: d.date,
       dateKey: d.date,
-      dateFormatted: formatDate(d.date),
+      dateFormatted: formatDateSpanish(d.date),
       orders: Number(d.orders) || 0,
       ventas: Number(d.total_sales) || 0,
       costo: Number(d.total_cost) || 0,
@@ -233,8 +406,9 @@ export default function ReportsCollaborators() {
       margen: Number(d.margin) || 0,
       ticketPromedio: Number(d.ticket_promedio) || 0,
       collaborators: Number(d.distinct_collaborators) || 0,
-    }));
+    })).sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
   }, [data]);
+  const dailyData = sortedTableRows;
 
   // ─── Datos para chart horizontal apilado ────────────────────────
   const chartData = useMemo(() => {
@@ -259,7 +433,6 @@ export default function ReportsCollaborators() {
 
   // ─── Período como texto ──────────────────────────────────────────
   const getPeriodText = useCallback(() => {
-    const { from, to } = getDateRangeFromPeriod(dateRange, customStartDate, customEndDate);
     if (!from || !to) return 'Sin fecha';
     const fromFormatted = formatDate(from);
     const toFormatted = formatDate(to);
@@ -275,14 +448,20 @@ export default function ReportsCollaborators() {
       return `Q${q} ${year}`;
     }
     return `${fromFormatted} al ${toFormatted}`;
-  }, [dateRange, customStartDate, customEndDate]);
+  }, [dateRange, from, to]);
 
   const getFilename = useCallback(() => {
-    const { from, to } = getDateRangeFromPeriod(dateRange, customStartDate, customEndDate);
     const fromShort = from ? from.split('-').reverse().join('/') : 'all';
     const toShort = to ? to.split('-').reverse().join('/') : 'all';
     return `reporte_colaboradores_${fromShort}--${toShort}`;
-  }, [dateRange, customStartDate, customEndDate]);
+  }, [from, to]);
+
+  const reportKpis = useMemo(() => [
+    { label: 'Ventas Totales', value: totals.totalVentas, formatter: fmtCurrency },
+    { label: 'Costo de Ventas (FIFO)', value: totals.totalCosto, formatter: fmtCurrency },
+    { label: 'Ganancia Neta', value: totals.gananciaNeta, formatter: fmtCurrency, bold: true },
+    { label: 'Margen de Ganancia', value: totals.margen, formatter: fmtPercent, bold: true },
+  ], [totals]);
 
   // ─── EXCEL ──────────────────────────────────────────────────────
   const excelConfig = useMemo(() => {
@@ -290,60 +469,30 @@ export default function ReportsCollaborators() {
     const periodText = getPeriodText();
     const filename = getFilename();
 
-    const columnsCollab = [
-      { label: 'Colaborador', key: 'name', align: 'left', width: 24 },
-      { label: 'Email', key: 'email', align: 'left', width: 22 },
-      { label: 'Órdenes', key: 'orders', align: 'right', width: 8, numFmt: '#,##0', total: true },
-      { label: 'Items', key: 'itemsSold', align: 'right', width: 8, numFmt: '#,##0', total: true },
-      { label: 'Ventas ($)', key: 'ventas', align: 'right', width: 10, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Costo FIFO ($)', key: 'costo', align: 'right', width: 12, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Ganancia ($)', key: 'ganancia', align: 'right', width: 12, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Margen (%)', key: 'margen', align: 'right', width: 10, numFmt: '0.0"%"' },
-      { label: 'Ticket Prom. ($)', key: 'ticketPromedio', align: 'right', width: 12, numFmt: '"$"#,##0.00' },
-    ];
-
-    const columnsTimeline = [
-      { label: 'Fecha', key: 'dateFormatted', align: 'left', width: 12 },
-      { label: 'Colaboradores', key: 'collaborators', align: 'right', width: 12, numFmt: '#,##0' },
-      { label: 'Órdenes', key: 'orders', align: 'right', width: 8, numFmt: '#,##0', total: true },
-      { label: 'Ventas ($)', key: 'ventas', align: 'right', width: 10, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Costo FIFO ($)', key: 'costo', align: 'right', width: 12, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Ganancia ($)', key: 'ganancia', align: 'right', width: 12, numFmt: '"$"#,##0.00', total: true },
-      { label: 'Margen (%)', key: 'margen', align: 'right', width: 10, numFmt: '0.0"%"' },
-      { label: 'Ticket Prom. ($)', key: 'ticketPromedio', align: 'right', width: 12, numFmt: '"$"#,##0.00' },
-    ];
-
     return {
-      columns: columnsCollab,
+      columns: COLLABORATOR_DETAIL_EXCEL_COLUMNS,
       title: 'REPORTE DE VENTAS POR COLABORADOR',
       subtitle: 'Desempeño individual del equipo de ventas',
-      period: periodText,
+      period: periodSpanish ? 'Período: ' + periodSpanish : periodText,
       filename,
       confidential: true,
-
-      kpis: [
-        { label: 'Ventas Totales', value: totals.totalVentas, formatter: (v) => `$${Number(v).toFixed(2)}` },
-        { label: 'Costo de Ventas (FIFO)', value: totals.totalCosto, formatter: (v) => `$${Number(v).toFixed(2)}` },
-        { label: 'Ganancia Neta', value: totals.gananciaNeta, formatter: (v) => `$${Number(v).toFixed(2)}`, bold: true },
-        { label: 'Margen de Ganancia', value: totals.margen, formatter: (v) => `${Number(v).toFixed(1)}%`, bold: true },
-      ],
-
       sections: [
-        ...(collaboratorsData.length ? [{
-          title: 'DESEMPEÑO POR COLABORADOR',
-          columns: columnsCollab,
+        {
+          title: 'RESUMEN GENERAL POR COLABORADOR',
+          columns: COLLABORATOR_SUMMARY_EXCEL_COLUMNS,
+          rows: collaboratorSummaryRows,
+          showTotals: true,
+        },
+        {
+          title: 'DETALLE DE VENTAS POR COLABORADOR',
+          columns: COLLABORATOR_DETAIL_EXCEL_COLUMNS,
           rows: collaboratorsData,
           showTotals: true,
-        }] : []),
-        ...(dailyData.length ? [{
-          title: 'DETALLE DIARIO',
-          columns: columnsTimeline,
-          rows: dailyData,
-          showTotals: true,
-        }] : []),
+        },
       ],
+      kpis: reportKpis,
     };
-  }, [data, collaboratorsData, dailyData, totals, getPeriodText, getFilename]);
+  }, [data, collaboratorsData, collaboratorSummaryRows, getPeriodText, getFilename, periodSpanish, reportKpis]);
 
   // ─── PDF ─────────────────────────────────────────────────────────
   const reportConfig = useMemo(() => {
@@ -354,45 +503,24 @@ export default function ReportsCollaborators() {
     return {
       title: 'REPORTE DE VENTAS POR COLABORADOR',
       subtitle: 'Desempeño individual del equipo de ventas',
-      period: periodText,
+      period: periodSpanish ? 'Período: ' + periodSpanish : periodText,
       filename,
       confidential: true,
       landscape: false,
-
-      kpis: [
-        { label: 'Ventas Totales', value: totals.totalVentas, formatter: (v) => `$${Number(v).toFixed(2)}` },
-        { label: 'Costo de Ventas (FIFO)', value: totals.totalCosto, formatter: (v) => `$${Number(v).toFixed(2)}` },
-        { label: 'Ganancia Neta', value: totals.gananciaNeta, formatter: (v) => `$${Number(v).toFixed(2)}`, bold: true },
-        { label: 'Margen de Ganancia', value: totals.margen, formatter: (v) => `${Number(v).toFixed(1)}%`, bold: true },
-      ],
-
+      kpis: reportKpis,
       sections: [
-        ...(collaboratorsData.length ? [{
-          title: 'DESEMPEÑO POR COLABORADOR',
-          columns: [
-            { label: 'Colaborador', key: 'name', align: 'left' },
-            { label: 'Órdenes', key: 'orders', align: 'right', total: true },
-            { label: 'Ventas ($)', key: 'ventas', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Costo FIFO ($)', key: 'costo', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Ganancia ($)', key: 'ganancia', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Margen', key: 'margen', align: 'right', formatter: (v) => `${Number(v).toFixed(1)}%` },
-          ],
+        {
+          title: 'RESUMEN GENERAL POR COLABORADOR',
+          columns: COLLABORATOR_SUMMARY_PDF_COLUMNS,
+          rows: collaboratorSummaryRows,
+          showTotals: true,
+        },
+        {
+          title: 'DETALLE DE VENTAS POR COLABORADOR',
+          columns: COLLABORATOR_DETAIL_PDF_COLUMNS,
           rows: collaboratorsData,
           showTotals: true,
-        }] : []),
-        ...(dailyData.length ? [{
-          title: 'DETALLE DIARIO',
-          columns: [
-            { label: 'Fecha', key: 'dateFormatted', align: 'left' },
-            { label: 'Órdenes', key: 'orders', align: 'right', total: true },
-            { label: 'Ventas ($)', key: 'ventas', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Costo FIFO ($)', key: 'costo', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Ganancia ($)', key: 'ganancia', align: 'right', formatter: (v) => `$${Number(v).toFixed(2)}`, total: true },
-            { label: 'Margen', key: 'margen', align: 'right', formatter: (v) => `${Number(v).toFixed(1)}%` },
-          ],
-          rows: dailyData,
-          showTotals: true,
-        }] : []),
+        },
       ],
 
       chartRefs: [chartBarRef],
@@ -409,21 +537,67 @@ export default function ReportsCollaborators() {
         { name: 'Gerencia', role: 'Aprobación', date: new Date().toISOString() },
       ],
     };
-  }, [data, collaboratorsData, dailyData, totals, user, getPeriodText, getFilename, chartBarRef]);
+  }, [data, collaboratorsData, collaboratorSummaryRows, reportKpis, periodSpanish, user, getPeriodText, getFilename, chartBarRef, totals]);
 
   // ─── Toolbar ──────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
-    <div className="users-toolbar">
-      <SearchInput
-        value={searchTerm}
-        onChange={setSearchTerm}
-        placeholder="Buscar colaborador..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearchTerm('')}
-        autoFocus={false}
+    <div className="reports-collaborators-toolbar">
+      <div className="reports-collaborators-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar colaboradores</span>
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar colaborador..."
+          size="sm"
+          variant="bordered"
+          ariaLabel="Buscar colaborador"
+          className="reports-collaborators-search"
+          onClear={() => setSearchTerm('')}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <OwnerBusinessFilter
+        filter={ownerBusinessFilter}
+        comboboxClassName="reports-collaborators-period"
       />
+      <div className="filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          ariaLabel="Sucursal"
+          filterable={branches.length > 5}
+          size="sm"
+          className="reports-collaborators-period"
+        />
+      </div>
+      <div className="filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={dateOptions}
+          value={dateRange}
+          onChange={value => {
+            if (value === 'custom') {
+              setShowCustomDate(true);
+              return;
+            }
+            setDateRange(value);
+            setShowCustomDate(false);
+            setCustomStartDate('');
+            setCustomEndDate('');
+          }}
+          placeholder="Este mes"
+          ariaLabel="Fecha"
+          filterable={false}
+          size="sm"
+          className="reports-collaborators-period"
+        />
+      </div>
       <ButtonGroup>
         <ReportExcelButton
           config={excelConfig}
@@ -432,13 +606,13 @@ export default function ReportsCollaborators() {
         />
         <ReportPdfButton
           customConfig={reportConfig}
-          dateRange={{ from: customStartDate || dateRange, to: customEndDate || new Date().toISOString().split('T')[0] }}
+          dateRange={{ from: resolvedRange.from, to: resolvedRange.to }}
           onSuccess={() => { setSuccess('PDF generado correctamente'); setTimeout(() => setSuccess(''), 3000); }}
           onError={(err) => { setError('Error al generar PDF: ' + err.message); setTimeout(() => setError(''), 5000); }}
         />
       </ButtonGroup>
     </div>
-  ), [searchTerm, excelConfig, reportConfig, dateRange, customStartDate, customEndDate]);
+  ), [searchTerm, excelConfig, reportConfig, resolvedRange, dateOptions, branchFilter, branchOptions, branches, ownerBusinessFilter]);
 
   const refreshButton = useMemo(() => (
     <button onClick={handleRefresh} className="dashboard-refresh-btn-header" disabled={refreshing} title="Actualizar datos">
@@ -551,7 +725,8 @@ export default function ReportsCollaborators() {
   function DateRangePicker({ startDate, endDate, onApply, onClose }) {
     const [localStart, setLocalStart] = useState(startDate || '');
     const [localEnd, setLocalEnd] = useState(endDate || '');
-    const handleApply = () => { if (localStart && localEnd) onApply(localStart, localEnd); };
+    const isValidRange = localStart && localEnd && localStart <= localEnd;
+    const handleApply = () => { if (isValidRange) onApply(localStart, localEnd); };
     return (
       <div className="report-date-range-picker">
         <div className="report-date-range-inputs">
@@ -561,7 +736,7 @@ export default function ReportsCollaborators() {
         </div>
         <div className="report-date-range-actions">
           <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
-          <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>Aplicar</button>
+          <button onClick={handleApply} className="report-btn-apply" disabled={!isValidRange}>Aplicar</button>
         </div>
       </div>
     );
@@ -580,31 +755,12 @@ export default function ReportsCollaborators() {
       theme="business"
       loading={loading}
       loadingContent={<ReportLoadingSkeleton variant="ranking" />}
+      showLoadingContentOnRefresh={Boolean(ownerBusinessFilter)}
       headerAction={refreshButton}
     >
       <div className="reports-advanced-container custom-dashboard">
         {error && <div className="alert-error"><AlertCircle size={16} /> {error}</div>}
         {success && <div className="alert-success"><Check size={16} /> {success}</div>}
-
-        {/* FILTROS */}
-        <div className="filters-bar">
-          <div className="filter-group" style={{ flex: '0 0 auto', minWidth: '140px' }}>
-            <label>Período</label>
-            <CustomCombobox
-              options={dateOptions}
-              value={dateRange}
-              onChange={(value) => {
-                setDateRange(value);
-                if (value === 'custom') setShowCustomDate(true);
-                else { setShowCustomDate(false); setCustomStartDate(''); setCustomEndDate(''); }
-              }}
-              placeholder="Todas las fechas"
-              filterable={false}
-              forceDropup={false}
-              style={{ minWidth: '140px', width: '100%' }}
-            />
-          </div>
-        </div>
 
         {/* KPIs */}
         {data && (
@@ -720,6 +876,7 @@ export default function ReportsCollaborators() {
             {/* TABLA COLABORADORES */}
             <div className="roles-table-container" style={{ marginTop: 24 }}>
               <Table
+                className="reports-collaborators-table"
                 data={filteredData}
                 columns={columns}
                 keyField="id"
@@ -736,7 +893,7 @@ export default function ReportsCollaborators() {
                 striped={true}
                 hoverable={true}
                 bordered={false}
-                compact={false}
+                compact={true}
                 footer={collaboratorsFooter}
               />
             </div>
@@ -745,6 +902,7 @@ export default function ReportsCollaborators() {
             {dailyData.length > 0 && (
               <div className="roles-table-container" style={{ marginTop: 24 }}>
                 <Table
+                  className="reports-collaborators-table"
                   data={dailyData}
                   columns={timelineColumns}
                   keyField="id"
@@ -755,7 +913,7 @@ export default function ReportsCollaborators() {
                   striped={true}
                   hoverable={true}
                   bordered={false}
-                  compact={false}
+                  compact={true}
                   footer={dailyFooter}
                 />
               </div>

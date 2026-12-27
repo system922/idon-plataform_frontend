@@ -1,0 +1,45 @@
+.supplier-receiving-invoice-total-row,
+.supplier-receiving-payment-row {
+  display: grid;
+  gap: 8px;
+  align-items: start;
+}
+
+.supplier-receiving-invoice-total-row > *,
+.supplier-receiving-payment-row > * {
+  min-width: 0;
+}
+
+.supplier-receiving-invoice-total-row {
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  margin-bottom: 8px;
+}
+
+.supplier-receiving-payment-row--one-column {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.supplier-receiving-payment-row--two-columns {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.supplier-receiving-payment-row--three-columns {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.supplier-receiving-due-date {
+  max-width: 240px;
+  margin-top: 8px;
+}
+
+@media (max-width: 600px) {
+  .supplier-receiving-invoice-total-row,
+  .supplier-receiving-payment-row--two-columns,
+  .supplier-receiving-payment-row--three-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .supplier-receiving-due-date {
+    max-width: none;
+  }
+}

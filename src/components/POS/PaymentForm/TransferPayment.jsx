@@ -37,7 +37,7 @@ const TransferPayment = ({
             COBRAR {fmt(totalOrdenConDescuento)}
           </IconTextButton>
           <IconTextButton
-            variant="danger"
+            variant=""
             size="md"
             icon={<X size={13} />}
             onClick={onCancelar}

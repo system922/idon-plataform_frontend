@@ -1,8 +1,15 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageTemplate from '../../components/PageTemplate';
+import TableSkeleton from '../../components/General/TableSkeleton';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import { RefreshCw, AlertCircle, CheckCircle, XCircle, Clock, Search, X, Download } from 'react-feather';
 import { fetchWithAuth } from '../../config/apiBase_';
+import { useSession } from '../../context/SessionContext';
+import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
 import '../../styles/EinvoicingInvoicesPage.css';
+import '../../styles/EinvoicingCompactTables.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const TYPE_STYLE = {
   ats:        { color: '#15803d', bg: 'rgba(34,197,94,0.08)',   border: 'rgba(34,197,94,0.3)',   label: 'ATS' },
@@ -17,17 +24,32 @@ const STATUS_STYLE = {
   error:      { color: '#b91c1c', bg: 'rgba(225,29,72,0.06)',   border: 'rgba(225,29,72,0.25)',  label: 'Error',     Icon: XCircle },
 };
 
-export default function EinvoicingReportsPage() {
+export default function EinvoicingReportsPage({ ownerBusinessFilter = null } = {}) {
+  const hasOwnerBusinessFilter = Boolean(ownerBusinessFilter);
+  const { branches = [] } = useSession();
+  const { branchFilter, setBranchFilter, showBranchFilter } =
+    useEinvoicingPageAccess('einvoicing.reports');
   const [items,      setItems    ] = useState([]);
   const [loading,    setLoading  ] = useState(true);
   const [error,      setError    ] = useState('');
   const [search,     setSearch   ] = useState('');
   const [filterDate, setFilterDate] = useState('');
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      const res  = await fetchWithAuth('/api/einvoicing/reports?limit=200');
+      const params = new URLSearchParams({ limit: '200' });
+      if ((showBranchFilter || hasOwnerBusinessFilter) && branchFilter !== 'all') {
+        params.set('branch_id', branchFilter);
+      }
+      const res  = await fetchWithAuth(`/einvoicing/reports?${params.toString()}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
       setItems(Array.isArray(data) ? data : []);
@@ -37,7 +59,7 @@ export default function EinvoicingReportsPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [branchFilter, hasOwnerBusinessFilter, showBranchFilter]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -53,6 +75,19 @@ export default function EinvoicingReportsPage() {
       title="Reportes SRI"
       subtitle="Reportes fiscales generados para el SRI"
       theme="business"
+      loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={7}
+          columnWidths={['1.4fr', '0.8fr', '0.8fr', '1fr', '0.9fr', '0.9fr', '0.8fr']}
+          title="Reportes SRI"
+          subtitle="Cargando reportes..."
+          toolbarWidth={170}
+          className="einvoicing-table-skeleton"
+        />
+      }
+      className="compact-page-template"
       headerAction={
         <button
           onClick={load}
@@ -70,8 +105,10 @@ export default function EinvoicingReportsPage() {
         </div>
       )}
 
-      <div className="einv-filter-bar">
-        <div className="einv-search-box">
+      <div className="einv-filter-bar reports-products-style-toolbar einvoicing-reports-toolbar">
+        <div className="filter-toolbar-control reports-products-style-search-control">
+          <span className="filter-toolbar-control-label">Buscar reportes</span>
+          <div className="einv-search-box">
           <Search size={14} />
           <input
             type="text"
@@ -80,9 +117,33 @@ export default function EinvoicingReportsPage() {
             onChange={e => setSearch(e.target.value)}
           />
           {search && <button className="einv-clear-btn" onClick={() => setSearch('')}><X size={13} /></button>}
+          </div>
         </div>
-        <div className="einv-date-filter">
-          <label>Fecha</label>
+        <span className="filter-toolbar-intro">Filtrar por:</span>
+        {ownerBusinessFilter && (
+          <OwnerBusinessFilter
+            filter={ownerBusinessFilter}
+            className="reports-products-style-filter-control"
+            comboboxClassName="compact-page-filter"
+          />
+        )}
+        {(showBranchFilter || hasOwnerBusinessFilter) && (
+          <div className="filter-toolbar-control reports-products-style-filter-control">
+            <span className="filter-toolbar-control-label">Sucursal</span>
+            <CustomCombobox
+              options={branchOptions}
+              value={branchFilter}
+              onChange={setBranchFilter}
+              placeholder="Todas las sucursales"
+              filterable={branches.length > 5}
+              size="sm"
+              className="compact-page-filter"
+              ariaLabel="Sucursal"
+            />
+          </div>
+        )}
+        <div className="filter-toolbar-control reports-products-style-filter-control einv-date-filter">
+          <label className="filter-toolbar-control-label">Fecha</label>
           <input type="date" value={filterDate} onChange={e => setFilterDate(e.target.value)} />
           {filterDate && <button className="einv-clear-btn" onClick={() => setFilterDate('')}><X size={13} /></button>}
         </div>

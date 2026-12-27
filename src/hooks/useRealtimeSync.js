@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { io } from 'socket.io-client';
-import API_BASE from '../config/api';
+import { useSession } from '../context/SessionContext';
+import {
+  consumeRealtimeEvent,
+  registerRealtimeInvalidation
+} from '../services/realtimeInvalidation';
+import { expandRealtimeEntities } from '../config/realtimeCatalog';
+import { subscribeToSocketEvent } from '../services/socketManager';
 
 /**
  * Connects to the business Socket.IO room and calls onRefresh()
@@ -14,30 +19,39 @@ export function useRealtimeSync(entities, onRefresh) {
   useEffect(() => { onRefreshRef.current = onRefresh; }, [onRefresh]);
 
   const watchKey = Array.isArray(entities) ? entities.join(',') : entities;
+  const {
+    user,
+    selectedBusiness,
+    activeBranchId,
+    activeEmissionPointId,
+  } = useSession();
+  const businessId = selectedBusiness?.id || user?.businessId;
 
   useEffect(() => {
-    const token    = localStorage.getItem('idonToken') || localStorage.getItem('token');
-    const business = JSON.parse(localStorage.getItem('selectedBusiness') || 'null');
-    const businessId = business?.id;
+    if (!businessId) return;
 
-    if (!token || !businessId) return;
+    const watched = expandRealtimeEntities(watchKey.split(',').map(value => value.trim()).filter(Boolean));
+    const refresh = () => onRefreshRef.current();
+    const unregister = watched.map(entity =>
+      registerRealtimeInvalidation(entity, refresh)
+    );
 
-    const watched = watchKey.split(',');
-
-    const socket = io(API_BASE, {
-      auth: { token, businessId },
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 5,
-      reconnectionDelay: 3000,
-    });
-
-    socket.on('data_changed', ({ entity }) => {
-      if (watched.includes(entity)) {
-        onRefreshRef.current();
+    const unsubscribe = subscribeToSocketEvent(
+      'data_changed',
+      event => {
+        if (!consumeRealtimeEvent(event)) return;
+      },
+      {
+        businessId,
+        branchId: activeBranchId,
+        emissionPointId: activeEmissionPointId,
       }
-    });
+    );
 
-    return () => socket.disconnect();
+    return () => {
+      unregister.forEach(cleanup => cleanup());
+      unsubscribe();
+    };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [watchKey]);
+  }, [watchKey, businessId, activeBranchId, activeEmissionPointId]);
 }

@@ -7,7 +7,80 @@ import PageTemplate from '../../components/PageTemplate.jsx';
 import StatsCardsSection from '../../components/StatsCardsSection.js';
 import SalesChartSection from '../../components/SalesChartSection.js';
 import GraphsRowSection from '../../components/GraphsRowSection.js';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import { FiRefreshCw } from 'react-icons/fi';
+
+const DASHBOARD_PERIOD_OPTIONS = [
+  { value: 'all', label: 'Todas las fechas' },
+  { value: 'day', label: 'Hoy' },
+  { value: 'week', label: 'Esta semana' },
+  { value: 'month', label: 'Este mes' },
+  { value: 'quarter', label: 'Este trimestre' },
+  { value: 'year', label: 'Este año' },
+  { value: 'custom', label: 'Personalizado' },
+];
+
+function getEcuadorToday() {
+  const dateParts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guayaquil',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(dateParts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function getDashboardDateRange(period, customStartDate, customEndDate) {
+  if (period === 'all') return { dateFrom: null, dateTo: null };
+  if (period === 'custom') {
+    return { dateFrom: customStartDate || null, dateTo: customEndDate || null };
+  }
+
+  const [year, month, day] = getEcuadorToday().split('-').map(Number);
+  const todayDate = new Date(Date.UTC(year, month - 1, day));
+  let startDate = new Date(todayDate);
+  let endDate = new Date(todayDate);
+
+  if (period === 'week') {
+    const daysFromMonday = (todayDate.getUTCDay() + 6) % 7;
+    startDate.setUTCDate(startDate.getUTCDate() - daysFromMonday);
+    endDate = new Date(startDate);
+    endDate.setUTCDate(endDate.getUTCDate() + 6);
+  } else if (period === 'month') {
+    startDate = new Date(Date.UTC(year, month - 1, 1));
+    endDate = new Date(Date.UTC(year, month, 0));
+  } else if (period === 'quarter') {
+    const quarterStartMonth = Math.floor((month - 1) / 3) * 3;
+    startDate = new Date(Date.UTC(year, quarterStartMonth, 1));
+    endDate = new Date(Date.UTC(year, quarterStartMonth + 3, 0));
+  } else if (period === 'year') {
+    startDate = new Date(Date.UTC(year, 0, 1));
+    endDate = new Date(Date.UTC(year, 11, 31));
+  }
+
+  return {
+    dateFrom: startDate.toISOString().slice(0, 10),
+    dateTo: endDate.toISOString().slice(0, 10),
+  };
+}
+
+function hasBusinessWideDashboardAccess(user) {
+  const roleCodes = [user?.roleCode, user?.role]
+    .filter(role => typeof role === 'string')
+    .map(role => role.trim().toLowerCase());
+  return user?.isOwner === true ||
+    user?.is_owner === true ||
+    String(user?.userType || '').toLowerCase() === 'owner' ||
+    roleCodes.some(role => [
+      'admin',
+      'administrator',
+      'administrador',
+      'business_admin',
+      'business-administrator',
+      'admin_business',
+    ].includes(role));
+}
 
 // ─── SKELETON COMPONENT ──────────────────────────────────────────────────────
 
@@ -200,18 +273,6 @@ function getEcuadorDate() {
   return `${year}-${month}-${day}`;
 }
 
-function getEcuadorDateDaysAgo(days) {
-  const now = new Date();
-  const ecuadorDate = new Date(now.getTime() - (5 * 60 * 60 * 1000));
-  const pastDate = new Date(ecuadorDate.getTime() - (days * 24 * 60 * 60 * 1000));
-  
-  const year = pastDate.getUTCFullYear();
-  const month = String(pastDate.getUTCMonth() + 1).padStart(2, '0');
-  const day = String(pastDate.getUTCDate()).padStart(2, '0');
-  
-  return `${year}-${month}-${day}`;
-}
-
 const fmt = n =>
   typeof n !== 'number'
     ? '$0,00'
@@ -267,11 +328,11 @@ function toArray(data) {
 // ─── Componente Principal ────────────────────────────────────────────────────
 
 export default function ManagerDashboard() {
-  const { logout } = useSession();
+  const { logout, user } = useSession();
   const navigate = useNavigate();
   
   const today = getEcuadorDate();
-  const fromDate = getEcuadorDateDaysAgo(29);
+  const businessWideAccess = hasBusinessWideDashboardAccess(user);
 
   const [stats, setStats] = useState({});
   const [graphData, setGraphData] = useState({ sales: [], purchases: [], hours: [] });
@@ -279,44 +340,98 @@ export default function ManagerDashboard() {
   const [graphLoading, setGraphLoading] = useState(true);
   const [error, setError] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [emissionPointFilter, setEmissionPointFilter] = useState('all');
+  const [period, setPeriod] = useState('day');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
 
   useEffect(() => {
+    if (businessWideAccess && period === 'custom' &&
+        (!customStartDate || !customEndDate || customStartDate > customEndDate)) {
+      setStats({});
+      setGraphData(current => ({ ...current, sales: [], purchases: [] }));
+      setLoading(false);
+      setGraphLoading(false);
+      setError('Selecciona un rango de fechas personalizado válido.');
+      return undefined;
+    }
+
+    setError('');
     fetchStats();
-    fetchGraphs();
+    let idleId;
+    let timeoutId;
+    if (typeof window.requestIdleCallback === 'function') {
+      idleId = window.requestIdleCallback(
+        () => fetchGraphs(),
+        { timeout: 1200 }
+      );
+    } else {
+      timeoutId = window.setTimeout(fetchGraphs, 300);
+    }
+    return () => {
+      if (idleId != null && typeof window.cancelIdleCallback === 'function') {
+        window.cancelIdleCallback(idleId);
+      }
+      if (timeoutId != null) window.clearTimeout(timeoutId);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [
+    businessWideAccess,
+    branchFilter,
+    emissionPointFilter,
+    period,
+    customStartDate,
+    customEndDate,
+  ]);
 
   async function fetchStats() {
     try {
       setLoading(true);
-      const res = await fetchWithAuth(`/dashboard/stats?date=${today}`);
+      const params = new URLSearchParams({ date: today });
+      if (businessWideAccess) {
+        params.set('period', period);
+        if (branchFilter !== 'all') params.set('branch_id', branchFilter);
+        if (emissionPointFilter !== 'all') {
+          params.set('emission_point_id', emissionPointFilter);
+        }
+        const range = getDashboardDateRange(period, customStartDate, customEndDate);
+        if (range.dateFrom) params.set('date_from', range.dateFrom);
+        if (range.dateTo) params.set('date_to', range.dateTo);
+      }
+      const res = await fetchWithAuth(`/dashboard/stats?${params.toString()}`);
       if (!res.ok) {
-        const errorText = await res.text();
         throw new Error('Error al cargar estadísticas');
       }
       const json = await res.json();
-      setStats(json.data ?? json);
+      const data = json.data ?? json;
+      setStats(data);
+      setGraphData(current => ({
+        ...current,
+        sales: toArray(data.sales_by_day),
+        purchases: toArray(data.purchases_by_day),
+      }));
     } catch (err) {
       setError('Error al cargar estadísticas');
+      setStats({});
+      setGraphData(current => ({ ...current, sales: [], purchases: [] }));
     } finally {
       setLoading(false);
     }
   }
 
   async function fetchGraphs() {
+    if (!businessWideAccess) {
+      setGraphLoading(false);
+      return;
+    }
+
     try {
       setGraphLoading(true);
-      const [salesRes, purchasesRes, attendanceRes] = await Promise.all([
-        fetchWithAuth(`/graphs/sales-by-day?from=${fromDate}&to=${today}`),
-        fetchWithAuth(`/graphs/purchases-by-day?from=${fromDate}&to=${today}`),
-        fetchWithAuth('/attendance/today'),
-      ]);
-
-      const [salesData, purchasesData, attendanceData] = await Promise.all([
-        salesRes.ok ? salesRes.json() : Promise.resolve([]),
-        purchasesRes.ok ? purchasesRes.json() : Promise.resolve([]),
-        attendanceRes.ok ? attendanceRes.json() : Promise.resolve([]),
-      ]);
+      const attendanceRes = await fetchWithAuth('/attendance/today');
+      const attendanceData = attendanceRes.ok
+        ? await attendanceRes.json()
+        : [];
 
       const hours = toArray(attendanceData)
         .map(emp => {
@@ -324,9 +439,9 @@ export default function ManagerDashboard() {
           return { day: emp.full_name?.split(' ')[0] ?? `Emp ${emp.employee_id}`, hours: h };
         });
 
-      setGraphData({ sales: toArray(salesData), purchases: toArray(purchasesData), hours });
+      setGraphData(current => ({ ...current, hours }));
     } catch (err) {
-      setGraphData({ sales: [], purchases: [], hours: [] });
+      setGraphData(current => ({ ...current, hours: [] }));
     } finally {
       setGraphLoading(false);
     }
@@ -360,6 +475,101 @@ export default function ManagerDashboard() {
       createdToday: Number(stats?.credit_sales_today) || 0,
     },
   };
+  const cashSession = stats?.cash_session;
+  const filterOptions = stats?.filters || { sucursales: [], puntos_emision: [] };
+  const branchOptions = [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...(filterOptions.sucursales || []).map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ];
+  const emissionPointOptions = [
+    { value: 'all', label: 'Todos los puntos de emisión' },
+    ...(filterOptions.puntos_emision || [])
+      .filter(point => branchFilter === 'all' ||
+        String(point.branch_id) === String(branchFilter))
+      .map(point => ({
+        value: String(point.id),
+        label: `${point.code ? `${point.code} · ` : ''}${point.name || `Punto ${point.id}`}`,
+      })),
+  ];
+  const periodLabel = DASHBOARD_PERIOD_OPTIONS.find(option => option.value === period)?.label || 'Hoy';
+  const dashboardSubtitle = businessWideAccess
+    ? 'Resumen general de ventas y operación'
+    : cashSession
+    ? `Caja ${cashSession.emission_point_code || ''} · ${cashSession.branch_name || 'Sucursal'} · ${cashSession.cashier_name || 'Usuario'}`
+    : stats?._debug?.empty_session_scope
+      ? 'Sin sesión de caja disponible'
+      : 'Resumen ejecutivo';
+  const dashboardFilters = businessWideAccess && (
+    <section className="rd-dashboard-filters" aria-label="Filtros del dashboard">
+      <label className="rd-dashboard-filter">
+        <span className="rd-dashboard-filter-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={value => {
+            setEmissionPointFilter('all');
+            setBranchFilter(value);
+          }}
+          ariaLabel="Filtrar dashboard por sucursal"
+          filterable={branchOptions.length > 6}
+          size="sm"
+        />
+      </label>
+      <label className="rd-dashboard-filter">
+        <span className="rd-dashboard-filter-label">Punto de emisión</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={emissionPointOptions}
+          value={emissionPointFilter}
+          onChange={setEmissionPointFilter}
+          ariaLabel="Filtrar dashboard por punto de emisión"
+          filterable={emissionPointOptions.length > 6}
+          disabled={emissionPointOptions.length <= 1}
+          size="sm"
+        />
+      </label>
+      <label className="rd-dashboard-filter">
+        <span className="rd-dashboard-filter-label">Período</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={DASHBOARD_PERIOD_OPTIONS}
+          value={period}
+          onChange={setPeriod}
+          ariaLabel="Filtrar dashboard por período"
+          filterable={false}
+          size="sm"
+        />
+      </label>
+      {businessWideAccess && period === 'custom' && (
+        <div className="rd-dashboard-date-range">
+          <label className="rd-dashboard-filter">
+            <span className="rd-dashboard-filter-label">Desde</span>
+            <input
+              className="rd-dashboard-date-input"
+              type="date"
+              value={customStartDate}
+              onChange={event => setCustomStartDate(event.target.value)}
+              aria-label="Fecha inicial del período"
+            />
+          </label>
+          <label className="rd-dashboard-filter">
+            <span className="rd-dashboard-filter-label">Hasta</span>
+            <input
+              className="rd-dashboard-date-input"
+              type="date"
+              value={customEndDate}
+              onChange={event => setCustomEndDate(event.target.value)}
+              aria-label="Fecha final del período"
+            />
+          </label>
+        </div>
+      )}
+    </section>
+  );
 
   const refreshButton = (
     <button 
@@ -372,20 +582,30 @@ export default function ManagerDashboard() {
       <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
     </button>
   );
+  const dashboardControls = (
+    <div className={`core-dashboard-controls${businessWideAccess ? '' : ' core-dashboard-controls--no-filters'}`}>
+      {dashboardFilters}
+      {refreshButton}
+    </div>
+  );
 
   // ✅ SI ESTÁ CARGANDO, MOSTRAR SKELETON
   if (loading) {
     return (
       <PageTemplate 
         title="Panel de control"
-        subtitle="Resumen ejecutivo"
+        subtitle={dashboardSubtitle}
         className="rd-retail-dashboard-template"
-        headerAction={refreshButton}
         loading={false}
         error={error}
         onRetry={handleRefresh}
       >
-        <DashboardSkeleton />
+        <div className="custom-dashboard">
+          <div className="core-dashboard-controls core-dashboard-controls--no-filters">
+            {refreshButton}
+          </div>
+          <DashboardSkeleton />
+        </div>
       </PageTemplate>
     );
   }
@@ -393,20 +613,23 @@ export default function ManagerDashboard() {
   return (
     <PageTemplate 
       title="Panel de control"
-      subtitle="Resumen ejecutivo"
+      subtitle={dashboardSubtitle}
       className="rd-retail-dashboard-template"
-      headerAction={refreshButton}
       loading={loading}
       error={error}
       onRetry={handleRefresh}
     >
       <div className="custom-dashboard">
-        <StatsCardsSection stats={statsData} />
-        <SalesChartSection salesData={graphData.sales} />
+        {dashboardControls}
+        <StatsCardsSection stats={statsData} periodLabel={periodLabel} />
+        <SalesChartSection salesData={graphData.sales} periodLabel={periodLabel} />
         <GraphsRowSection 
           purchasesData={graphData.purchases}
           hoursData={graphData.hours}
           graphLoading={graphLoading}
+          businessWideAccess={businessWideAccess}
+          sessionSalesData={toArray(stats?.sales_by_hour)}
+          cashSessionActive={Boolean(cashSession)}
         />
       </div>
     </PageTemplate>

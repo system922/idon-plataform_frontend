@@ -1,7 +1,6 @@
 // OrdersKitchenScreen.jsx
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSession } from '../../context/SessionContext';
-import { io } from 'socket.io-client';
 import {
   FiClock, FiRefreshCw, FiCheck, FiPlay, FiRotateCcw,
   FiAlertCircle, FiVolume2, FiVolumeX, FiHash,
@@ -11,6 +10,7 @@ import {
 import { MdOutlineTableRestaurant, MdOutlineTakeoutDining } from 'react-icons/md';
 import { fetchWithAuth } from '../../config/api';
 import { useSoundAlert } from '../../hooks/useSoundAlert';
+import { subscribeToSocketEvent } from '../../services/socketManager';
 
 // ── Helpers de tiempo ────────────────────────────────────────────────────────
 function getElapsed(dateStr) {
@@ -62,25 +62,22 @@ const ESTADO = {
 
 // ── Página ───────────────────────────────────────────────────────────────────
 export default function OrdersKitchenScreenPage() {
-  const { user } = useSession();
+  const {
+    user,
+    isAuthenticated,
+    selectedBusiness,
+    activeBranchId,
+    activeEmissionPointId,
+  } = useSession();
 
   // ─── Obtener businessId de forma robusta ──────────────────────────────────
-  const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+  const getBusinessId = useCallback(
+    () => selectedBusiness?.id || user?.businessId || null,
+    [selectedBusiness?.id, user?.businessId]
+  );
 
   const businessId = getBusinessId();
+  const seenSocketEventIdsRef = useRef(new Set());
 
   const { sounds } = useSoundAlert();
   const soundFnRef = useRef(null);
@@ -128,7 +125,7 @@ export default function OrdersKitchenScreenPage() {
     }
 
     try {
-      const res = await fetchWithAuth(`/ordenes?status=kitchen&businessId=${businessId}`);
+      const res = await fetchWithAuth('/ordenes?status=kitchen');
       if (!res.ok) return;
       const data = await res.json();
       const arr  = Array.isArray(data) ? data : (data?.data || data?.ordenes || data?.orders || []);
@@ -166,17 +163,40 @@ export default function OrdersKitchenScreenPage() {
 
   // ─── Socket para nuevos pedidos ────────────────────────────────────────────
   useEffect(() => {
-    if (!businessId) return;
-    const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-    const socket = io(process.env.REACT_APP_API_BASE || 'https://idon-plataform-backend.onrender.com', {
-      auth: { token, businessId },
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 8,
-    });
-    socket.on('new_order',    () => loadOrders(true));
-    socket.on('data_changed', ({ entity }) => { if (entity === 'orders') loadOrders(); });
-    return () => socket.disconnect();
-  }, [businessId, loadOrders]);
+    if (!businessId || !isAuthenticated) return;
+    const socketContext = {
+        businessId,
+        branchId: activeBranchId,
+        emissionPointId: activeEmissionPointId,
+    };
+    const refreshOrders = ({ eventId } = {}) => {
+      if (eventId) {
+        if (seenSocketEventIdsRef.current.has(eventId)) return;
+        seenSocketEventIdsRef.current.add(eventId);
+        if (seenSocketEventIdsRef.current.size > 256) {
+          const oldestEventId = seenSocketEventIdsRef.current.values().next().value;
+          seenSocketEventIdsRef.current.delete(oldestEventId);
+        }
+      }
+      loadOrders(true);
+    };
+    const unsubscribeNewOrder = subscribeToSocketEvent(
+      'new_order',
+      refreshOrders,
+      socketContext
+    );
+    const unsubscribeDataChanged = subscribeToSocketEvent(
+      'data_changed',
+      ({ entity, eventId }) => {
+        if (entity === 'orders') refreshOrders({ eventId });
+      },
+      socketContext
+    );
+    return () => {
+      unsubscribeNewOrder();
+      unsubscribeDataChanged();
+    };
+  }, [businessId, isAuthenticated, activeBranchId, activeEmissionPointId, loadOrders]);
 
   // ─── Cargar detalle de orden seleccionada ──────────────────────────────────
   useEffect(() => {
@@ -184,7 +204,7 @@ export default function OrdersKitchenScreenPage() {
     if (!businessId) return;
 
     setLoadingDetail(true);
-    fetchWithAuth(`/ordenes/${selectedId}?businessId=${businessId}`)
+    fetchWithAuth(`/ordenes/${selectedId}`)
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data) return;
@@ -203,9 +223,9 @@ export default function OrdersKitchenScreenPage() {
     setKitchenStateMap(prev => ({ ...prev, [id]: state }));
     try {
       if (state === 'ready') {
-        await fetchWithAuth(`/ordenes/${id}/kitchen-ready?businessId=${businessId}`, { method: 'POST' });
+        await fetchWithAuth(`/ordenes/${id}/kitchen-ready`, { method: 'POST' });
       } else {
-        await fetchWithAuth(`/ordenes/${id}/status?businessId=${businessId}`, {
+        await fetchWithAuth(`/ordenes/${id}/status`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ status: kitchenToDb[state] }),

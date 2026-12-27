@@ -4,6 +4,48 @@
   max-width: 100%;
 }
 
+.crm-analytics-filters {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.crm-analytics-filter-control {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 170px;
+}
+
+.crm-analytics-filter-control input[type="date"] {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 12px;
+}
+
+.crm-analytics-clear-filters {
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.crm-analytics-clear-filters:hover {
+  color: var(--text-primary);
+  background: var(--bg-hover);
+}
+
 /* ── HEADER ACTIONS ── */
 .header-actions {
   display: flex;
@@ -50,56 +92,6 @@
   background: var(--danger-bg);
   color: var(--danger);
   border: 1px solid rgba(239, 68, 68, 0.15);
-}
-
-/* ── TABS ── */
-.crm-tabs {
-  display: flex;
-  gap: var(--space-1);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-lg);
-  padding: var(--space-1);
-  margin-bottom: var(--space-0);
-  border: 1px solid var(--border-color);
-  overflow-x: auto;
-}
-
-.crm-tab {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-2) var(--space-5);
-  border-radius: var(--radius-sm);
-  border: none;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  cursor: pointer;
-  transition: var(--transition);
-  white-space: nowrap;
-}
-
-.crm-tab:hover {
-  color: var(--text-primary);
-  background: var(--bg-hover);
-}
-
-.crm-tab.active {
-  background: var(--primary-bg);
-  color: var(--primary);
-}
-
-.crm-tab .tab-badge {
-  background: var(--primary-bg);
-  padding: 1px var(--space-2);
-  border-radius: var(--radius-sm);
-  font-size: var(--font-size-xs);
-  color: var(--primary);
-}
-
-.crm-tab.active .tab-badge {
-  background: var(--primary-hover);
 }
 
 /* ── TAB CONTENT ── */
@@ -786,17 +778,13 @@
     width: 16px;
   }
 
-  .crm-tabs {
-    flex-wrap: nowrap;
+  .crm-analytics-filters {
+    justify-content: flex-start;
   }
 
-  .crm-tab {
-    padding: var(--space-2) var(--space-3);
-    font-size: var(--font-size-sm);
-  }
-
-  .crm-tab span:not(.tab-badge) {
-    display: none;
+  .crm-analytics-filter-control {
+    flex: 1 1 145px;
+    min-width: 0;
   }
 
   .header-actions {

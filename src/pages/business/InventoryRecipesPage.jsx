@@ -1,19 +1,22 @@
 // InventoryRecipesPage.jsx
-import React, { useState, useEffect, useCallback } from 'react';
-import { Plus, Edit2, Trash2, X, RefreshCw, BookOpen, Check, Package, Layers } from 'react-feather';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { Plus, Edit2, Trash2, X, RefreshCw, BookOpen, Check, Package, Layers, Search, Eye } from 'react-feather';
 import { fetchWithAuth } from '../../config/apiBase_';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import PageTemplate from '../../components/PageTemplate';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
-import SearchInput from '../../components/General/SearchInput';
 import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import RawMaterialsManager from '../../components/RawMaterialsManager';
 import RecipeTreeView from '../../components/RecipeTreeView';
+import SectionTabs from '../../components/General/SectionTabs';
 import { useRecipeWithSubrecipes } from '../../hooks/useRecipeWithSubrecipes';
+import '../../styles/General/Pages/InventoryRecipesPage.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── CONSTANTES ──────────────────────────────────────────────────────────
 const EMPTY_RECIPE = {
@@ -29,6 +32,17 @@ const EMPTY_INGREDIENT = {
   unit_cost: 0,
   conversion_factor: 1
 };
+
+const formatQuantity = (value) => {
+  if (value === null || value === undefined || value === '') return '';
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? String(numericValue) : String(value);
+};
+
+const formatProductionCost = value => `$${Number(value || 0).toFixed(2)}`;
+const formatProductionDate = value => value
+  ? new Date(value).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
+  : '—';
 
 // ─── UNIDADES DE MEDIDA ──────────────────────────────────────────────
 const UNIT_OPTIONS = [
@@ -61,15 +75,32 @@ export default function InventoryRecipesPage() {
   const [categories, setCategories] = useState([]);
   const [products, setProducts] = useState([]);
   const [rawMaterials, setRawMaterials] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [activeSection, setActiveSection] = useState('recipes');
+  const [productionHistory, setProductionHistory] = useState([]);
+  const [productionHistoryLoading, setProductionHistoryLoading] = useState(false);
+  const [productionHistoryError, setProductionHistoryError] = useState('');
+  const [selectedProductionBatch, setSelectedProductionBatch] = useState(null);
+  const [productionBatchDetails, setProductionBatchDetails] = useState(null);
+  const [productionBatchDetailsLoading, setProductionBatchDetailsLoading] = useState(false);
+  const [productionBatchDetailsError, setProductionBatchDetailsError] = useState('');
+  const productionDetailRequestRef = useRef(0);
 
   // ── Estados para modales ──
   const [showRecipeModal, setShowRecipeModal] = useState(false);
   const [editingRecipe, setEditingRecipe] = useState(null);
+  const [productionRecipe, setProductionRecipe] = useState(null);
+  const [productionForm, setProductionForm] = useState({
+    raw_material_warehouse_id: '',
+    product_warehouse_id: '',
+    quantity: '1'
+  });
 
   const [showIngredientsModal, setShowIngredientsModal] = useState(false);
   const [currentRecipe, setCurrentRecipe] = useState(null);
@@ -80,13 +111,19 @@ export default function InventoryRecipesPage() {
   // ── Estado para manager de materias primas ──
   const [showMaterialsManager, setShowMaterialsManager] = useState(false);
 
-  // ── Estado para el modal de árbol de recetas ──
+  // ── Estado para el modal de composición ──
   const [showTreeModal, setShowTreeModal] = useState(false); // ← ESTADO DEFINIDO
 
   // ── Formularios ──
   const [recipeForm, setRecipeForm] = useState({ ...EMPTY_RECIPE });
   const [ingredientForm, setIngredientForm] = useState({ ...EMPTY_INGREDIENT });
   const [selectedMaterialUnit, setSelectedMaterialUnit] = useState('');
+  const isRecipeFormDirty = Boolean(editingRecipe && (
+    String(recipeForm.product_id || '') !== String(editingRecipe.product_id || '') ||
+    (recipeForm.description || '') !== (editingRecipe.description || '') ||
+    Number(recipeForm.yield_qty) !== Number(editingRecipe.yield_qty || 1) ||
+    (recipeForm.yield_unit || 'unidad') !== (editingRecipe.yield_unit || 'unidad')
+  ));
   
   const { getRecipeTree, recipeTree, loading: treeLoading } = useRecipeWithSubrecipes();
 
@@ -95,17 +132,18 @@ export default function InventoryRecipesPage() {
     setLoading(true);
     setError('');
     try {
-      const [recipesRes, categoriesRes, productsRes, materialsRes] = await Promise.all([
-        fetchWithAuth('/api/recipes'),
-        fetchWithAuth('/api/categories'),
-        fetchWithAuth('/api/products?all=1'),
-        fetchWithAuth('/api/raw-materials'),
+      const [recipesRes, categoriesRes, productsRes, materialsRes, warehousesRes] = await Promise.all([
+        fetchWithAuth('/recipes'),
+        fetchWithAuth('/categories'),
+        fetchWithAuth('/products?all=1'),
+        fetchWithAuth('/raw-materials'),
+        fetchWithAuth('/inventory/warehouses'),
       ]);
       
       if (!recipesRes.ok) {
         const errText = await recipesRes.text();
         console.error('❌ Error en recipes:', errText);
-        throw new Error(`Error al cargar recetas: ${recipesRes.status}`);
+        throw new Error(`Error al cargar productos compuestos: ${recipesRes.status}`);
       }
       if (!categoriesRes.ok) {
         const errText = await categoriesRes.text();
@@ -122,16 +160,21 @@ export default function InventoryRecipesPage() {
         console.error('❌ Error en raw-materials:', errText);
         throw new Error(`Error al cargar materias primas: ${materialsRes.status}`);
       }
+      if (!warehousesRes.ok) {
+        throw new Error(`Error al cargar bodegas: ${warehousesRes.status}`);
+      }
       
       const recipesData = await recipesRes.json();
       const categoriesData = await categoriesRes.json();
       const productsData = await productsRes.json();
       const materialsData = await materialsRes.json();
+      const warehousesData = await warehousesRes.json();
       
       setRecipes(Array.isArray(recipesData) ? recipesData : []);
       setCategories(Array.isArray(categoriesData) ? categoriesData : []);
       setProducts(Array.isArray(productsData) ? productsData : []);
       setRawMaterials(Array.isArray(materialsData) ? materialsData : []);
+      setWarehouses(Array.isArray(warehousesData) ? warehousesData : []);
     } catch (err) {
       console.error('❌ Error en loadData:', err);
       setError(err.message || 'Error al cargar datos');
@@ -144,13 +187,75 @@ export default function InventoryRecipesPage() {
     loadData();
   }, [loadData]);
 
+  const loadProductionHistory = useCallback(async () => {
+    setProductionHistoryLoading(true);
+    setProductionHistoryError('');
+    try {
+      const response = await fetchWithAuth('/production/batches?limit=500');
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || responseData.message || 'No se pudo cargar el historial de producción');
+      }
+      setProductionHistory(Array.isArray(responseData) ? responseData : []);
+    } catch (historyError) {
+      setProductionHistoryError(historyError.message || 'No se pudo cargar el historial de producción');
+    } finally {
+      setProductionHistoryLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (activeSection === 'production') {
+      void loadProductionHistory();
+    }
+  }, [activeSection, loadProductionHistory]);
+
   const handleRefresh = async () => {
     setRefreshing(true);
     await loadData();
+    if (activeSection === 'production') {
+      await loadProductionHistory();
+    }
     setRefreshing(false);
   };
 
-  // ── Recetas: Crear / Editar ───────────────────────────────────────────
+  const viewProductionBatchDetails = async (batch) => {
+    const requestId = productionDetailRequestRef.current + 1;
+    productionDetailRequestRef.current = requestId;
+    setSelectedProductionBatch(batch);
+    setProductionBatchDetails(null);
+    setProductionBatchDetailsError('');
+    setProductionBatchDetailsLoading(true);
+
+    try {
+      const response = await fetchWithAuth(`/production/batches/${encodeURIComponent(batch.id)}`);
+      const responseData = await response.json();
+      if (!response.ok) {
+        throw new Error(responseData.error || responseData.message || 'No se pudo cargar el detalle de producción');
+      }
+      if (requestId === productionDetailRequestRef.current) {
+        setProductionBatchDetails(responseData);
+      }
+    } catch (detailsError) {
+      if (requestId === productionDetailRequestRef.current) {
+        setProductionBatchDetailsError(detailsError.message || 'No se pudo cargar el detalle de producción');
+      }
+    } finally {
+      if (requestId === productionDetailRequestRef.current) {
+        setProductionBatchDetailsLoading(false);
+      }
+    }
+  };
+
+  const closeProductionBatchDetails = () => {
+    productionDetailRequestRef.current += 1;
+    setSelectedProductionBatch(null);
+    setProductionBatchDetails(null);
+    setProductionBatchDetailsError('');
+    setProductionBatchDetailsLoading(false);
+  };
+
+  // ── Composición de productos: Crear / Editar ─────────────────────────
   const openRecipeModal = (recipe = null) => {
     setEditingRecipe(recipe);
     if (recipe) {
@@ -180,12 +285,13 @@ export default function InventoryRecipesPage() {
   };
 
   const handleSaveRecipe = async () => {
+    if (editingRecipe && !isRecipeFormDirty) return;
     const { product_id, yield_qty, yield_unit, description } = recipeForm;
     if (!product_id) return alert.warning('Debes seleccionar un producto');
 
     setSaving(true);
     try {
-      const url = editingRecipe ? `/api/recipes/${editingRecipe.id}` : '/api/recipes';
+      const url = editingRecipe ? `/recipes/${editingRecipe.id}` : '/recipes';
       const method = editingRecipe ? 'PUT' : 'POST';
       const res = await fetchWithAuth(url, {
         method,
@@ -193,9 +299,10 @@ export default function InventoryRecipesPage() {
       });
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Error al guardar receta');
+        throw new Error(errData.error || 'Error al guardar la composición');
       }
-      await alert.success(editingRecipe ? 'Receta actualizada' : 'Receta creada');
+      setSaving(false);
+      await alert.success(editingRecipe ? 'Composición actualizada' : 'Producto compuesto creado');
       closeRecipeModal();
       loadData();
     } catch (err) {
@@ -205,33 +312,125 @@ export default function InventoryRecipesPage() {
     }
   };
 
+  const openProductionModal = (recipe) => {
+    setProductionRecipe(recipe);
+    const rawMaterialWarehouse = warehouses.find(warehouse => warehouse.type === 'CENTRAL') ||
+      warehouses[0];
+    const productWarehouse = warehouses.find(warehouse => warehouse.type === 'SUCURSAL') ||
+      rawMaterialWarehouse;
+    setProductionForm({
+      raw_material_warehouse_id: String(rawMaterialWarehouse?.id || ''),
+      product_warehouse_id: String(productWarehouse?.id || ''),
+      quantity: formatQuantity(recipe.yield_qty || 1)
+    });
+  };
+
+  const showProductionStockWarning = async (result) => {
+    if (!Array.isArray(result?.missing_components) || result.missing_components.length === 0) {
+      return false;
+    }
+
+    const formatQuantity = value =>
+      Number(value || 0).toLocaleString('es-EC', { maximumFractionDigits: 3 });
+    const details = result.missing_components.map(component => {
+      const unit = component.unit ? ` ${component.unit}` : '';
+      const required = Number(component.required_quantity || 0);
+      const warehouseAvailable = Number(component.warehouse_available_quantity || 0);
+      const totalAvailable = Number(component.total_available_quantity || 0);
+      const totalStockNote = totalAvailable < required
+        ? ` (stock total: ${formatQuantity(totalAvailable)}${unit})`
+        : '';
+      return `${component.raw_material_name}: requiere ${formatQuantity(required)}${unit}, disponible en bodega ${formatQuantity(warehouseAvailable)}${unit}${totalStockNote}`;
+    });
+
+    await alert.warning(
+      `Faltan componentes en ${result.warehouse_name || 'la bodega seleccionada'}: ${details.join('; ')}`,
+      'Stock insuficiente'
+    );
+    return true;
+  };
+
+  const handleProduce = async () => {
+    if (!productionRecipe || !productionForm.raw_material_warehouse_id ||
+        !productionForm.product_warehouse_id) {
+      return alert.warning('Selecciona la bodega de materias primas y la del producto terminado');
+    }
+    const quantity = Number(productionForm.quantity);
+    if (!Number.isSafeInteger(quantity) || quantity <= 0) {
+      return alert.warning('La cantidad a producir debe ser un número entero mayor que cero');
+    }
+    setSaving(true);
+    try {
+      const response = await fetchWithAuth('/production/batches', {
+        method: 'POST',
+        body: JSON.stringify({
+          product_id: productionRecipe.product_id,
+          raw_material_warehouse_id: Number(productionForm.raw_material_warehouse_id),
+          product_warehouse_id: Number(productionForm.product_warehouse_id),
+          quantity
+        })
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 409 && await showProductionStockWarning(result)) {
+          return;
+        }
+        throw new Error(result.error || 'No se pudo registrar la producción');
+      }
+      const rawMaterialWarehouseName = warehouses.find(
+        warehouse => String(warehouse.id) === productionForm.raw_material_warehouse_id
+      )?.name;
+      const productWarehouseName = warehouses.find(
+        warehouse => String(warehouse.id) === productionForm.product_warehouse_id
+      )?.name;
+      setSaving(false);
+      await alert.success(
+        `Producción registrada. Lote ${result.batch.batch_number}. Insumos descontados de ${
+          rawMaterialWarehouseName || 'la bodega seleccionada'
+        }; producto terminado agregado a ${productWarehouseName || 'la bodega seleccionada'}.`
+      );
+      setProductionRecipe(null);
+      if (activeSection === 'production') {
+        void loadProductionHistory();
+      }
+      await loadData();
+    } catch (err) {
+      if (err.response?.status === 409 && await showProductionStockWarning(err.response.data)) {
+        return;
+      }
+      await alert.error(err.response?.data?.error || err.message);
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const handleDeleteRecipe = async (recipe) => {
     if (!await showConfirm({
-      title: 'Desactivar receta',
-      message: `¿Desactivar la receta de "${recipe.product_name}"?`,
+      title: 'Desactivar composición',
+      message: `¿Desactivar la composición de "${recipe.product_name}"?`,
       confirmText: 'Desactivar',
       danger: true,
     })) return;
 
     try {
-      const res = await fetchWithAuth(`/api/recipes/${recipe.id}`, { method: 'DELETE' });
+      const res = await fetchWithAuth(`/recipes/${recipe.id}`, { method: 'DELETE' });
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || 'Error al desactivar');
       }
-      await alert.success('Receta desactivada');
+      await alert.success('Composición desactivada');
       loadData();
     } catch (err) {
       alert.error(err.message);
     }
   };
 
-  // ── Ingredientes: Cargar, Crear, Editar, Eliminar ────────────────────
+  // ── Componentes: Cargar, Crear, Editar, Eliminar ─────────────────────
   const loadIngredients = useCallback(async (recipeId) => {
     setLoadingIngredients(true);
     try {
-      const res = await fetchWithAuth(`/api/recipes/${recipeId}/ingredients`);
-      if (!res.ok) throw new Error('Error al cargar ingredientes');
+      const res = await fetchWithAuth(`/recipes/${recipeId}/ingredients`);
+      if (!res.ok) throw new Error('Error al cargar componentes');
       const data = await res.json();
       setIngredients(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -281,13 +480,13 @@ export default function InventoryRecipesPage() {
     }
   };
 
-  // Función para ver el árbol de una receta
+  // Función para ver la estructura del producto compuesto
   const handleViewTree = async (recipe) => {
     try {
       await getRecipeTree(recipe.id);
       setShowTreeModal(true);
     } catch (err) {
-      alert.error('Error al cargar el árbol de la receta');
+      alert.error('Error al cargar la composición del producto');
     }
   };
 
@@ -296,7 +495,7 @@ export default function InventoryRecipesPage() {
     const qty = Number(ingredientForm.quantity) || 0;
     const factor = Number(ingredientForm.conversion_factor) || 1;
     const cost = Number(ingredientForm.unit_cost) || 0;
-    return qty * factor * cost;
+    return factor > 0 ? (qty / factor) * cost : 0;
   };
 
   const handleSaveIngredient = async () => {
@@ -305,7 +504,9 @@ export default function InventoryRecipesPage() {
 
     setSaving(true);
     try {
-      const totalCost = Number(quantity) * Number(conversion_factor || 1) * Number(unit_cost || 0);
+      const factor = Number(conversion_factor || 1);
+      if (factor <= 0) throw new Error('El factor de conversión debe ser mayor que cero');
+      const totalCost = (Number(quantity) / factor) * Number(unit_cost || 0);
       
       const payload = { 
         raw_material_id, 
@@ -317,8 +518,8 @@ export default function InventoryRecipesPage() {
       };
 
       const url = editingIngredient
-        ? `/api/recipes/${currentRecipe.id}/ingredients/${editingIngredient.id}`
-        : `/api/recipes/${currentRecipe.id}/ingredients`;
+        ? `/recipes/${currentRecipe.id}/ingredients/${editingIngredient.id}`
+        : `/recipes/${currentRecipe.id}/ingredients`;
       const method = editingIngredient ? 'PUT' : 'POST';
       
       const res = await fetchWithAuth(url, {
@@ -327,9 +528,10 @@ export default function InventoryRecipesPage() {
       });
       if (!res.ok) {
         const errData = await res.json();
-        throw new Error(errData.error || 'Error al guardar ingrediente');
+        throw new Error(errData.error || 'Error al guardar el componente');
       }
-      await alert.success(editingIngredient ? 'Ingrediente actualizado' : 'Ingrediente agregado');
+      setSaving(false);
+      await alert.success(editingIngredient ? 'Componente actualizado' : 'Componente agregado');
       setEditingIngredient(null);
       setIngredientForm({ ...EMPTY_INGREDIENT });
       setSelectedMaterialUnit('');
@@ -344,21 +546,21 @@ export default function InventoryRecipesPage() {
 
   const handleDeleteIngredient = async (ingredient) => {
     if (!await showConfirm({
-      title: 'Eliminar ingrediente',
+      title: 'Eliminar componente',
       message: `¿Eliminar "${ingredient.raw_material_name}"?`,
       confirmText: 'Eliminar',
       danger: true,
     })) return;
 
     try {
-      const res = await fetchWithAuth(`/api/recipes/${currentRecipe.id}/ingredients/${ingredient.id}`, {
+      const res = await fetchWithAuth(`/recipes/${currentRecipe.id}/ingredients/${ingredient.id}`, {
         method: 'DELETE',
       });
       if (!res.ok) {
         const errData = await res.json();
         throw new Error(errData.error || 'Error al eliminar');
       }
-      await alert.success('Ingrediente eliminado');
+      await alert.success('Componente eliminado');
       loadIngredients(currentRecipe.id);
       loadData();
     } catch (err) {
@@ -381,12 +583,19 @@ export default function InventoryRecipesPage() {
 
   // ── Filtrado ───────────────────────────────────────────────────────────
   const filteredRecipes = recipes.filter(r => {
-    const q = search.toLowerCase();
-    return (r.product_name || '').toLowerCase().includes(q)
-      || (r.category_name || '').toLowerCase().includes(q);
-  });
+    const q = search.trim().toLowerCase();
+    const matchesSearch = !q ||
+      (r.product_name || '').toLowerCase().includes(q) ||
+      (r.category_name || '').toLowerCase().includes(q);
+    const isActive = Boolean(r.is_active);
+    const matchesStatus = statusFilter === 'all' ||
+      (statusFilter === 'active' ? isActive : !isActive);
 
-  // ── Columnas para la tabla de recetas ────────────────────────────────
+    return matchesSearch && matchesStatus;
+  });
+  const hasActiveFilters = Boolean(search.trim() || statusFilter !== 'all');
+
+  // ── Columnas para productos compuestos ───────────────────────────────
   const recipeColumns = [
     {
       accessor: 'product_name',
@@ -401,14 +610,9 @@ export default function InventoryRecipesPage() {
       ),
     },
     {
-      accessor: 'category_name',
-      label: 'Categoría',
-      render: (item) => <span>{item.category_name || '—'}</span>,
-    },
-    {
       accessor: 'yield',
-      label: 'Rendimiento',
-      render: (item) => `${item.yield_qty} ${item.yield_unit}`,
+      label: 'Producción base',
+      render: (item) => `${formatQuantity(item.yield_qty)} ${item.yield_unit}`,
     },
     {
       accessor: 'total_cost',
@@ -424,27 +628,33 @@ export default function InventoryRecipesPage() {
         </span>
       ),
     },
-  ];
-
-  // ── Render de fila con acciones ──────────────────────────────────────
-  const renderRow = (item) => (
-    <tr key={item.id} className={`table-row ${!item.is_active ? 'users-row-inactive' : ''}`}>
-      {recipeColumns.map((col, idx) => (
-        <td key={idx} className="table-cell" data-label={col.label}>
-          {col.render ? col.render(item) : item[col.accessor]}
-        </td>
-      ))}
-      <td className="table-cell table-actions-cell">
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      searchable: false,
+      render: (item) => (
         <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            inline={true}
+            icon={<Package size={12} />}
+            onClick={() => openProductionModal(item)}
+            disabled={!item.is_active || warehouses.length === 0}
+            title="Registrar producción en una bodega"
+          >
+            Producir
+          </IconTextButton>
           <IconTextButton
             variant="info"
             size="sm"
             inline={true}
             icon={<BookOpen size={12} />}
             onClick={() => openIngredientsModal(item)}
-            title="Gestionar ingredientes"
+            title="Gestionar componentes"
           >
-            Ingredientes
+            Componentes
           </IconTextButton>
           <IconTextButton
             variant="info"
@@ -452,9 +662,9 @@ export default function InventoryRecipesPage() {
             inline={true}
             icon={<Layers size={12} />}
             onClick={() => handleViewTree(item)}
-            title="Ver árbol de receta"
+            title="Ver composición completa"
           >
-            Árbol
+            Composición
           </IconTextButton>
           <IconTextButton
             variant="blue"
@@ -462,7 +672,7 @@ export default function InventoryRecipesPage() {
             inline={true}
             icon={<Edit2 size={12} />}
             onClick={() => openRecipeModal(item)}
-            title="Editar receta"
+            title="Editar composición"
           >
             Editar
           </IconTextButton>
@@ -472,48 +682,241 @@ export default function InventoryRecipesPage() {
             inline={true}
             icon={<Trash2 size={12} />}
             onClick={() => handleDeleteRecipe(item)}
-            title={item.is_active ? 'Desactivar receta' : 'Eliminar receta'}
+            title={item.is_active ? 'Desactivar composición' : 'Eliminar composición'}
           >
             {item.is_active ? 'Desactivar' : 'Eliminar'}
           </IconTextButton>
         </ButtonGroup>
-      </td>
+      ),
+    },
+  ];
+
+  const productionHistoryColumns = [
+    {
+      accessor: 'batch_number',
+      label: 'Lote',
+      render: item => <strong>{item.batch_number}</strong>,
+    },
+    {
+      accessor: 'product_name',
+      label: 'Producto',
+    },
+    {
+      accessor: 'quantity',
+      label: 'Cantidad producida',
+      render: item => `${formatQuantity(item.quantity)} ${item.yield_unit || ''}`.trim(),
+    },
+    {
+      accessor: 'product_warehouse_name',
+      label: 'Bodega destino',
+      render: item => item.product_warehouse_name || '—',
+    },
+    {
+      accessor: 'unit_cost',
+      label: 'Costo unitario',
+      render: item => formatProductionCost(item.unit_cost),
+    },
+    {
+      accessor: 'total_cost',
+      label: 'Costo total',
+      render: item => formatProductionCost(item.total_cost),
+    },
+    {
+      accessor: 'created_at',
+      label: 'Fecha',
+      render: item => formatProductionDate(item.created_at),
+    },
+    {
+      accessor: 'created_by_name',
+      label: 'Registrado por',
+      render: item => item.created_by_name || '—',
+    },
+    {
+      accessor: 'actions',
+      label: 'Detalle',
+      align: 'center',
+      searchable: false,
+      render: item => (
+        <IconTextButton
+          variant="info"
+          size="sm"
+          inline={true}
+          icon={<Eye size={13} />}
+          onClick={() => void viewProductionBatchDetails(item)}
+          title={`Ver detalle del lote ${item.batch_number}`}
+        >
+          Ver detalle
+        </IconTextButton>
+      ),
+    },
+  ];
+
+  const productionMaterialColumns = [
+    {
+      accessor: 'raw_material_name',
+      label: 'Materia prima',
+      render: item => (
+        <div>
+          <strong>{item.raw_material_name}</strong>
+          {item.raw_material_code && (
+            <div className="production-history-muted">{item.raw_material_code}</div>
+          )}
+          {item.source_recipe_product_name && (
+            <div className="production-history-muted">
+              Receta: {item.source_recipe_product_name}
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      accessor: 'quantity',
+      label: 'Cantidad consumida',
+      render: item => `${formatQuantity(item.quantity)} ${item.raw_material_unit || ''}`.trim(),
+    },
+    {
+      accessor: 'unit_cost',
+      label: 'Costo unitario',
+      render: item => formatProductionCost(item.unit_cost),
+    },
+    {
+      accessor: 'total_cost',
+      label: 'Costo total',
+      render: item => formatProductionCost(item.total_cost),
+    },
+    {
+      accessor: 'fifo_allocations',
+      label: 'Capas FIFO consumidas',
+      render: item => Array.isArray(item.fifo_allocations) && item.fifo_allocations.length
+        ? (
+            <div className="production-history-allocation-list">
+              {item.fifo_allocations.map(allocation => (
+                <div key={allocation.fifo_lot_id}>
+                  Lote {allocation.fifo_lot_id}: {formatQuantity(allocation.quantity)} × {formatProductionCost(allocation.unit_cost)}
+                  {allocation.purchase_date ? ` · ${allocation.purchase_date}` : ''}
+                </div>
+              ))}
+            </div>
+          )
+        : <span className="production-history-muted">Sin detalle FIFO registrado</span>,
+    },
+  ];
+
+  const finishedLotColumns = [
+    {
+      accessor: 'id',
+      label: 'Lote FIFO',
+      render: item => <span className="production-history-id">{item.id}</span>,
+    },
+    {
+      accessor: 'quantity',
+      label: 'Cantidad inicial',
+      render: item => formatQuantity(item.quantity),
+    },
+    {
+      accessor: 'remaining_quantity',
+      label: 'Cantidad restante',
+      render: item => formatQuantity(item.remaining_quantity),
+    },
+    {
+      accessor: 'unit_cost',
+      label: 'Costo unitario',
+      render: item => formatProductionCost(item.unit_cost),
+    },
+    {
+      accessor: 'warehouse_name',
+      label: 'Bodega',
+      render: item => item.warehouse_name || '—',
+    },
+  ];
+
+  // ── Render de fila con acciones ──────────────────────────────────────
+  const renderRow = (item, index, visibleColumns = recipeColumns) => (
+    <tr key={item.id || index} className={`table-row ${!item.is_active ? 'users-row-inactive' : ''}`}>
+      {visibleColumns.map((col, idx) => (
+        <td
+          key={idx}
+          className={`table-cell ${col.accessor === 'actions' ? 'table-actions-cell' : ''}`}
+          data-label={col.label}
+        >
+          {col.render ? col.render(item) : item[col.accessor]}
+        </td>
+      ))}
     </tr>
   );
 
   // ── Toolbar con botón de Materias Primas ─────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <SearchInput
-        value={search}
-        onChange={setSearch}
-        placeholder="Buscar recetas..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearch('')}
-        autoFocus={false}
-      />
-      <ButtonGroup>
+    <div className="inventory-recipes-toolbar">
+      <div className="inventory-recipes-filter-control inventory-recipes-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar productos compuestos</span>
+        <Input
+          type="text"
+          value={search}
+          onChange={setSearch}
+          size="sm"
+          icon={<Search size={16} />}
+          clearable
+          className="inventory-recipes-search"
+          aria-label="Buscar productos compuestos por nombre o categoría"
+          placeholder="Buscar producto compuesto o categoría"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="inventory-recipes-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={[
+            { value: 'all', label: 'Todos los estados' },
+            { value: 'active', label: 'Activas' },
+            { value: 'inactive', label: 'Inactivas' },
+          ]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          ariaLabel="Estado"
+          filterable={false}
+          size="sm"
+          className="inventory-recipes-status-filter"
+        />
+      </div>
+      {hasActiveFilters && (
         <IconTextButton
-          variant="success"
-          size="md"
-          icon={<Layers size={13} />}
-          onClick={() => setShowMaterialsManager(true)}
-          disabled={loading}
+          variant=""
+          size="sm"
+          icon={<X size={14} />}
+          onClick={() => {
+            setSearch('');
+            setStatusFilter('all');
+          }}
+          className="inventory-recipes-clear-filters"
         >
-          Materia Prima
+          Limpiar
         </IconTextButton>
-        <IconTextButton
-          variant="success"
-          size="md"
-          icon={<Plus size={13} />}
-          onClick={() => openRecipeModal()}
-          disabled={saving || loading}
-        >
-          Nueva Receta
-        </IconTextButton>
-      </ButtonGroup>
+      )}
+      <div className="inventory-recipes-toolbar-actions">
+        <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<Layers size={13} />}
+            onClick={() => setShowMaterialsManager(true)}
+            disabled={loading}
+          >
+            Materias primas
+          </IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<Plus size={13} />}
+            onClick={() => openRecipeModal()}
+            disabled={saving || loading}
+          >
+            Nuevo producto compuesto
+          </IconTextButton>
+        </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -530,48 +933,218 @@ export default function InventoryRecipesPage() {
     </button>
   );
 
+  if (loading) {
+    return (
+      <PageTemplate
+        title="Productos compuestos"
+        subtitle="Define componentes, calcula costos y fabrica productos con control de inventario"
+        loading={false}
+        error={error}
+        onRetry={handleRefresh}
+        theme="business"
+        className="compact-page-template"
+        headerAction={refreshButton}
+      >
+        <TableSkeleton
+          rows={5}
+          columns={5}
+          title="Lista de productos compuestos"
+          subtitle="Cargando productos compuestos..."
+          columnWidths={['2fr', '1fr', '1fr', '1fr', '2fr']}
+          toolbarWidth={180}
+          showSearch={true}
+        />
+      </PageTemplate>
+    );
+  }
+
   // ── Render ─────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="Recetas e Ingredientes"
-      subtitle="Gestión de recetas, costeo de ingredientes y control de inventario"
+      title="Productos compuestos"
+      subtitle="Define componentes, calcula costos y fabrica productos con control de inventario"
       loading={loading}
       error={error}
       onRetry={handleRefresh}
       theme="business"
+      className="compact-page-template"
       headerAction={refreshButton}
     >
-      <Table
-        data={filteredRecipes}
-        columns={recipeColumns}
-        keyField="id"
-        renderRow={renderRow}
-        title="Lista de recetas"
-        subtitle={`${filteredRecipes.length} ${filteredRecipes.length === 1 ? 'receta' : 'recetas'} registradas`}
-        toolbar={toolbar}
-        searchable={false}
-        pagination={true}
-        itemsPerPage={10}
-        itemsPerPageOptions={[10, 25, 50, 100]}
-        loading={loading}
-        emptyMessage={search ? 'No hay resultados para esa búsqueda' : 'No hay recetas registradas'}
-        striped={true}
-        hoverable={true}
-        bordered={false}
-        compact={false}
+      <SectionTabs
+        items={[
+          { id: 'recipes', label: `Composiciones (${recipes.length})` },
+          { id: 'production', label: `Producciones (${productionHistory.length})` },
+        ]}
+        activeKey={activeSection}
+        onChange={setActiveSection}
+        ariaLabel="Secciones de productos compuestos"
+        idPrefix="inventory-recipes"
       />
 
-      {/* ── MODAL: CREAR/EDITAR RECETA ── */}
+      {activeSection === 'recipes' ? (
+        <Table
+          className="inventory-recipes-table"
+          data={filteredRecipes}
+          columns={recipeColumns}
+          keyField="id"
+          renderRow={renderRow}
+          title="Lista de productos compuestos"
+          subtitle={`${filteredRecipes.length} ${filteredRecipes.length === 1 ? 'producto compuesto' : 'productos compuestos'} registrados`}
+          toolbar={toolbar}
+          searchable={false}
+          pagination={true}
+          itemsPerPage={10}
+          itemsPerPageOptions={[10, 25, 50, 100]}
+          loading={loading}
+          emptyMessage={hasActiveFilters
+            ? 'No hay productos compuestos que coincidan con los filtros'
+            : 'No hay productos compuestos registrados'}
+          striped={true}
+          hoverable={true}
+          bordered={false}
+          compact={true}
+        />
+      ) : (
+        <>
+          {productionHistoryError && (
+            <div className="production-history-error" role="alert">
+              <span>{productionHistoryError}</span>
+              <IconTextButton
+                variant=""
+                size="sm"
+                icon={<RefreshCw size={13} />}
+                onClick={() => void loadProductionHistory()}
+                loading={productionHistoryLoading}
+                disabled={productionHistoryLoading}
+              >
+                Reintentar
+              </IconTextButton>
+            </div>
+          )}
+          <Table
+            className="inventory-production-history-table"
+            data={productionHistory}
+            columns={productionHistoryColumns}
+            keyField="id"
+            title="Historial de producción"
+            subtitle={`${productionHistory.length} ${productionHistory.length === 1 ? 'producción registrada' : 'producciones registradas'}`}
+            searchable={true}
+            searchFields={['batch_number', 'product_name', 'created_by_name']}
+            searchPlaceholder="Buscar por lote, producto o usuario"
+            pagination={true}
+            itemsPerPage={10}
+            itemsPerPageOptions={[10, 25, 50, 100]}
+            loading={productionHistoryLoading}
+            emptyMessage={productionHistoryError
+              ? 'No se pudo cargar el historial'
+              : 'No hay producciones registradas'}
+            striped={true}
+            hoverable={true}
+            bordered={false}
+            compact={true}
+          />
+        </>
+      )}
+
+      <Modal
+        isOpen={Boolean(selectedProductionBatch)}
+        onClose={closeProductionBatchDetails}
+        title={`Producción ${selectedProductionBatch?.batch_number || ''}`}
+        size="full"
+        className="production-history-modal"
+      >
+        {productionBatchDetailsLoading ? (
+          <TableSkeleton rows={4} columns={4} title="Detalle de producción" />
+        ) : productionBatchDetailsError ? (
+          <div className="production-history-error" role="alert">
+            {productionBatchDetailsError}
+          </div>
+        ) : productionBatchDetails ? (
+          <>
+            <div className="production-history-summary rd-kpi-strip">
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Producto terminado</span>
+                <strong className="rd-kpi-value">{productionBatchDetails.batch.product_name || '—'}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Cantidad producida</span>
+                <strong className="rd-kpi-value">
+                  {formatQuantity(productionBatchDetails.batch.quantity)} {productionBatchDetails.batch.yield_unit || ''}
+                </strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Costo unitario real</span>
+                <strong className="rd-kpi-value">{formatProductionCost(productionBatchDetails.batch.unit_cost)}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Costo total</span>
+                <strong className="rd-kpi-value">{formatProductionCost(productionBatchDetails.batch.total_cost)}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Bodega de insumos</span>
+                <strong className="rd-kpi-value">{productionBatchDetails.batch.raw_material_warehouse_name || 'No disponible'}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Bodega de producto terminado</span>
+                <strong className="rd-kpi-value">{productionBatchDetails.batch.product_warehouse_name || '—'}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Registrado por</span>
+                <strong className="rd-kpi-value">{productionBatchDetails.batch.created_by_name || '—'}</strong>
+              </div>
+              <div className="rd-kpi">
+                <span className="rd-kpi-label">Fecha</span>
+                <strong className="rd-kpi-value">{formatProductionDate(productionBatchDetails.batch.created_at)}</strong>
+              </div>
+            </div>
+
+            <section className="production-history-detail-section">
+              <h3>Materias primas consumidas y costo FIFO</h3>
+              <Table
+                data={productionBatchDetails.consumed_materials || []}
+                columns={productionMaterialColumns}
+                keyField="id"
+                searchable={false}
+                pagination={false}
+                emptyMessage="No hay detalle de consumo registrado"
+                striped={true}
+                hoverable={true}
+                bordered={false}
+                compact={true}
+              />
+            </section>
+
+            <section className="production-history-detail-section">
+              <h3>Lotes FIFO del producto terminado</h3>
+              <Table
+                data={productionBatchDetails.finished_lots || []}
+                columns={finishedLotColumns}
+                keyField="id"
+                searchable={false}
+                pagination={false}
+                emptyMessage="No se encontraron lotes FIFO vinculados a esta producción"
+                striped={true}
+                hoverable={true}
+                bordered={false}
+                compact={true}
+              />
+            </section>
+          </>
+        ) : null}
+      </Modal>
+
+      {/* ── MODAL: CONFIGURAR COMPOSICIÓN ── */}
       <Modal
         isOpen={showRecipeModal}
         onClose={closeRecipeModal}
-        title={editingRecipe ? 'Editar receta' : 'Nueva receta'}
-        size="md"
+        title={editingRecipe ? 'Editar producto compuesto' : 'Nuevo producto compuesto'}
+        size="sm"
+        className="recipe-config-modal"
         footer={
           <ButtonGroup>
             <IconTextButton
-              variant="primary"
-              size="md"
+              variant=""
+              size="sm"
               icon={<X size={14} />}
               onClick={closeRecipeModal}
               disabled={saving}
@@ -580,13 +1153,14 @@ export default function InventoryRecipesPage() {
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<Check size={14} />}
               onClick={handleSaveRecipe}
-              disabled={saving || !recipeForm.product_id}
+              disabled={saving || !recipeForm.product_id ||
+                (Boolean(editingRecipe) && !isRecipeFormDirty)}
               loading={saving}
             >
-              {editingRecipe ? 'Guardar cambios' : 'Crear receta'}
+              {editingRecipe ? 'Guardar composición' : 'Crear producto compuesto'}
             </IconTextButton>
           </ButtonGroup>
         }
@@ -594,69 +1168,164 @@ export default function InventoryRecipesPage() {
         <div className="user-form-fields">
           <div className="form-row">
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label>Producto *</label>
-              <CustomCombobox
+              <label>Producto compuesto *</label>
+              <CustomCombobox forceDropup={false}
                 options={products
                   .filter(p => p.product_type === 'MANUFACTURED' && p.is_active !== false)
                   .map(p => ({ label: p.name, value: String(p.id) }))}
                 value={String(recipeForm.product_id || '')}
                 onChange={handleProductSelect}
-                placeholder="Seleccionar producto"
+                placeholder="Seleccionar producto fabricado"
                 filterable
+                size="sm"
               />
             </div>
           </div>
 
           <div className="form-row">
             <div className="form-group">
-              <label>Rendimiento (cantidad)</label>
+              <label>Producción base (cant.)</label>
               <Input
                 type="number"
-                min="0.001"
-                step="0.001"
                 value={recipeForm.yield_qty}
                 onChange={(val) => setRecipeForm({ ...recipeForm, yield_qty: Number(val) })}
-                size="md"
+                size="sm"
               />
             </div>
             <div className="form-group">
-              <label>Unidad de rendimiento</label>
+              <label>Unidad producida</label>
               <Input
                 value={recipeForm.yield_unit}
                 onChange={(val) => setRecipeForm({ ...recipeForm, yield_unit: val })}
                 placeholder="unidad, porción, litro..."
-                size="md"
+                size="sm"
               />
             </div>
           </div>
 
           <div className="form-row">
             <div className="form-group" style={{ gridColumn: '1 / -1' }}>
-              <label>Descripción</label>
+              <label>Descripción de la composición</label>
               <Input
                 type="textarea"
+                className="recipe-config-description-input"
                 rows={2}
                 value={recipeForm.description}
                 onChange={(val) => setRecipeForm({ ...recipeForm, description: val })}
                 placeholder="Descripción o instrucciones..."
-                size="md"
+                size="sm"
               />
             </div>
           </div>
         </div>
       </Modal>
 
-      {/* ── MODAL: GESTIÓN DE INGREDIENTES ── */}
       <Modal
-        isOpen={showIngredientsModal}
-        onClose={closeIngredientsModal}
-        title={`Ingredientes: ${currentRecipe?.product_name || ''}`}
-        size="large"
+        isOpen={Boolean(productionRecipe)}
+        onClose={() => setProductionRecipe(null)}
+        title={`Registrar producción: ${productionRecipe?.product_name || ''}`}
+        size="md"
+        className="production-modal"
         footer={
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
-              size="md"
+              variant=""
+              size="sm"
+              onClick={() => setProductionRecipe(null)}
+              disabled={saving}
+            >
+              Cancelar
+            </IconTextButton>
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Check size={14} />}
+              onClick={handleProduce}
+              disabled={saving || !productionForm.raw_material_warehouse_id ||
+                !productionForm.product_warehouse_id ||
+                !Number.isSafeInteger(Number(productionForm.quantity)) ||
+                Number(productionForm.quantity) <= 0}
+              loading={saving}
+            >
+              Registrar producción
+            </IconTextButton>
+          </ButtonGroup>
+        }
+      >
+        <div className="production-entry-grid">
+          <div className="form-group">
+            <label>Bodega de insumos *</label>
+            <CustomCombobox forceDropup={false}
+              options={warehouses.map(warehouse => ({
+                value: String(warehouse.id),
+                label: `${warehouse.type === 'CENTRAL' ? 'Central' : warehouse.type === 'SUCURSAL' ? 'Sucursal' : 'Adicional'} · ${warehouse.name}`
+              }))}
+              value={productionForm.raw_material_warehouse_id}
+              onChange={value => setProductionForm(current => ({
+                ...current,
+                raw_material_warehouse_id: value
+              }))}
+              placeholder="Seleccionar bodega de insumos"
+              filterable
+              size="sm"
+            />
+          </div>
+          <div className="form-group">
+            <label>Bodega de producto terminado *</label>
+            <CustomCombobox forceDropup={false}
+              options={warehouses.map(warehouse => ({
+                value: String(warehouse.id),
+                label: `${warehouse.type === 'CENTRAL' ? 'Central' : warehouse.type === 'SUCURSAL' ? 'Sucursal' : 'Adicional'} · ${warehouse.name}`
+              }))}
+              value={productionForm.product_warehouse_id}
+              onChange={value => setProductionForm(current => ({
+                ...current,
+                product_warehouse_id: value
+              }))}
+              placeholder="Seleccionar bodega de destino"
+              filterable
+              size="sm"
+            />
+          </div>
+          <div className="form-group">
+            <label>Cant. a producir ({productionRecipe?.yield_unit || 'unidades'}) *</label>
+            <Input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={productionForm.quantity}
+              onChange={value => {
+                if (/^\d*$/.test(value)) {
+                  setProductionForm(current => ({ ...current, quantity: value }));
+                }
+              }}
+              size="sm"
+            />
+            <small style={{ color: 'var(--text-muted)' }}>
+              Ingresa una cantidad entera.
+            </small>
+            <small style={{ color: 'var(--text-muted)' }}>
+              Producción base: {formatQuantity(productionRecipe?.yield_qty)} {productionRecipe?.yield_unit}
+            </small>
+          </div>
+        </div>
+        <small className="production-guidance" style={{ color: 'var(--text-muted)' }}>
+          Los insumos se descuentan de la primera bodega y el producto terminado se suma a la segunda.
+        </small>
+      </Modal>
+
+      {/* ── MODAL: GESTIÓN DE COMPONENTES ── */}
+      <Modal
+        isOpen={showIngredientsModal}
+        onClose={closeIngredientsModal}
+        title={`Componentes: ${currentRecipe?.product_name || ''}`}
+        size="full"
+        className="ingredients-management-modal"
+        footer={
+          <ButtonGroup>
+            <IconTextButton
+              variant=""
+              size="sm"
               icon={<X size={14} />}
               onClick={closeIngredientsModal}
             >
@@ -666,18 +1335,19 @@ export default function InventoryRecipesPage() {
         }
       >
         <div className="ingredients-management">
-          <div className="ingredient-form" style={{ marginBottom: 20 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr 1fr auto', gap: 10, alignItems: 'end' }}>
-              <div className="form-group">
-                <label>Materia Prima *</label>
-                <CustomCombobox
+          <div className="ingredient-form">
+            <div className="component-entry-grid">
+              <div className="form-group component-material-field">
+                <label>Componente *</label>
+                <CustomCombobox forceDropup={false}
                   options={rawMaterials
                     .filter(m => m.is_active !== false)
                     .map(m => ({ label: `${m.name} (${m.code})`, value: String(m.id) }))}
                   value={String(ingredientForm.raw_material_id || '')}
                   onChange={handleRawMaterialSelect}
-                  placeholder="Seleccionar materia prima"
+                  placeholder="Seleccionar componente"
                   filterable
+                  size="sm"
                 />
               </div>
               <div className="form-group">
@@ -692,8 +1362,8 @@ export default function InventoryRecipesPage() {
                 />
               </div>
               <div className="form-group">
-                <label>Unidad a usar</label>
-                <CustomCombobox
+                <label>Unidad de uso</label>
+                <CustomCombobox forceDropup={false}
                   options={UNIT_OPTIONS}
                   value={ingredientForm.unit || selectedMaterialUnit}
                   onChange={(val) => setIngredientForm({ ...ingredientForm, unit: val })}
@@ -703,7 +1373,7 @@ export default function InventoryRecipesPage() {
                 />
               </div>
               <div className="form-group">
-                <label>Factor conv.</label>
+                <label>Factor de conversión</label>
                 <Input
                   type="number"
                   min="0"
@@ -713,7 +1383,7 @@ export default function InventoryRecipesPage() {
                   placeholder="1"
                   size="sm"
                 />
-                <small style={{ color: 'var(--text-muted)', fontSize: 10 }}>
+                <small className="component-conversion-hint">
                   1 {selectedMaterialUnit || 'unidad'} = {ingredientForm.conversion_factor || 1} {ingredientForm.unit || 'unidad'}
                 </small>
               </div>
@@ -728,7 +1398,7 @@ export default function InventoryRecipesPage() {
                   size="sm"
                 />
               </div>
-              <div>
+              <div className="component-entry-actions">
                 <IconTextButton
                   variant="success"
                   size="sm"
@@ -741,14 +1411,13 @@ export default function InventoryRecipesPage() {
                 </IconTextButton>
                 {editingIngredient && (
                   <IconTextButton
-                    variant="secondary"
+                    variant=""
                     size="sm"
                     onClick={() => {
                       setEditingIngredient(null);
                       setIngredientForm({ ...EMPTY_INGREDIENT });
                       setSelectedMaterialUnit('');
                     }}
-                    style={{ marginLeft: 8 }}
                   >
                     Cancelar
                   </IconTextButton>
@@ -756,13 +1425,13 @@ export default function InventoryRecipesPage() {
               </div>
             </div>
             {ingredientForm.raw_material_id && (
-              <div style={{ marginTop: 8, fontSize: 12, color: 'var(--text-muted)' }}>
+              <div className="ingredient-form-summary" style={{ color: 'var(--text-muted)' }}>
                 <span>Unidad base: <strong>{selectedMaterialUnit || '—'}</strong></span>
-                <span style={{ marginLeft: 16 }}>
+                <span>
                   Costo total: <strong style={{ color: 'var(--success)' }}>${calculateTotalCost().toFixed(2)}</strong>
                 </span>
                 {ingredientForm.conversion_factor > 1 && (
-                  <span style={{ marginLeft: 16, color: 'var(--warning)' }}>
+                  <span className="ingredient-conversion-warning" style={{ color: 'var(--warning)' }}>
                     ⚠️ Conversión: 1 {selectedMaterialUnit} = {ingredientForm.conversion_factor} {ingredientForm.unit}
                   </span>
                 )}
@@ -771,25 +1440,25 @@ export default function InventoryRecipesPage() {
           </div>
 
           {loadingIngredients ? (
-            <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)' }}>Cargando ingredientes...</div>
+            <div style={{ textAlign: 'center', padding: 20, color: 'var(--text-muted)' }}>Cargando componentes...</div>
           ) : ingredients.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-              <Package size={32} style={{ display: 'block', margin: '0 auto 10px', opacity: 0.3 }} />
-              No hay ingredientes en esta receta
+            <div className="ingredients-empty-state" style={{ color: 'var(--text-muted)' }}>
+              <Package size={24} style={{ opacity: 0.3 }} />
+              Este producto compuesto todavía no tiene componentes
             </div>
           ) : (
             <div style={{ overflowX: 'auto' }}>
-              <table className="table table-striped table-hover" style={{ width: '100%', fontSize: 13 }}>
+              <table className="table table-striped table-hover ingredients-table">
                 <thead>
                   <tr>
-                    <th>Materia Prima</th>
+                    <th>Componente (materia prima)</th>
                     <th>Código</th>
                     <th>Cantidad</th>
                     <th>Unidad</th>
                     <th>Factor conv.</th>
                     <th>Costo unit.</th>
                     <th>Costo total</th>
-                    <th style={{ width: 120 }}>Acciones</th>
+                    <th style={{ width: 190 }}>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -803,13 +1472,13 @@ export default function InventoryRecipesPage() {
                       <td>${Number(ing.unit_cost).toFixed(2)}</td>
                       <td style={{ fontWeight: 700, color: 'var(--success)' }}>${Number(ing.total_cost).toFixed(2)}</td>
                       <td>
-                        <ButtonGroup>
+                        <ButtonGroup className="ingredients-row-actions">
                           <IconTextButton
                             variant="blue"
                             size="xs"
                             icon={<Edit2 size={12} />}
                             onClick={() => startEditIngredient(ing)}
-                            title="Editar ingrediente"
+                            title="Editar componente"
                           >
                             Editar
                           </IconTextButton>
@@ -818,7 +1487,7 @@ export default function InventoryRecipesPage() {
                             size="xs"
                             icon={<Trash2 size={12} />}
                             onClick={() => handleDeleteIngredient(ing)}
-                            title="Eliminar ingrediente"
+                            title="Eliminar componente"
                           >
                             Eliminar
                           </IconTextButton>
@@ -830,23 +1499,24 @@ export default function InventoryRecipesPage() {
               </table>
             </div>
           )}
-          <div style={{ marginTop: 16, fontSize: 12, color: 'var(--text-muted)' }}>
-            {ingredients.length} ingrediente(s) · Costo total: ${ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0).toFixed(2)}
+          <div className="ingredients-total-summary" style={{ color: 'var(--text-muted)' }}>
+            {ingredients.length} componente(s) · Costo total: ${ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0).toFixed(2)}
           </div>
         </div>
       </Modal>
 
-      {/* ── MODAL: ÁRBOL DE LA RECETA ── */}
+      {/* ── MODAL: ESTRUCTURA DEL PRODUCTO ── */}
       <Modal
         isOpen={showTreeModal}
         onClose={() => setShowTreeModal(false)}
-        title="Árbol de la receta"
-        size="large"
+        title="Composición del producto"
+        size="lg"
+        className="recipe-tree-modal"
         footer={
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
-              size="md"
+              variant=""
+              size="sm"
               icon={<X size={14} />}
               onClick={() => setShowTreeModal(false)}
             >
@@ -856,12 +1526,12 @@ export default function InventoryRecipesPage() {
         }
       >
         {treeLoading ? (
-          <div style={{ textAlign: 'center', padding: 40 }}>Cargando árbol de receta...</div>
+          <div style={{ textAlign: 'center', padding: 40 }}>Cargando composición del producto...</div>
         ) : recipeTree ? (
           <RecipeTreeView recipe={recipeTree} />
         ) : (
           <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
-            No se pudo cargar el árbol de la receta
+            No se pudo cargar la composición del producto
           </div>
         )}
       </Modal>

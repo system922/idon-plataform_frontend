@@ -22,7 +22,7 @@ export default function NoAccessPage({ onLogout }) {
   return (
     <PageTemplate 
       title="Sin Acceso" 
-      subtitle="No tienes acceso a este negocio"
+      subtitle="No tienes acceso a esta empresa"
     >
       <div className="no-access-container" style={{
         display: 'flex',
@@ -59,7 +59,7 @@ export default function NoAccessPage({ onLogout }) {
           </h2>
           
           <p style={{ color: '#8a9bb5', fontSize: '15px', marginBottom: '24px', lineHeight: '1.6' }}>
-            No tienes acceso a este negocio o el negocio no existe.
+            No tienes acceso a esta empresa o no existe.
           </p>
 
           <div style={{

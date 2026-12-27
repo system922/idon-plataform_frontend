@@ -1,6 +1,6 @@
-# IDON Control - Software de Gestión para Negocios en Ecuador
+# IDON Control - Software de Gestión para Empresas en Ecuador
 
-IDON es una plataforma de gestión unificada para ventas, inventario y facturación electrónica. Diseñada para emprendedores, MIPYMES y negocios en Ecuador.
+IDON es una plataforma de gestión unificada para ventas, inventario y facturación electrónica. Diseñada para emprendedores, MIPYMES y empresas en Ecuador.
 
 ## Enlaces principales
 

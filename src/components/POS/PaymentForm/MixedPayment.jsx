@@ -42,6 +42,11 @@ const MixedPayment = ({
   const totalPagadoMixto = (parseFloat(amountPaid) || 0) + (parseFloat(cardPaid) || 0) + (parseFloat(transferPaid) || 0);
   const faltanteMixto = Math.max(0, totalOrdenConDescuento - totalPagadoMixto);
   const cambioMixto = Math.max(0, totalPagadoMixto - totalOrdenConDescuento);
+  const activePaymentCount = [
+    ['cash', amountPaid],
+    ['card', cardPaid],
+    ['transfer', transferPaid],
+  ].filter(([method, amount]) => mixtoActive.has(method) && (parseFloat(amount) || 0) > 0).length;
 
   // Opciones para el Checklist
   const paymentOptions = [
@@ -55,34 +60,49 @@ const MixedPayment = ({
 
   const handleChecklistChange = (selectedIds) => {
     const newActive = new Set(selectedIds);
-    const newManual = new Set(mixtoManual);
-    
-    // Limpiar manual si el método fue deseleccionado
-    for (const method of mixtoManual) {
-      if (!newActive.has(method)) {
-        newManual.delete(method);
-        // Resetear el campo a 0 cuando se deselecciona
-        switch (method) {
-          case 'cash':
-            setAmountPaid('0.00');
-            setAmountPaidRaw('0');
-            break;
-          case 'card':
-            setCardPaid('0.00');
-            setCardPaidRaw('0');
-            setRefCard('');
-            break;
-          case 'transfer':
-            setTransferPaid('0.00');
-            setTransferPaidRaw('0');
-            setRefTransfer('');
-            break;
-          default:
-            break;
-        }
+    const newManual = new Set(
+      [...mixtoManual].filter(method => newActive.has(method) && mixtoActive.has(method))
+    );
+    const amounts = {
+      cash: parseFloat(amountPaid) || 0,
+      card: parseFloat(cardPaid) || 0,
+      transfer: parseFloat(transferPaid) || 0,
+    };
+
+    for (const { id: method } of paymentOptions) {
+      if (newActive.has(method) && mixtoActive.has(method)) continue;
+
+      amounts[method] = 0;
+      switch (method) {
+        case 'card':
+          setRefCard('');
+          break;
+        case 'transfer':
+          setRefTransfer('');
+          break;
+        default:
+          break;
       }
     }
-    
+
+    const activeMethods = [...newActive];
+    const automaticMethods = activeMethods.filter(method => !newManual.has(method));
+    if (automaticMethods.length === 1) {
+      const automaticMethod = automaticMethods[0];
+      const manuallyEnteredTotal = activeMethods
+        .filter(method => newManual.has(method))
+        .reduce((sum, method) => sum + amounts[method], 0);
+      amounts[automaticMethod] = Math.round(
+        Math.max(0, totalOrdenConDescuento - manuallyEnteredTotal) * 100
+      ) / 100;
+    }
+
+    setAmountPaid(amounts.cash.toFixed(2));
+    setAmountPaidRaw(String(Math.round(amounts.cash * 100)));
+    setCardPaid(amounts.card.toFixed(2));
+    setCardPaidRaw(String(Math.round(amounts.card * 100)));
+    setTransferPaid(amounts.transfer.toFixed(2));
+    setTransferPaidRaw(String(Math.round(amounts.transfer * 100)));
     setMixtoManual(newManual);
     setMixtoActive(newActive);
   };
@@ -140,7 +160,7 @@ const MixedPayment = ({
 
   return (
     <>
-      <div className="mixto-toggle-row">
+      <div className="mixto-toggle-row pos-checkout-mixto-toggle-row">
         <Checklist
           items={paymentOptions}
           value={selectedMethods}
@@ -152,6 +172,19 @@ const MixedPayment = ({
           emptyMessage="No hay métodos de pago disponibles"
         />
       </div>
+
+      {mixtoActive.size === 1 && (
+        <div className="mixto-validation-message" role="alert">
+          <CiWarning size={16} />
+          Selecciona al menos dos métodos para cobrar en modo mixto.
+        </div>
+      )}
+      {mixtoActive.size > 1 && activePaymentCount < 2 && faltanteMixto <= 0.01 && (
+        <div className="mixto-validation-message" role="alert">
+          <CiWarning size={16} />
+          Distribuye el pago entre al menos dos métodos.
+        </div>
+      )}
 
       {mixtoActive.size > 0 && (
         <div className="payment-mixed-row">
@@ -274,13 +307,13 @@ const MixedPayment = ({
                 size="md"
                 icon={<Check size={15} />}
                 onClick={onPagar}
-                disabled={printLoading || faltanteMixto > 0.01}
+                disabled={printLoading || faltanteMixto > 0.01 || mixtoActive.size < 2 || activePaymentCount < 2}
                 loading={printLoading}
               >
                 COBRAR
               </IconTextButton>
               <IconTextButton
-                variant="danger"
+                variant=""
                 size="md"
                 icon={<X size={13} />}
                 onClick={onCancelar}

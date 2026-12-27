@@ -1,6 +1,8 @@
 // PosCashRegisterPage.jsx - Con useSession y api
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import { useConfirm } from '../../context/ConfirmContext';
 import {
   FiBox,
@@ -12,10 +14,12 @@ import {
   FiHeart,
   FiPrinter,
 } from 'react-icons/fi';
-import { fetchWithAuth } from '../../config/api'; // ✅ CORREGIDO
+import { fetchWithAuth } from '../../config/api';
 import { useCashDrawer } from '../../hooks/useCashDrawer';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 import PrintCashClosePdfButton, { generateCashClosePdfBase64 } from '../../components/PrintCashClosePdfButton';
+import { getRoleLabel } from '../../utils/roleLabels';
 
 // Componentes reutilizables
 import Modal from '../../components/General/Modal';
@@ -31,10 +35,10 @@ import '../../styles/CierreDeCajaPage.css';
 const toNum = (v) => Number(v) || 0;
 
 const money = (val) =>
-  toNum(val).toLocaleString('es-EC', {
-    style: 'currency',
-    currency: 'USD',
-  });
+  `$${toNum(val).toLocaleString('en-US', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 
 function getBusinessInfo() {
   try {
@@ -57,9 +61,17 @@ const CierreDeCajaPage = ({
   cajaData: initialCajaData,
 }) => {
   // USAR SESIÓN
-  const { user } = useSession();
+  const {
+    user,
+    emissionPoints,
+    activeEmissionPointId,
+    activeCashSession
+  } = useSession();
+  const { hasAccess } = useBusinessNavigation();
+  const canReadTreasuryMovements = hasAccess('accounting', 'treasury.movements', 'read');
+  const canPrint = usePrintPermission('pos', 'pos.cash_register', 'update');
   const { openDrawer } = useCashDrawer();
-  const { print } = usePrinterService();
+  const { print } = usePrinterService({ enabled: canPrint });
   const { showConfirm } = useConfirm();
   
   const [loading, setLoading] = useState(true);
@@ -72,6 +84,9 @@ const CierreDeCajaPage = ({
   const [summary, setSummary] = useState(null);
   const [opening, setOpening] = useState(null);
   const [closing, setClosing] = useState(null);
+  const [resolvedCashSession, setResolvedCashSession] = useState(
+    initialCajaData?.cashSession ?? activeCashSession ?? null
+  );
   
   // CONTEO FISICO - TODOS INICIAN EN 0
   const [efectivoFisico, setEfectivoFisico] = useState(0);
@@ -85,8 +100,6 @@ const CierreDeCajaPage = ({
   
   const [incomeExtras, setIncomeExtras] = useState([]);
 
-  const pdfButtonRef = useRef(null);
-
   const [transferRaw, setTransferRaw] = useState('');
   const [tarjetaRaw, setTarjetaRaw] = useState('');
   const [propinaRaw, setPropinaRaw] = useState('');
@@ -99,9 +112,33 @@ const CierreDeCajaPage = ({
   const firstName = user?.firstName || user?.first_name || user?.nombre || user?.name || '';
   const lastName = user?.lastName || user?.last_name || user?.apellido || '';
   const userName = [firstName, lastName].filter(Boolean).join(' ') || user?.username || user?.email || 'Usuario';
-  const userRole = user?.roleName || user?.role || user?.roleCode || user?.role_code || 'Cajero';
+  const userRole = getRoleLabel(
+    user?.roleName || user?.role_name || user?.roleCode || user?.role_code || user?.role || user?.userType,
+    'Cajero'
+  );
   const userEmail = user?.email || '';
-  const userId = user?.id;
+  const modalCashSession = resolvedCashSession ??
+    initialCajaData?.cashSession ??
+    activeCashSession;
+  const selectedEmissionPointId =
+    modalCashSession?.emission_point_id ??
+    modalCashSession?.emissionPointId ??
+    null;
+  const activeEmissionPoint = emissionPoints.find(point =>
+    String(point.id) === String(selectedEmissionPointId)
+  ) || {
+    id: selectedEmissionPointId,
+    code: modalCashSession?.emission_point_code,
+    description: modalCashSession?.emission_point_description
+  };
+  const cashRegisterCode = activeEmissionPoint?.code ||
+    activeEmissionPoint?.emission_point_code ||
+    modalCashSession?.emission_point_code ||
+    selectedEmissionPointId;
+  const cashRegisterLabel = activeEmissionPoint?.description ||
+    (cashRegisterCode
+      ? `Caja ${cashRegisterCode}`
+      : 'Sin caja seleccionada');
 
   // Obtener fecha y hora actual
   const now = new Date();
@@ -173,32 +210,37 @@ const CierreDeCajaPage = ({
     setError('');
     
     try {
-      const [sumRes, openRes, closeRes, extrasRes] = await Promise.all([
-        fetchWithAuth(`/pos/cash-register/summary?date=${today}`),
-        fetchWithAuth(`/pos/cash-register/opening?date=${today}`),
-        fetchWithAuth(`/pos/cash-register/full-closing?date=${today}`),
-        fetchWithAuth(`/pos/cash-register/income-extra?date=${today}`)
+      let cashSession = initialCajaData?.cashSession || null;
+      if (!cashSession) {
+        const sessionResponse = await fetchWithAuth('/pos/cash-register/session/active');
+        const sessionPayload = sessionResponse.ok ? await sessionResponse.json() : {};
+        cashSession = sessionPayload?.data || activeCashSession;
+      }
+      setResolvedCashSession(cashSession || null);
+      const activeSessionId = cashSession?.session_id ??
+        cashSession?.id ??
+        cashSession?.cash_session_id;
+      const sessionQuery = activeSessionId
+        ? `&session_id=${encodeURIComponent(activeSessionId)}`
+        : '';
+      const [sumRes, openRes, extrasRes] = await Promise.all([
+        fetchWithAuth(`/pos/cash-register/summary?date=${today}${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/opening?date=${today}${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/income-extra?date=${today}${sessionQuery}`)
       ]);
 
       let sumData = {};
       let openData = {};
-      let closeData = null;
       let extrasData = [];
 
       if (sumRes.ok) sumData = await sumRes.json();
       if (openRes.ok) openData = await openRes.json();
-      if (closeRes.ok) closeData = await closeRes.json();
       if (extrasRes.ok) extrasData = await extrasRes.json();
 
       setSummary(sumData);
       setOpening(openData);
       setIncomeExtras(Array.isArray(extrasData) ? extrasData : []);
 
-      // Si ya existe cierre para este usuario, mostrar los datos
-      if (closeData && closeData.id) {
-        console.log('Cierre existente encontrado para este usuario:', closeData);
-        aplicarCierreExistente(closeData);
-      }
     } catch (err) {
       console.error('Error cargando datos del cierre:', err);
       setError('Error cargando datos del cierre');
@@ -211,24 +253,9 @@ const CierreDeCajaPage = ({
   // EFFECT PRINCIPAL
   // ===============================
   useEffect(() => {
-    if (initialCajaData && initialCajaData.summary) {
-      setSummary(initialCajaData.summary);
-      setOpening(initialCajaData.opening || {});
-      setIncomeExtras(initialCajaData.incomes || []);
-      
-      // Si hay cierre existente en los datos
-      if (initialCajaData.existingClose) {
-        aplicarCierreExistente(initialCajaData.existingClose);
-        setLoading(false);
-      } else {
-        inicializarConteoEfectivo();
-        setLoading(false);
-      }
-    } else {
-      cargarDatosReales();
-      inicializarConteoEfectivo();
-    }
-  }, [initialCajaData]);
+    cargarDatosReales();
+    inicializarConteoEfectivo();
+  }, [initialCajaData?.cashSession?.session_id]);
 
   // Función para actualizar Billetes
   const actualizarConteo = (denominacion, value) => {
@@ -276,7 +303,8 @@ const CierreDeCajaPage = ({
   const ventasEfectivo      = Number(ventas.find(m => m.payment_method === 'cash')?.total_cobrado     || 0);
   const ventasTarjeta       = Number(ventas.find(m => m.payment_method === 'card')?.total_cobrado     || 0);
   const ventasTransferencia = Number(ventas.find(m => m.payment_method === 'transfer')?.total_cobrado || 0);
-  const totalVentas = ventasEfectivo + ventasTarjeta + ventasTransferencia;
+  const cobrosDeSesion = ventasEfectivo + ventasTarjeta + ventasTransferencia;
+  const totalVentas = Number(summary?.total_sales || cobrosDeSesion);
   
   const gastos = (summary?.gastos || []).reduce((a, g) => a + toNum(g.monto), 0);
 
@@ -289,7 +317,7 @@ const CierreDeCajaPage = ({
   const extrasTransfer = incomeExtras.filter(e => e.payment_method === 'transfer').reduce((s, e) => s + toNum(e.amount), 0);
   const totalExtras    = extrasCash + extrasCard + extrasTransfer;
 
-  const totalGeneralEsperado = aperturaTotal + totalVentas - gastos + totalExtras;
+  const totalGeneralEsperado = aperturaTotal + cobrosDeSesion - gastos + totalExtras;
   const totalContadoGeneral = toNum(efectivoFisico) + toNum(transferFisico) + toNum(tarjetaFisico);
   const diferenciaGeneral = totalContadoGeneral - totalGeneralEsperado;
 
@@ -348,6 +376,11 @@ const CierreDeCajaPage = ({
       const res = await fetchWithAuth('/pos/cash-register/closing', {
         method: 'POST',
         body: JSON.stringify({
+          session_id: resolvedCashSession?.session_id ??
+            resolvedCashSession?.id ??
+            modalCashSession?.session_id ??
+            modalCashSession?.id,
+          admin_close: initialCajaData?.adminClose === true,
           // Datos contados físicamente
           efectivoFisico: efectivoFisico,
           transferenciaFisico: transferFisico,
@@ -402,9 +435,27 @@ const CierreDeCajaPage = ({
         throw new Error(errorData.error || 'Error al guardar cierre');
       }
 
-      const closeData = await res.json();
+      const responseData = await res.json();
+      const closeData = responseData.closing || responseData;
+      const centralPost = responseData.centralPost || null;
+      const inventory = responseData.inventory;
+      const inventoryWarning = inventory?.source === 'failed';
+      let closeMessage = 'Cierre de caja guardado exitosamente';
+      if (inventory?.source === 'individual_close') {
+        closeMessage = 'Caja cerrada. El inventario se descontará cuando cierre la última caja de la jornada.';
+      } else if (inventoryWarning) {
+        closeMessage = `Caja cerrada, pero no se pudo actualizar el inventario: ${inventory.error || 'se requiere revisar la consolidación.'}`;
+      } else if (inventory?.processed) {
+        const movementsCreated = Number(inventory.movements_created) || 0;
+        closeMessage = movementsCreated > 0
+          ? `Cierre guardado. Inventario actualizado (${movementsCreated} movimientos de salida).`
+          : 'Cierre guardado. No había ventas pendientes de descontar del inventario.';
+      }
       const closeDataConPropina = {
         ...closeData,
+        central_post_status: centralPost?.status || closeData.central_post_status || null,
+        central_consolidation_movement_ids:
+          centralPost?.movementIds || closeData.central_consolidation_movement_ids || null,
         tip_counted: propinaFisico,
         propina: propinaFisico,
         closing_user_name: userName,
@@ -436,7 +487,10 @@ const CierreDeCajaPage = ({
 
       setResultadoCierre({
         success: true,
-        message: 'Cierre de caja guardado exitosamente',
+        inventoryWarning,
+        centralPostingStatus: centralPost?.status || null,
+        centralMovementIds: centralPost?.movementIds || [],
+        message: closeMessage,
         cierreId: closeData.id,
         user: { name: userName, email: userEmail, role: userRole }
       });
@@ -468,35 +522,6 @@ const CierreDeCajaPage = ({
       };
       print('printer_main', 'cash-close', printData).catch(() => {});
 
-      // Registrar auditoría - CON fetchWithAuth
-      try {
-        const auditResponse = await fetchWithAuth('/audit-log', {
-          method: 'POST',
-          body: JSON.stringify({
-            user_id: userId,
-            user_name: userName,
-            user_email: userEmail,
-            table_name: "cash_drawer",
-            action: "c_caja",
-            description: `Cierre de caja completado por ${userName} (${userEmail})`,
-            new_values: closeDataConPropina,
-            reason: "Cierre de caja"
-          })
-        });
-
-        if (!auditResponse.ok) {
-          console.error('❌ Error en auditoría:', auditResponse.status);
-        }
-        
-      } catch (auditError) {
-        console.error('Error en auditoría (no crítico):', auditError.message);
-      }
-
-      // PASAR LOS DATOS DEL CIERRE EN onClose
-      setTimeout(() => {
-        onClose?.(true, closeDataConPropina);
-      }, 4000);
-
     } catch (err) {
       console.error('❌ Error en handleGuardarCierre:', err);
       setError(err.message || 'Error al guardar cierre');
@@ -525,20 +550,35 @@ const CierreDeCajaPage = ({
     if (resultadoCierre) {
       return (
         <div className="cierre-resultado">
-          {resultadoCierre.success ? 
+          {resultadoCierre.inventoryWarning ?
+            <FiAlertCircle size={48} color="var(--warning, #f59e0b)" /> :
+            resultadoCierre.success ?
             <FiCheckCircle size={48} color="var(--success)" /> : 
             <FiAlertCircle size={48} color="var(--danger)" />
           }
-          <h3>{resultadoCierre.success ? 'Cierre Exitoso!' : 'Error en Cierre'}</h3>
+          <h3>{resultadoCierre.inventoryWarning
+            ? 'Caja cerrada; inventario pendiente'
+            : resultadoCierre.success ? 'Cierre Exitoso!' : 'Error en Cierre'}</h3>
           <p>{resultadoCierre.message}</p>
           {resultadoCierre.success && resultadoCierre.user && (
             <small style={{ color: 'var(--text-muted)', marginTop: 8 }}>
               Realizado por: {resultadoCierre.user.name} ({resultadoCierre.user.email})
             </small>
           )}
+          {resultadoCierre.success && resultadoCierre.centralPostingStatus && (
+            <div role="status" style={{ marginTop: 12 }}>
+              <strong>Posteo a Tesorería:</strong> {resultadoCierre.centralPostingStatus}
+              {resultadoCierre.centralMovementIds &&
+                Object.keys(resultadoCierre.centralMovementIds).length > 0 &&
+                ` · ${Object.keys(resultadoCierre.centralMovementIds).length} movimiento(s)`}
+              {canReadTreasuryMovements && (
+                <div><Link to="/app/treasury/movements">Ver movimientos de Tesorería</Link></div>
+              )}
+            </div>
+          )}
           {resultadoCierre.success && (
-            <div style={{ marginTop: 20, display: 'flex', gap: 12, flexDirection: 'column', alignItems: 'center' }}>
-              <div style={{ display: 'flex', gap: 12 }}>
+            <div className="cierre-result-actions">
+              {canPrint && <div className="cierre-result-buttons">
                 <Button
                   variant="success"
                   onClick={() => {
@@ -558,7 +598,6 @@ const CierreDeCajaPage = ({
                   <FiPrinter size={15} /> Reimprimir ticket
                 </Button>
                 <PrintCashClosePdfButton
-                  ref={pdfButtonRef}
                   close={closing}
                   opening={opening}
                   summary={summary}
@@ -566,8 +605,8 @@ const CierreDeCajaPage = ({
                   variant="danger"
                   user={{ name: userName, email: userEmail, role: userRole }}
                 />
-              </div>
-              <small style={{ color: 'var(--text-muted)' }}>Imprimiendo ticket automáticamente...</small>
+              </div>}
+              {canPrint && <small className="cierre-result-note">Puedes descargar el PDF o reimprimir el ticket.</small>}
             </div>
           )}
         </div>
@@ -621,9 +660,16 @@ const CierreDeCajaPage = ({
                 <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Observaciones</span>
                 <div style={{ fontWeight: 600 }}>{closing.remarks || 'Sin observaciones'}</div>
               </div>
+              {closing.central_post_status && (
+                <div>
+                  <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Posteo a Tesorería</span>
+                  <div style={{ fontWeight: 600 }}>{closing.central_post_status}</div>
+                  {canReadTreasuryMovements && <Link to="/app/treasury/movements">Ver movimientos</Link>}
+                </div>
+              )}
             </div>
             
-            <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
+            {canPrint && <div style={{ display: 'flex', gap: '8px', marginBottom: '16px' }}>
               <IconTextButton
                 variant=""
                 size="sm"
@@ -661,20 +707,23 @@ const CierreDeCajaPage = ({
                 size="sm"
                 user={{ name: userName, email: userEmail, role: userRole }}
               />
-            </div>
+            </div>}
           </div>
         )}
 
         <div className="apertura-user-info cierre-user-info">
-          <div className="apertura-user-name">
-            <strong>Usuario:</strong> {userName}
-            {userRole && <span className="apertura-user-role">({userRole})</span>}
+          <div className="cierre-user-context-row">
+            <div className="cierre-user-identity">
+              <div className="apertura-user-name">
+                <strong>Usuario:</strong> {userName}
+                {userRole && <span className="apertura-user-role">({userRole})</span>}
+              </div>
+            </div>
+            <div className="cierre-user-cash-register">
+              <strong>Caja:</strong> {cashRegisterLabel}
+            </div>
           </div>
-          {userEmail && userEmail !== userName && (
-            <div className="apertura-user-email"><strong>Email:</strong> {userEmail}</div>
-          )}
         </div>
-
         <div className="cierre-summary-panel">
           <section className="cierre-summary-item">
             <div className="cierre-summary-heading">
@@ -696,6 +745,13 @@ const CierreDeCajaPage = ({
               <div><span>Efectivo</span><strong>{money(ventasEfectivo)}</strong></div>
               <div><span>Tarjeta</span><strong>{money(ventasTarjeta)}</strong></div>
               <div><span>Transferencia</span><strong>{money(ventasTransferencia)}</strong></div>
+              <div><span>Órdenes de la sesión</span><strong>{Number(summary?.total_orders || 0)}</strong></div>
+              {Number(summary?.total_invoices || 0) > 0 && (
+                <div><span>Facturas de la sesión</span><strong>{Number(summary.total_invoices)}</strong></div>
+              )}
+              {Number(summary?.total_credit_orders || 0) > 0 && (
+                <div><span>Venta a crédito</span><strong>{money(summary.total_credit_orders)}</strong></div>
+              )}
             </div>
           </section>
 
@@ -706,7 +762,7 @@ const CierreDeCajaPage = ({
             </div>
             <div className="cierre-summary-details">
               <div><span>Total Apertura</span><strong>{money(aperturaTotal)}</strong></div>
-              <div><span>+ Ventas Brutas</span><strong>{money(totalVentas)}</strong></div>
+              <div><span>+ Cobros de la Sesión</span><strong>{money(cobrosDeSesion)}</strong></div>
               {gastos > 0 && (
                 <div><span>- Gastos</span><strong className="negative">-{money(gastos)}</strong></div>
               )}
@@ -717,71 +773,80 @@ const CierreDeCajaPage = ({
           </section>
         </div>
 
-        {/* CONTEO FISICO - EFECTIVO */}
-        <div className="card-info">
-          <div className="card-header">
-            <FiGrid size={14}/>
-            <h4>CONTEO FISICO - EFECTIVO</h4>
-          </div>
-          
-          {/* Billetes */}
-          <div className="apertura-section">
-            <div className="apertura-section-header">
-              <FiCreditCard size={14} />
-              <span>Billetes</span>
-            </div>
-            <div className="apertura-denom-grid">
-              {DENOMINACIONES.BILLETES.map(denom => (
-                <div key={denom} className="apertura-denom-card">
-                  <span className="apertura-denom-label">${denom}</span>
-                  <Input
-                    min="0"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={conteoEfectivo[denom] || 0}
-                    onChange={(val) => actualizarConteo(denom, val)}
-                    disabled={!!closing}
-                    className="input-denom-xs"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Monedas */}
-          <div className="apertura-section">
-            <div className="apertura-section-header">
-              <FiBox size={14} />
-              <span>Monedas</span>
-            </div>
-            <div className="apertura-denom-grid">
-              {DENOMINACIONES.MONEDAS.map(denom => (
-                <div key={denom} className="apertura-denom-card">
-                  <span className="apertura-denom-label">${denom}</span>
-                  <Input
-                    min="0"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={conteoMonedas[denom] || 0}
-                    onChange={(val) => actualizarConteoMonedas(denom, val)}
-                    disabled={!!closing}
-                    className="input-denom-xs"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="card-header">
-            <span>Total Efectivo Contado:</span>
-            <strong>{money(efectivoFisico)}</strong>
-          </div>
-        </div>
-
         {/* 2 COLUMNAS */}
         {/* ─── CONTEO FISICO - OTROS MÉTODOS ─── */}
         <div className="two-columns-layout">
           <div className="left-column">
+            <div className="card-info cierre-cash-card">
+              <div className="card-header">
+                <FiGrid size={14}/>
+                <h4>CONTEO FISICO - EFECTIVO</h4>
+              </div>
+
+              <div className="cierre-cash-denominations">
+                <div className="apertura-section">
+                  <div className="apertura-section-header">
+                    <FiCreditCard size={14} />
+                    <span>Billetes</span>
+                  </div>
+                  <div className="apertura-denom-grid">
+                    {DENOMINACIONES.BILLETES.map(denom => {
+                      const count = Number(conteoEfectivo[denom] || 0);
+                      return (
+                        <div key={denom} className={`apertura-denom-card ${count > 0 ? 'has-value' : 'is-zero'}`}>
+                          <span className="apertura-denom-label">${denom}</span>
+                          <Input
+                            min="0"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={count}
+                            onChange={(val) => actualizarConteo(denom, val)}
+                            disabled={!!closing}
+                            size="sm"
+                            className="input-denom-xs cierre-denom-inline"
+                          />
+                          <span className="apertura-denom-subtotal">${(count * denom).toFixed(2)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="apertura-section">
+                  <div className="apertura-section-header">
+                    <FiBox size={14} />
+                    <span>Monedas</span>
+                  </div>
+                  <div className="apertura-denom-grid">
+                    {DENOMINACIONES.MONEDAS.map(denom => {
+                      const count = Number(conteoMonedas[denom] || 0);
+                      return (
+                        <div key={denom} className={`apertura-denom-card ${count > 0 ? 'has-value' : 'is-zero'}`}>
+                          <span className="apertura-denom-label">${denom.toFixed(2)}</span>
+                          <Input
+                            min="0"
+                            inputMode="numeric"
+                            placeholder="0"
+                            value={count}
+                            onChange={(val) => actualizarConteoMonedas(denom, val)}
+                            disabled={!!closing}
+                            size="sm"
+                            className="input-denom-xs cierre-denom-inline"
+                          />
+                          <span className="apertura-denom-subtotal">${(count * denom).toFixed(2)}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+
+              <div className="card-header cierre-cash-total">
+                <span>Total Efectivo Contado:</span>
+                <strong>{money(efectivoFisico)}</strong>
+              </div>
+            </div>
+
             <div className="card-info">
               <div className="card-header">
                 <FiCreditCard size={14} />
@@ -957,12 +1022,14 @@ const CierreDeCajaPage = ({
               </div>
               <div className={`comparativa-row diferencia-row ${diferenciaGeneral > 0 ? 'positive' : diferenciaGeneral < 0 ? 'negative' : ''}`}>
                 <span className="label">DIFERENCIA:</span>
-                <span>{diferenciaGeneral > 0 ? '+' : ''}{money(diferenciaGeneral)}</span>
+                <span>{diferenciaGeneral < 0
+                  ? `-$${Math.abs(diferenciaGeneral).toFixed(2)}`
+                  : `$${diferenciaGeneral.toFixed(2)}`}</span>
               </div>
               {Math.abs(diferenciaGeneral) > 5 && (
                 <div className="alerta-descuadre">
                   <FiAlertCircle size={12} />
-                  <span>Atencion! Descuadre mayor a $5. Verifica el conteo.</span>
+                  <span>¡Atención! Descuadre mayor a $5. Verifica el conteo.</span>
                 </div>
               )}
               <div className="propina-extra-row">
@@ -991,7 +1058,7 @@ const CierreDeCajaPage = ({
             value={remarks}
             onChange={(e) => setRemarks(e.target.value)}
             disabled={!!closing}
-            rows={3}
+            rows={2}
           />
         </div>
       </>
@@ -1006,7 +1073,7 @@ const CierreDeCajaPage = ({
     
     if (closing) {
       return (
-        <ButtonGroup>
+        <ButtonGroup className="cierre-modal-actions">
           <IconTextButton
             variant=""
             onClick={() => onClose?.(false)}
@@ -1045,9 +1112,14 @@ const CierreDeCajaPage = ({
     <Modal
       closeOnOverlayClick={false}
       isOpen={true}
-      onClose={() => onClose?.(false)}
-      title={`Cuadre de caja - ${fechaActual}${closing ? ' (revisión)' : ''}`}
-      size="xl"
+      onClose={() => onClose?.(Boolean(resultadoCierre?.success), closing)}
+      title={
+        <div className="cierre-modal-title">
+          <span>Cuadre de caja</span>
+          <small>{fechaActual}</small>
+        </div>
+      }
+      size="lg"
       className="cierre-modal-container"
       overlayClassName="cierre-modal-overlay"
       footer={renderFooter()}

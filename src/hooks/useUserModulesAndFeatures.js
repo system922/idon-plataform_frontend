@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback } from 'react';
+import { api, getBusinessContext } from '../config/api';
 
 /**
  * 🪝 Hook: useUserModulesAndFeatures (MEJORADO)
@@ -24,63 +25,20 @@ export function useUserModulesAndFeatures(businessId) {
       setLoading(true);
       setError(null);
 
-      // 🔍 STEP 1: Resolver businessId (desde prop o localStorage)
-      const actualBusinessId = businessId || 
-        (() => {
-          try {
-            const savedBiz = JSON.parse(localStorage.getItem('selectedBusiness') || '{}');
-            return savedBiz.id;
-          } catch {
-            return null;
-          }
-        })();
+      const actualBusinessId = businessId || getBusinessContext().businessId;
 
       if (!actualBusinessId) {
-
-        // Fallback a localStorage
-        const savedModules = JSON.parse(localStorage.getItem('activeModules') || '[]');
-        const savedFeatures = JSON.parse(localStorage.getItem('activeFeatures') || '[]');
-        setModules(savedModules);
-        setFeatures(savedFeatures);
+        setModules([]);
+        setFeatures([]);
         setLoading(false);
         return;
       }
 
-      // 🔍 STEP 2: Obtener token (intentar múltiples fuentes)
-      let token = localStorage.getItem('token') || 
-                  localStorage.getItem('accessToken') || 
-                  localStorage.getItem('idonToken');
-
-      if (!token) {
-
-        const savedModules = JSON.parse(localStorage.getItem('activeModules') || '[]');
-        const savedFeatures = JSON.parse(localStorage.getItem('activeFeatures') || '[]');
-        setModules(savedModules);
-        setFeatures(savedFeatures);
-        setLoading(false);
-        return;
-      }
-
-      // 🔍 STEP 3: Llamar al endpoint
-      const API_BASE = process.env.REACT_APP_API_BASE || 'https://idon-plataform-backend.onrender.com';
-      const url = `${API_BASE}/api/business/${actualBusinessId}/modules-and-features`;
-
-
-      const response = await fetch(url, {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          'Cache-Control': 'no-cache'
-        }
-      });
-
-      // 🔍 STEP 4: Procesar respuesta
-      if (!response.ok) {
-        throw new Error(`Endpoint: ${response.status}`);
-      }
-
-      const data = await response.json();
+      const response = await api.get(
+        `/business/${encodeURIComponent(actualBusinessId)}/modules-and-features`,
+        { headers: { 'Cache-Control': 'no-cache' } }
+      );
+      const data = response.data;
 
       // 📥 Normalizar datos (puede venir en diferentes formatos)
       let moduleCodes = data.module_codes || data.modules || [];
@@ -103,14 +61,9 @@ export function useUserModulesAndFeatures(businessId) {
 
 
     } catch (err) {
-
       setError(err.message);
-      
-      // Fallback a localStorage
-      const savedModules = JSON.parse(localStorage.getItem('activeModules') || '[]');
-      const savedFeatures = JSON.parse(localStorage.getItem('activeFeatures') || '[]');
-      setModules(savedModules);
-      setFeatures(savedFeatures);
+      setModules([]);
+      setFeatures([]);
 
     } finally {
       setLoading(false);

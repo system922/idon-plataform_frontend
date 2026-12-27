@@ -38,7 +38,7 @@ const benefits = [
   },
   {
     icon: MonitorSmartphone,
-    title: 'Tu negocio, donde estés',
+    title: 'Tu empresa, donde estés',
     description: 'Accede a tus herramientas de gestión desde computador, tablet o celular.',
   },
 ];
@@ -95,7 +95,7 @@ const LandingPage = () => {
         <div className="landing-hero__content">
           <h1 className="hero-title">IDON Control: gestión de ventas, inventario y operaciones.</h1>
           <p className="landing-hero__subtitle">
-            Una plataforma integral para administrar tu negocio con información clara,
+            Una plataforma integral para administrar tu empresa con información clara,
             procesos conectados y más tiempo para crecer.
           </p>
           <div className="landing-hero__actions">
@@ -113,7 +113,7 @@ const LandingPage = () => {
         <div className="landing-section-heading">
           <h2 id="landing-product-title">IDON en todos tus dispositivos</h2>
           <p>
-            Administra tu negocio desde computador, tablet o celular, con la misma información
+            Administra tu empresa desde computador, tablet o celular, con la misma información
             siempre a mano.
           </p>
         </div>
@@ -267,7 +267,7 @@ const LandingPage = () => {
           <div className="landing-cta__badge" aria-label="IDON Control">
             <img src="/LOGO_IDON__3_blanco.png" alt="" aria-hidden="true" />
           </div>
-          <h2 id="landing-cta-title">Tu negocio merece una gestión más simple.</h2>
+          <h2 id="landing-cta-title">Tu empresa merece una gestión más simple.</h2>
           <p>Conoce los planes y encuentra el que mejor se adapta a tu operación.</p>
         </div>
         <Link className="landing-button landing-button--primary" to="/precios">

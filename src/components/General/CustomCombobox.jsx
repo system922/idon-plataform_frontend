@@ -9,7 +9,9 @@ const CustomCombobox = ({
   placeholder = 'Selecciona...',
   filterable = true,
   disabled = false,
+  ariaLabel,
   className = '',
+  leadingIcon = null,
   size = 'md', // sm, md, lg
   dropup = false,
   forceDropup = null, // true: fuerza arriba, false: fuerza abajo, null: automático
@@ -33,28 +35,35 @@ const CustomCombobox = ({
 
   const filteredOptions = filterable && searchTerm
     ? options.filter(opt =>
-        opt.label.toLowerCase().includes(searchTerm.toLowerCase())
+        opt.label.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        String(opt.searchText || '').toLowerCase().includes(searchTerm.toLowerCase())
       )
     : options;
 
   // ── Tamaños ──────────────────────────────────────────────────
   const sizeStyles = {
+    s: {
+      height: 32,
+      fontSize: 12,
+      padding: '0 8px',
+      iconSize: 14,
+    },
     sm: {
       height: 32,
       fontSize: 12,
-      padding: '4px 8px',
+      padding: '0 8px',
       iconSize: 14,
     },
     md: {
       height: 40,
       fontSize: 13,
-      padding: '8px 12px',
+      padding: '0 12px',
       iconSize: 18,
     },
     lg: {
       height: 48,
       fontSize: 15,
-      padding: '10px 16px',
+      padding: '0 16px',
       iconSize: 20,
     },
   };
@@ -68,7 +77,7 @@ const CustomCombobox = ({
     const rect = containerRef.current.getBoundingClientRect();
     const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
     const viewportWidth = window.innerWidth || document.documentElement.clientWidth || 0;
-    const gap = 4;
+    const gap = 6;
     const viewportPadding = 8;
     
     // ✅ Determinar si debe abrir hacia arriba
@@ -128,6 +137,7 @@ const CustomCombobox = ({
     const newOpen = !isOpen;
     setIsOpen(newOpen);
     if (newOpen) {
+      setHighlightedIndex(-1);
       requestAnimationFrame(() => {
         updatePosition();
       });
@@ -213,6 +223,7 @@ const CustomCombobox = ({
 
   // ── Seleccionar opción ──────────────────────────────────
   const selectOption = (option) => {
+    if (option.disabled) return;
     onChange(option.value);
     setIsOpen(false);
     setSearchTerm('');
@@ -236,10 +247,10 @@ const CustomCombobox = ({
       width: dropdownPosition.width,
       maxHeight: dropdownPosition.maxHeight,
       overflowY: 'auto',
-      background: '#ffffff',
-      border: '1px solid #e8edf3',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-color)',
       borderRadius: 'var(--radius-standard)',
-      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+      boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
       zIndex: 99999,
       padding: '4px 0',
       listStyle: 'none',
@@ -259,18 +270,29 @@ const CustomCombobox = ({
               key={opt.value}
               style={{
                 padding: `${currentSize.height === 32 ? '6px 12px' : '10px 16px'}`,
-                cursor: 'pointer',
+                borderBottom: idx < filteredOptions.length - 1
+                  ? '1px solid var(--border-color, #e8edf3)'
+                  : 'none',
+                cursor: opt.disabled ? 'not-allowed' : 'pointer',
                 fontSize: currentSize.fontSize,
-                color: opt.value === value ? '#1a2332' : '#4a5a6e',
-                background: idx === highlightedIndex
-                  ? '#f1f4f9'
-                  : 'transparent',
+                color: opt.disabled
+                  ? '#9aabb8'
+                  : opt.value === value || idx === highlightedIndex
+                    ? '#ffffff'
+                    : '#4a5a6e',
+                background: opt.disabled
+                  ? 'transparent'
+                  : opt.value === value || idx === highlightedIndex
+                    ? 'var(--primary, #f97316)'
+                    : 'var(--bg-card, #ffffff)',
                 fontWeight: opt.value === value ? 600 : 400,
+                opacity: opt.disabled ? 0.55 : 1,
                 transition: 'background 0.15s',
               }}
               onMouseEnter={() => setHighlightedIndex(idx)}
               onMouseDown={(e) => {
                 e.preventDefault();
+                if (opt.disabled) return;
                 selectOption(opt);
               }}
             >
@@ -294,26 +316,31 @@ const CustomCombobox = ({
         style={{
           display: 'flex',
           alignItems: 'center',
-          background: '#f8fafc',
-          border: '2px solid #e8edf3',
-          borderRadius: 'var(--radius-standard)',
-          padding: `0 ${currentSize.padding}`,
+          padding: currentSize.padding,
           height: currentSize.height,
           cursor: disabled ? 'not-allowed' : 'pointer',
           opacity: disabled ? 0.6 : 1,
           transition: 'border-color 0.2s',
           minWidth: 0,
+          boxSizing: 'border-box',
         }}
         onClick={toggleOpen}
       >
+        {leadingIcon && (
+          <span className="custom-combobox-leading-icon" aria-hidden="true">
+            {leadingIcon}
+          </span>
+        )}
         <input
           ref={inputRef}
+          className="custom-combobox-input"
           type="text"
           value={filterable ? (isOpen ? searchTerm : displayLabel) : displayLabel}
           onChange={handleInputChange}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           disabled={disabled}
+          aria-label={ariaLabel}
           readOnly={!filterable}
           style={{
             flex: 1,
@@ -322,7 +349,7 @@ const CustomCombobox = ({
             outline: 'none',
             color: '#1a2332',
             fontSize: currentSize.fontSize,
-            padding: currentSize.padding,
+            padding: 0,
             minWidth: 0,
             width: '100%',
           }}

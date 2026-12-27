@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
-import { useSession } from '../../context/SessionContext'; 
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
-import { RefreshCw, Download, Send, AlertCircle, CheckCircle, XCircle, Clock, MessageCircle, Mail, X, Search, Folder } from 'react-feather';
+import { RefreshCw, Download, Send, AlertCircle, CheckCircle, XCircle, Clock, MessageCircle, Mail, X, Folder } from 'react-feather';
 import { MdOutlineFileDownload } from "react-icons/md";
 import { fetchWithAuth, api } from '../../config/api';
 import '../../styles/EinvoicingInvoicesPage.css';
@@ -10,6 +10,11 @@ import Table from '../../components/General/Table';
 import TableSkeleton from '../../components/General/TableSkeleton';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
+import SearchInput from '../../components/General/SearchInput';
+import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
+import { useSession } from '../../context/SessionContext';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ── Configuración de zona horaria Ecuador ──
 const ECUADOR_TIMEZONE = 'America/Guayaquil';
@@ -96,7 +101,7 @@ const statusOptions = [
 ];
 
 // ── Modal de envío por correo ─────────────────────────────────────────────────
-function EmailModal({ inv, onClose, onSent }) {
+function EmailModal({ inv, onClose, onSent, withReadScope }) {
   const [email, setEmail] = useState(inv.customer_email || '');
   const [sending, setSending] = useState(false);
   const [err, setErr] = useState('');
@@ -108,7 +113,7 @@ function EmailModal({ inv, onClose, onSent }) {
     if (!email.trim()) { setErr('Ingresa un correo electrónico'); return; }
     setSending(true); setErr('');
     try {
-      const res = await fetchWithAuth(`/einvoicing/invoices/${inv.id}/email`, {
+      const res = await fetchWithAuth(withReadScope(`/einvoicing/invoices/${inv.id}/email`), {
         method: 'POST',
         body: JSON.stringify({ email: email.trim() }),
       });
@@ -238,9 +243,31 @@ function DownloadProgress({ total, completed, current }) {
 }
 
 // ── Página principal ──────────────────────────────────────────────────────────
-export default function EinvoicingInvoicesPage() {
-  const { user } = useSession(); // ✅ AGREGADO
+export default function EinvoicingInvoicesPage({ ownerBusinessFilter = null } = {}) {
+  const { pathname } = useLocation();
+  const { branches = [] } = useSession();
+  const isPosEinvoicingPage = pathname.endsWith('/pos.einvoicing');
+  const {
+    canUpdate,
+    branchFilter,
+    setBranchFilter,
+    showBranchFilter,
+    withReadScope,
+    businessId,
+  } = useEinvoicingPageAccess(
+    isPosEinvoicingPage ? 'pos.einvoicing' : 'einvoicing.status',
+    isPosEinvoicingPage ? 'pos' : 'einvoicing'
+  );
+  const loadRequestRef = useRef(0);
   const [invoices, setInvoices] = useState([]);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
   const [loading, setLoading] = useState(true);
   const [actionId, setActionId] = useState(null);
   const [error, setError] = useState('');
@@ -255,20 +282,24 @@ export default function EinvoicingInvoicesPage() {
   const [downloadProgress, setDownloadProgress] = useState(null);
 
   const load = useCallback(async () => {
+    const requestId = ++loadRequestRef.current;
     setLoading(true); setError('');
     try {
-      // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/invoices?limit=200');
+      const res = await fetchWithAuth(withReadScope('/einvoicing/invoices?limit=200'));
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
-      setInvoices(Array.isArray(data) ? data : []);
+      if (requestId === loadRequestRef.current) {
+        setInvoices(Array.isArray(data) ? data : []);
+      }
     } catch (e) {
-      setError(e.message);
-      setInvoices([]);
+      if (requestId === loadRequestRef.current) {
+        setError(e.message);
+        setInvoices([]);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestRef.current) setLoading(false);
     }
-  }, []);
+  }, [businessId, withReadScope]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -340,7 +371,7 @@ export default function EinvoicingInvoicesPage() {
   // Descarga PDF
   const handleDownloadPdf = async (inv) => {
     try { 
-      const blob = await downloadBlob(`/einvoicing/invoices/${inv.id}/pdf`, `FACT-${inv.invoice_number}.pdf`);
+      const blob = await downloadBlob(withReadScope(`/einvoicing/invoices/${inv.id}/pdf`), `FACT-${inv.invoice_number}.pdf`);
       const href = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = href;
@@ -357,7 +388,7 @@ export default function EinvoicingInvoicesPage() {
   // Descarga XML
   const handleDownloadXml = async (inv) => {
     try { 
-      const blob = await downloadBlob(`/einvoicing/invoices/${inv.id}/xml`, `FACT-${inv.invoice_number}.xml`);
+      const blob = await downloadBlob(withReadScope(`/einvoicing/invoices/${inv.id}/xml`), `FACT-${inv.invoice_number}.xml`);
       const href = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = href;
@@ -432,8 +463,8 @@ export default function EinvoicingInvoicesPage() {
         });
 
         try {
-          const xmlBlob = await downloadBlob(`/einvoicing/invoices/${inv.id}/xml`, `${inv.invoice_number}.xml`);
-          const pdfBlob = await downloadBlob(`/einvoicing/invoices/${inv.id}/pdf`, `RIDE-${inv.invoice_number}.pdf`);
+          const xmlBlob = await downloadBlob(withReadScope(`/einvoicing/invoices/${inv.id}/xml`), `${inv.invoice_number}.xml`);
+          const pdfBlob = await downloadBlob(withReadScope(`/einvoicing/invoices/${inv.id}/pdf`), `RIDE-${inv.invoice_number}.pdf`);
 
           const invoiceFolder = zip.folder(`Factura_${inv.invoice_number}`);
           invoiceFolder.file(`${inv.invoice_number}.xml`, xmlBlob);
@@ -484,7 +515,7 @@ export default function EinvoicingInvoicesPage() {
     setError(''); setSuccess(''); setActionId(inv.id);
     try {
       // ✅ SIN /api
-      const res = await fetchWithAuth(`/einvoicing/invoices/${inv.id}/resend`, { method: 'POST' });
+      const res = await fetchWithAuth(withReadScope(`/einvoicing/invoices/${inv.id}/resend`), { method: 'POST' });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al reenviar');
       setInvoices(prev => prev.map(i => i.id === inv.id ? { ...i, ...data } : i));
@@ -514,7 +545,7 @@ export default function EinvoicingInvoicesPage() {
 
     for (const inv of pendingInvoices) {
       try {
-        const res = await fetchWithAuth(`/einvoicing/invoices/${inv.id}/resend`, { method: 'POST' });
+        const res = await fetchWithAuth(withReadScope(`/einvoicing/invoices/${inv.id}/resend`), { method: 'POST' });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Error al reenviar');
         setInvoices(prev => prev.map(i => i.id === inv.id ? { ...i, ...data } : i));
@@ -531,8 +562,9 @@ export default function EinvoicingInvoicesPage() {
 
   // ── Filtrado combinado ──────────────────────────────────────────────────
   const filtered = invoices.filter(inv => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     const matchSearch = !q ||
+      (inv.invoice_number || '').toLowerCase().includes(q) ||
       (inv.customer_name || '').toLowerCase().includes(q) ||
       (inv.customer_ruc || '').toLowerCase().includes(q);
     const matchDate = dateUtils.isDateInRange(inv.emission_date, startDate, endDate);
@@ -541,7 +573,9 @@ export default function EinvoicingInvoicesPage() {
   });
 
 
-  const hasFilters = search !== '' || dateRange !== 'all' || statusFilter !== 'all';
+  const hasFilters = search.trim() !== '' || dateRange !== 'all' ||
+    statusFilter !== 'all' ||
+    ((showBranchFilter || ownerBusinessFilter) && branchFilter !== 'all');
   
   const downloadCount = filtered.filter(inv => 
     inv.status === 'autorizada' && inv.has_signed_xml
@@ -552,7 +586,10 @@ export default function EinvoicingInvoicesPage() {
   const clearAllFilters = () => {
     setSearch('');
     setDateRange('all');
+    setStartDate('');
+    setEndDate('');
     setStatusFilter('all');
+    setBranchFilter('all');
   };
 
   // ── Columnas para la tabla ──────────────────────────────────────────────
@@ -658,7 +695,9 @@ export default function EinvoicingInvoicesPage() {
                 XML
               </IconTextButton>
             )}
-            {(item.status === 'pendiente' || item.status === 'rechazada') && (
+            {canUpdate && (item.status === 'pendiente' ||
+              item.status === 'rechazada' ||
+              item.status === 'error') && (
               <IconTextButton
                 variant="success"
                 size="sm"
@@ -671,7 +710,7 @@ export default function EinvoicingInvoicesPage() {
                 SRI
               </IconTextButton>
             )}
-            {item.status === 'autorizada' && (
+            {canUpdate && item.status === 'autorizada' && (
               <IconTextButton
                 variant="success"
                 size="sm"
@@ -689,58 +728,106 @@ export default function EinvoicingInvoicesPage() {
   ];
 
   // ── Toolbar ─────────────────────────────────────────────────────────────
+  const branchFilterControl = (showBranchFilter || ownerBusinessFilter) && (
+    <div className="filter-toolbar-control reports-products-style-filter-control">
+      <span className="filter-toolbar-control-label">Sucursal</span>
+      <CustomCombobox
+        forceDropup={false}
+        options={branchOptions}
+        value={branchFilter}
+        onChange={setBranchFilter}
+        placeholder="Todas las sucursales"
+        filterable={branches.length > 5}
+        size="sm"
+        className="combobox-compact compact-page-filter"
+        ariaLabel="Sucursal"
+      />
+    </div>
+  );
   const toolbar = (
-    <div className="users-toolbar">
-      <div style={{ minWidth: '130px', maxWidth: '150px'  }}>
-        <CustomCombobox
-          options={statusOptions}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          placeholder="Filtrar por estado"
+    <div className="compact-page-toolbar einv-invoices-toolbar reports-products-style-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar facturas</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por No. factura, cliente o RUC..."
           size="sm"
-          filterable={false}
-          style={{ minWidth: '160px' }}
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
         />
       </div>
-      <div style={{ minWidth: '130px', maxWidth: '150px'  }}>
-        <CustomCombobox
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      {ownerBusinessFilter && (
+        <OwnerBusinessFilter
+          filter={ownerBusinessFilter}
+          className="reports-products-style-filter-control"
+          comboboxClassName="combobox-compact compact-page-filter"
+        />
+      )}
+      {ownerBusinessFilter && branchFilterControl}
+      <label className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Período</span>
+        <CustomCombobox forceDropup={false}
           options={dateOptions}
           value={dateRange}
           onChange={setDateRange}
-          placeholder="Seleccionar período"
+          placeholder="Todas las fechas"
           size="sm"
           filterable={false}
-          style={{ minWidth: '150px' }}
+          className="combobox-compact compact-page-filter"
         />
-
-        {dateRange === 'custom' && (
-          <div className="einv-date-range" style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <input 
-              type="date" 
-              className="einv-date-input"
-              value={startDate} 
-              onChange={(e) => setStartDate(e.target.value)}
-              style={{ width: '130px' }}
-            />
-            <span className="einv-date-separator" style={{ color: 'var(--text-muted)' }}>→</span>
-            <input 
-              type="date" 
-              className="einv-date-input"
-              value={endDate} 
-              onChange={(e) => setEndDate(e.target.value)}
-              placeholder="Opcional"
-              style={{ width: '130px' }}
-            />
-          </div>
-        )}
+      </label>
+      {dateRange === 'custom' && (
+        <div className="einv-date-range" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+          <input
+            type="date"
+            className="einv-date-input"
+            aria-label="Fecha inicial"
+            value={startDate}
+            onChange={(e) => setStartDate(e.target.value)}
+            style={{ width: 130, height: 34, padding: '0 8px' }}
+          />
+          <span className="einv-date-separator" style={{ color: 'var(--text-muted)' }}>→</span>
+          <input
+            type="date"
+            className="einv-date-input"
+            aria-label="Fecha final"
+            value={endDate}
+            onChange={(e) => setEndDate(e.target.value)}
+            style={{ width: 130, height: 34, padding: '0 8px' }}
+          />
+        </div>
+      )}
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox forceDropup={false}
+          options={statusOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          size="sm"
+          filterable={false}
+          className="combobox-compact compact-page-filter"
+        />
       </div>
-
-      {/* Botones de acción en el toolbar */}
+      {!ownerBusinessFilter && branchFilterControl}
+      {hasFilters && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<X size={14} />}
+          onClick={clearAllFilters}
+        >
+          Limpiar
+        </IconTextButton>
+      )}
       <ButtonGroup style={{ flexShrink: 0 }}>
-        {pendingCount > 0 && (
+        {canUpdate && pendingCount > 0 && (
           <IconTextButton
             variant="warning"
-            size="md"
+            size="sm"
             icon={<Send size={14} />}
             onClick={handleResendAllPending}
             disabled={actionId === 'all'}
@@ -753,7 +840,7 @@ export default function EinvoicingInvoicesPage() {
         {downloadCount > 0 && (
           <IconTextButton
             variant={hasFilters ? "purple" : "success"}
-            size="md"
+            size="sm"
             icon={hasFilters ? <Folder size={14} /> : <MdOutlineFileDownload size={14} />}
             onClick={handleDownload}
             disabled={downloadingAll}
@@ -767,22 +854,10 @@ export default function EinvoicingInvoicesPage() {
             }
           </IconTextButton>
         )}
-
-        {downloadCount === 0 && !loading && (
-          <span className="einv-no-download-msg" style={{ fontSize: '12px', color: 'var(--text-muted)', padding: '0 8px' }}>
-            {hasFilters ? 'Sin facturas' : 'Sin facturas para descargar'}
+        {hasFilters && downloadCount === 0 && !loading && (
+          <span className="einv-no-download-msg" style={{ fontSize: 12, color: 'var(--text-muted)', padding: '0 8px' }}>
+            Sin facturas
           </span>
-        )}
-
-        {hasFilters && (
-          <IconTextButton
-            variant="danger"
-            size="md"
-            icon={<X size={14} />}
-            onClick={clearAllFilters}
-          >
-            Limpiar
-          </IconTextButton>
         )}
       </ButtonGroup>
     </div>
@@ -806,8 +881,8 @@ export default function EinvoicingInvoicesPage() {
   // ── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
-      title="Comprobantes electrónicos"
-      subtitle="Comprobantes emitidos al SRI"
+      title="Facturas electrónicas"
+      subtitle="Facturas emitidas al SRI"
       theme="business"
       loading={loading}
       loadingContent={
@@ -818,6 +893,7 @@ export default function EinvoicingInvoicesPage() {
           columnWidths={['1fr', '1fr', '2fr', '0.9fr', '0.8fr', '0.9fr', '1fr', '2fr']}
         />
       }
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {/* Modal Email */}
@@ -826,6 +902,7 @@ export default function EinvoicingInvoicesPage() {
           inv={emailMdl}
           onClose={() => setEmailMdl(null)}
           onSent={msg => notify(msg)}
+          withReadScope={withReadScope}
         />
       )}
 
@@ -854,11 +931,10 @@ export default function EinvoicingInvoicesPage() {
         data={filtered}
         columns={columns}
         keyField="id"
-        title=""
+        title="Facturas electrónicas"
+        subtitle={`${filtered.length} ${filtered.length === 1 ? 'factura' : 'facturas'}`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder='Buscar por No. factura, nombre...'
-        searchFields={['invoice_number', 'customer_name', 'customer_ruc']}
+        searchable={false}
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -874,7 +950,8 @@ export default function EinvoicingInvoicesPage() {
         striped
         hoverable
         bordered={false}
-        className="einv-table"
+        className="compact-page-table einv-table"
+        compact={true}
       />
     </PageTemplate>
   );

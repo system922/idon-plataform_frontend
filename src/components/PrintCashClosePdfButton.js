@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { FiFileText, FiAlertCircle, FiCheckCircle, FiDownload } from 'react-icons/fi';
+import React from 'react';
 import jsPDF from "jspdf";
 import { fetchWithAuth } from '../config/apiBase_';
+import ReportPdfButton from './ReportPdfGenerator';
 
 // Función para obtener el usuario operador del localStorage
 function getOperatorUser() {
@@ -12,21 +12,201 @@ function getOperatorUser() {
   }
 }
 
+const formatCurrency = value => `$${Number(value || 0).toFixed(2)}`;
+
+const safeFilenamePart = (value) => String(value || '')
+  .trim()
+  .replace(/[^a-zA-Z0-9_-]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+  .toLowerCase();
+
+const getClosingDateForFilename = (close) => {
+  const date = String(close?.closing_date || close?.closed_at || '');
+  const isoDate = date.match(/^\d{4}-\d{2}-\d{2}/)?.[0];
+  if (isoDate) return isoDate;
+  if (date) {
+    const parsedDate = new Date(date);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      return parsedDate.toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+    }
+  }
+  return new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+};
+
+const formatClosingDate = (value) => {
+  const date = String(value || '');
+  const isoDate = date.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (isoDate) return `${isoDate[3]}/${isoDate[2]}/${isoDate[1]}`;
+  if (date) {
+    const parsedDate = new Date(date);
+    if (!Number.isNaN(parsedDate.getTime())) {
+      return parsedDate.toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' });
+    }
+  }
+  return new Date().toLocaleDateString('es-EC', { timeZone: 'America/Guayaquil' });
+};
+
+function getCashCloseReportConfig({ close, opening, summary, incomeExtras, user }) {
+  const paymentMethods = Array.isArray(summary?.metodos) ? summary.metodos : [];
+  const expenses = Array.isArray(summary?.gastos) ? summary.gastos : [];
+  const extras = Array.isArray(incomeExtras) ? incomeExtras : [];
+  const openingCash = Number(opening?.total_efectivo || 0);
+  const openingBank = Number(opening?.monto_banca || 0);
+  const totalOpening = openingCash + openingBank;
+  const totalSales = paymentMethods.reduce(
+    (total, method) => total + Number(method.total_cobrado || 0),
+    0
+  );
+  const totalExpenses = expenses.reduce(
+    (total, expense) => total + Number(expense.monto || 0),
+    0
+  );
+  const totalExtras = extras.reduce(
+    (total, extra) => total + Number(extra.amount || 0),
+    0
+  );
+  const expectedTotal = totalOpening + totalSales - totalExpenses + totalExtras;
+  const cashCounted = Number(close?.cash_counted || 0);
+  const transferCounted = Number(close?.transfer_counted || 0);
+  const cardCounted = Number(close?.card_counted || 0);
+  const tipCounted = Number(close?.tip_counted || close?.propina || 0);
+  const totalCounted = cashCounted + transferCounted + cardCounted;
+  const difference = totalCounted - expectedTotal;
+  const closingDate = formatClosingDate(close?.closing_date || close?.closed_at);
+  const userName = user?.firstName || user?.first_name || user?.nombre ||
+    user?.name || user?.username || user?.email || close?.closing_user_name || 'Usuario';
+  const userRole = user?.roleName || user?.role_name || user?.role ||
+    close?.closing_user_role || 'Cajero/a';
+  const cashRegisterName = close?.emission_point_name ||
+    close?.emission_point_description ||
+    (close?.emission_point_code ? `Caja ${close.emission_point_code}` : null) ||
+    (close?.emission_point_id ? `Caja ${close.emission_point_id}` : 'No disponible');
+  const cashRegisterNumber = safeFilenamePart(
+    close?.emission_point_code ||
+    close?.emission_point_name ||
+    close?.emission_point_description ||
+    close?.emission_point_id ||
+    'sin-numero'
+  );
+  const closingDateForFilename = getClosingDateForFilename(close);
+  const currencyColumns = [
+    { label: 'Concepto', key: 'concept' },
+    { label: 'Monto', key: 'amount', formatter: formatCurrency },
+  ];
+  const paymentMethodNames = {
+    cash: 'Efectivo',
+    card: 'Tarjeta',
+    transfer: 'Transferencia',
+    efectivo: 'Efectivo',
+    tarjeta: 'Tarjeta',
+    transferencia: 'Transferencia',
+  };
+
+  return {
+    title: 'Reporte de cierre de caja',
+    filename: `cierre-caja_${cashRegisterNumber}_${closingDateForFilename}.pdf`,
+    period: `Fecha de cierre: ${closingDate}`,
+    kpis: [
+      { label: 'Total esperado', value: expectedTotal, formatter: formatCurrency },
+      { label: 'Total contado', value: totalCounted, formatter: formatCurrency },
+      { label: 'Diferencia', value: difference, formatter: formatCurrency, bold: true },
+      { label: 'Propinas', value: tipCounted, formatter: formatCurrency },
+    ],
+    sections: [
+      {
+        title: 'DATOS DEL CIERRE',
+        columns: [
+          { label: 'Dato', key: 'field' },
+          { label: 'Detalle', key: 'value' },
+        ],
+        rows: [
+          { field: 'Caja cerrada', value: cashRegisterName },
+          { field: 'Usuario', value: userName },
+          { field: 'Cargo', value: userRole },
+          { field: 'ID de cierre', value: close?.id ? `#${close.id}` : '—' },
+        ],
+      },
+      {
+        title: 'APERTURA DE CAJA',
+        columns: currencyColumns,
+        rows: [
+          { concept: 'Efectivo inicial', amount: openingCash },
+          { concept: 'Banca inicial', amount: openingBank },
+          { concept: 'Total apertura', amount: totalOpening },
+        ],
+      },
+      {
+        title: 'INGRESOS POR VENTAS',
+        columns: currencyColumns,
+        rows: paymentMethods.map(method => ({
+          concept: paymentMethodNames[String(method.payment_method || '').toLowerCase()] ||
+            method.payment_method || 'Venta',
+          amount: Number(method.total_cobrado || 0),
+        })),
+      },
+      {
+        title: 'INGRESOS EXTRAS',
+        columns: currencyColumns,
+        rows: extras.map(extra => ({
+          concept: `${extra.description || 'Extra'} (${paymentMethodNames[String(extra.payment_method || '').toLowerCase()] || extra.payment_method || 'Sin método'})`,
+          amount: Number(extra.amount || 0),
+        })),
+      },
+      {
+        title: 'EGRESOS Y GASTOS',
+        columns: currencyColumns,
+        rows: expenses.map(expense => ({
+          concept: expense.concepto || 'Gasto',
+          amount: Number(expense.monto || 0),
+        })),
+      },
+      {
+        title: 'CONTEO FÍSICO DE CAJA',
+        columns: currencyColumns,
+        rows: [
+          { concept: 'Efectivo contado', amount: cashCounted },
+          { concept: 'Transferencias contadas', amount: transferCounted },
+          { concept: 'Tarjetas contadas', amount: cardCounted },
+          { concept: 'Propinas (sin cuadre)', amount: tipCounted },
+        ],
+      },
+      {
+        title: 'CONCILIACIÓN',
+        columns: currencyColumns,
+        rows: [
+          { concept: 'Total esperado', amount: expectedTotal },
+          { concept: 'Total contado', amount: totalCounted },
+          { concept: 'Diferencia', amount: difference },
+        ],
+      },
+      ...(close?.remarks ? [{
+        title: 'OBSERVACIONES',
+        columns: [{ label: 'Observación', key: 'remarks' }],
+        rows: [{ remarks: close.remarks }],
+      }] : []),
+    ],
+  };
+}
+
 /**
  * Genera el PDF del cierre de caja y retorna el base64 (sin descargar).
  * Se exporta para que PosCashRegisterPage lo use al enviar por email.
  */
-export async function generateCashClosePdfBase64(close, opening, summary, incomeExtras = []) {
-  const settingsRes = await fetchWithAuth('/api/settings');
+export async function generateCashClosePdfBase64(close, opening, summary, incomeExtras = [], user = null) {
+  const settingsRes = await fetchWithAuth('/settings');
   const settingsData = await settingsRes.json();
   const settings = settingsData?.data ?? settingsData ?? {};
 
-  const einvRes = await fetchWithAuth('/api/einvoicing/config');
+  const einvRes = await fetchWithAuth('/einvoicing/config');
   const einvData = einvRes.ok ? await einvRes.json() : null;
 
   const operador = getOperatorUser();
-  const userName = operador?.nombre || operador?.name || operador?.username || operador?.email?.split('@')[0] || 'N/A';
-  const userRole = operador?.role || operador?.rol || operador?.cargo || 'Cajero/a';
+  const userName = user?.firstName || user?.first_name || user?.nombre || user?.name ||
+    user?.username || user?.email || close?.closing_user_name ||
+    operador?.nombre || operador?.name || operador?.username ||
+    operador?.email?.split('@')[0] || 'Usuario';
+  const userRole = user?.roleName || user?.role_name || user?.role ||
+    close?.closing_user_role || operador?.role || operador?.rol || operador?.cargo || 'Cajero/a';
 
   const doc = await buildCashClosePdf(close, opening, summary, incomeExtras, settings, einvData, userName, userRole);
   const dataUri = doc.output('datauristring');
@@ -44,7 +224,7 @@ async function buildCashClosePdf(close, opening, summary, incomeExtras, settings
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(18);
   doc.setFont(undefined, 'bold');
-  doc.text(settings.trade_name || settings.company_name || 'NOMBRE DEL NEGOCIO', pageWidth / 2, y, { align: 'center' });
+  doc.text(settings.trade_name || settings.company_name || 'NOMBRE DE LA EMPRESA', pageWidth / 2, y, { align: 'center' });
   y += 6;
   doc.setFontSize(8);
   doc.setFont(undefined, 'normal');
@@ -185,81 +365,21 @@ async function buildCashClosePdf(close, opening, summary, incomeExtras, settings
   return doc;
 }
 
-export default function PrintCashClosePdfButton({ close, opening, summary, incomeExtras = [], className }) {
-  const [generating, setGenerating] = useState(false);
-  const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
+export default function PrintCashClosePdfButton({
+  close,
+  opening,
+  summary,
+  incomeExtras = [],
+  className,
+  user,
+}) {
+  const customConfig = getCashCloseReportConfig({
+    close,
+    opening,
+    summary,
+    incomeExtras,
+    user,
+  });
 
-  const download = async () => {
-    setGenerating(true);
-    setError('');
-    setSuccess('');
-
-    try {
-      // Obtener datos del negocio desde el endpoint
-      const settingsRes = await fetchWithAuth('/api/settings');
-      const settingsData = await settingsRes.json();
-      const settings = settingsData?.data ?? settingsData ?? {};
-
-      // Obtener datos de facturación electrónica (logo, RUC, etc.)
-      const einvRes = await fetchWithAuth('/api/einvoicing/config');
-      const einvData = einvRes.ok ? await einvRes.json() : null;
-
-      // Obtener datos del usuario operador desde localStorage
-      const operador = getOperatorUser();
-
-      const userName = operador?.nombre ||
-                       operador?.name ||
-                       operador?.username ||
-                       operador?.email?.split('@')[0] ||
-                       "N/A";
-
-      const userRole = operador?.role ||
-                       operador?.rol ||
-                       operador?.cargo ||
-                       "Cajero/a";
-
-      const doc = await buildCashClosePdf(close, opening, summary, incomeExtras, settings, einvData, userName, userRole);
-      const nombreArchivo = `cierre-caja-${new Date().toISOString().split('T')[0]}.pdf`;
-      doc.save(nombreArchivo);
-
-      setSuccess('PDF generado correctamente');
-      setTimeout(() => setSuccess(''), 3000);
-
-    } catch (error) {
-
-      setError(error.message || 'Error al generar el PDF');
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  return (
-    <div className="pdf-button-wrapper">
-      <button 
-        className={className || "btn-pdf-modern"} 
-        onClick={download}
-        disabled={generating}
-        type="button"
-      >
-        <FiFileText className="btn-icon" />
-        {generating ? 'Generando PDF...' : 'Descargar'}
-        <FiDownload className="btn-icon-right" />
-      </button>
-      
-      {error && (
-        <div className="pdf-error">
-          <FiAlertCircle size={14} />
-          <span>{error}</span>
-        </div>
-      )}
-      
-      {success && (
-        <div className="pdf-success">
-          <FiCheckCircle size={14} />
-          <span>{success}</span>
-        </div>
-      )}
-    </div>
-  );
+  return <ReportPdfButton customConfig={customConfig} className={className} />;
 }

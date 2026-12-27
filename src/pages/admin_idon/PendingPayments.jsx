@@ -2,14 +2,19 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  FiDollarSign, FiCheckCircle,
+  FiDollarSign,
   FiRefreshCw, FiSend, FiEdit, FiSearch, FiFileText,
   FiExternalLink
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
 import Modal from '../../components/General/Modal';
+import Table from '../../components/General/Table';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import { IconTextButton } from '../../components/General/Button';
 import { useAlert, useConfirm } from '../../context/ConfirmContext';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const parseDaysRemaining = (value) => {
   if (value === null || value === undefined || value === '') return null;
@@ -198,8 +203,8 @@ export default function PendingPayments() {
       }
     }
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
+    if (term) {
       filtered = filtered.filter(p => [
         p.client_name,
         p.client_email,
@@ -235,6 +240,31 @@ export default function PendingPayments() {
     };
   }, [payments]);
 
+  const statusOptions = [
+    { value: 'all', label: `Todos (${payments.length})` },
+    {
+      value: 'overdue',
+      label: `Vencidos (${payments.filter(p => {
+        const days = parseDaysRemaining(p.days_remaining);
+        return days !== null && days < 0;
+      }).length})`,
+    },
+    {
+      value: 'due_soon',
+      label: `Por vencer (${payments.filter(p => {
+        const days = parseDaysRemaining(p.days_remaining);
+        return days !== null && days >= 0;
+      }).length})`,
+    },
+    { value: 'pending', label: `Pago inicial pendiente (${payments.filter(p => p.status === 'pending').length})` },
+    { value: 'suspended', label: `Suspendidos (${payments.filter(p => p.subscription_status === 'suspended').length})` },
+  ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterStatus !== 'all';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterStatus('all');
+  };
+
   const getStatusBadge = (status) => {
     const badges = {
       overdue: { color: '#ef4444', label: 'Vencido' },
@@ -265,6 +295,133 @@ export default function PendingPayments() {
       return <span className="days-badge info">{remaining} días restantes</span>;
     }
   };
+
+  const columns = [
+    {
+      accessor: 'client_name',
+      label: 'Cliente / Empresa',
+      render: (payment) => (
+        <button
+          type="button"
+          className="pending-client-link"
+          onClick={() => openCollectionHistory(payment)}
+          title="Ver historial de gestión"
+        >
+          <strong>{payment.client_name || 'Propietario no registrado'}</strong>
+          <span>{payment.business_name}</span>
+          <small>{payment.client_email || 'Sin correo registrado'}</small>
+        </button>
+      ),
+    },
+    {
+      accessor: 'amount',
+      label: 'Saldo',
+      align: 'right',
+      render: (payment) => (
+        <span className="pending-amount">{formatCurrency(payment.amount)}</span>
+      ),
+    },
+    {
+      accessor: 'due_date',
+      label: 'Fecha de vencimiento',
+      render: (payment) => formatDate(payment.due_date),
+    },
+    {
+      accessor: 'days_remaining',
+      label: 'Antigüedad',
+      render: (payment) => getDaysBadge(payment.days_remaining),
+    },
+    {
+      accessor: 'last_link_at',
+      label: 'Último enlace',
+      render: (payment) => payment.last_link_at ? formatDateTime(payment.last_link_at) : 'Sin envíos',
+    },
+    {
+      accessor: 'status',
+      label: 'Estado',
+      render: (payment) => (
+        <>
+          {getStatusBadge(payment.status)}
+          {payment.subscription_status === 'suspended' && payment.status === 'overdue' && (
+            <span className="payment-status-badge suspended">Suspendida</span>
+          )}
+        </>
+      ),
+    },
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      render: (payment) => (
+        <div className="pending-row-actions">
+          <button
+            type="button"
+            className="pending-action-link"
+            onClick={() => handleSendPaymentLink(payment)}
+            disabled={actingId === payment.id || !payment.client_email}
+            title={payment.client_email ? 'Enviar enlace de pago' : 'No hay correo registrado'}
+          >
+            <FiSend size={14} /> Enviar enlace
+          </button>
+          <button
+            type="button"
+            className="pending-action-record"
+            onClick={() => handleRegisterPayment(payment)}
+            disabled={payment.subscription_status === 'suspended'}
+            title={
+              payment.subscription_status === 'suspended'
+                ? 'Reactiva la suscripción antes de registrar un pago manual'
+                : 'Abrir el registro de pago y factura'
+            }
+          >
+            <FiEdit size={14} /> Registrar
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  const toolbar = (
+    <div className="compact-page-toolbar reports-products-style-toolbar pending-payments-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+        <span className="filter-toolbar-control-label">Buscar cuentas</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Cliente, empresa o correo..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por cliente, empresa o correo"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar cuentas por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="pending-payments-toolbar-meta">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span>{filteredPayments.length} {filteredPayments.length === 1 ? 'cuenta' : 'cuentas'}</span>
+      </div>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -328,129 +485,28 @@ export default function PendingPayments() {
           </div>
         </section>
 
-        <section className="pending-payments-toolbar" aria-label="Filtros de cobranza">
-          <label className="pending-search">
-            <FiSearch size={16} aria-hidden="true" />
-            <input
-              type="search"
-              placeholder="Buscar cliente, negocio o correo"
-              value={searchTerm}
-              onChange={(event) => setSearchTerm(event.target.value)}
-            />
-          </label>
-          <label className="pending-status-filter">
-            <span>Estado</span>
-            <select value={filterStatus} onChange={(event) => setFilterStatus(event.target.value)}>
-              <option value="all">Todos</option>
-              <option value="overdue">Vencidos</option>
-              <option value="due_soon">Por vencer</option>
-              <option value="pending">Pago inicial pendiente</option>
-              <option value="suspended">Suspendidos</option>
-            </select>
-          </label>
-          {(searchTerm || filterStatus !== 'all') && (
-            <button
-              type="button"
-              className="pending-clear-filters"
-              onClick={() => {
-                setSearchTerm('');
-                setFilterStatus('all');
-              }}
-            >
-              Limpiar filtros
-            </button>
-          )}
-        </section>
-
-        <section className="pending-payments-table-section" aria-label="Cuentas pendientes de cobro">
-          <div className="pending-table-heading">
-            <div>
-              <h2>Cuentas pendientes de cobro</h2>
-              <p>{filteredPayments.length} de {payments.length} cuentas</p>
-            </div>
-          </div>
-
-          {filteredPayments.length === 0 ? (
-            <div className="pending-empty-state">
-              <FiCheckCircle size={32} />
-              <p>
-                {payments.length === 0
-                  ? 'No hay cuentas vencidas ni pagos próximos a vencer.'
-                  : 'No hay cuentas que coincidan con los filtros.'}
-              </p>
-            </div>
-          ) : (
-            <div className="pending-payments-table-container">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Cliente / Negocio</th>
-                    <th>Saldo</th>
-                    <th>Fecha de vencimiento</th>
-                    <th>Antigüedad</th>
-                    <th>Último enlace</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredPayments.map((payment) => (
-                    <tr key={payment.id}>
-                      <td>
-                        <button
-                          type="button"
-                          className="pending-client-link"
-                          onClick={() => openCollectionHistory(payment)}
-                          title="Ver historial de gestión"
-                        >
-                          <strong>{payment.client_name || 'Propietario no registrado'}</strong>
-                          <span>{payment.business_name}</span>
-                          <small>{payment.client_email || 'Sin correo registrado'}</small>
-                        </button>
-                      </td>
-                      <td className="pending-amount">{formatCurrency(payment.amount)}</td>
-                      <td>{formatDate(payment.due_date)}</td>
-                      <td>{getDaysBadge(payment.days_remaining)}</td>
-                      <td>{payment.last_link_at ? formatDateTime(payment.last_link_at) : 'Sin envíos'}</td>
-                      <td>
-                        {getStatusBadge(payment.status)}
-                        {payment.subscription_status === 'suspended' && payment.status === 'overdue' && (
-                          <span className="payment-status-badge suspended">Suspendida</span>
-                        )}
-                      </td>
-                      <td>
-                        <div className="pending-row-actions">
-                          <button
-                            type="button"
-                            className="pending-action-link"
-                            onClick={() => handleSendPaymentLink(payment)}
-                            disabled={actingId === payment.id || !payment.client_email}
-                            title={payment.client_email ? 'Enviar enlace de pago' : 'No hay correo registrado'}
-                          >
-                            <FiSend size={14} /> Enviar enlace
-                          </button>
-                          <button
-                            type="button"
-                            className="pending-action-record"
-                            onClick={() => handleRegisterPayment(payment)}
-                            disabled={payment.subscription_status === 'suspended'}
-                            title={
-                              payment.subscription_status === 'suspended'
-                                ? 'Reactiva la suscripción antes de registrar un pago manual'
-                                : 'Abrir el registro de pago y factura'
-                            }
-                          >
-                            <FiEdit size={14} /> Registrar
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <Table
+          data={filteredPayments}
+          columns={columns}
+          keyField="id"
+          className="compact-page-table pending-payments-data-table"
+          title="Cuentas pendientes de cobro"
+          subtitle={`${filteredPayments.length} de ${payments.length} cuentas`}
+          toolbar={toolbar}
+          searchable={false}
+          pagination
+          itemsPerPage={10}
+          itemsPerPageOptions={[10, 25, 50, 100]}
+          emptyMessage={
+            payments.length === 0
+              ? 'No hay cuentas vencidas ni pagos próximos a vencer.'
+              : 'No hay cuentas que coincidan con los filtros.'
+          }
+          striped
+          hoverable
+          bordered={false}
+          compact
+        />
       </div>
       <Modal
         isOpen={Boolean(selectedPayment)}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import Table from '../../components/General/Table';
@@ -8,42 +8,26 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
   FiPlus, FiEdit2, FiTrash2, FiCheck, FiRefreshCw,
-  FiChevronDown, FiChevronRight, FiPackage, FiBriefcase,
-  FiAlertCircle,
+  FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
+import RolePermissionsEditor, {
+  RolePermissionsSummary,
+} from '../../components/General/RolePermissionsEditor';
+import {
+  normalizePermissionsForModules,
+} from '../../utils/permissions';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
-const parsePerms = (raw) => {
-  if (!raw) return [];
-  if (Array.isArray(raw)) return raw;
-  try { return JSON.parse(raw); } catch { return []; }
-};
+const parsePerms = (raw, modules) => normalizePermissionsForModules(raw, modules);
 
 function PermsSummary({ permissions, modules }) {
-  const perms = parsePerms(permissions);
-  if (!perms.length) {
-    return <span className="roles-perms-empty">Sin restricciones</span>;
-  }
-  return (
-    <div className="roles-perms-summary">
-      {perms.map(p => {
-        const mod = modules.find(m => m.id === p.modulo);
-        return (
-          <span key={p.modulo} className="roles-perm-badge">
-            {mod?.name ?? `mod-${p.modulo}`}
-            {p.features?.length > 0 && (
-              <span className="roles-perm-count">({p.features.length})</span>
-            )}
-          </span>
-        );
-      })}
-    </div>
-  );
+  return <RolePermissionsSummary permissions={permissions} modules={modules} />;
 }
 
 function BusinessSelector({ businesses, selectedBiz, onSelect, loading }) {
   const options = [
-    { value: '', label: '-- Selecciona un negocio --' },
+    { value: '', label: 'Seleccionar Empresa' },
     ...businesses.map(b => ({
       value: String(b.id),
       label: `${b.name} (${b.type || 'Sin tipo'})`
@@ -51,30 +35,25 @@ function BusinessSelector({ businesses, selectedBiz, onSelect, loading }) {
   ];
 
   return (
-    <div className="roles-business-selector">
-      <label className="roles-selector-label">Seleccionar Negocio</label>
+    <div className="filter-toolbar-control reports-products-style-filter-control roles-business-filter-control">
+      <span className="filter-toolbar-control-label">Empresa</span>
       {loading ? (
-        <span className="roles-selector-loading">Cargando negocios...</span>
+        <span className="roles-selector-loading">Cargando empresas...</span>
       ) : (
-        <div className="roles-selector-wrapper">
-          <CustomCombobox
-            options={options}
-            value={selectedBiz?.id || ''}
-            onChange={(value) => {
-              const biz = businesses.find(b => String(b.id) === value);
-              onSelect(biz || null);
-            }}
-            placeholder="Selecciona un negocio"
-            filterable={true}
-            size="md"
-            className="roles-selector"
-          />
-          {selectedBiz && (
-            <span className="roles-selector-slug">
-              <FiBriefcase size={13} /> {selectedBiz.slug}
-            </span>
-          )}
-        </div>
+        <CustomCombobox
+          forceDropup={false}
+          options={options}
+          value={selectedBiz ? String(selectedBiz.id) : ''}
+          onChange={(value) => {
+            const biz = businesses.find(b => String(b.id) === value);
+            onSelect(biz || null);
+          }}
+          placeholder="Seleccionar Empresa"
+          ariaLabel="Seleccionar empresa para consultar sus roles"
+          filterable={true}
+          size="sm"
+          className="compact-page-filter roles-selector"
+        />
       )}
     </div>
   );
@@ -93,6 +72,7 @@ export default function Roles() {
   const [error, setError] = useState(null);
   const [modal, setModal] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const rolesRequestId = useRef(0);
 
   useEffect(() => {
     adminApi.get('/admin/businesses')
@@ -102,17 +82,24 @@ export default function Roles() {
   }, []);
 
   const loadRoles = useCallback(async () => {
-    if (!selectedBiz) return;
+    const requestId = ++rolesRequestId.current;
+    if (!selectedBiz) {
+      setRoles([]);
+      setModules([]);
+      setLoadingRoles(false);
+      return;
+    }
     setLoadingRoles(true);
     setError(null);
     try {
       const r = await adminApi.get(`/admin/tenant-roles?businessId=${selectedBiz.id}`);
+      if (requestId !== rolesRequestId.current) return;
       setRoles(r.roles || []);
       setModules(r.modules || []);
     } catch (e) {
-      setError(e.message);
+      if (requestId === rolesRequestId.current) setError(e.message);
     } finally {
-      setLoadingRoles(false);
+      if (requestId === rolesRequestId.current) setLoadingRoles(false);
     }
   }, [selectedBiz]);
 
@@ -142,13 +129,21 @@ export default function Roles() {
   };
 
   const filteredRoles = useMemo(() => {
-    if (!searchTerm) return roles;
-    const term = searchTerm.toLowerCase();
+    const term = searchTerm.trim().toLowerCase();
+    if (!term) return roles;
     return roles.filter(r =>
       r.name?.toLowerCase().includes(term) ||
       r.description?.toLowerCase().includes(term)
     );
   }, [roles, searchTerm]);
+
+  const hasActiveFilters = Boolean(searchTerm.trim()) || Boolean(selectedBiz);
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedBiz(null);
+    setRoles([]);
+    setModules([]);
+  };
 
   const columns = [
     {
@@ -167,7 +162,7 @@ export default function Roles() {
     },
     {
       accessor: 'permissions',
-      label: 'Módulos con acceso',
+      label: 'PERMISOS / MÓDULOS',
       render: (item) => (
         <PermsSummary permissions={item.permissions} modules={modules} />
       ),
@@ -202,18 +197,52 @@ export default function Roles() {
   ];
 
   const toolbar = (
-    <div className="roles-toolbar">
-      <ButtonGroup>
+    <div className="compact-page-toolbar reports-products-style-toolbar roles-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control roles-search-control">
+        <span className="filter-toolbar-control-label">Buscar roles</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Nombre o descripción..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar roles por nombre o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <BusinessSelector
+        businesses={businesses}
+        selectedBiz={selectedBiz}
+        onSelect={(biz) => {
+          setSelectedBiz(biz);
+          setRoles([]);
+          setModules([]);
+          setSearchTerm('');
+        }}
+        loading={loadingBiz}
+      />
+      <div className="roles-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="roles-toolbar-count">
+          {filteredRoles.length} {filteredRoles.length === 1 ? 'rol' : 'roles'}
+        </span>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => setModal('new')}
           disabled={!selectedBiz}
         >
           Nuevo rol
         </IconTextButton>
-      </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -231,8 +260,8 @@ export default function Roles() {
 
   return (
     <PageTemplate
-      title="Roles de negocio"
-      subtitle="Gestiona los roles y permisos de módulos dentro del esquema de cada negocio"
+      title="Roles de empresa"
+      subtitle="Gestiona los roles y permisos de módulos dentro del esquema de cada empresa"
       theme="admin"
       loading={loadingBiz}
       error={error}
@@ -245,43 +274,33 @@ export default function Roles() {
         </div>
       )}
 
-      <BusinessSelector
-        businesses={businesses}
-        selectedBiz={selectedBiz}
-        onSelect={(biz) => {
-          setSelectedBiz(biz);
-          setRoles([]);
-          setModules([]);
-        }}
-        loading={loadingBiz}
-      />
-
-      {selectedBiz && (
-        <Table
-          data={filteredRoles}
-          columns={columns}
-          keyField="id"
-          title="Roles del Negocio"
-          subtitle={`${filteredRoles.length} ${filteredRoles.length === 1 ? 'rol' : 'roles'} encontrados • ${selectedBiz.name}`}
-          toolbar={toolbar}
-          searchable={true}
-          searchPlaceholder="Buscar por nombre o descripción..."
-          searchFields={['name', 'description']}
-          pagination={true}
-          itemsPerPage={10}
-          itemsPerPageOptions={[10, 25, 50, 100]}
-          loading={loadingRoles}
-          emptyMessage={
-            searchTerm
+      <Table
+        data={filteredRoles}
+        columns={columns}
+        keyField="id"
+        className="compact-page-table roles-page-table"
+        title="Roles de la empresa"
+        subtitle={selectedBiz
+          ? `${filteredRoles.length} ${filteredRoles.length === 1 ? 'rol' : 'roles'} encontrados • ${selectedBiz.name}`
+          : 'Selecciona una empresa para consultar sus roles'}
+        toolbar={toolbar}
+        searchable={false}
+        pagination={true}
+        itemsPerPage={10}
+        itemsPerPageOptions={[10, 25, 50, 100]}
+        loading={loadingRoles}
+        emptyMessage={
+          !selectedBiz
+            ? 'Selecciona una empresa en los filtros para ver sus roles'
+            : searchTerm.trim()
               ? 'No hay roles que coincidan con la búsqueda'
-              : 'Este negocio aún no tiene roles definidos'
-          }
-          striped={true}
-          hoverable={true}
-          bordered={false}
-          compact={false}
-        />
-      )}
+              : 'Esta empresa aún no tiene roles definidos'
+        }
+        striped={true}
+        hoverable={true}
+        bordered={false}
+        compact
+      />
 
       {modal && selectedBiz && (
         <RolModal
@@ -301,51 +320,10 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
   const [form, setForm] = useState({
     name: item?.name || '',
     description: item?.description || '',
-    permissions: parsePerms(item?.permissions),
+    permissions: parsePerms(item?.permissions, modules),
   });
-  const [expanded, setExpanded] = useState([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-
-  const permForMod = modId => form.permissions.find(p => p.modulo === modId);
-  const isModOn = modId => !!permForMod(modId);
-  const isFeatOn = (modId, featId) => permForMod(modId)?.features.includes(featId) ?? false;
-  const toggleExpand = modId =>
-    setExpanded(e => e.includes(modId) ? e.filter(x => x !== modId) : [...e, modId]);
-
-  const handleModCheck = mod => {
-    setForm(f => {
-      const rest = f.permissions.filter(p => p.modulo !== mod.id);
-      return {
-        ...f,
-        permissions: isModOn(mod.id)
-          ? rest
-          : [...rest, { modulo: mod.id, features: [] }],
-      };
-    });
-    if (!isModOn(mod.id)) {
-      setExpanded(e => e.includes(mod.id) ? e : [...e, mod.id]);
-    }
-  };
-
-  const handleFeatCheck = (mod, featId) => {
-    setForm(f => {
-      const perms = [...f.permissions];
-      const idx = perms.findIndex(p => p.modulo === mod.id);
-      if (idx === -1) {
-        perms.push({ modulo: mod.id, features: [featId] });
-      } else {
-        const feats = perms[idx].features;
-        perms[idx] = {
-          ...perms[idx],
-          features: feats.includes(featId)
-            ? feats.filter(id => id !== featId)
-            : [...feats, featId],
-        };
-      }
-      return { ...f, permissions: perms };
-    });
-  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -359,9 +337,11 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
       const payload = { businessId, ...form };
       if (item) {
         await adminApi.put(`/admin/tenant-roles/${item.id}`, payload);
+        setSaving(false);
         await alert.success('Rol actualizado correctamente', 'Rol Actualizado');
       } else {
         await adminApi.post('/admin/tenant-roles', payload);
+        setSaving(false);
         await alert.success('Rol creado correctamente', 'Rol Creado');
       }
       onSaved();
@@ -373,9 +353,6 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
     }
   };
 
-  const totalMods = form.permissions.length;
-  const totalFeats = form.permissions.reduce((n, p) => n + p.features.length, 0);
-
   const footer = (
     <>
       {error && (
@@ -386,7 +363,7 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           onClick={onClose}
           disabled={saving}
         >
@@ -394,7 +371,7 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
         </IconTextButton>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={handleSubmit}
           disabled={saving || !form.name}
@@ -425,7 +402,7 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
               value={form.name}
               onChange={(value) => setForm(f => ({ ...f, name: value }))}
               placeholder="ej. Cajero, Supervisor..."
-              size="md"
+              size="sm"
               autoFocus
               required
             />
@@ -438,99 +415,16 @@ function RolModal({ item, modules, businessId, onClose, onSaved }) {
               value={form.description}
               onChange={(value) => setForm(f => ({ ...f, description: value }))}
               placeholder="Responsabilidades de este rol..."
-              size="md"
+              size="sm"
               rows={2}
             />
           </div>
 
-          <div className="roles-permissions-section">
-            <label>Módulos y Funcionalidades</label>
-            <p className="roles-permissions-hint">
-              Selecciona el módulo y luego marca individualmente las funcionalidades.
-              Sin selección = acceso completo a todos los módulos del negocio.
-            </p>
-
-            {modules.length === 0 ? (
-              <div className="roles-no-modules">
-                Este negocio no tiene módulos activos.
-              </div>
-            ) : (
-              <div className="roles-modules-list">
-                {modules.map((mod, idx) => {
-                  const modOn = isModOn(mod.id);
-                  const isExpand = expanded.includes(mod.id);
-                  const featSel = form.permissions.find(p => p.modulo === mod.id)?.features ?? [];
-
-                  return (
-                    <div
-                      key={mod.id}
-                      className={`roles-module-item ${modOn ? 'on' : ''}`}
-                    >
-                      <div
-                        className="roles-module-header"
-                        onClick={() => handleModCheck(mod)}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={modOn}
-                          onChange={() => {}}
-                          className="roles-checkbox"
-                        />
-                        <span className="roles-module-name">
-                          <FiPackage size={13} className="roles-module-icon" />
-                          {mod.name}
-                        </span>
-                        {modOn && mod.features?.length > 0 && (
-                          <span className="roles-feature-count">
-                            {featSel.length}/{mod.features.length}
-                          </span>
-                        )}
-                        {mod.features?.length > 0 && (
-                          <span
-                            className="roles-expand-icon"
-                            onClick={(e) => { e.stopPropagation(); toggleExpand(mod.id); }}
-                          >
-                            {isExpand ? <FiChevronDown size={15} /> : <FiChevronRight size={15} />}
-                          </span>
-                        )}
-                      </div>
-
-                      {isExpand && mod.features?.length > 0 && (
-                        <div className="roles-features-list">
-                          {mod.features.map(feat => {
-                            const featOn = isFeatOn(mod.id, feat.id);
-                            return (
-                              <label
-                                key={feat.id}
-                                className={`roles-feature-item ${featOn ? 'on' : ''}`}
-                              >
-                                <input
-                                  type="checkbox"
-                                  checked={featOn}
-                                  onChange={() => handleFeatCheck(mod, feat.id)}
-                                  className="roles-feature-checkbox"
-                                />
-                                {feat.name}
-                                {feat.is_premium && (
-                                  <span className="roles-feature-premium">PRO</span>
-                                )}
-                              </label>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {form.permissions.length > 0 && (
-              <div className="roles-summary">
-                {totalMods} módulo(s) · {totalFeats} funcionalidad(es) seleccionada(s)
-              </div>
-            )}
-          </div>
+          <RolePermissionsEditor
+            modules={modules}
+            permissions={form.permissions}
+            onChange={permissions => setForm(current => ({ ...current, permissions }))}
+          />
         </div>
       </form>
     </Modal>

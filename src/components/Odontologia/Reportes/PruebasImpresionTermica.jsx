@@ -17,7 +17,7 @@ export default function PruebasImpresionTermica({
   onSelectPaciente,
   onClearPaciente 
 }) {
-  const { imprimirTicket, printerLoading, printerError } = useImpresionTermica();
+  const { imprimirTicket, printerError, canPrint } = useImpresionTermica();
   const { settings: clinica } = useClinicaSettings();
   const [formatoActivo, setFormatoActivo] = useState(FORMATOS_TERMICOS.TICKET_CONSULTA);
   const [imprimiendo, setImprimiendo] = useState(false);
@@ -202,7 +202,7 @@ export default function PruebasImpresionTermica({
       )}
 
       {/* Error de impresora */}
-      {printerError && (
+      {canPrint && printerError && (
         <div style={{
           padding: '10px 16px',
           borderRadius: 'var(--radius-standard)',
@@ -220,13 +220,15 @@ export default function PruebasImpresionTermica({
       )}
 
       {/* Selector de formatos */}
-      <SelectorTicketTermico
-        formatoActivo={formatoActivo}
-        onFormatoChange={setFormatoActivo}
-        onImprimir={handleImprimir}
-        disabled={!selectedPaciente}
-        loading={imprimiendo}
-      />
+      {canPrint && (
+        <SelectorTicketTermico
+          formatoActivo={formatoActivo}
+          onFormatoChange={setFormatoActivo}
+          onImprimir={handleImprimir}
+          disabled={!selectedPaciente}
+          loading={imprimiendo}
+        />
+      )}
 
       {/* Información adicional */}
       <div style={{

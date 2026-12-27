@@ -18,7 +18,7 @@ const LandingPage = () => {
         <h1>IDON Control: Gestión de Ventas, Inventario y Operaciones</h1>
 
         <p className="lead">
-          <strong>“Tu negocio en tu bolsillo.” </strong>
+          <strong>“Tu empresa en tu bolsillo.” </strong>
           Controla tus <strong>ventas</strong>, <strong>inventario</strong> y <strong>operaciones</strong> desde un solo lugar.
           Con <Link to="/precios">Facturación electrónica</Link>,
           <Link to="/precios">inventario inteligente</Link> y
@@ -59,13 +59,13 @@ const LandingPage = () => {
           <div className="feature-card">
             <h2>¿Qué es IDON?</h2>
             <p>
-              <strong>IDON</strong> es el <strong>cerebro de tu negocio en tu bolsillo</strong>. 
+              <strong>IDON</strong> es el <strong>cerebro de tu empresa en tu bolsillo</strong>.
               Te permite facturar desde tu celular, cobrar rápido con POS, abrir y cerrar caja 
               con control de arqueo, consultar el estado de tus comprobantes en el SRI y tener 
               una base de datos completa de tus clientes.
             </p>
             <p style={{ marginTop: '1rem' }}>
-              Diseñado para emprendedores y dueños de negocios en Ecuador, IDON unifica 
+              Diseñado para emprendedores y dueños de empresas en Ecuador, IDON unifica
               la gestión de <strong>ventas, inventario, facturación electrónica y CRM </strong> 
               en una sola plataforma. Olvídate de hojas de cálculo y sistemas desconectados: 
               con IDON, todo fluye en tiempo real desde cualquier dispositivo.
@@ -98,7 +98,7 @@ const LandingPage = () => {
         {/* ===== SECCIÓN 4: ECOSISTEMA IDON (H2) ===== */}
         <section className="audience-section">
           <h2>Ecosistema IDON: Ventas, Inventario y Operaciones</h2>
-          <p>Módulos clave para transformar tu negocio:</p>
+          <p>Módulos clave para transformar tu empresa:</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: '1rem' }}>
             <div><h3 style={{ fontSize: '1rem', margin: 0, display: 'inline' }}><ShoppingBag size={15} color="var(--text-primary)" /> POS & Comandas</h3> – Ventas rápidas, cierre de caja.</div>
             <div><h3 style={{ fontSize: '1rem', margin: 0, display: 'inline' }}><Clipboard size={15} color="var(--text-primary)" /> Inventario Inteligente</h3> – Ajustes de stock.</div>
@@ -110,7 +110,7 @@ const LandingPage = () => {
 
         {/* ===== NUEVA SECCIÓN 5: BENEFICIOS CLAVE ===== */}
         <section className="benefits-section" style={{ marginTop: '2.5rem' }}>
-          <h2>Beneficios de usar IDON para gestionar tu negocio</h2>
+          <h2>Beneficios de usar IDON para gestionar tu empresa</h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1.5rem', marginTop: '1.5rem' }}>
             <div className="benefit-card" style={{ background: 'var(--bg-card)', padding: '1.5rem', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)' }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', marginBottom: '0.5rem' }}><TrendingUp size={15} color="var(--text-primary)" /> Control total en tiempo real</h3>
@@ -131,7 +131,7 @@ const LandingPage = () => {
             <div className="benefit-card" style={{ background: 'var(--bg-card)', padding: '1.5rem', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)' }}>
               <h3 style={{ fontSize: '1.1rem', fontWeight: 'bold', marginBottom: '0.5rem' }}><FiSmartphone size={15} color="var(--text-primary)" /> Gestión desde tu móvil</h3>
               <p style={{ color: 'var(--text-secondary)', lineHeight: '1.7', fontSize: 'var(--font-size-sm)' }}>
-                Tu negocio en el bolsillo. Consulta inventario, realiza ventas, emite 
+                Tu empresa en el bolsillo. Consulta inventario, realiza ventas, emite
                 facturas y revisa tus indicadores clave desde tu celular, en cualquier 
                 momento y lugar, sin necesidad de estar frente a un computador.
               </p>
@@ -141,7 +141,7 @@ const LandingPage = () => {
               <p style={{ color: 'var(--text-secondary)', lineHeight: '1.7', fontSize: 'var(--font-size-sm)' }}>
                 Conoce a tus clientes, segmenta tu base de datos y envía campañas de 
                 email marketing personalizadas. Aumenta tus ventas recurriendo a quienes 
-                ya confían en tu negocio.
+                ya confían en tu empresa.
               </p>
             </div>
           </div>
@@ -151,7 +151,7 @@ const LandingPage = () => {
         <section className="testimonial-section" style={{ marginTop: '2rem' }}>
           <div className="testimonial-card" style={{ background: 'var(--bg-card)', padding: '1.5rem', borderRadius: 'var(--radius)', boxShadow: 'var(--shadow-sm)', textAlign: 'center' }}>
             <p style={{ fontStyle: 'italic', color: 'var(--text-secondary)', fontSize: 'var(--font-size-md)' }}>
-              "Con IDON, pasé de manejar todo en Excel a tener mi negocio automatizado. 
+              "Con IDON, pasé de manejar todo en Excel a tener mi empresa automatizada.
               La facturación al SRI es un alivio y el control de inventario me permite 
               saber qué vender y cuándo reponer."
             </p>
@@ -168,7 +168,7 @@ const LandingPage = () => {
             <div>
               <h3 style={{ fontSize: '1rem', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '0.3rem' }}>¿IDON es solo para restaurantes?</h3>
               <p style={{ color: 'var(--text-secondary)', lineHeight: '1.7', fontSize: 'var(--font-size-sm)' }}>
-                No. IDON está diseñado para cualquier negocio que necesite gestionar ventas, 
+                No. IDON está diseñado para cualquier empresa que necesite gestionar ventas,
                 inventario y facturación: desde artesanos y agricultores hasta tiendas de 
                 retail, servicios profesionales y MIPYMES de diversos sectores.
               </p>
@@ -179,7 +179,7 @@ const LandingPage = () => {
                 IDON es una plataforma 100% en la nube, por lo que requiere conexión a internet 
                 para funcionar. Sin embargo, hemos optimizado la aplicación para que funcione 
                 de manera rápida y estable incluso en conexiones móviles con baja señal, 
-                garantizando que puedas facturar y gestionar tu negocio desde cualquier lugar 
+                garantizando que puedas facturar y gestionar tu empresa desde cualquier lugar
                 con cobertura.
               </p>
             </div>
@@ -197,7 +197,7 @@ const LandingPage = () => {
         {/* ===== CTA FINAL (H2) ===== */}
         <section className="cta-section">
           <h2>Empieza a gestionar tus ventas, inventario y operaciones hoy</h2>
-          <p>Únete y descubre lo fácil que es manejar tu negocio.</p>
+          <p>Únete y descubre lo fácil que es manejar tu empresa.</p>
           
           {/* Botón personalizado con navegación */}
           <IconTextButton

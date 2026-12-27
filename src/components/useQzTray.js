@@ -1,86 +1,135 @@
 import { useEffect, useState, useCallback } from 'react';
 import { fetchWithAuth } from '../config/api';
 import { usePrinterQueue } from '../hooks/usePrinterQueue';
+import {
+  getQzCertificate,
+  getQzCertificateRetryDelay,
+} from '../services/qzCertificate';
 import qz from 'qz-tray';
 
-export function useQzTray() {
+export function useQzTray({ enabled = false } = {}) {
   const [printerConnected, setPrinterConnected] = useState(false);
-  const [printerLoading, setPrinterLoading] = useState(true);
+  const [printerLoading, setPrinterLoading] = useState(false);
   const [printerError, setPrinterError] = useState(null);
   const [isQzReady, setIsQzReady] = useState(false);
   
-  const { processQueue, stats } = usePrinterQueue();
-  const [connectionAttempts, setConnectionAttempts] = useState(0);
+  const { processQueue, stats } = usePrinterQueue({ enabled });
+
+  const reportPrinterError = useCallback((error) => {
+    const message = error == null
+      ? null
+      : typeof error === 'string'
+        ? error
+        : error?.message || 'No se pudo imprimir';
+    setPrinterError(message);
+  }, []);
 
   useEffect(() => {
-    const connectPrinter = async () => {
-      try {
-        setPrinterLoading(true);
-        setPrinterError(null);
+    if (!enabled) {
+      setPrinterConnected(false);
+      setPrinterLoading(false);
+      setPrinterError(null);
+      setIsQzReady(false);
+      return undefined;
+    }
 
-        // 1. Obtener certificado
-        const res = await fetchWithAuth(`/print/cert?_qz=${Date.now()}`);
-        if (!res.ok) {
-          throw new Error(`No se pudo obtener el certificado (${res.status})`);
-        }
-        const certData = await res.json();
-        const cleanCert = String(certData).trim();
-        if (!cleanCert.includes('-----BEGIN CERTIFICATE-----')) {
-          throw new Error('El certificado recibido no tiene formato PEM válido');
-        }
+    let cancelled = false;
+    let retryTimer;
+    let connectionAttempt = null;
 
-        // 2. Configurar certificado usando setCertificatePromise (compatible con versiones antiguas)
-        qz.security.setCertificatePromise(async () => {
-          return cleanCert;
-        });
-        qz.security.setSignatureAlgorithm('SHA512');
-
-        // 3. Configurar firma
-        qz.security.setSignaturePromise(async (toSign) => {
-          const res = await fetchWithAuth('/print/sign', {
-            method: 'POST',
-            body: JSON.stringify({ data: toSign }),
-          });
-          if (!res.ok) {
-            throw new Error(`No se pudo firmar la solicitud (${res.status})`);
-          }
-          const { signature } = await res.json();
-          if (!signature) {
-            throw new Error('El servidor no devolvió una firma válida');
-          }
-          return signature;
-        });
-
-        // 4. Pequeña pausa para registrar promesas
-        await new Promise(resolve => setTimeout(resolve, 200));
-
-        // 5. Conectar
-        if (!qz.websocket.isActive()) {
-          await qz.websocket.connect();
-        } else {
-        }
-
-        setPrinterConnected(true);
-        setIsQzReady(true);
-        setConnectionAttempts(0);
-      } catch (e) {
-        console.error('[QZ] ❌ Error:', e);
-        setPrinterError(e?.message || 'No se pudo conectar con QZ Tray');
-        setPrinterConnected(false);
-        setIsQzReady(false);
-
-        const attempts = connectionAttempts + 1;
-        setConnectionAttempts(attempts);
-        if (attempts < 12) {
-          setTimeout(connectPrinter, 5000);
-        }
-      } finally {
-        setPrinterLoading(false);
-      }
+    const scheduleConnect = delay => {
+      clearTimeout(retryTimer);
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        connectPrinter();
+      }, delay);
     };
 
+    const connectPrinter = () => {
+      if (cancelled) return Promise.resolve();
+      if (connectionAttempt) return connectionAttempt;
+
+      connectionAttempt = (async () => {
+        try {
+          setPrinterLoading(true);
+          setPrinterError(null);
+
+          await getQzCertificate();
+
+          qz.security.setCertificatePromise(getQzCertificate);
+          qz.security.setSignatureAlgorithm('SHA512');
+
+          qz.security.setSignaturePromise(async (toSign) => {
+            const res = await fetchWithAuth('/print/sign', {
+              method: 'POST',
+              body: JSON.stringify({ data: toSign }),
+            });
+            if (!res.ok) {
+              throw new Error(`No se pudo firmar la solicitud (${res.status})`);
+            }
+            const { signature } = await res.json();
+            if (!signature) {
+              throw new Error('El servidor no devolvió una firma válida');
+            }
+            return signature;
+          });
+
+          await new Promise(resolve => setTimeout(resolve, 200));
+
+          if (!qz.websocket.isActive()) {
+            await qz.websocket.connect();
+          }
+
+          if (cancelled) {
+            if (qz.websocket.isActive()) {
+              await qz.websocket.disconnect().catch(() => {});
+            }
+            return;
+          }
+          setPrinterConnected(true);
+          setIsQzReady(true);
+        } catch (e) {
+          if (cancelled) return;
+          if (!(e instanceof Error && e.name === 'QzCertificateUnavailableError')) {
+            console.error('[QZ] ❌ Error:', e);
+          }
+          setPrinterError(e?.message || 'No se pudo conectar con QZ Tray');
+          setPrinterConnected(false);
+          setIsQzReady(false);
+
+          const retryDelay = getQzCertificateRetryDelay(e) || 5000;
+          scheduleConnect(retryDelay);
+        } finally {
+          if (!cancelled) {
+            setPrinterLoading(false);
+          }
+          connectionAttempt = null;
+        }
+      })();
+      return connectionAttempt;
+    };
+
+    const handleClosed = () => {
+      if (cancelled) return;
+      setPrinterConnected(false);
+      setIsQzReady(false);
+      setPrinterError('QZ Tray se desconectó. Intentando reconectar...');
+      scheduleConnect(1000);
+    };
+
+    qz.websocket.setClosedCallbacks(handleClosed);
+
     connectPrinter();
-  }, []);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(retryTimer);
+      qz.websocket.setClosedCallbacks([]);
+      if (qz.websocket.isActive()) {
+        qz.websocket.disconnect().catch(() => {});
+      }
+    };
+  }, [enabled]);
 
   useEffect(() => {
     if (printerConnected && !printerLoading) {
@@ -123,6 +172,7 @@ export function useQzTray() {
     printerConnected, 
     printerLoading, 
     printerError,
+    reportPrinterError,
     isQzReady,
     stats,
     openDrawer

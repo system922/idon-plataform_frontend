@@ -7,14 +7,19 @@ import {
   FiPackage, FiStar, FiShoppingBag, FiGrid,
   FiUsers, FiUserCheck, FiMap, FiMapPin, FiList, FiGlobe,
   FiBell, FiFileText, FiThermometer, FiClipboard, FiInfo,
+  FiLock, FiDatabase,
 } from 'react-icons/fi';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import PageTemplate from '../../components/PageTemplate';
 import Modal from '../../components/General/Modal';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import Checklist from '../../components/General/Checklist';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import SubscriptionModal from './SubscriptionModal';
+import BusinessMigrationModal from './BusinessMigrationModal';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const MOD_ICONS = {
   core: <FiSettings size={12}/>, pos: <FiShoppingCart size={12}/>,
@@ -127,6 +132,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
         moduleIds: selectedMods,
         featureIds: selectedFeats,
       });
+      setSaving(false);
       await alert.success('Módulos actualizados correctamente', 'Módulos Actualizados');
       setHasChanges(false); // <-- ya no hay cambios pendientes
       if (onSaved) onSaved();
@@ -146,7 +152,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
     if (provisioning) return;
 
     const confirmed = await showConfirm({
-      title: 'Aprovisionar negocio',
+      title: 'Aprovisionar empresa',
       message: `¿Estás seguro de que deseas crear las tablas para "${business.business_name}"? Esta acción creará todas las tablas necesarias para los módulos seleccionados.`,
       confirmText: 'Sí, aprovisionar',
       cancelText: 'Cancelar',
@@ -183,9 +189,8 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={onClose}
-      title="Módulos del Negocio"
+      title="Módulos de la empresa"
       size="md"
-      className="clients-modules-modal"
       footer={
         <>
           {error && (
@@ -265,7 +270,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
             onChange={handlePermissionsChange}
             mode="hierarchical"
             variant="default"
-            maxHeight={350}
+            maxHeight="none"
             showIcons
             selectAll
             emptyMessage="No hay módulos disponibles"
@@ -300,6 +305,7 @@ function EditClientModal({ client, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/clients/${client.id}`, form);
+      setSaving(false);
       await alert.success('Cliente actualizado correctamente', 'Cliente Actualizado');
       if (onSaved) onSaved();
       onClose();
@@ -417,11 +423,12 @@ function EditBusinessModal({ business, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/businesses/${business.id}`, { name });
-      await alert.success('Negocio actualizado correctamente', 'Negocio Actualizado');
+      setSaving(false);
+      await alert.success('Empresa actualizado correctamente', 'Empresa Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
-      setError(e.message || 'Error al guardar negocio');
+      setError(e.message || 'Error al guardar empresa');
     } finally {
       setSaving(false);
     }
@@ -456,17 +463,17 @@ function EditBusinessModal({ business, onClose, onSaved }) {
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={onClose}
-      title="Editar Negocio"
+      title="Editar Empresa"
       size="sm"
       className="clients-edit-business-modal"
       footer={footer}
     >
       <div className="clients-edit-field">
-        <label>Nombre del Negocio</label>
+        <label>Nombre de la empresa</label>
         <input
           value={name}
           onChange={e => setName(e.target.value)}
-          placeholder="Nombre del negocio"
+          placeholder="Nombre de la empresa"
         />
       </div>
     </Modal>
@@ -476,7 +483,15 @@ function EditBusinessModal({ business, onClose, onSaved }) {
 // ============================================================
 // Componente Acordeón de cliente
 // ============================================================
-function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, onSubBusiness, onRegisterPayment }) {
+function ClientAccordion({
+  client,
+  onEditClient,
+  onEditBusiness,
+  onModBusiness,
+  onSubBusiness,
+  onRegisterPayment,
+  onMigrateBusiness,
+}) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [expandedBusinesses, setExpandedBusinesses] = useState({});
 
@@ -535,7 +550,8 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
         </div>
         <div className="clients-accordion-header-right">
           <span className="clients-business-count">
-            {client.businesses?.length || 0} negocio(s)
+            {client.businesses?.length || 0}{' '}
+            {client.businesses?.length === 1 ? 'empresa' : 'empresas'}
           </span>
           <IconTextButton
             variant="blue"
@@ -557,13 +573,38 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
             {client.businesses?.length === 0 ? (
               <div className="clients-no-businesses">
                 <FiInfo size={24} />
-                <p>Sin negocios aprovisionados</p>
+                <p>Sin empresas aprovisionados</p>
               </div>
             ) : (
               <div className="clients-businesses-list">
                 {client.businesses.map(biz => {
                   const hasSub = !!biz.subscription;
                   const isBizExpanded = expandedBusinesses[biz.id] || false;
+                  const migrationStatus = biz.migrationStatus?.status || 'unavailable';
+                  const migrationLabels = {
+                    pending: 'Pendiente',
+                    running: 'En progreso',
+                    completed: 'Migrado',
+                    failed: 'Error',
+                    rolled_back: 'Error',
+                    unavailable: 'Estado no disponible',
+                  };
+                  const migrationColors = {
+                    pending: { color: '#64748b', background: 'rgba(100, 116, 139, 0.12)' },
+                    running: { color: '#b45309', background: 'rgba(245, 158, 11, 0.14)' },
+                    completed: { color: '#15803d', background: 'rgba(34, 197, 94, 0.14)' },
+                    failed: { color: '#b91c1c', background: 'rgba(239, 68, 68, 0.12)' },
+                    rolled_back: { color: '#b91c1c', background: 'rgba(239, 68, 68, 0.12)' },
+                    unavailable: { color: '#64748b', background: 'rgba(100, 116, 139, 0.12)' },
+                  };
+                  const migrationButtonLabels = {
+                    pending: 'Migrar',
+                    running: 'En progreso',
+                    completed: 'Re-migrar',
+                    failed: 'Reintentar',
+                    rolled_back: 'Reintentar',
+                    unavailable: 'Ver estado',
+                  };
                   
                   return (
                     <div key={biz.id} className={`clients-business-item ${hasSub ? 'has-sub' : 'no-sub'}`}>
@@ -578,6 +619,16 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
                           <p className="clients-business-type">
                             {biz.business_type_name} · slug: {biz.slug}
                           </p>
+                          <span
+                            role="status"
+                            className="clients-migration-status"
+                            aria-label={`Estado de migración: ${migrationLabels[migrationStatus] || migrationLabels.unavailable}`}
+                            style={{
+                              ...(migrationColors[migrationStatus] || migrationColors.unavailable),
+                            }}
+                          >
+                            {migrationLabels[migrationStatus] || migrationLabels.unavailable}
+                          </span>
                           {biz.is_provisioned === false && (
                             <span className="clients-business-provision-warning">
                               ⚠ Pendiente de aprovisionar
@@ -614,15 +665,41 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
                             Módulos
                           </IconTextButton>
                           <IconTextButton
+                            variant="warning"
+                            size="sm"
+                            icon={migrationStatus === 'running'
+                              ? <FiRefreshCw size={13} className="spinning" />
+                              : <FiDatabase size={13} />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (migrationStatus !== 'running') {
+                                onMigrateBusiness({ ...biz, ownerName: client.full_name });
+                              }
+                            }}
+                            disabled={migrationStatus === 'running'}
+                            loading={migrationStatus === 'running'}
+                            title={
+                              biz.migrationStatus?.latestRun?.errors?.[0]?.message ||
+                              biz.migrationStatus?.error
+                            }
+                          >
+                            {migrationButtonLabels[migrationStatus] || 'Ver estado'}
+                          </IconTextButton>
+                          <IconTextButton
                             variant={hasSub ? 'success' : 'primary'}
                             size="sm"
                             icon={<FiCreditCard size={13} />}
                             disabled={!hasSub && !biz.is_provisioned}
-                            title={!biz.is_provisioned ? 'Aprovisiona el negocio primero' : undefined}
+                            title={!biz.is_provisioned ? 'Aprovisiona la empresa primero' : undefined}
                             onClick={(e) => { e.stopPropagation(); onSubBusiness({ ...biz, existingSubscription: biz.subscription }); }}
                           >
                             {!biz.is_provisioned
-                              ? 'Suscripción 🔒'
+                              ? (
+                                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                    Suscripción
+                                    <FiLock size={13} aria-hidden="true" />
+                                  </span>
+                                )
                               : hasSub ? 'Editar Suscripción' : 'Suscripción'}
                           </IconTextButton>
                           {hasSub && biz.subscription?.status === 'pending_activation' && (
@@ -722,6 +799,10 @@ export default function ClientsPage() {
   const [editBusiness, setEditBusiness] = useState(null);
   const [subBusiness, setSubBusiness] = useState(null);
   const [modBusiness, setModBusiness] = useState(null);
+  const [migrationBusiness, setMigrationBusiness] = useState(null);
+  const [businessTypeFilter, setBusinessTypeFilter] = useState('all');
+  const [migrationStatusFilter, setMigrationStatusFilter] = useState('all');
+  const [subscriptionStatusFilter, setSubscriptionStatusFilter] = useState('all');
   
   const [payBusiness, setPayBusiness] = useState(null);
   const [payModalOpen, setPayModalOpen] = useState(false);
@@ -740,7 +821,31 @@ export default function ClientsPage() {
     setError(null);
     try {
       const res = await adminApi.get('/admin/clients');
-      setClients(res.data || []);
+      const payload = res?.data ?? res;
+      const clientRows = Array.isArray(payload) ? payload : payload?.data || [];
+      const businesses = clientRows.flatMap(client => client.businesses || []);
+      const statusEntries = await Promise.all(businesses.map(async business => {
+        try {
+          const response = await adminApi.get(
+            `/admin/businesses/${business.id}/migration-status`
+          );
+          const statusPayload = response?.data ?? response;
+          return [business.id, statusPayload?.data ?? statusPayload];
+        } catch (statusError) {
+          return [business.id, {
+            status: 'unavailable',
+            error: statusError.response?.data?.message || statusError.message,
+          }];
+        }
+      }));
+      const statusByBusiness = new Map(statusEntries);
+      setClients(clientRows.map(client => ({
+        ...client,
+        businesses: (client.businesses || []).map(business => ({
+          ...business,
+          migrationStatus: statusByBusiness.get(business.id) || { status: 'unavailable' },
+        })),
+      })));
     } catch (e) {
       setError(e.message);
     } finally {
@@ -869,15 +974,127 @@ export default function ClientsPage() {
     }
   };
 
+  const businessTypeOptions = useMemo(() => {
+    const types = new Map();
+    clients.forEach(client => (client.businesses || []).forEach(business => {
+      const value = String(business.business_type_code || business.business_type_name || '')
+        .trim()
+        .toLowerCase();
+      const label = business.business_type_name || business.business_type_code || '';
+      if (value && !types.has(value)) types.set(value, label);
+    }));
+
+    return [
+      { value: 'all', label: 'Todos los tipos' },
+      ...Array.from(types, ([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+    ];
+  }, [clients]);
+
+  const migrationStatusOptions = [
+    { value: 'all', label: 'Todos los estados' },
+    { value: 'pending', label: 'Pendiente' },
+    { value: 'running', label: 'En progreso' },
+    { value: 'completed', label: 'Migrado' },
+    { value: 'failed', label: 'Error / rollback' },
+    { value: 'unavailable', label: 'No disponible' },
+  ];
+
+  const subscriptionStatusOptions = useMemo(() => {
+    const statusLabels = {
+      active: 'Activa',
+      pending_activation: 'Pendiente de pago',
+      suspended: 'Suspendida',
+      none: 'Sin suscripción',
+    };
+    const statuses = new Set(['none']);
+    clients.forEach(client => (client.businesses || []).forEach(business => {
+      statuses.add(business.subscription?.status || (business.subscription ? 'unknown' : 'none'));
+    }));
+
+    return [
+      { value: 'all', label: 'Todas las suscripciones' },
+      ...Array.from(statuses, value => ({
+        value,
+        label: statusLabels[value] || value,
+      })).sort((a, b) => a.label.localeCompare(b.label, 'es')),
+    ];
+  }, [clients]);
+
   const filteredClients = useMemo(() => {
-    if (!searchTerm) return clients;
-    const term = searchTerm.toLowerCase();
-    return clients.filter(c =>
-      (c.full_name || '').toLowerCase().includes(term) ||
-      (c.email || '').toLowerCase().includes(term) ||
-      (c.businesses || []).some(b => (b.business_name || '').toLowerCase().includes(term))
-    );
-  }, [searchTerm, clients]);
+    const term = searchTerm.trim().toLowerCase();
+    const hasBusinessFilters = businessTypeFilter !== 'all'
+      || migrationStatusFilter !== 'all'
+      || subscriptionStatusFilter !== 'all';
+    const clientSearchFields = client => [
+      client.full_name,
+      client.email,
+      client.phone,
+      client.document_type,
+      client.document_number,
+    ];
+    const businessSearchFields = business => [
+      business.business_name,
+      business.business_type_name,
+      business.business_type_code,
+      business.slug,
+    ];
+
+    return clients.flatMap(client => {
+      const clientMatchesSearch = !term || clientSearchFields(client)
+        .some(value => String(value || '').toLowerCase().includes(term));
+      const businesses = client.businesses || [];
+
+      if (!businesses.length) {
+        return clientMatchesSearch && !hasBusinessFilters ? [client] : [];
+      }
+
+      const matchingBusinesses = businesses.filter(business => {
+        const type = String(business.business_type_code || business.business_type_name || '')
+          .trim()
+          .toLowerCase();
+        const migrationStatus = business.migrationStatus?.status || 'unavailable';
+        const subscriptionStatus = business.subscription?.status
+          || (business.subscription ? 'unknown' : 'none');
+
+        if (businessTypeFilter !== 'all' && type !== businessTypeFilter) return false;
+        if (migrationStatusFilter === 'failed'
+          ? !['failed', 'rolled_back'].includes(migrationStatus)
+          : migrationStatusFilter !== 'all' && migrationStatus !== migrationStatusFilter) {
+          return false;
+        }
+        if (subscriptionStatusFilter !== 'all'
+          && subscriptionStatus !== subscriptionStatusFilter) return false;
+
+        return !term || clientMatchesSearch || businessSearchFields(business)
+          .some(value => String(value || '').toLowerCase().includes(term));
+      });
+
+      return matchingBusinesses.length
+        ? [{ ...client, businesses: matchingBusinesses }]
+        : [];
+    });
+  }, [
+    clients,
+    searchTerm,
+    businessTypeFilter,
+    migrationStatusFilter,
+    subscriptionStatusFilter,
+  ]);
+  const filteredBusinessCount = filteredClients.reduce(
+    (count, client) => count + (client.businesses?.length || 0),
+    0
+  );
+  const hasActiveFilters = Boolean(searchTerm.trim())
+    || businessTypeFilter !== 'all'
+    || migrationStatusFilter !== 'all'
+    || subscriptionStatusFilter !== 'all';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setBusinessTypeFilter('all');
+    setMigrationStatusFilter('all');
+    setSubscriptionStatusFilter('all');
+  };
 
   const refreshButton = (
     <button
@@ -894,7 +1111,7 @@ export default function ClientsPage() {
   return (
     <PageTemplate
       title="Gestión de clientes"
-      subtitle="Administra clientes, negocios y suscripciones"
+      subtitle="Administra clientes, empresas y suscripciones"
       theme="admin"
       loading={loading}
       error={error}
@@ -907,30 +1124,77 @@ export default function ClientsPage() {
         </div>
       )}
 
-      <div className="clients-container">
+      <div className="clients-container admin-clients-compact">
         <div className="clients-toolbar-wrapper">
-          <div className="clients-toolbar">
-            <div className="clients-search">
-              <FiSearch size={16} className="clients-search-icon" />
-              <input
+          <div className="clients-toolbar compact-page-toolbar reports-products-style-toolbar admin-clients-toolbar">
+            <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+              <span className="filter-toolbar-control-label">Buscar clientes y empresas</span>
+              <Input
                 type="text"
-                placeholder="Buscar por nombre, email o negocio..."
                 value={searchTerm}
-                onChange={e => setSearchTerm(e.target.value)}
-                className="clients-search-input"
+                onChange={setSearchTerm}
+                placeholder="Nombre, empresa, correo, tipo o slug..."
+                size="sm"
+                icon={<FiSearch size={15} />}
+                clearable
+                className="compact-page-search"
+                aria-label="Buscar clientes, empresas, correo, teléfono, documento, tipo o slug"
               />
-              {searchTerm && (
-                <button
-                  className="clients-search-clear"
-                  onClick={() => setSearchTerm('')}
-                >
-                  <FiX size={14} />
-                </button>
-              )}
             </div>
-            <span className="clients-total-count">
-              {filteredClients.length} {filteredClients.length === 1 ? 'cliente' : 'clientes'} encontrados
-            </span>
+            <span className="filter-toolbar-intro">Filtrar por:</span>
+            <div className="filter-toolbar-control reports-products-style-filter-control">
+              <span className="filter-toolbar-control-label">Tipo</span>
+              <CustomCombobox
+                forceDropup={false}
+                options={businessTypeOptions}
+                value={businessTypeFilter}
+                onChange={setBusinessTypeFilter}
+                placeholder="Todos los tipos"
+                ariaLabel="Tipo de empresa"
+                filterable={false}
+                size="sm"
+                className="compact-page-filter"
+              />
+            </div>
+            <div className="filter-toolbar-control reports-products-style-filter-control">
+              <span className="filter-toolbar-control-label">Migración</span>
+              <CustomCombobox
+                forceDropup={false}
+                options={migrationStatusOptions}
+                value={migrationStatusFilter}
+                onChange={setMigrationStatusFilter}
+                placeholder="Todos los estados"
+                ariaLabel="Estado de migración"
+                filterable={false}
+                size="sm"
+                className="compact-page-filter"
+              />
+            </div>
+            <div className="filter-toolbar-control reports-products-style-filter-control">
+              <span className="filter-toolbar-control-label">Suscripción</span>
+              <CustomCombobox
+                forceDropup={false}
+                options={subscriptionStatusOptions}
+                value={subscriptionStatusFilter}
+                onChange={setSubscriptionStatusFilter}
+                placeholder="Todas las suscripciones"
+                ariaLabel="Estado de suscripción"
+                filterable={false}
+                size="sm"
+                className="compact-page-filter"
+              />
+            </div>
+            <div className="clients-toolbar-meta">
+              {hasActiveFilters && (
+                <IconTextButton variant="" size="sm" onClick={clearFilters}>
+                  Limpiar
+                </IconTextButton>
+              )}
+              <span className="clients-total-count">
+                {filteredClients.length} {filteredClients.length === 1 ? 'cliente' : 'clientes'}
+                {' · '}{filteredBusinessCount} {filteredBusinessCount === 1 ? 'empresa' : 'empresas'}
+              </span>
+            </div>
           </div>
         </div>
 
@@ -953,6 +1217,7 @@ export default function ClientsPage() {
                 onModBusiness={setModBusiness}
                 onSubBusiness={setSubBusiness}
                 onRegisterPayment={handleRegisterPayment}
+                onMigrateBusiness={setMigrationBusiness}
               />
             ))
           )}
@@ -986,6 +1251,13 @@ export default function ClientsPage() {
           business={modBusiness}
           onClose={() => setModBusiness(null)}
           onSaved={loadData}
+        />
+      )}
+      {migrationBusiness && (
+        <BusinessMigrationModal
+          business={migrationBusiness}
+          onClose={() => setMigrationBusiness(null)}
+          onFinished={loadData}
         />
       )}
 

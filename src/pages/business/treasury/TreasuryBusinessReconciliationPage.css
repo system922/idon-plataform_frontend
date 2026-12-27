@@ -1,0 +1,527 @@
+.treasury-business-reconciliation-panel {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  width: 100%;
+}
+
+.treasury-business-reconciliation-results {
+  min-width: 0;
+  width: 100%;
+}
+
+.treasury-business-reconciliation-results {
+  display: grid;
+  gap: 16px;
+}
+
+.treasury-business-reconciliation-kpis {
+  width: 100%;
+  margin: 0;
+}
+
+.treasury-reconciliation-date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+}
+
+.treasury-fifo-dashboard {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  width: 100%;
+  padding: 16px;
+}
+
+.treasury-fifo-dashboard__header {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.treasury-fifo-dashboard__chart-title {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.treasury-business-reconciliation-toolbar.treasury-fifo-dashboard__filters {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.treasury-fifo-dashboard__filters > .treasury-fifo-dashboard__product-filter {
+  flex: 0 1 240px;
+  width: 240px;
+  min-width: 190px;
+}
+
+.treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+}
+
+.treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi {
+  padding: 10px 9px;
+}
+
+.treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:not(:nth-child(8n)) {
+  border-right: 1px solid var(--border-color);
+}
+
+.treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi-label {
+  font-size: 9px;
+  letter-spacing: 0.035em;
+  line-height: 1.25;
+}
+
+.treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi-value {
+  margin-top: 5px;
+  font-size: 17px;
+}
+
+.treasury-fifo-dashboard__alert,
+.treasury-fifo-dashboard__status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: flex-start;
+  padding: 13px 15px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  line-height: 1.5;
+}
+
+.treasury-fifo-dashboard__alert {
+  background: var(--bg-card);
+  color: var(--text-secondary);
+}
+
+.treasury-fifo-dashboard__alert--partial {
+  border-color: #e8c66a;
+  background: #fff9e8;
+  color: #654d13;
+}
+
+.treasury-fifo-dashboard__status {
+  color: var(--text-secondary);
+}
+
+.treasury-fifo-dashboard__skeleton {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+
+.treasury-fifo-dashboard__skeleton-block {
+  display: block;
+  background: linear-gradient(
+    90deg,
+    var(--bg-tertiary) 25%,
+    var(--bg-card) 50%,
+    var(--bg-tertiary) 75%
+  );
+  background-size: 200% 100%;
+  animation: treasury-fifo-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.treasury-fifo-dashboard__skeleton-label {
+  width: 58%;
+  height: 10px;
+}
+
+.treasury-fifo-dashboard__skeleton-value {
+  width: 46%;
+  height: 21px;
+  margin-top: 7px;
+}
+
+.treasury-fifo-dashboard__skeleton-chart-card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.treasury-fifo-dashboard__skeleton-heading {
+  width: 48%;
+  height: 14px;
+}
+
+.treasury-fifo-dashboard__skeleton-chart {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-around;
+  gap: 10px;
+  min-height: 270px;
+  padding: 18px 12px 0;
+  background-image: repeating-linear-gradient(
+    to top,
+    transparent 0,
+    transparent calc(25% - 1px),
+    var(--border-light) calc(25% - 1px),
+    var(--border-light) 25%
+  );
+}
+
+.treasury-fifo-dashboard__skeleton-chart span {
+  width: min(5%, 26px);
+  min-height: 12px;
+  border-radius: var(--radius-standard) var(--radius-standard) 0 0;
+}
+
+.treasury-fifo-dashboard__charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  min-width: 0;
+}
+
+.treasury-fifo-dashboard__chart-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.treasury-fifo-dashboard__chart-card:last-child {
+  grid-column: 1 / -1;
+}
+
+.treasury-fifo-dashboard__chart-title {
+  margin-bottom: 12px;
+  font-size: 16px;
+}
+
+.treasury-fifo-dashboard__chart {
+  min-width: 0;
+  min-height: 320px;
+}
+
+.treasury-fifo-dashboard__product-chart {
+  min-width: 0;
+  height: 320px;
+  max-height: 380px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.treasury-fifo-dashboard__product-chart--inventory {
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}
+
+.treasury-fifo-dashboard__empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  margin: 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.treasury-fifo-dashboard__unavailable {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+  overflow: hidden;
+}
+
+.treasury-fifo-dashboard__unavailable summary {
+  padding: 13px 16px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.treasury-fifo-dashboard__unavailable summary:focus-visible {
+  outline: 2px solid #526d94;
+  outline-offset: 2px;
+}
+
+.treasury-fifo-dashboard__unavailable ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 16px 16px 36px;
+}
+
+.treasury-fifo-dashboard__unavailable li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+
+.treasury-fifo-dashboard__unavailable li span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.compact-page-toolbar.treasury-business-reconciliation-toolbar {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  gap: 12px;
+  align-items: end;
+  width: 100%;
+  min-width: 0;
+}
+
+.treasury-business-reconciliation-toolbar > .filter-toolbar-control {
+  flex: 0 1 190px;
+  width: 190px;
+  min-width: 150px;
+}
+
+.treasury-business-reconciliation-toolbar > .treasury-business-reconciliation-period-control {
+  flex: 0 0 180px;
+  width: 180px;
+  min-width: 180px;
+}
+
+.treasury-business-reconciliation-toolbar > .btn-group {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+.treasury-business-reconciliation-toolbar .custom-combobox {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+}
+
+.treasury-business-reconciliation-toolbar
+  > .treasury-business-reconciliation-period-control
+  > .custom-combobox {
+  min-width: 180px;
+}
+
+.treasury-business-reconciliations-table .table-controls {
+  justify-content: flex-start;
+  padding: 12px 16px;
+}
+
+.treasury-business-reconciliations-table .table-controls-left {
+  display: none;
+}
+
+.treasury-business-reconciliations-table .table-controls-right {
+  flex: 1 1 100%;
+  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
+}
+
+.treasury-business-reconciliations-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.treasury-business-reconciliations-table {
+  min-width: 0;
+  width: 100%;
+}
+
+.treasury-business-reconciliations-table .table-scroll {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.treasury-business-consolidated-table .table-scroll {
+  overflow-x: auto;
+}
+
+.treasury-business-consolidated-table .table {
+  table-layout: fixed;
+  min-width: 0;
+  width: 100%;
+}
+
+.treasury-business-consolidated-table .table th,
+.treasury-business-consolidated-table .table td {
+  padding: 9px 8px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.treasury-business-consolidated-table .table th:nth-child(1),
+.treasury-business-consolidated-table .table td:nth-child(1) {
+  width: 21%;
+}
+
+.treasury-business-consolidated-table .table th:nth-child(2),
+.treasury-business-consolidated-table .table td:nth-child(2) {
+  width: 35%;
+}
+
+.treasury-business-consolidated-table .table th:nth-child(3),
+.treasury-business-consolidated-table .table td:nth-child(3) {
+  width: 16%;
+}
+
+.treasury-business-consolidated-table .table th:nth-child(4),
+.treasury-business-consolidated-table .table td:nth-child(4) {
+  width: 16%;
+}
+
+.treasury-business-consolidated-table .table th:nth-child(5),
+.treasury-business-consolidated-table .table td:nth-child(5) {
+  width: 12%;
+}
+
+@keyframes treasury-fifo-skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 1100px) {
+  .compact-page-toolbar.treasury-business-reconciliation-toolbar {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 1200px) {
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:not(:nth-child(4n)) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:nth-child(4n) {
+    border-right: 0;
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:nth-child(-n + 4) {
+    border-bottom: 1px solid var(--border-color);
+  }
+}
+
+@media (max-width: 640px) {
+  .treasury-reconciliation-date-range {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:not(:nth-child(2n)) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .treasury-fifo-dashboard .rd-kpi-strip.treasury-fifo-dashboard__kpis .rd-kpi:nth-child(-n + 6) {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .treasury-fifo-dashboard__charts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .treasury-fifo-dashboard__skeleton-chart {
+    min-height: 220px;
+  }
+
+  .treasury-fifo-dashboard__chart-card:last-child {
+    grid-column: auto;
+  }
+
+  .treasury-business-consolidated-table .table {
+    display: block;
+  }
+
+  .treasury-business-consolidated-table .table thead {
+    display: none;
+  }
+
+  .treasury-business-consolidated-table .table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .treasury-business-consolidated-table .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+  }
+
+  .treasury-business-consolidated-table .table tbody td {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 7px 8px;
+    border: 0;
+  }
+
+  .treasury-business-consolidated-table .table tbody td::before {
+    margin-bottom: 3px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(1) {
+    grid-area: 2 / 1;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(1)::before {
+    content: 'Período';
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(2) {
+    grid-area: 1 / 1 / 2 / 3;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(2)::before {
+    content: 'Sucursal / Caja';
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(3) {
+    grid-area: 2 / 2;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(3)::before {
+    content: 'Esperado';
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(4) {
+    grid-area: 3 / 1;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(4)::before {
+    content: 'Estado';
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(5) {
+    grid-area: 3 / 2;
+  }
+
+  .treasury-business-consolidated-table .table tbody td:nth-child(5)::before {
+    content: 'Detalle';
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .treasury-fifo-dashboard__skeleton-block {
+    animation: none;
+  }
+}

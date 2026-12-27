@@ -65,7 +65,7 @@ export default function OrdersList() {
   return (
     <PageTemplate
       title="Órdenes/Comandas"
-      subtitle="Gestión de órdenes y comandas del negocio"
+      subtitle="Gestión de órdenes y comandas de la empresa"
       loading={loading}
       error={error}
       onRefresh={loadOrders}

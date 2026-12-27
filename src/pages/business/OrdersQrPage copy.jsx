@@ -56,7 +56,7 @@ export default function OrdersQrPage() {
       setBusinessSlug(slug);
       setBusinessName(name);
     } catch (e) {
-      console.log('Error cargando negocio:', e);
+      console.log('Error cargando empresa:', e);
     }
   }
 

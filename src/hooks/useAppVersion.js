@@ -4,51 +4,54 @@ const CHECK_INTERVAL_MS = 3 * 60 * 1000; // 3 minutos
 
 export function useAppVersion() {
   const initialVersion = useRef(null);
+  const checkRef = useRef(() => {});
   const [updateReady, setUpdateReady] = useState(false);
   const [countdown, setCountdown]     = useState(5);
 
-  async function fetchVersion() {
-    try {
-      // cache-busting para que no devuelva la versión cacheada
-      const res = await fetch(`/meta.json?_=${Date.now()}`, { cache: 'no-store' });
-      if (!res.ok) return null;
-      const data = await res.json();
-      return data.v ?? null;
-    } catch {
-      return null;
-    }
-  }
-
-  async function check() {
-    const current = await fetchVersion();
-    if (!current) return;
-
-    if (initialVersion.current === null) {
-      initialVersion.current = current;
-      return;
-    }
-
-    if (current !== initialVersion.current) {
-      setUpdateReady(true);
-    }
-  }
-
-  // Polling periódico
   useEffect(() => {
+    let active = true;
+    let inFlight = false;
+    let controller = null;
+    const check = async () => {
+      if (!active || inFlight) return;
+      inFlight = true;
+      controller = new AbortController();
+      try {
+        const response = await fetch(
+          `/meta.json?_=${Date.now()}`,
+          { cache: 'no-store', signal: controller.signal }
+        );
+        if (!response.ok) return;
+        const data = await response.json();
+        if (!active || data.v == null) return;
+
+        if (initialVersion.current === null) {
+          initialVersion.current = data.v;
+        } else if (data.v !== initialVersion.current) {
+          setUpdateReady(true);
+        }
+      } catch {
+        // Network errors are transient; the next scheduled check retries.
+      } finally {
+        inFlight = false;
+        controller = null;
+      }
+    };
+
+    checkRef.current = check;
     check();
     const interval = setInterval(check, CHECK_INTERVAL_MS);
-    return () => clearInterval(interval);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Chequeo al volver a la pestaña
-  useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === 'visible') check();
+      if (document.visibilityState === 'visible') checkRef.current();
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => {
+      active = false;
+      controller?.abort();
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+      checkRef.current = () => {};
+    };
   }, []);
 
   // Cuenta regresiva y recarga automática

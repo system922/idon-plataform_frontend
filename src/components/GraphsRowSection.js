@@ -47,8 +47,38 @@ const CustomHoursTooltip = ({ active, payload, label }) => {
   return null;
 };
 
-export default function GraphsRowSection({ purchasesData, hoursData, graphLoading }) {
+const CustomSessionSalesTooltip = ({ active, payload, label }) => {
+  if (active && payload && payload.length) {
+    return (
+      <div style={{
+        background: 'var(--bg-secondary)',
+        border: '1px solid var(--border-color)',
+        borderRadius: 'var(--radius-sm)',
+        padding: '10px 14px',
+        color: 'var(--text-primary)'
+      }}>
+        <div>
+          <span style={{ fontWeight: 'bold' }}>Hora:</span> {label}
+        </div>
+        <div>
+          <span style={{ fontWeight: 'bold' }}>Ventas:</span> ${Number(payload[0].value).toFixed(2)}
+        </div>
+      </div>
+    );
+  }
+  return null;
+};
+
+export default function GraphsRowSection({
+  purchasesData,
+  hoursData,
+  graphLoading,
+  businessWideAccess,
+  sessionSalesData,
+  cashSessionActive
+}) {
   const noPurchases = !purchasesData || purchasesData.length === 0;
+  const noSessionSales = !sessionSalesData || sessionSalesData.length === 0;
 
   return (
     <div className="dashboard-graphs-row">
@@ -108,7 +138,7 @@ export default function GraphsRowSection({ purchasesData, hoursData, graphLoadin
         )}
       </div>
 
-      {/* Gráfico de Horas Trabajadas */}
+      {/* Actividad de caja para usuarios y asistencia general para administradores */}
       <div className="dashboard-graph-card"
         style={{ 
           flex: 1, 
@@ -125,9 +155,18 @@ export default function GraphsRowSection({ purchasesData, hoursData, graphLoadin
           fontWeight: 'var(--font-weight-bold)', 
           marginBottom: 5 
         }}>
-          Horas trabajadas hoy
+          {businessWideAccess ? 'Horas trabajadas hoy' : 'Ventas por hora de caja'}
         </div>
-        {graphLoading ? (
+        {!businessWideAccess && !cashSessionActive ? (
+          <div style={{
+            color: 'var(--text-muted)',
+            textAlign: 'center',
+            paddingTop: 50,
+            fontSize: 'var(--font-size-sm)'
+          }}>
+            Abre una sesión de caja para ver la actividad de tu turno.
+          </div>
+        ) : graphLoading ? (
           <div style={{ 
             color: 'var(--purple)', 
             textAlign: 'center', 
@@ -136,7 +175,7 @@ export default function GraphsRowSection({ purchasesData, hoursData, graphLoadin
           }}>
             Cargando...
           </div>
-        ) : hoursData.length === 0 ? (
+        ) : businessWideAccess && hoursData.length === 0 ? (
           <div style={{ 
             color: 'var(--text-muted)', 
             textAlign: 'center', 
@@ -145,6 +184,34 @@ export default function GraphsRowSection({ purchasesData, hoursData, graphLoadin
           }}>
             Sin registros de salida aún
           </div>
+        ) : !businessWideAccess && noSessionSales ? (
+          <div style={{
+            color: 'var(--text-muted)',
+            textAlign: 'center',
+            paddingTop: 50,
+            fontSize: 'var(--font-size-sm)'
+          }}>
+            Aún no hay ventas registradas en esta sesión.
+          </div>
+        ) : !businessWideAccess ? (
+          <ResponsiveContainer width="100%" height={150}>
+            <BarChart data={sessionSalesData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
+              <CartesianGrid stroke="var(--border-color)" strokeDasharray="4 3" />
+              <XAxis dataKey="hour" stroke="var(--text-muted)" tick={{ fontSize: 10 }} />
+              <YAxis
+                stroke="var(--text-muted)"
+                tickFormatter={value => `$${Number(value).toFixed(0)}`}
+                width={48}
+              />
+              <Tooltip content={<CustomSessionSalesTooltip />} />
+              <Bar
+                dataKey="total"
+                fill="var(--primary)"
+                radius={[6, 6, 0, 0]}
+                barSize={22}
+              />
+            </BarChart>
+          </ResponsiveContainer>
         ) : (
           <ResponsiveContainer width="100%" height={150}>
             <BarChart data={hoursData} margin={{ top: 5, right: 10, left: -10, bottom: 5 }}>

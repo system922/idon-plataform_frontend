@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSession } from '../../context/SessionContext'; // ✅ AGREGADO
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
@@ -13,6 +13,8 @@ import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import { consultarDocumento } from '../../utils/ecuadorApi';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 
 const EMPTY = { name: '', tax_id: '', contact: '', phone: '', email: '', address: '' };
@@ -22,8 +24,52 @@ const EMPTY = { name: '', tax_id: '', contact: '', phone: '', email: '', address
 function SupplierModal({ supplier, onClose, onSave, saving }) {
   const [form, setForm] = useState(supplier ? { ...supplier } : { ...EMPTY });
   const [error, setError] = useState('');
+  const [lookupLoading, setLookupLoading] = useState(false);
+  const lookupRequestRef = useRef(0);
 
   const set = (k, v) => setForm(f => ({ ...f, [k]: v }));
+
+  const lookupTaxId = useCallback(async (taxId) => {
+    const document = String(taxId || '').replace(/\D/g, '').slice(0, 13);
+    if (document.length !== 10 && document.length !== 13) return;
+
+    const requestId = ++lookupRequestRef.current;
+    setLookupLoading(true);
+    setError('');
+
+    try {
+      const result = await consultarDocumento(document);
+      if (requestId !== lookupRequestRef.current || !result?.nombreFormateado) return;
+
+      setForm(current => ({
+        ...current,
+        name: current.name || result.nombreFormateado,
+        email: current.email || result.email || '',
+        phone: current.phone || result.phone || result.telefono || '',
+        address: current.address || result.address || result.direccion || ''
+      }));
+    } catch {
+      if (requestId === lookupRequestRef.current) {
+        setError('No se pudieron consultar los datos del documento.');
+      }
+    } finally {
+      if (requestId === lookupRequestRef.current) {
+        setLookupLoading(false);
+      }
+    }
+  }, []);
+
+  const handleTaxIdChange = (value) => {
+    const taxId = String(value || '').replace(/\D/g, '').slice(0, 13);
+    set('tax_id', taxId);
+
+    if (taxId.length === 10 || taxId.length === 13) {
+      lookupTaxId(taxId);
+    } else {
+      lookupRequestRef.current += 1;
+      setLookupLoading(false);
+    }
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -50,7 +96,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
           )}
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiX size={14} />}
               onClick={onClose}
@@ -83,10 +129,16 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
               <Input
                 type="text"
                 value={form.tax_id || ''}
-                onChange={(value) => set('tax_id', value)}
+                onChange={handleTaxIdChange}
                 placeholder="Ej: 1234567890001"
                 size="md"
+                iconRight={lookupLoading ? <div className="spinner-small" /> : null}
               />
+              {lookupLoading && (
+                <small aria-live="polite" style={{ color: 'var(--text-secondary)' }}>
+                  Consultando datos del proveedor...
+                </small>
+              )}
             </div>
             <div className="form-group">
               <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
@@ -154,7 +206,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
 // ─── Página principal ──────────────────────────────────────────────────────
 
 export default function InventorySuppliersPage() {
-  const { user } = useSession(); // ✅ AGREGADO
+  const { selectedBusiness } = useSession();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   const [suppliers, setSuppliers] = useState([]);
@@ -179,18 +231,28 @@ export default function InventorySuppliersPage() {
     setLoading(true);
     setError('');
     try {
-      // ✅ SIN /api
       const res = await fetchWithAuth('/suppliers');
-      if (!res.ok) throw new Error('Error al cargar proveedores');
       const data = await res.json();
-      setSuppliers(Array.isArray(data) ? data : []);
+      if (!res.ok) {
+        throw new Error(data?.error || data?.message || 'Error al cargar proveedores');
+      }
+
+      const rows = Array.isArray(data)
+        ? data
+        : Array.isArray(data?.data)
+          ? data.data
+          : Array.isArray(data?.suppliers)
+            ? data.suppliers
+            : [];
+
+      setSuppliers(rows);
     } catch (err) {
-      setError('Error al cargar los proveedores');
+      setError(err.message || 'Error al cargar los proveedores');
       setSuppliers([]);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [selectedBusiness?.id, selectedBusiness?.schemaName, selectedBusiness?.schema_name]);
 
   useEffect(() => { loadSuppliers(); }, [loadSuppliers]);
 
@@ -215,6 +277,7 @@ export default function InventorySuppliersPage() {
       await loadSuppliers();
       setShowModal(false);
       setEditing(null);
+      setSaving(false);
       await alert.success(isEdit ? '✅ Proveedor actualizado correctamente' : '✅ Proveedor creado correctamente');
     } catch (e) {
       setError(e.message);
@@ -242,6 +305,7 @@ export default function InventorySuppliersPage() {
       const res = await fetchWithAuth(`/suppliers/${supplier.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
       await loadSuppliers();
+      setSaving(false);
       await alert.success(`Proveedor "${supplier.name}" eliminado correctamente`);
     } catch (e) {
       setError(e.message);
@@ -357,31 +421,66 @@ export default function InventorySuppliersPage() {
 
   // ── Toolbar personalizado ──────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      {/* Filtro de estado con CustomCombobox */}
-      <div style={{ minWidth: '180px' }}>
-        <CustomCombobox
-          options={statusOptions}
-          value={statusFilter}
-          onChange={setStatusFilter}
-          placeholder="Filtrar por estado..."
-          filterable={false}
-          forceDropup={false}
+    <div className="suppliers-manage-toolbar">
+      <div className="suppliers-manage-filter-control suppliers-manage-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar proveedores</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiTruck size={16} />}
+          clearable
+          className="suppliers-manage-search"
+          aria-label="Buscar proveedores"
+          placeholder="Buscar proveedor..."
         />
       </div>
 
-      <ButtonGroup>
+      <span className="filter-toolbar-intro suppliers-manage-filter-intro">Filtrar por:</span>
+
+      <div className="suppliers-manage-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          filterable={false}
+          size="sm"
+          className="suppliers-manage-filter-combobox"
+        />
+      </div>
+
+      {(searchTerm || statusFilter !== 'all') && (
         <IconTextButton
-          variant="success"
-          size="md"
-          icon={<FiPlus size={13} />}
-          onClick={openCreate}
-          disabled={!!saving}
-          loading={!!saving}
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={() => {
+            setSearchTerm('');
+            setStatusFilter('all');
+          }}
+          className="suppliers-manage-clear-filters"
         >
-          Nuevo proveedor
+          Limpiar
         </IconTextButton>
-      </ButtonGroup>
+      )}
+      <div className="suppliers-manage-toolbar-actions">
+        <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<FiPlus size={13} />}
+            onClick={openCreate}
+            disabled={!!saving}
+            loading={!!saving}
+          >
+            Nuevo proveedor
+          </IconTextButton>
+        </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -404,9 +503,10 @@ export default function InventorySuppliersPage() {
     return (
       <PageTemplate
         title="Proveedores"
-        subtitle="Gestión de proveedores del negocio"
+        subtitle="Gestión de proveedores de la empresa"
         theme="business"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -426,9 +526,10 @@ export default function InventorySuppliersPage() {
   return (
     <PageTemplate
       title="Proveedores"
-      subtitle="Gestión de proveedores del negocio"
+      subtitle="Gestión de proveedores de la empresa"
       theme="business"
       loading={loading}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {error && (
@@ -453,9 +554,8 @@ export default function InventorySuppliersPage() {
         title="Listado de proveedores"
         subtitle={`${filteredSuppliers.length} ${filteredSuppliers.length === 1 ? 'proveedor' : 'proveedores'} registrados`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por nombre, contacto o email..."
-        searchFields={['name', 'contact', 'email']}
+        searchable={false}
+        className="compact-page-table suppliers-manage-table"
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -469,7 +569,7 @@ export default function InventorySuppliersPage() {
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact={true}
       />
 
       {showModal && (

@@ -254,7 +254,7 @@ function SignaturePanel({ token }) {
             {[
               { key: 'ruc',              label: 'RUC',              placeholder: '1390000000001' },
               { key: 'razon_social',     label: 'Razón Social',     placeholder: 'EMPRESA S.A.' },
-              { key: 'nombre_comercial', label: 'Nombre Comercial', placeholder: 'Mi Negocio' },
+              { key: 'nombre_comercial', label: 'Nombre Comercial', placeholder: 'Mi empresa' },
               { key: 'direccion_matriz', label: 'Dirección Matriz', placeholder: 'Av. Principal 123' },
             ].map(({ key, label, placeholder }) => (
               <div key={key}>

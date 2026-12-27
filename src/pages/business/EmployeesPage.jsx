@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from '../../context/SessionContext'; // ✅ AGREGADO
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -20,9 +20,21 @@ import SearchInput from '../../components/General/SearchInput';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import '../../styles/EmployeesManagePage.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 /* ================= EMPLOYEE MODAL ================= */
-function EmployeeModal({ employee, onClose, onSave, saving }) {
+function EmployeeModal({
+  employee,
+  branches,
+  defaultBranchIds,
+  onClose,
+  onSave,
+  saving,
+  canSave = true,
+  branchesLoading = false,
+  branchesError = '',
+}) {
 
   function formatDate(val) {
     if (!val) return '';
@@ -43,7 +55,8 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
     salary: employee?.salary || '',
     hired_at: formatDate(employee?.hired_at),
     status: employee?.status || 'active',
-    payment_type: employee?.payment_type || 'hourly'
+    payment_type: employee?.payment_type || 'hourly',
+    branch_ids: (employee?.branch_ids || defaultBranchIds || []).map(String),
   });
   const [errors, setErrors] = useState({});
   const [loadingPerson, setLoadingPerson] = useState(false);
@@ -235,6 +248,10 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
       newErrors.position = 'Cargo es requerido';
       isValid = false;
     }
+    if (!form.branch_ids.length) {
+      newErrors.branch_ids = 'Asigna al menos una sucursal';
+      isValid = false;
+    }
 
     // ── Validar fecha de contratación ────────────────────────────────────
     if (form.hired_at && !validarFechaContratacion(form.hired_at)) {
@@ -280,6 +297,7 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
     if (!form.full_name?.trim()) return false;
     if (!form.email?.trim()) return false;
     if (!form.position?.trim()) return false;
+    if (!form.branch_ids.length) return false;
     
     // Validar email
     if (!validarEmail(form.email)) return false;
@@ -329,7 +347,7 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
               size="md"
               icon={<Save size={14} />}
               onClick={handleSaveClick}
-              disabled={!isFormValid() || saving || isSubmitting || checkingExists}
+              disabled={!canSave || !isFormValid() || saving || isSubmitting || checkingExists}
               loading={saving || isSubmitting || checkingExists}
               type="submit"
             >
@@ -492,7 +510,7 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
               
               <div className="form-group" style={{ maxWidth: '200px' }}>
                 <label>Tipo de Pago <span className="required">*</span></label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={paymentTypeOptions}
                   value={form.payment_type}
                   onChange={(val) => setFormField('payment_type', val)}
@@ -528,7 +546,7 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
               
               <div className="form-group">
                 <label>Estado</label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={statusOptions}
                   value={form.status}
                   onChange={(val) => setFormField('status', val)}
@@ -536,6 +554,41 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
                   size="md"
                   filterable={false}
                 />
+              </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label>Sucursales asignadas <span className="required">*</span></label>
+                {branchesLoading ? (
+                  <small aria-live="polite">Cargando sucursales...</small>
+                ) : branchesError ? (
+                  <small role="alert">{branchesError}</small>
+                ) : (
+                  <>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '10px 18px' }}>
+                      {branches.map(branch => {
+                        const branchId = String(branch.id);
+                        return (
+                          <label key={branchId} style={{ display: 'inline-flex', alignItems: 'center', gap: 7 }}>
+                            <input
+                              type="checkbox"
+                              checked={form.branch_ids.includes(branchId)}
+                              onChange={event => {
+                                const branchIds = event.target.checked
+                                  ? [...form.branch_ids, branchId]
+                                  : form.branch_ids.filter(id => id !== branchId);
+                                setFormField('branch_ids', branchIds);
+                              }}
+                            />
+                            {branch.code ? `${branch.code} · ` : ''}{branch.name}
+                          </label>
+                        );
+                      })}
+                    </div>
+                    {!branches.length && (
+                      <small role="alert">No hay sucursales activas disponibles para asignar.</small>
+                    )}
+                  </>
+                )}
+                {errors.branch_ids && <span className="error-text">{errors.branch_ids}</span>}
               </div>
             </div>
           </div>
@@ -547,18 +600,36 @@ function EmployeeModal({ employee, onClose, onSave, saving }) {
 
 /* ================= PAGE ================= */
 export default function EmployeesManagePage() {
-  const { user } = useSession(); // ✅ AGREGADO
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('employees', 'employees.manage');
+  const { activeBranchId } = useSession();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   
   const [employees, setEmployees] = useState([]);
+  const [assignableBranches, setAssignableBranches] = useState([]);
+  const [branchesLoading, setBranchesLoading] = useState(true);
+  const [branchesError, setBranchesError] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [positionFilter, setPositionFilter] = useState('all');
+  const [departmentFilter, setDepartmentFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [paymentTypeFilter, setPaymentTypeFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...assignableBranches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [assignableBranches]);
 
   // ── Carga de empleados ──────────────────────────────────────────────────
   const loadEmployees = useCallback(async () => {
@@ -566,7 +637,7 @@ export default function EmployeesManagePage() {
     setError('');
     try {
       // ✅ SIN /api
-      const res = await fetchWithAuth('/employees');
+      const res = await fetchWithAuth(`/employees?branch_id=${encodeURIComponent(branchFilter)}`);
       if (!res.ok) throw new Error('Error al cargar empleados');
       const data = await res.json();
       setEmployees(Array.isArray(data) ? data : []);
@@ -575,11 +646,35 @@ export default function EmployeesManagePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [branchFilter]);
 
   useEffect(() => {
     loadEmployees();
   }, [loadEmployees]);
+
+  const loadAssignableBranches = useCallback(async () => {
+    setBranchesLoading(true);
+    setBranchesError('');
+    try {
+      const response = await fetchWithAuth('/employees/branches');
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Error al cargar las sucursales');
+      }
+      if (!Array.isArray(data)) {
+        throw new Error('Respuesta inválida al cargar las sucursales');
+      }
+      setAssignableBranches(data);
+    } catch (err) {
+      setBranchesError(err.message || 'Error al cargar las sucursales');
+    } finally {
+      setBranchesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadAssignableBranches();
+  }, [loadAssignableBranches]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -597,7 +692,10 @@ export default function EmployeesManagePage() {
         isEdit ? `/employees/${editing.id}` : '/employees',
         {
           method: isEdit ? 'PUT' : 'POST',
-          body: JSON.stringify(payload),
+          body: JSON.stringify({
+            ...payload,
+            branch_ids: payload.branch_ids.map(Number),
+          }),
           headers: { 'Content-Type': 'application/json' }
         }
       );
@@ -614,6 +712,7 @@ export default function EmployeesManagePage() {
         throw new Error(data.error || 'Error al guardar');
       }
       
+      setSaving(false);
       await alert.success(
         `Colaborador/a ${isEdit ? 'actualizado' : 'creado'} correctamente`,
         isEdit ? 'Actualizado' : 'Creado'
@@ -658,6 +757,7 @@ export default function EmployeesManagePage() {
         throw new Error(errorMessage);
       }
       
+      setSaving(false);
       await alert.success(
         `Colaborador/a "${employee.full_name}" eliminado correctamente`,
         'Eliminado'
@@ -685,27 +785,64 @@ export default function EmployeesManagePage() {
     setEditing(null);
   };
 
-  // ── Filtrado por búsqueda ─────────────────────────────────────────────
-  const filteredEmployees = employees.filter(e => {
-    const q = search.toLowerCase();
-    return (e.full_name?.toLowerCase() || '').includes(q) ||
-           (e.position?.toLowerCase() || '').includes(q) ||
-           (e.department?.toLowerCase() || '').includes(q) ||
-           (e.document_number?.toLowerCase() || '').includes(q) ||
-           (e.email?.toLowerCase() || '').includes(q);
-  });
+  const positionOptions = useMemo(() => [
+    { value: 'all', label: 'Todos los cargos' },
+    ...Array.from(new Set(employees.map(employee => employee.position?.trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'es'))
+      .map(position => ({ value: position, label: position })),
+  ], [employees]);
+
+  const departmentOptions = useMemo(() => [
+    { value: 'all', label: 'Todos los departamentos' },
+    ...Array.from(new Set(employees.map(employee => employee.department?.trim()).filter(Boolean)))
+      .sort((a, b) => a.localeCompare(b, 'es'))
+      .map(department => ({ value: department, label: department })),
+  ], [employees]);
+
+  const filteredEmployees = useMemo(() => {
+    const query = search.trim().toLowerCase();
+    return employees.filter(employee => {
+      const matchesSearch = !query ||
+        (employee.full_name?.toLowerCase() || '').includes(query) ||
+        (employee.position?.toLowerCase() || '').includes(query) ||
+        (employee.department?.toLowerCase() || '').includes(query) ||
+        (employee.document_number?.toLowerCase() || '').includes(query) ||
+        (employee.email?.toLowerCase() || '').includes(query);
+      const matchesPosition = positionFilter === 'all' ||
+        employee.position?.trim() === positionFilter;
+      const matchesDepartment = departmentFilter === 'all' ||
+        employee.department?.trim() === departmentFilter;
+      const matchesStatus = statusFilter === 'all' ||
+        employee.status === statusFilter;
+      const matchesPaymentType = paymentTypeFilter === 'all' ||
+        (employee.payment_type || 'hourly') === paymentTypeFilter;
+
+      return matchesSearch &&
+        matchesPosition &&
+        matchesDepartment &&
+        matchesStatus &&
+        matchesPaymentType;
+    });
+  }, [
+    employees,
+    search,
+    positionFilter,
+    departmentFilter,
+    statusFilter,
+    paymentTypeFilter,
+  ]);
 
   // ── Columnas ──────────────────────────────────────────────────────────
   const columns = [
     {
-      accessor: 'full_name',
-      label: 'NOMBRE',
-      render: (item) => <span>{item.full_name}</span>
-    },
-    {
       accessor: 'document_number',
       label: 'CÉDULA',
       render: (item) => <span>{item.document_number || '—'}</span>
+    },
+    {
+      accessor: 'full_name',
+      label: 'NOMBRE',
+      render: (item) => <span>{item.full_name}</span>
     },
     {
       accessor: 'position',
@@ -716,6 +853,17 @@ export default function EmployeesManagePage() {
       accessor: 'department',
       label: 'DEPARTAMENTO',
       render: (item) => <span>{item.department || '—'}</span>
+    },
+    {
+      accessor: 'branch_ids',
+      label: 'SUCURSALES',
+      render: (item) => {
+        const assigned = new Set((item.branch_ids || []).map(String));
+        const names = assignableBranches
+          .filter(branch => assigned.has(String(branch.id)))
+          .map(branch => branch.name);
+        return <span>{names.length ? names.join(', ') : 'Sin asignar'}</span>;
+      }
     },
     {
       accessor: 'email',
@@ -760,6 +908,7 @@ export default function EmployeesManagePage() {
       ))}
       <td className="table-cell table-actions-cell">
         <ButtonGroup>
+          {permissions.canEdit && (
           <IconTextButton
             variant="blue"
             size="sm"
@@ -770,6 +919,8 @@ export default function EmployeesManagePage() {
           >
             Editar
           </IconTextButton>
+          )}
+          {permissions.canDelete && (
           <IconTextButton
             variant="danger"
             size="sm"
@@ -780,6 +931,7 @@ export default function EmployeesManagePage() {
           >
             Eliminar
           </IconTextButton>
+          )}
         </ButtonGroup>
       </td>
     </tr>
@@ -787,21 +939,103 @@ export default function EmployeesManagePage() {
 
   // ── Toolbar ────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <SearchInput
-        value={search}
-        onChange={setSearch}
-        placeholder="Buscar colaboradores..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearch('')}
-        autoFocus={false}
-      />
-      <ButtonGroup>
+    <div className="compact-page-toolbar employees-manage-toolbar reports-products-style-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar colaboradores</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por nombre, cédula o correo..."
+          size="sm"
+          variant="bordered"
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          filterable={assignableBranches.length > 5}
+          size="sm"
+          className="compact-page-filter"
+          ariaLabel="Sucursal"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Cargo</span>
+        <CustomCombobox
+        forceDropup={false}
+        options={positionOptions}
+        value={positionFilter}
+        onChange={setPositionFilter}
+        placeholder="Filtrar por cargo"
+        filterable={positionOptions.length > 6}
+        size="sm"
+        className="compact-page-filter"
+        ariaLabel="Filtrar por cargo"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Departamento</span>
+        <CustomCombobox
+        forceDropup={false}
+        options={departmentOptions}
+        value={departmentFilter}
+        onChange={setDepartmentFilter}
+        placeholder="Filtrar por departamento"
+        filterable={departmentOptions.length > 6}
+        size="sm"
+        className="compact-page-filter"
+        ariaLabel="Filtrar por departamento"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+        forceDropup={false}
+        options={[
+          { value: 'all', label: 'Todos los estados' },
+          { value: 'active', label: 'Activos' },
+          { value: 'inactive', label: 'Inactivos' },
+        ]}
+        value={statusFilter}
+        onChange={setStatusFilter}
+        placeholder="Filtrar por estado"
+        filterable={false}
+        size="sm"
+        className="compact-page-filter"
+        ariaLabel="Filtrar por estado"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Tipo de pago</span>
+        <CustomCombobox
+        forceDropup={false}
+        options={[
+          { value: 'all', label: 'Todos los tipos de pago' },
+          { value: 'hourly', label: 'Por horas' },
+          { value: 'daily', label: 'Diario' },
+        ]}
+        value={paymentTypeFilter}
+        onChange={setPaymentTypeFilter}
+        placeholder="Filtrar por tipo de pago"
+        filterable={false}
+        size="sm"
+        className="compact-page-filter"
+        ariaLabel="Filtrar por tipo de pago"
+        />
+      </div>
+      {permissions.canCreate && <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<Plus size={13} />}
           onClick={openCreate}
           disabled={saving}
@@ -809,7 +1043,7 @@ export default function EmployeesManagePage() {
         >
           Nuevo Colaborador/a
         </IconTextButton>
-      </ButtonGroup>
+      </ButtonGroup>}
     </div>
   );
 
@@ -836,16 +1070,17 @@ export default function EmployeesManagePage() {
       loadingContent={
         <TableSkeleton
           rows={5}
-          columns={8}
+          columns={9}
           title="Listado de colaboradores"
           subtitle="Cargando colaboradores..."
           toolbarWidth={170}
-          columnWidths={['1.5fr', '1fr', '1fr', '1.2fr', '1.5fr', '1fr', '0.8fr', '1fr']}
+          columnWidths={['1fr', '1.5fr', '1fr', '1fr', '1.2fr', '1.5fr', '1fr', '0.8fr', '1fr']}
         />
       }
       error={error}
       onRetry={handleRefresh}
       theme="business"
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="employees-page-container">
@@ -854,11 +1089,13 @@ export default function EmployeesManagePage() {
           columns={columns}
           keyField="id"
           renderRow={renderRow}
+          actionsHeaderLabel="ACCIONES"
           title="Listado de colaboradores"
           subtitle={`${filteredEmployees.length} ${filteredEmployees.length === 1 ? 'colaborador/a' : 'colaboradores/as'} registrados`}
           toolbar={toolbar}
           searchable={false}
-          searchPlaceholder="Buscar por nombre, cargo o departamento..."
+          className="compact-page-table"
+          searchPlaceholder="Buscar por nombre, cédula o correo..."
           searchFields={['full_name', 'position', 'department']}
           pagination={true}
           itemsPerPage={itemsPerPage}
@@ -869,15 +1106,20 @@ export default function EmployeesManagePage() {
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
         />
 
         {showModal && (
           <EmployeeModal
             employee={editing}
+            branches={assignableBranches}
+            defaultBranchIds={branchFilter !== 'all' ? [branchFilter] : (activeBranchId ? [activeBranchId] : [])}
             onClose={closeModal}
             onSave={handleSaveEmployee}
             saving={saving}
+            canSave={editing ? permissions.canEdit : permissions.canCreate}
+            branchesLoading={branchesLoading}
+            branchesError={branchesError}
           />
         )}
       </div>

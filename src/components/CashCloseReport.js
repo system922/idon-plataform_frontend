@@ -15,12 +15,12 @@ export default function PrintCashClosePdfButton({ close, opening, summary }) {
     doc.setTextColor(255, 255, 255);
     doc.setFontSize(18);
     doc.setFont(undefined, 'bold');
-    doc.text("NOMBRE DEL NEGOCIO", pageWidth / 2, y, { align: 'center' });
+    doc.text("NOMBRE DE LA EMPRESA", pageWidth / 2, y, { align: 'center' });
     
     y += 7;
     doc.setFontSize(10);
     doc.setFont(undefined, 'normal');
-    doc.text("Dirección del negocio", pageWidth / 2, y, { align: 'center' });
+    doc.text("Dirección de la empresa", pageWidth / 2, y, { align: 'center' });
     
     y += 5;
     doc.text("Tel: 04-1234567 | RUC: 0912345678001", pageWidth / 2, y, { align: 'center' });

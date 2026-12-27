@@ -11,10 +11,11 @@
  * ════════════════════════════════════════════════════════════════
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { FiAlertCircle, FiRotateCcw } from 'react-icons/fi';
 import Logo from './Logo';
 import AdminPageSkeleton from './General/AdminPageSkeleton';
+import { usePageMeta } from '../context/PageMetaContext';
 
 /**
  * PageTemplate - Componente Universal
@@ -29,6 +30,7 @@ import AdminPageSkeleton from './General/AdminPageSkeleton';
  * @param {function} onRetry - Callback para reintentar (opcional)
  * @param {string} theme - Tema visual: "admin" | "business" | "default"
  * @param {string} className - Clases CSS adicionales
+ * @param {boolean} showLoadingContentOnRefresh - Muestra el skeleton durante recargas de datos
  */
 const PageTemplate = ({
   title,
@@ -42,15 +44,35 @@ const PageTemplate = ({
   theme = 'default',
   className = '',
   loadingVariant = 'table',
+  showLoadingContentOnRefresh = false,
 }) => {
+  const hasLoadedContent = useRef(false);
+  const pageMetaContext = usePageMeta();
+  const setPageMeta = pageMetaContext?.setPageMeta;
+  const resetPageMeta = pageMetaContext?.resetPageMeta;
+
+  useEffect(() => {
+    if (!loading) hasLoadedContent.current = true;
+  }, [loading]);
+
+  useEffect(() => {
+    if (!setPageMeta) return undefined;
+    setPageMeta({ title: title || '', subtitle: subtitle || '' });
+    return () => resetPageMeta?.();
+  }, [setPageMeta, resetPageMeta, title, subtitle]);
+
+  const showInitialLoading = loading && (
+    !hasLoadedContent.current || showLoadingContentOnRefresh
+  );
+
   return (
     <div className={`page-template page-template-${theme} ${className}`}>
       {/* HEADER CON TÍTULO Y ACCIONES */}
-      {(title || subtitle || headerAction) && (
+      {(headerAction || (!pageMetaContext && (title || subtitle))) && (
         <div className="page-template-header">
           <div className="page-template-header-content">
-            {title && <h1 className="page-template-title">{title}</h1>}
-            {subtitle && <p className="page-template-subtitle">{subtitle}</p>}
+            {!pageMetaContext && title && <h1 className="page-template-title">{title}</h1>}
+            {!pageMetaContext && subtitle && <p className="page-template-subtitle">{subtitle}</p>}
           </div>
           {headerAction && (
             <div className="page-template-header-actions">
@@ -86,7 +108,7 @@ const PageTemplate = ({
       )}
 
       {/* LOADING STATE */}
-      {loading ? (
+      {showInitialLoading ? (
         loadingContent || (
           theme === 'admin' ? (
             <AdminPageSkeleton variant={loadingVariant} />
@@ -100,7 +122,9 @@ const PageTemplate = ({
         )
       ) : (
         /* CONTENT */
-        <div className="page-template-content">{children}</div>
+        <div className="page-template-content" aria-busy={loading}>
+          {children}
+        </div>
       )}
     </div>
   );

@@ -154,7 +154,7 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
     const selectedBusiness = JSON.parse(localStorage.getItem('selectedBusiness') || 'null');
     const schemaLocal = selectedBusiness?.schemaName;
     try {
-      if (!schemaLocal) throw new Error('No se pudo determinar el schema del negocio');
+      if (!schemaLocal) throw new Error('No se pudo determinar el schema de la empresa');
 
       const res = await fetchWithAuth('/api/auth/validate-jefe-caja', {
         method: 'POST',

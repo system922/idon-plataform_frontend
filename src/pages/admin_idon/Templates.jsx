@@ -141,7 +141,7 @@ export default function AdminTemplatesPage() {
       return;
     }
     if (!formData.business_type_id) {
-      setErrorMsg('Debes seleccionar un tipo de negocio');
+      setErrorMsg('Debes seleccionar un tipo de empresa');
       return;
     }
     if (formData.modules.length === 0) {
@@ -178,7 +178,7 @@ export default function AdminTemplatesPage() {
   };
 
   return (
-    <PageTemplate theme="admin" title="Plantillas por tipo de negocio" subtitle="Gestiona las plantillas de módulos y funcionalidades para cada tipo de negocio" loading={loading} error={errorMsg || ''} onRetry={loadData} headerAction={
+    <PageTemplate theme="admin" title="Plantillas por tipo de empresa" subtitle="Gestiona las plantillas de módulos y funcionalidades para cada tipo de empresa" loading={loading} error={errorMsg || ''} onRetry={loadData} headerAction={
       <button className="admin-btn admin-btn-primary" onClick={openCreateModal}>
         <FiPlus size={16} /> Nueva Plantilla
       </button>
@@ -275,13 +275,13 @@ export default function AdminTemplatesPage() {
               </div>
               
               <div className="admin-form-group">
-                <label>Tipo de Negocio *</label>
+                <label>Tipo de Empresa *</label>
                 <select
                   value={formData.business_type_id}
                   onChange={e => setFormData({ ...formData, business_type_id: e.target.value })}
                   disabled={saving}
                 >
-                  <option value="">Seleccionar tipo de negocio</option>
+                  <option value="">Seleccionar tipo de empresa</option>
                   {businessTypes.map(bt => (
                     <option key={bt.id} value={bt.id}>{bt.name}</option>
                   ))}
@@ -296,7 +296,7 @@ export default function AdminTemplatesPage() {
                     onChange={e => setFormData({ ...formData, is_default: e.target.checked })}
                     disabled={saving}
                   />
-                  <span>Plantilla por defecto para este tipo de negocio</span>
+                  <span>Plantilla por defecto para este tipo de empresa</span>
                 </label>
               </div>
               
@@ -306,7 +306,7 @@ export default function AdminTemplatesPage() {
                 Módulos y Funcionalidades
               </h3>
               <p style={{ fontSize: 12, color: 'var(--admin-text-muted)', marginBottom: 16 }}>
-                Selecciona los módulos y funcionalidades que estarán disponibles para este tipo de negocio.
+                Selecciona los módulos y funcionalidades que estarán disponibles para este tipo de empresa.
               </p>
               
               {allModules.length === 0 ? (

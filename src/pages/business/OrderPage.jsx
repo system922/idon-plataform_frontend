@@ -64,7 +64,6 @@ export default function TakeOrderPageNew() {
 
   async function cargarDatos() {
     try {
-      setGuardando(true);
       const res = await fetchWithAuth('/products');
       const data = await res.json();
       const productosList = Array.isArray(data) ? data : data?.productos ?? data?.data ?? [];
@@ -93,8 +92,6 @@ export default function TakeOrderPageNew() {
       setProductos(productosTransformados);
     } catch {
       setError('Error al cargar productos');
-    } finally {
-      setGuardando(false);
     }
   }
 
@@ -384,7 +381,7 @@ export default function TakeOrderPageNew() {
           unit_price: unitPrice,
           subtotal_base: subtotalBase,
           line_total_base: subtotalBase,
-          line_total: Number(item.is_taxable),
+          line_total: totalConIva,
           tax_rate: ivaUnit,              // ← guardamos el monto de IVA por unidad
           iva_amount: ivaMonto,
           notes: item.notas || null,
@@ -444,11 +441,8 @@ export default function TakeOrderPageNew() {
       if (res.status === 409) {
         const errData = await res.json();
         setError(`${errData.error || 'Conflicto al generar número de orden'}`);
-        setTimeout(() => {
-          setError('');
-          setGuardando(false);
-          isSendingRef.current = false;
-        }, 5000);
+        setGuardando(false);
+        isSendingRef.current = false;
         return;
       }
 
@@ -483,11 +477,8 @@ export default function TakeOrderPageNew() {
 
     } catch (err) {
       setError(err?.message || 'Error al guardar orden');
-      setTimeout(() => {
-        setError('');
-        setGuardando(false);
-        isSendingRef.current = false;
-      }, 5000);
+      setGuardando(false);
+      isSendingRef.current = false;
     }
   }
 

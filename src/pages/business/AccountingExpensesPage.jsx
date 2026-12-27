@@ -248,12 +248,12 @@ export default function AccountingExpensesPage() {
   }, [selectedBusiness]);
 
   // ─── Cargar gastos (compatible con dos formatos de respuesta) ──────────────
-  const loadExpenses = useCallback(async () => {
+  const loadExpenses = useCallback(async ({ silent = false } = {}) => {
     if (!selectedBusiness?.id) {
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     try {
       const params = new URLSearchParams();
@@ -293,7 +293,7 @@ export default function AccountingExpensesPage() {
       setError('Error al cargar los gastos');
       setExpenses([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [selectedBusiness, dateFrom, dateTo, selectedCategory, categories]);
 
@@ -309,7 +309,7 @@ export default function AccountingExpensesPage() {
     }
   }, [loadExpenses, categories]);
 
-  useRealtimeSync('expenses', loadExpenses);
+  useRealtimeSync('expenses', () => { void loadExpenses({ silent: true }); });
 
   // Filtrar por búsqueda local (descripción o referencia)
   const filteredExpenses = expenses.filter(e =>
@@ -353,7 +353,6 @@ export default function AccountingExpensesPage() {
       
       setShowModal(false);
       setEditingExpense(null);
-      loadExpenses();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -367,7 +366,6 @@ export default function AccountingExpensesPage() {
     try {
       const res = await fetchWithAuth(`/api/expenses/${expense.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
-      loadExpenses();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -401,7 +399,7 @@ export default function AccountingExpensesPage() {
       const res = await fetchWithAuth(`/api/expense-categories/${category.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar categoría');
       loadCategories();
-      loadExpenses();
+      loadExpenses({ silent: true });
     } catch (e) {
       setError(e.message);
     }

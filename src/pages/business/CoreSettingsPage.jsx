@@ -1,15 +1,18 @@
 // settings/SettingsPage.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
-import { fetchWithAuth } from '../../config/api';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
 import {
-  FiRefreshCw, FiAlertCircle,
-  FiEdit2, FiSave, FiX, FiCheck,
-  FiMapPin, FiFileText, FiPrinter
+  FiRefreshCw, FiEdit2, FiSave, FiX,
+  FiMapPin, FiFileText, FiPrinter, FiDollarSign
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
+import { useAlert } from '../../components/ConfirmContext';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
+import { invalidatePrinterConfigCache } from '../../services/usePrinterService';
 
 
 // ─── Constantes ───────────────────────────────────────────────────────────────
@@ -23,7 +26,7 @@ const EINV_SYNC = {
 
 const SETTINGS_GROUPS = [
   {
-    group: 'Identidad del negocio',
+    group: 'Identidad de la empresa',
     icon: <FiFileText size={14} />,
     className: 'identity',
     fields: [
@@ -42,6 +45,14 @@ const SETTINGS_GROUPS = [
       { key: 'country', label: 'País' },
       { key: 'phone',   label: 'Teléfono' },
       { key: 'email',   label: 'Email' },
+    ],
+  },
+  {
+    group: 'Moneda',
+    icon: <FiDollarSign size={14} />,
+    className: 'currency',
+    fields: [
+      { key: 'currency_symbol', label: 'Símbolo de moneda' },
     ],
   },
 ];
@@ -113,11 +124,19 @@ const SettingsSkeleton = () => (
 // ─── COMPONENTE PRINCIPAL ────────────────────────────────────────────────────
 
 export default function SettingsPage() {
-  const { user } = useSession();
+  const { selectedBusiness } = useSession();
+  const alert = useAlert();
+  const { hasAccess } = useBusinessNavigation();
+  const canConfigurePrinter = hasAccess('core', 'core.settings', 'update');
+  const [searchParams] = useSearchParams();
+  const businessId = searchParams.get('businessId') || selectedBusiness?.id;
+  const ownerHeaders = useMemo(
+    () => getOwnerBusinessHeaders(businessId),
+    [businessId]
+  );
   const [settings,    setSettings   ] = useState({});
   const [loading,     setLoading    ] = useState(true);
   const [saving,      setSaving     ] = useState({});
-  const [msg,         setMsg        ] = useState(null);
   const [error,       setError      ] = useState(null);
   const [editingGroup, setEditingGroup] = useState(null);
   const [groupValues, setGroupValues] = useState({});
@@ -130,12 +149,11 @@ export default function SettingsPage() {
   const load = async () => {
     setLoading(true);
     setError(null);
-    setMsg(null);
     
     try {
       const [settingsRes, einvRes] = await Promise.all([
-        fetchWithAuth('/settings'),
-        fetchWithAuth('/einvoicing/config').catch(() => null),
+        fetchWithAuth('/settings', { headers: ownerHeaders }),
+        fetchWithAuth('/einvoicing/config', { headers: ownerHeaders }).catch(() => null),
       ]);
       
       const data = await settingsRes.json();
@@ -153,14 +171,7 @@ export default function SettingsPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
-
-  // ── Helpers de feedback ──────────────────────────────────────────────────
-
-  const showMsg = (ok, text) => {
-    setMsg({ ok, text });
-    if (ok) setTimeout(() => setMsg(null), 3000);
-  };
+  useEffect(() => { load(); }, [businessId]);
 
   // ── Edición de grupos ────────────────────────────────────────────────────
 
@@ -184,12 +195,16 @@ export default function SettingsPage() {
 
   const saveGroupEdit = async (groupName, fields) => {
     setSaving(s => ({ ...s, [groupName]: true }));
+    const changedFieldLabels = fields
+      .filter(({ key }) => String(settings[key] ?? '') !== String(groupValues[key] ?? ''))
+      .map(({ label }) => label);
     
     try {
       const savePromises = fields.map(({ key }) => 
         fetchWithAuth(`/settings/${key}`, {
           method: 'PUT',
           body: JSON.stringify({ value: groupValues[key] }),
+          headers: ownerHeaders,
         })
       );
       
@@ -197,7 +212,7 @@ export default function SettingsPage() {
       const failedSave = saveResponses.find(response => !response.ok);
       if (failedSave) {
         const data = await failedSave.json();
-        throw new Error(data.error || 'Error al guardar la configuración del negocio');
+        throw new Error(data.error || 'Error al guardar la configuración de la empresa');
       }
 
       const syncPromises = fields
@@ -206,6 +221,7 @@ export default function SettingsPage() {
           const response = await fetchWithAuth('/einvoicing/config', {
             method: 'PUT',
             body: JSON.stringify({ [EINV_SYNC[key]]: groupValues[key] }),
+            headers: ownerHeaders,
           });
           if (!response.ok) {
             const data = await response.json();
@@ -219,12 +235,20 @@ export default function SettingsPage() {
         newSettings[key] = groupValues[key];
       });
       setSettings(newSettings);
-      
-      showMsg(true, 'Guardado correctamente');
       setEditingGroup(null);
       setGroupValues({});
+      const successMessage = changedFieldLabels.length
+        ? `Cambios guardados en ${groupName.toLowerCase()}: ${changedFieldLabels.join(', ')}.`
+        : `La configuración de ${groupName.toLowerCase()} se guardó correctamente.`;
+      await alert.success(successMessage, `Configuración: ${groupName}`);
     } catch (e) {
-      showMsg(false, e.message || 'Error al guardar');
+      const changedFields = changedFieldLabels.length
+        ? ` (${changedFieldLabels.join(', ')})`
+        : '';
+      await alert.error(
+        `No se pudo guardar la configuración de ${groupName.toLowerCase()}${changedFields}.${e.message ? ` ${e.message}` : ''}`,
+        `Error: ${groupName}`
+      );
     } finally {
       setSaving(s => ({ ...s, [groupName]: false }));
     }
@@ -232,8 +256,10 @@ export default function SettingsPage() {
 
   // ── Edición de impresoras ────────────────────────────────────────────────
 
-  const startPrinterEdit = key =>
-    setPrinterEdit({ key, value: { ...parsePrinter(settings[key]) } });
+  const startPrinterEdit = (key, label) => {
+    if (!canConfigurePrinter) return;
+    setPrinterEdit({ key, label, value: { ...parsePrinter(settings[key]) } });
+  };
 
   const cancelPrinterEdit = () => setPrinterEdit(null);
 
@@ -244,20 +270,34 @@ export default function SettingsPage() {
     }));
 
   const savePrinterEdit = async () => {
-    const { key, value } = printerEdit;
+    if (!canConfigurePrinter || !printerEdit) return;
+    const { key, label, value } = printerEdit;
     setSaving(s => ({ ...s, [key]: true }));
     
     try {
-      await fetchWithAuth(`/settings/${key}`, {
+      const response = await fetchWithAuth(`/settings/${key}`, {
         method: 'PUT',
         body: JSON.stringify({ value: JSON.stringify(value) }),
+        headers: ownerHeaders,
       });
+      if (!response.ok) {
+        const data = await response.json();
+        throw new Error(data.error || data.message || `No se pudo guardar ${label.toLowerCase()}.`);
+      }
+
+      invalidatePrinterConfigCache(businessId, key);
       
       setSettings(s => ({ ...s, [key]: JSON.stringify(value) }));
-      showMsg(true, 'Guardado correctamente');
       setPrinterEdit(null);
+      await alert.success(
+        `La configuración de ${label.toLowerCase()} se guardó correctamente.`,
+        `Configuración: ${label}`
+      );
     } catch (e) {
-      showMsg(false, e.message || 'Error al guardar');
+      await alert.error(
+        `No se pudo guardar la configuración de ${label.toLowerCase()}.${e.message ? ` ${e.message}` : ''}`,
+        `Error: ${label}`
+      );
     } finally {
       setSaving(s => ({ ...s, [key]: false }));
     }
@@ -294,8 +334,8 @@ export default function SettingsPage() {
     return (
       <PageTemplate
         title="Configuración"
-        subtitle="Datos generales y configuración del negocio"
-        className="cfg-settings-template"
+        subtitle="Datos generales y configuración de la empresa"
+        className="cfg-settings-template compact-page-template"
         loading={false}
         headerAction={refreshButton}
       >
@@ -307,20 +347,13 @@ export default function SettingsPage() {
   return (
     <PageTemplate
       title="Configuración"
-      subtitle="Datos generales y configuración del negocio"
-      className="cfg-settings-template"
+      subtitle="Datos generales y configuración de la empresa"
+      className="cfg-settings-template compact-page-template"
       loading={loading}
       error={error}
       onRetry={load}
       headerAction={refreshButton}
     >
-      {msg && (
-        <div className={`settings-toast ${msg.ok ? 'ok' : 'fail'}`}>
-          {msg.ok ? <FiCheck size={15} /> : <FiAlertCircle size={15} />}
-          {msg.text}
-        </div>
-      )}
-
       <div className="cfg-settings">
         <div className="cfg-settings-grid">
           {SETTINGS_GROUPS.map(({ group, icon, className, fields }) => {
@@ -401,6 +434,7 @@ export default function SettingsPage() {
           })}
         </div>
 
+        {canConfigurePrinter && (
         <section className="cfg-panel cfg-printing-panel">
           <header className="cfg-panel-header">
             <div className="cfg-panel-heading">
@@ -448,7 +482,7 @@ export default function SettingsPage() {
                           size="sm"
                           icon={<FiEdit2 size={13} />}
                           className="cfg-edit-btn"
-                          onClick={() => startPrinterEdit(key)}
+                          onClick={() => startPrinterEdit(key, label)}
                           disabled={saving[key]}
                         >
                           Editar
@@ -490,6 +524,7 @@ export default function SettingsPage() {
             })}
           </div>
         </section>
+        )}
       </div>
     </PageTemplate>
   );

@@ -92,7 +92,6 @@ export default function DashboardBusinessSelector({ onBusinessChange }) {
 
     if (result.success) {
       if (onBusinessChange) onBusinessChange(business);
-      else window.location.reload(); // todavía recarga para refrescar toda la app
     } else {
       console.error('Error selecting business from SessionContext:', result.error);
     }
@@ -120,9 +119,9 @@ export default function DashboardBusinessSelector({ onBusinessChange }) {
           <FiHome size={16}/>
         </div>
         <div style={{ flex: 1, textAlign: 'left', minWidth: 0 }}>
-          <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 2 }}>Mi Negocio</div>
+          <div style={{ fontSize: 10, color: 'rgba(255,255,255,.4)', textTransform: 'uppercase', letterSpacing: '.5px', marginBottom: 2 }}>Mi empresa</div>
           <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {switching ? 'Cambiando...' : (selectedBusiness?.name || 'Selecciona un negocio')}
+            {switching ? 'Cambiando...' : (selectedBusiness?.name || 'Selecciona una empresa')}
           </div>
         </div>
         <FiChevronDown size={16} style={{ color: 'rgba(255,255,255,.4)', transition: 'transform .2s', transform: isOpen ? 'rotate(180deg)' : 'none', flexShrink: 0 }}/>

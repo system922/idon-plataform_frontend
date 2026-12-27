@@ -1,4 +1,18 @@
 import React from 'react';
+import { FiSave } from 'react-icons/fi';
+
+export const ModalSaveActionContext = React.createContext(false);
+
+const getTextContent = (children) =>
+  React.Children.toArray(children)
+    .map((child) => {
+      if (typeof child === 'string' || typeof child === 'number') {
+        return String(child);
+      }
+
+      return React.isValidElement(child) ? getTextContent(child.props.children) : '';
+    })
+    .join(' ');
 
 /**
  * Componente de botón reutilizable
@@ -164,6 +178,12 @@ export const IconTextButton = ({
   iconPosition = 'left',
   ...rest
 }) => {
+  const isInModal = React.useContext(ModalSaveActionContext);
+  const buttonText = getTextContent(children);
+  const saveActionIcon = isInModal && /\b(?:guardar|guardando|modificar|modificando|actualizar|actualizando)\w*\b/i.test(buttonText)
+    ? <FiSave size={14} />
+    : icon;
+
   return (
     <Button
       variant={variant}
@@ -181,9 +201,9 @@ export const IconTextButton = ({
       ariaLabel={ariaLabel}
       {...rest}
     >
-      {iconPosition === 'left' && icon}
+      {iconPosition === 'left' && saveActionIcon}
       {children}
-      {iconPosition === 'right' && icon}
+      {iconPosition === 'right' && saveActionIcon}
     </Button>
   );
 };

@@ -4,16 +4,86 @@ import axios from 'axios';
 const API_URL = process.env.REACT_APP_API_BASE;
 const cleanBaseURL = API_URL.replace(/\/+$/, '');
 
-// access + refresh
-const TOKEN_KEY = 'auth_token';
-const REFRESH_TOKEN_KEY = 'refresh_token';
-const BUSINESS_ID_KEY = 'business_id';
-const SCHEMA_NAME_KEY = 'schema_name';
+const NETWORK_ERROR_MESSAGES = {
+  offline: 'Sin conexión a internet. Revisa tu red e intenta nuevamente.',
+  unavailable: 'No se pudo conectar con el servidor. Intenta nuevamente en unos momentos.',
+  timeout: 'La conexión tardó demasiado. Intenta nuevamente.',
+  server: 'El servidor tuvo un problema al procesar la solicitud. Intenta nuevamente más tarde.',
+};
+
+export const getApiErrorMessage = (
+  error,
+  fallback = 'No se pudo completar la solicitud. Intenta nuevamente.'
+) => {
+  const message = String(error?.message || '');
+  if (error?.response) {
+    if (error.response.status >= 500) {
+      return NETWORK_ERROR_MESSAGES.server;
+    }
+
+    return error.response.data?.message ||
+      error.response.data?.error ||
+      message ||
+      fallback;
+  }
+
+  const isNetworkError = Boolean(
+    error?.isAxiosError ||
+    error?.request ||
+    error?.code === 'ERR_NETWORK' ||
+    /network error/i.test(message)
+  );
+  if (
+    typeof navigator !== 'undefined' &&
+    navigator.onLine === false &&
+    isNetworkError
+  ) {
+    return NETWORK_ERROR_MESSAGES.offline;
+  }
+
+  if (
+    error?.code === 'ECONNABORTED' ||
+    error?.code === 'ETIMEDOUT' ||
+    /timeout|timed out/i.test(message)
+  ) {
+    return NETWORK_ERROR_MESSAGES.timeout;
+  }
+
+  if (isNetworkError) {
+    return NETWORK_ERROR_MESSAGES.unavailable;
+  }
+
+  return message || fallback;
+};
+
+const LEGACY_SESSION_KEYS = [
+  'auth_token',
+  'refresh_token',
+  'business_id',
+  'schema_name',
+];
+
+let currentBusinessContext = { businessId: null, schemaName: null };
+let inactiveSessionHandled = false;
+let sessionRefreshPromise = null;
+let refreshAllowed = true;
+let refreshFailureHandled = false;
+
+const clearStoredSessionData = () => {
+  try {
+    LEGACY_SESSION_KEYS.forEach(key => sessionStorage.removeItem(key));
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
+};
+
+clearStoredSessionData();
 
 // ─── RUTAS PÚBLICAS (no requieren autenticación) ──────────────
 const PUBLIC_PATHS = [
   '/auth/login',
   '/auth/refresh',
+  '/auth/logout',
   '/auth/validate-reset-token',
   '/auth/reset-password', 
   '/auth/forgot-password', 
@@ -33,89 +103,49 @@ const isPublicRequest = (url = '') => {
   );
 };
 
-// ─── FUNCIONES PARA TOKEN ──────────────────────────────────────────
+export const shouldSuppressPermissionDeniedToast = (
+  headers,
+  method = 'GET',
+  forceToast = false
+) => {
+  if (forceToast) return false;
 
-const getStoredToken = () => {
-  try {
-    return sessionStorage.getItem(TOKEN_KEY);
-  } catch {
-    return null;
-  }
-};
+  const getHeader = name => {
+    if (typeof headers?.get === 'function') return headers.get(name);
+    if (!headers || typeof headers !== 'object') return null;
+    const headerName = Object.keys(headers).find(
+      key => key.toLowerCase() === name.toLowerCase()
+    );
+    return headerName ? headers[headerName] : null;
+  };
 
-const setStoredToken = (token) => {
-  try {
-    if (token) {
-      sessionStorage.setItem(TOKEN_KEY, token);
-    } else {
-      sessionStorage.removeItem(TOKEN_KEY);
-    }
-  } catch (error) {
-    console.error('❌ Error guardando token:', error);
+  const requestBusinessId = getHeader('X-Business-ID') ||
+    currentBusinessContext.businessId;
+  const requestMethod = String(method || 'GET').toUpperCase();
+  if (!['POST', 'PUT', 'PATCH', 'DELETE'].includes(requestMethod)) {
+    return true;
   }
-};
+  if (requestBusinessId) return false;
 
-const getStoredRefreshToken = () => {
-  try {
-    return sessionStorage.getItem(REFRESH_TOKEN_KEY);
-  } catch {
-    return null;
-  }
-};
-
-const setStoredRefreshToken = (token) => {
-  try {
-    if (token) {
-      sessionStorage.setItem(REFRESH_TOKEN_KEY, token);
-    } else {
-      sessionStorage.removeItem(REFRESH_TOKEN_KEY);
-    }
-  } catch (error) {
-    console.error('❌ Error guardando refresh token:', error);
-  }
+  return !currentBusinessContext.businessId;
 };
 
 const clearStoredTokens = () => {
+  clearStoredSessionData();
+  currentBusinessContext = { businessId: null, schemaName: null };
+  refreshAllowed = false;
   try {
-    sessionStorage.removeItem(TOKEN_KEY);
-    sessionStorage.removeItem(REFRESH_TOKEN_KEY);
-    sessionStorage.removeItem(BUSINESS_ID_KEY);
-    sessionStorage.removeItem(SCHEMA_NAME_KEY);
-  } catch (error) {
-    console.error('❌ Error limpiando tokens:', error);
-  }
-};
-
-// ─── VERIFICAR SI EL TOKEN ES VÁLIDO ──────────────────────────────
-
-export const hasValidToken = () => {
-  const token = getStoredToken();
-  if (!token) return false;
-  
-  try {
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    const exp = payload.exp * 1000;
-    return Date.now() < exp;
+    sessionStorage.removeItem('activeBranchId');
+    sessionStorage.removeItem('activeBranches');
+    sessionStorage.removeItem('activeEmissionPointId');
   } catch {
-    return false;
+    // sessionStorage may be unavailable in restricted browser contexts.
   }
 };
+
+export const hasValidToken = () => false;
 
 // ─── VARIABLES DE ESTADO ──────────────────────────────────────────
-
-let isRefreshing = false;
-let failedQueue = [];
-
-const processQueue = (error, token = null) => {
-  failedQueue.forEach(prom => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(token);
-    }
-  });
-  failedQueue = [];
-};
 
 // ─── CREAR INSTANCIA DE AXIOS ──────────────────────────────────
 
@@ -124,9 +154,85 @@ export const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
+    'X-IDON-Request': '1',
   },
-  withCredentials: false,
+  withCredentials: true,
   timeout: 30000,
+});
+
+export const refreshSession = () => {
+  if (!refreshAllowed) {
+    const error = new Error('La sesión ya no está activa');
+    error.code = 'SESSION_REFRESH_DISABLED';
+    return Promise.reject(error);
+  }
+
+  if (!sessionRefreshPromise) {
+    sessionRefreshPromise = api.post('/auth/refresh')
+      .then(response => {
+        if (!response.data?.ok && !response.data?.success) {
+          throw new Error('El servidor no confirmó la renovación de sesión');
+        }
+        refreshFailureHandled = false;
+        return response.data;
+      })
+      .catch(error => {
+        if ([401, 403].includes(error.response?.status) && !refreshFailureHandled) {
+          refreshFailureHandled = true;
+          clearStoredTokens();
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('auth:logout'));
+          }
+        }
+        throw error;
+      })
+      .finally(() => {
+        sessionRefreshPromise = null;
+      });
+  }
+  return sessionRefreshPromise;
+};
+
+api.interceptors.request.use((config) => {
+  let activeBranchId = null;
+  let activeEmissionPointId = null;
+  try {
+    activeBranchId = sessionStorage.getItem('activeBranchId');
+    activeEmissionPointId = sessionStorage.getItem('activeEmissionPointId');
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
+
+  if (activeBranchId || activeEmissionPointId) {
+    config.headers = config.headers || {};
+    if (activeBranchId) config.headers['X-Branch-Id'] = activeBranchId;
+    if (activeEmissionPointId) {
+      config.headers['X-Emission-Point-Id'] = activeEmissionPointId;
+    }
+  }
+
+  config.headers = config.headers || {};
+  config.headers['X-IDON-Request'] = '1';
+  const ownerContext = config.headers.get?.('X-Owner-Context') ??
+    config.headers['X-Owner-Context'] ??
+    config.headers['x-owner-context'];
+  const headersToRemove = ['Authorization', 'X-DB-Name'];
+  if (String(ownerContext).toLowerCase() !== 'true') {
+    headersToRemove.push('X-Business-ID');
+  }
+  headersToRemove.forEach(headerName => {
+    if (typeof config.headers.delete === 'function') {
+      config.headers.delete(headerName);
+    } else {
+      Object.keys(config.headers).forEach(key => {
+        if (key.toLowerCase() === headerName.toLowerCase()) {
+          delete config.headers[key];
+        }
+      });
+    }
+  });
+
+  return config;
 });
 
 // ─── INTERCEPTOR DE RESPONSE ─────────────────────────────────────
@@ -136,6 +242,44 @@ api.interceptors.response.use(
     return response;
   },
   async (error) => {
+    if (!error.response && error.code !== 'ERR_CANCELED') {
+      error.message = getApiErrorMessage(error);
+    }
+
+    if (
+      error.response?.data?.code === 'BUSINESS_USER_INACTIVE' &&
+      typeof window !== 'undefined'
+    ) {
+      if (!inactiveSessionHandled) {
+        inactiveSessionHandled = true;
+        clearStoredTokens();
+        window.dispatchEvent(new CustomEvent('auth:user-inactive'));
+      }
+      return Promise.reject(error);
+    }
+
+    const isNoBranchAssigned =
+      error.response?.data?.code === 'NO_BRANCH_ASSIGNED';
+    if (
+      error.response?.status === 403 &&
+      error.config?.suppressPermissionDeniedToast !== true &&
+      !isNoBranchAssigned &&
+      typeof window !== 'undefined' &&
+      !shouldSuppressPermissionDeniedToast(
+        error.config?.headers,
+        error.config?.method,
+        error.config?.showPermissionDeniedToast
+      )
+    ) {
+      const body = error.response.data;
+      window.dispatchEvent(new CustomEvent('idon:permission-denied', {
+        detail: {
+          message: body?.message || body?.error ||
+            'No tienes permiso para realizar esta acción.',
+        },
+      }));
+    }
+
     if (!error.config) {
       return Promise.reject(error);
     }
@@ -155,59 +299,15 @@ api.interceptors.response.use(
         !originalRequest._retry && 
         !originalRequest.url?.includes('/auth/login') &&
         !originalRequest.url?.includes('/auth/refresh')) {
-            
-      if (isRefreshing) {
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
-        })
-          .then(token => {
-            originalRequest.headers.Authorization = `Bearer ${token}`;
-            return api(originalRequest);
-          })
-          .catch(err => Promise.reject(err));
-      }
+      if (!refreshAllowed) return Promise.reject(error);
 
       originalRequest._retry = true;
-      isRefreshing = true;
 
       try {
-        const storedRefreshToken = getStoredRefreshToken();
-                
-        if (!storedRefreshToken) {
-          throw new Error('No hay refresh token disponible');
-        }
-
-        const response = await api.post('/auth/refresh', { 
-          refreshToken: storedRefreshToken 
-        });        
-        
-        const newToken = response.data?.data?.token || response.data?.token;
-        const newRefreshToken = response.data?.data?.refreshToken || response.data?.refreshToken;
-        
-        if (newToken) {
-          setAuthToken(newToken);
-          
-          if (newRefreshToken) {
-            setStoredRefreshToken(newRefreshToken);
-          }
-                    
-          processQueue(null, newToken);
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return api(originalRequest);
-        } else {
-          throw new Error('No se recibió nuevo token');
-        }
+        await refreshSession();
+        return api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
-        removeAuthToken();
-        clearRefreshToken();
-        
-        // SOLO DISPARAR EVENTO, NO REDIRIGIR
-        window.dispatchEvent(new CustomEvent('auth:logout'));
-        
         return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
       }
     }
 
@@ -215,68 +315,38 @@ api.interceptors.response.use(
   }
 );
 
-// ─── SETTERS PARA TOKEN ──────────────────────────────────────
-
-export const setAuthToken = (token) => {
-  if (token) {
-    setStoredToken(token);
-    api.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-  } else {
-    setStoredToken(null);
-    delete api.defaults.headers.common['Authorization'];
-  }
+export const setAuthToken = () => {
+  inactiveSessionHandled = false;
+  refreshFailureHandled = false;
+  refreshAllowed = true;
 };
-
-export const removeAuthToken = () => {
-  setStoredToken(null);
-  delete api.defaults.headers.common['Authorization'];
-};
-
-export const getCurrentToken = () => {
-  const storedToken = getStoredToken();
-  if (storedToken) {
-    api.defaults.headers.common['Authorization'] = `Bearer ${storedToken}`;
-    return storedToken;
-  }
-  return null;
-};
-
-// ─── REFRESH TOKEN ────────────────────────────────────────────
-
-export const getRefreshToken = getStoredRefreshToken;
-export const setRefreshToken = setStoredRefreshToken;
-export const clearRefreshToken = () => {
-  setStoredRefreshToken(null);
-};
+export const removeAuthToken = () => clearStoredTokens();
+export const getCurrentToken = () => null;
+export const getRefreshToken = () => null;
+export const setRefreshToken = () => {};
+export const clearRefreshToken = () => {};
 
 // ─── BUSINESS CONTEXT ──────────────────────────────────────────
 
 export const setBusinessContext = (businessId, schemaName) => {
-  if (businessId) {
-    api.defaults.headers.common['X-Business-ID'] = businessId;
-    sessionStorage.setItem(BUSINESS_ID_KEY, businessId);
-  } else {
-    delete api.defaults.headers.common['X-Business-ID'];
-    sessionStorage.removeItem(BUSINESS_ID_KEY);
-  }
-  if (schemaName) {
-    api.defaults.headers.common['X-DB-Name'] = schemaName;
-    sessionStorage.setItem(SCHEMA_NAME_KEY, schemaName);
-  } else {
-    delete api.defaults.headers.common['X-DB-Name'];
-    sessionStorage.removeItem(SCHEMA_NAME_KEY);
-  }
+  currentBusinessContext = {
+    businessId: businessId ? String(businessId) : null,
+    schemaName: schemaName || null,
+  };
 };
 
 export const getBusinessContext = () => {
-  try {
-    const businessId = sessionStorage.getItem(BUSINESS_ID_KEY);
-    const schemaName = sessionStorage.getItem(SCHEMA_NAME_KEY);
-    return { businessId, schemaName };
-  } catch {
-    return { businessId: null, schemaName: null };
-  }
+  return { ...currentBusinessContext };
 };
+
+export const getOwnerBusinessHeaders = (businessId) => (
+  businessId
+    ? {
+        'X-Owner-Context': 'true',
+        'X-Business-ID': String(businessId),
+      }
+    : {}
+);
 
 // ─── FUNCIONES PARA ADMIN ──────────────────────────────────────
 

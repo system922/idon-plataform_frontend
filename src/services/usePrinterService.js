@@ -4,13 +4,75 @@ import { useSession } from '../context/SessionContext';
 import { fetchWithAuth } from '../config/api';
 import qz from 'qz-tray';
 
-export function usePrinterService() {
+const PRINTER_CONFIG_CACHE_TTL_MS = 5 * 60 * 1000;
+const printerConfigCache = new Map();
+const printerConfigRequests = new Map();
+const printerConfigVersions = new Map();
+
+export function resolveConfiguredPrinterName(configuredName, discoveredPrinters) {
+  const printerNames = (Array.isArray(discoveredPrinters) ? discoveredPrinters : [])
+    .map(printer => typeof printer === 'string' ? printer : printer?.name)
+    .filter(name => typeof name === 'string' && name.trim())
+    .map(name => name.trim());
+
+  if (printerNames.length === 0) {
+    throw new Error(
+      'QZ Tray está conectado, pero no detecta impresoras instaladas. Instala o conecta una impresora antes de imprimir.'
+    );
+  }
+
+  const requestedName = typeof configuredName === 'string'
+    ? configuredName.trim()
+    : '';
+  if (!requestedName) {
+    throw new Error(
+      'No hay una impresora de tickets configurada. Configúrala en Ajustes > Impresión.'
+    );
+  }
+
+  const printerName = printerNames.find(
+    name => name.toLocaleLowerCase() === requestedName.toLocaleLowerCase()
+  );
+  if (!printerName) {
+    throw new Error(
+      `La impresora configurada "${requestedName}" no coincide con ninguna detectada. Disponibles: ${printerNames.join(', ')}. Corrige el nombre en Ajustes > Impresión.`
+    );
+  }
+
+  return printerName;
+}
+
+export function invalidatePrinterConfigCache(businessId, printerKey) {
+  const cacheKey = `${businessId || 'default'}:${printerKey}`;
+  printerConfigCache.delete(cacheKey);
+  printerConfigRequests.delete(cacheKey);
+  printerConfigVersions.set(
+    cacheKey,
+    (printerConfigVersions.get(cacheKey) || 0) + 1
+  );
+}
+
+export function usePrinterService({ enabled = false } = {}) {
   const { user, selectedBusiness } = useSession();
+  const businessId = selectedBusiness?.id || user?.businessId || 'default';
 
   /**
    * Obtiene configuración de impresora desde BD
    */
   const getPrinterConfig = useCallback(async (printerKey = 'printer_main') => {
+    if (!enabled) return null;
+    const cacheKey = `${businessId}:${printerKey}`;
+    const cacheVersion = printerConfigVersions.get(cacheKey) || 0;
+    const cached = printerConfigCache.get(cacheKey);
+    if (cached && Date.now() - cached.timestamp < PRINTER_CONFIG_CACHE_TTL_MS) {
+      return cached.value;
+    }
+
+    if (printerConfigRequests.has(cacheKey)) {
+      return printerConfigRequests.get(cacheKey);
+    }
+
+    const request = (async () => {
     try {
       const res = await fetchWithAuth(`/settings/${printerKey}`);
       if (!res.ok) {
@@ -22,18 +84,32 @@ export function usePrinterService() {
 
       if (typeof value === 'string') {
         try {
-          return JSON.parse(value);
+          const config = JSON.parse(value);
+          if ((printerConfigVersions.get(cacheKey) || 0) === cacheVersion) {
+            printerConfigCache.set(cacheKey, {
+              timestamp: Date.now(),
+              value: config,
+            });
+          }
+          return config;
         } catch {
           return getDefaultPrinter(printerKey);
         }
       }
 
       if (value && typeof value === 'object') {
-        return {
+        const config = {
           name: value.name || getDefaultPrinterName(printerKey),
           width: value.width || getDefaultPrinterWidth(printerKey),
           footer: value.footer || '',
         };
+        if ((printerConfigVersions.get(cacheKey) || 0) === cacheVersion) {
+          printerConfigCache.set(cacheKey, {
+            timestamp: Date.now(),
+            value: config,
+          });
+        }
+        return config;
       }
 
       return getDefaultPrinter(printerKey);
@@ -41,7 +117,20 @@ export function usePrinterService() {
       console.error('Error obteniendo configuración de impresora:', error);
       return getDefaultPrinter(printerKey);
     }
-  }, []);
+    })();
+
+    printerConfigRequests.set(cacheKey, request);
+    request.then(() => {
+      if (printerConfigRequests.get(cacheKey) === request) {
+        printerConfigRequests.delete(cacheKey);
+      }
+    }, () => {
+      if (printerConfigRequests.get(cacheKey) === request) {
+        printerConfigRequests.delete(cacheKey);
+      }
+    });
+    return request;
+  }, [businessId, enabled]);
 
   const getDefaultPrinterName = (key) => 'POS-58';
   const getDefaultPrinterWidth = (key) => key === 'printer_main' ? 42 : 32;
@@ -51,6 +140,21 @@ export function usePrinterService() {
     width: getDefaultPrinterWidth(key),
     footer: '',
   });
+
+  const resolveAvailablePrinter = useCallback(async configuredName => {
+    if (!qz.websocket.isActive()) {
+      throw new Error('QZ Tray no está conectado');
+    }
+
+    const printers = await qz.printers.find();
+    return resolveConfiguredPrinterName(configuredName, printers);
+  }, []);
+
+  const validatePrinter = useCallback(async (printerKey = 'printer_main') => {
+    if (!enabled) return false;
+    const printerConfig = await getPrinterConfig(printerKey);
+    return resolveAvailablePrinter(printerConfig?.name);
+  }, [enabled, getPrinterConfig, resolveAvailablePrinter]);
 
   /**
    * Genera un ticket formateado según el tipo
@@ -92,6 +196,9 @@ export function usePrinterService() {
       case 'credit-note':
         content = formatCreditNoteTicket(data, paperWidth);
         break;
+      case 'credit-voucher':
+        content = formatCreditVoucherTicket(data, paperWidth);
+        break;
       case 'credit-receivable':
         content = formatCreditReceivableTicket(data, paperWidth);
         break;
@@ -99,19 +206,23 @@ export function usePrinterService() {
         throw new Error(`Template '${template}' no reconocido`);
     }
 
-    return { printerName, content };
+    return { printerName, content: normalizePrinterText(content) };
   }, []);
 
   /**
    * Envía el ticket a imprimir
    */
   const printTicket = useCallback(async (printerName, content, openDrawer = false) => {
+    if (!enabled) {
+      return { success: false, error: 'No tienes permiso para imprimir en esta pantalla' };
+    }
     if (!qz.websocket.isActive()) {
       return { success: false, error: 'QZ Tray no está conectado' };
     }
 
     const sendTo = async (name) => {
-      const config = qz.configs.create(name);
+      const availableName = await resolveAvailablePrinter(name);
+      const config = qz.configs.create(availableName);
       const commands = [
         String.fromCharCode(27) + '@',
         ...(openDrawer ? [String.fromCharCode(27) + 'p' + String.fromCharCode(0) + String.fromCharCode(25) + String.fromCharCode(250)] : []),
@@ -128,12 +239,15 @@ export function usePrinterService() {
     } catch (err) {
       return { success: false, error: err.message };
     }
-  }, []);
+  }, [enabled, resolveAvailablePrinter]);
 
   /**
    * Imprime directamente
    */
   const print = useCallback(async (printerKey, template, data, openDrawer = false) => {
+    if (!enabled) {
+      return { success: false, error: 'No tienes permiso para imprimir en esta pantalla' };
+    }
     try {
       const printerConfig = await getPrinterConfig(printerKey);
 
@@ -160,12 +274,15 @@ export function usePrinterService() {
     } catch (error) {
       return { success: false, error: error.message };
     }
-  }, [getPrinterConfig, formatTicket, printTicket]);
+  }, [enabled, getPrinterConfig, formatTicket, printTicket]);
 
   /**
    * Abre el cajón
    */
   const openCashDrawer = useCallback(async () => {
+    if (!enabled) {
+      return { success: false, error: 'No tienes permiso para abrir el cajón en esta pantalla' };
+    }
     if (!qz.websocket.isActive()) {
       return { success: false, error: 'QZ Tray no está conectado' };
     }
@@ -188,7 +305,7 @@ export function usePrinterService() {
     } catch (err) {
       return { success: false, error: err.message };
     }
-  }, [getPrinterConfig]);
+  }, [enabled, getPrinterConfig]);
 
   return {
     getPrinterConfig,
@@ -196,12 +313,25 @@ export function usePrinterService() {
     printTicket,
     print,
     openCashDrawer,
+    validatePrinter,
   };
 }
 
 // ============================================================
 // UTILIDADES DE FORMATO
 // ============================================================
+
+export function normalizePrinterText(value) {
+  return String(value ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[–—−]/g, '-')
+    .replace(/[“”]/g, '"')
+    .replace(/[‘’]/g, "'")
+    .replace(/═/g, '=')
+    .replace(/·/g, '.')
+    .replace(/[^\x00-\x7F]/g, '');
+}
 
 function padCenter(text, width) {
   const padding = Math.max(0, width - text.length);
@@ -625,6 +755,8 @@ function formatInvoiceTicket(data, width = 42) {
     recibido    = 0,
     cambio      = 0,
     metodoPago  = null,
+    paymentTermDays = null,
+    vencimiento = null,
     printerFooter,
   } = data;
 
@@ -667,6 +799,15 @@ function formatInvoiceTicket(data, width = 42) {
   if (customer?.name) t += `CLIENTE: ${customer.name}\n`;
   if (customer?.id)   t += `RUC/CI: ${customer.id}\n`;
   if (invoice?.date)  t += `F. Emisión: ${formatDate(invoice.date, 'short')}\n`;
+  const isCreditInvoice = ['credit', 'credito', 'por_cobrar', 'account']
+    .includes(String(metodoPago || '').toLowerCase());
+  if (!isCreditInvoice && Number(paymentTermDays) > 0) {
+    const unit = Number(paymentTermDays) === 1 ? 'día' : 'días';
+    t += `PLAZO DE PAGO: ${paymentTermDays} ${unit}\n`;
+  }
+  if (!isCreditInvoice && vencimiento) {
+    t += `VENCE: ${formatDate(vencimiento, 'short')}\n`;
+  }
   if (invoice?.remission_guide) t += `Guía Rem.: ${invoice.remission_guide}\n`;
   t += sep + '\n';
 
@@ -694,10 +835,11 @@ function formatInvoiceTicket(data, width = 42) {
   const mW    = 12;
   const labW  = width - mW;
   const row   = (label, val) => padRight(label, labW) + padLeft(formatMoney(val), mW) + '\n';
+  const vatRate = Number(taxRate) || 0;
+  const vatLabel = vatRate ? `${Math.round(vatRate > 1 ? vatRate : vatRate * 100)}%` : '15%';
 
   const hasSplit = (subtotal_15 + subtotal_0) > 0;
   if (hasSplit) {
-    const vatLabel = taxRate ? `${Math.round(taxRate * 100)}%` : '15%';
     t += row(`SUBTOTAL ${vatLabel}:`, subtotal_15 || 0);
     t += row('SUBTOTAL 0%:',         subtotal_0  || 0);
   }
@@ -711,17 +853,18 @@ function formatInvoiceTicket(data, width = 42) {
   const totalDescuentoFact = discountLinesFact.reduce((s, d) => s + d.amount, 0);
   t += row('SUBTOTAL:', subtotal || (subtotal_15 + subtotal_0 - totalDescuentoFact));
   if (tax > 0) {
-    const vatLabel = taxRate ? `${Math.round(taxRate * 100)}%` : '15%';
     t += row(`IVA ${vatLabel}:`, tax);
   }
   t += row('VALOR TOTAL:', total);
   t += line + '\n';
 
-  if (payment) {
+  if (payment && !isCreditInvoice) {
     t += padCenter('FORMA DE PAGO', width) + '\n';
     t += sep + '\n';
     if (payment.cash  !== undefined) t += row('  Efectivo:',        payment.cash  || 0);
     if (payment.card  !== undefined) t += row('  Tarjeta Créd/Déb:', payment.card || 0);
+    if (payment.transfer !== undefined) t += row('  Transferencia:', payment.transfer || 0);
+    if (payment.voucher !== undefined) t += row('  Voucher crédito:', payment.voucher || 0);
     if (payment.other !== undefined) t += row('  Otros:',           payment.other || 0);
     t += line + '\n';
   }
@@ -1257,6 +1400,7 @@ function formatCreditNoteTicket(data, width = 42) {
     reason      = '',
     items       = [],
     subtotal    = 0,
+    discount    = 0,
     iva         = 0,
     total       = 0,
     printerFooter,
@@ -1279,6 +1423,16 @@ function formatCreditNoteTicket(data, width = 42) {
   t += padCenter('*** NOTA DE CREDITO ***', width) + '\n';
   t += padCenter(`No. ${creditNote.number || 'N/A'}`, width) + '\n';
   t += sep + '\n';
+  if (creditNote?.authorization_number) {
+    t += `AUTORIZACION SRI: ${creditNote.authorization_number}\n`;
+  }
+  if (creditNote?.authorization_date) {
+    t += `FECHA AUTORIZACION: ${formatDate(creditNote.authorization_date, 'long')}\n`;
+  }
+  if (creditNote?.access_key) {
+    t += 'CLAVE DE ACCESO:\n';
+    wrap(creditNote.access_key, width).forEach(l => (t += l + '\n'));
+  }
 
   if (customer?.name)               t += `CLIENTE: ${customer.name}\n`;
   if (customer?.id)                 t += `RUC/CI:  ${customer.id}\n`;
@@ -1301,7 +1455,10 @@ function formatCreditNoteTicket(data, width = 42) {
       const qty   = Number(item.quantity ?? item.qty ?? 1);
       const desc  = String(item.description || 'Producto').toUpperCase();
       const price = Number(item.unit_price ?? item.price ?? 0);
-      const tot   = Number(item.subtotal   ?? qty * price);
+      const base = Number(item.subtotal ?? qty * price);
+      const discountAmount = Number(item.discount_amount ?? item.discount_credited ?? 0);
+      const ivaAmount = Number(item.iva_amount ?? item.iva_credited ?? 0);
+      const tot = Math.round((base - discountAmount + ivaAmount + Number.EPSILON) * 100) / 100;
 
       const descLines = wrap(desc, dW);
       t += padLeft(String(qty), qW) + ' ' + padRight(descLines[0] || '', dW) + ' ' + padLeft(formatMoney(price), pW) + ' ' + padLeft(formatMoney(tot), tW) + '\n';
@@ -1317,7 +1474,8 @@ function formatCreditNoteTicket(data, width = 42) {
   const row  = (label, val) => padRight(label, labW) + padLeft(formatMoney(val), mW) + '\n';
 
   t += row('SUBTOTAL:', subtotal);
-  t += row('IVA 15%:',  iva);
+  t += row('DESCUENTO:', discount);
+  t += row('IVA:', iva);
   t += line + '\n';
   t += row('TOTAL A ACREDITAR:', total);
   t += line + '\n';
@@ -1327,6 +1485,40 @@ function formatCreditNoteTicket(data, width = 42) {
   t += line + '\n\n';
 
   return t;
+}
+
+function formatCreditVoucherTicket(data, width = 42) {
+  const { bizInfo, voucher = {}, customer = {}, creditNote = {}, printerFooter } = data;
+  const line = '='.repeat(width);
+  const sep = '-'.repeat(width);
+  const labelWidth = Math.max(10, width - 12);
+  const row = (label, value) =>
+    padRight(label, labelWidth) + padLeft(formatMoney(value), 12) + '\n';
+  let ticket = '';
+
+  if (bizInfo?.trade_name) {
+    wrap(String(bizInfo.trade_name).toUpperCase(), width)
+      .forEach(text => { ticket += padCenter(text, width) + '\n'; });
+  }
+  if (bizInfo?.company_name && bizInfo.company_name !== bizInfo.trade_name) {
+    wrap(bizInfo.company_name, width)
+      .forEach(text => { ticket += padCenter(text, width) + '\n'; });
+  }
+  if (bizInfo?.ruc) ticket += padCenter(`RUC: ${bizInfo.ruc}`, width) + '\n';
+  ticket += line + '\n';
+  ticket += padCenter('VOUCHER DE CRÉDITO', width) + '\n';
+  ticket += sep + '\n';
+  ticket += `Código: ${voucher.code || '—'}\n`;
+  ticket += `Cliente: ${customer.name || '—'}\n`;
+  ticket += `Documento: ${customer.id || '—'}\n`;
+  ticket += `Nota de crédito: ${creditNote.number || '—'}\n`;
+  ticket += `Devolución: ${voucher.return_id || '—'}\n`;
+  ticket += row('MONTO:', voucher.amount || 0);
+  ticket += 'Válido para una sola compra del titular.\n';
+  ticket += 'No deja saldo ni es canjeable por efectivo.\n';
+  if (printerFooter) ticket += padCenter(printerFooter, width) + '\n';
+  ticket += line + '\n\n\n';
+  return ticket;
 }
 
 /**

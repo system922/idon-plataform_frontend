@@ -544,7 +544,10 @@ export class ExcelGenerator {
 
       const cell = ws.getCell(`A${row}`);
 
-      cell.value = `Período: ${period}`;
+      const periodText = String(period).trim();
+      cell.value = /^Período\s*:/i.test(periodText)
+        ? periodText
+        : `Período: ${periodText}`;
 
       applyStyle(cell, {
         fill: {
@@ -670,10 +673,14 @@ export class ExcelGenerator {
         `${this.getColLetter(col)}${row}:${this.getColLetter(colEnd)}${row}`
       );
 
+      const kpiValue =
+        kpi.value === undefined
+          ? 0
+          : kpi.value;
       const value =
         kpi.formatter
-          ? kpi.formatter(kpi.value)
-          : fmtCurrency(kpi.value);
+          ? kpi.formatter(kpiValue)
+          : fmtCurrency(kpiValue);
 
       const cell =
         ws.getCell(
@@ -783,6 +790,7 @@ export class ExcelGenerator {
       for (let i = 0; i < columns.length; i++) {
         const col = columns[i];
         let value = dataRow[col.key] ?? '';
+        if (col.formatter) value = col.formatter(value);
         const align = col.align || 'left';
         const numFmt = col.numFmt || null;
 
@@ -803,36 +811,37 @@ export class ExcelGenerator {
       row++;
     });
 
-    // Fila de totales
-    ws.getRow(row).height = 18;
-    colIdx = 1;
-    for (let i = 0; i < columns.length; i++) {
-      const col = columns[i];
-      if (colIdx === 1) {
-        styleTotals(ws.getCell(row, colIdx), 'TOTALES', 'left');
-        colIdx++;
-      } else if (col.mergeWithNext && i + 1 < columns.length) {
-        ws.mergeCells(row, colIdx, row, colIdx + 1);
-        const numFmt = col.numFmt || '"$"#,##0.00';
-        styleTotals(ws.getCell(row, colIdx), totals[col.key] || 0, 'right', numFmt);
-        i++;
-        colIdx += 2;
-      } else if (col.total && totals[col.key] !== undefined) {
-        const numFmt = col.numFmt || '"$"#,##0.00';
-        styleTotals(ws.getCell(row, colIdx), totals[col.key], 'right', numFmt);
-        colIdx++;
-      } else {
-        const cell = ws.getCell(row, colIdx);
-        applyStyle(cell, {
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.totalsBg } },
-          font: { bold: true, size: 9, color: { argb: COLORS.white }, name: 'Calibri' },
-          alignment: { vertical: 'middle', horizontal: 'center' },
-          border: borderMedium,
-        });
-        colIdx++;
+    if (options.showTotals !== false) {
+      ws.getRow(row).height = 18;
+      colIdx = 1;
+      for (let i = 0; i < columns.length; i++) {
+        const col = columns[i];
+        if (colIdx === 1) {
+          styleTotals(ws.getCell(row, colIdx), 'TOTALES', 'left');
+          colIdx++;
+        } else if (col.mergeWithNext && i + 1 < columns.length) {
+          ws.mergeCells(row, colIdx, row, colIdx + 1);
+          const numFmt = col.numFmt || '"$"#,##0.00';
+          styleTotals(ws.getCell(row, colIdx), totals[col.key] || 0, 'right', numFmt);
+          i++;
+          colIdx += 2;
+        } else if (col.total && totals[col.key] !== undefined) {
+          const numFmt = col.numFmt || '"$"#,##0.00';
+          styleTotals(ws.getCell(row, colIdx), totals[col.key], 'right', numFmt);
+          colIdx++;
+        } else {
+          const cell = ws.getCell(row, colIdx);
+          applyStyle(cell, {
+            fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: COLORS.totalsBg } },
+            font: { bold: true, size: 9, color: { argb: COLORS.white }, name: 'Calibri' },
+            alignment: { vertical: 'middle', horizontal: 'center' },
+            border: borderMedium,
+          });
+          colIdx++;
+        }
       }
+      row++;
     }
-    row++;
     row++;
     return row;
   }
@@ -1246,135 +1255,83 @@ export class ExcelGenerator {
       generator.setUser(user);
     }
 
-    /*
-     * IMPORTANTE:
-     *
-     * Aquí obtenemos las columnas que realmente
-     * utiliza el reporte.
-     *
-     * No importa si son:
-     *
-     * Producto
-     * Cliente
-     * Fecha
-     * Cantidad
-     * Estado
-     * etc.
-     *
-     * El generador solo mira:
-     *
-     * column.width
-     */
+    const usedSheetNames = new Set();
+    const getUniqueSheetName = name => {
+      const baseName = String(name || 'Reporte')
+        .replace(/[\\/?*\[\]:]/g, '-')
+        .slice(0, 31) || 'Reporte';
+      let candidate = baseName;
+      let suffix = 2;
+      while (usedSheetNames.has(candidate.toLocaleLowerCase())) {
+        const suffixText = ` (${suffix++})`;
+        candidate = `${baseName.slice(0, 31 - suffixText.length)}${suffixText}`;
+      }
+      usedSheetNames.add(candidate.toLocaleLowerCase());
+      return candidate;
+    };
 
-    const columns =
-      generator.getReportColumns(
-        data
-      );
+    const buildSheet = (sheetData, sheetName, defaults = {}) => {
+      const sections = (Array.isArray(sheetData.sections) ? sheetData.sections : [])
+        .filter(section => !section.skipIfEmpty || section.rows?.length > 0);
+      if (sheetData.skipIfEmpty && !sections.some(section => section.rows?.length > 0)) {
+        return;
+      }
+      const normalizedSheetData = { ...sheetData, sections };
+      const columns = generator.getReportColumns(normalizedSheetData);
+      const ws = generator.createSheet(getUniqueSheetName(sheetName), columns);
+      let row = 1;
 
-    const ws =
-      generator.createSheet(
-        data.sheetName ||
-          'Reporte',
-        columns
-      );
-
-    let row = 1;
-
-    // Header
-    row =
-      generator.addHeader(
+      row = generator.addHeader(
         ws,
-        data.title,
-        data.subtitle,
-        data.period,
-        {
-          startRow: row,
-        }
+        sheetData.title,
+        sheetData.subtitle ?? defaults.subtitle,
+        sheetData.period,
+        { startRow: row }
       );
 
-    // KPIs
-    if (
-      data.kpis?.length
-    ) {
-      row =
-        generator.addKpis(
-          ws,
-          data.kpis,
-          row
-        );
-    }
+      if (sheetData.kpis?.length) {
+        row = generator.addKpis(ws, sheetData.kpis, row);
+      }
 
-    // Secciones
-    if (
-      Array.isArray(
-        data.sections
-      )
-    ) {
-      for (
-        const section of
-          data.sections
-      ) {
-        row =
-          generator.addTable(
-            ws,
-            section.title,
-            section.columns,
-            section.rows,
-            {
-              startRow: row,
-              showTotals:
-                section.showTotals !==
-                false,
-            }
-          );
+      for (const section of sections) {
+        row = generator.addTable(
+          ws,
+          section.title,
+          section.columns,
+          section.rows,
+          {
+            startRow: row,
+            showTotals: section.showTotals !== false,
+          }
+        );
+      }
+
+      const observations = sheetData.observations ?? defaults.observations;
+      if (observations?.length) {
+        row = generator.addObservations(ws, observations, row);
+      }
+
+      const signatures = sheetData.signatures ?? defaults.signatures;
+      if (signatures?.length) {
+        row = generator.addSignatures(ws, signatures, row);
+      }
+
+      generator.applyColumnWidths(ws, columns);
+    };
+
+    buildSheet(data, data.sheetName || 'Reporte');
+    if (Array.isArray(data.extraSheets)) {
+      for (const extraSheet of data.extraSheets) {
+        if (!extraSheet || typeof extraSheet !== 'object') {
+          throw new Error('La configuración de una hoja adicional no es válida.');
+        }
+        buildSheet(extraSheet, extraSheet.name || 'Jornada', {
+          subtitle: data.subtitle,
+          observations: data.observations,
+          signatures: data.signatures,
+        });
       }
     }
-
-    // Observaciones
-    if (
-      data.observations?.length
-    ) {
-      row =
-        generator.addObservations(
-          ws,
-          data.observations,
-          row
-        );
-    }
-
-    // Firmas
-    if (
-      data.signatures?.length
-    ) {
-      row =
-        generator.addSignatures(
-          ws,
-          data.signatures,
-          row
-        );
-    }
-
-    /*
-     * NO HACEMOS:
-     *
-     * generator.autoFitColumns(ws);
-     *
-     * porque eso destruiría los widths
-     * enviados por cada reporte.
-     */
-
-    /*
-     * Reaplicamos explícitamente los widths
-     * enviados por el reporte.
-     *
-     * Esto garantiza que ExcelJS termine
-     * con los valores configurados.
-     */
-
-    generator.applyColumnWidths(
-      ws,
-      columns
-    );
 
     const filename =
       data.filename ||
@@ -1479,9 +1436,17 @@ export default function ReportExcelButton({
         style={{
           display: 'flex',
           alignItems: 'center',
-          gap: 8,
-
-          padding: '9px 18px',
+          justifyContent: 'center',
+          gap: 'var(--space-2)',
+          boxSizing: 'border-box',
+          height: 28,
+          minHeight: 28,
+          padding: 'var(--space-1) var(--space-3)',
+          fontFamily: 'var(--font-family)',
+          fontWeight: 'var(--font-weight-medium)',
+          fontSize: 'var(--font-size-xs)',
+          lineHeight: 1.5,
+          whiteSpace: 'nowrap',
 
           background:
             generating || !config
@@ -1499,10 +1464,6 @@ export default function ReportExcelButton({
               ? 'not-allowed'
               : 'pointer',
 
-          fontWeight: 700,
-
-          fontSize: 13,
-
           transition:
             'all 0.3s ease',
 
@@ -1516,7 +1477,7 @@ export default function ReportExcelButton({
         }}
       >
         {icon && (
-          <FiDownload size={15} />
+          <FiDownload size={13} />
         )}
 
         {generating

@@ -213,6 +213,18 @@
   font-size: var(--font-size-xs);
   font-weight: var(--font-weight-bold);
 }
+.pos-cash-session-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border: 1px solid rgba(22, 163, 74, 0.25);
+  border-radius: var(--radius-standard);
+  background: rgba(22, 163, 74, 0.08);
+  color: #15803d;
+  font-size: var(--font-size-xs);
+  font-weight: var(--font-weight-semibold);
+  white-space: nowrap;
+}
 
 /* ─── Cliente ───────────────────────────────────────────────────── */
 .rcp-customer {
@@ -2100,6 +2112,7 @@
   .rcp-methods,
   .rcp-cash-actions-row,
   .rcp-actions-inline,
+  .rcp-payment-actions,
   .rcp-print-actions {
     display: none !important;
   }
@@ -2731,95 +2744,6 @@
   box-shadow: none;
 }
 
-.pos-general-template .pos-general-layout .retail-catalog-panel {
-  flex: 0 0 40%;
-  min-width: 0;
-  gap: 8px;
-}
-
-.pos-general-template .pos-general-layout {
-  gap: 16px;
-}
-
-.pos-general-template .retail-search-row {
-  gap: 8px;
-  margin-bottom: 0;
-}
-
-.pos-general-template .retail-search-row .retail-barcode-input,
-.pos-general-template .retail-search-row .retail-search-input {
-  max-width: none;
-}
-
-.pos-general-template .retail-search-row .search-input-wrapper {
-  min-height: 32px;
-  border-radius: var(--radius-standard) !important;
-}
-
-.pos-general-template .retail-search-row .search-input-field {
-  box-sizing: border-box;
-  height: 30px;
-  min-height: 30px;
-  max-height: 30px;
-  padding: 3px 0;
-  font-size: 13px;
-}
-
-.pos-general-template .retail-product-grid {
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
-  grid-auto-rows: max-content;
-  align-content: start;
-  gap: 8px;
-  padding: 0;
-}
-
-.pos-general-template .retail-product-card {
-  min-height: 80px;
-  margin: 0;
-  padding: 8px 10px;
-  gap: 4px;
-  background: var(--bg-card);
-  border: 1px solid var(--border, var(--border-color));
-  border-radius: var(--radius-standard);
-  box-shadow: none;
-  transition: background-color 120ms ease, border-color 120ms ease;
-}
-
-.pos-general-template .retail-product-card:hover {
-  background: var(--bg-hover);
-  border-color: var(--border-strong, var(--border-dark));
-  box-shadow: none;
-  transform: none;
-}
-
-.pos-general-template .retail-product-card:active {
-  transform: none;
-}
-
-.pos-general-template .retail-product-name {
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.pos-general-template .retail-product-price {
-  color: var(--accent, var(--primary));
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: normal;
-}
-
-.pos-general-template .retail-product-stock {
-  color: var(--text-secondary);
-  font-size: 11px;
-}
-
-.pos-general-template .retail-product-stock.low,
-.pos-general-template .retail-product-stock.out {
-  color: var(--text-secondary);
-}
-
 .pos-general-template .pos-general-discounts {
   margin: 0 16px 8px;
   overflow: visible;
@@ -2853,34 +2777,6 @@
   background: var(--bg-card);
   border: 1px solid var(--border, var(--border-color));
   border-radius: var(--radius-standard);
-}
-
-.pos-general-template .rcp-header {
-  padding: 6px 12px;
-  background: var(--bg-card);
-  border-bottom: 1px solid var(--border, var(--border-color));
-}
-
-.pos-general-template .rcp-header-left {
-  gap: 6px;
-}
-
-.pos-general-template .rcp-title {
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 600;
-  letter-spacing: .06em;
-  text-transform: uppercase;
-}
-
-.pos-general-template .rcp-count {
-  display: inline;
-  padding: 0;
-  background: transparent;
-  border-radius: 0;
-  color: var(--text-secondary);
-  font-size: 12px;
-  font-weight: 400;
 }
 
 .pos-general-template .rcp-customer {
@@ -2988,6 +2884,356 @@
 .pos-general-template .pos-general-sale-mode .btn:hover:not(:disabled) {
   box-shadow: none;
   transform: none;
+}
+
+.pos-retail-sale-mode-row {
+  display: flex;
+  align-items: center;
+  margin: 0 12px 6px;
+}
+
+.pos-retail-template .pos-general-sale-mode {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+}
+
+.pos-retail-template .pos-general-sale-mode .btn {
+  min-height: 30px;
+  padding: 4px 8px;
+  border-radius: var(--radius-standard);
+  box-shadow: none;
+  font-size: 13px;
+  transform: none;
+}
+
+.pos-retail-template .pos-general-sale-mode .pos-general-normal-mode,
+.pos-retail-template .pos-general-sale-mode .pos-general-receivable-mode {
+  background: var(--bg-card);
+  border: 1px solid var(--border, var(--border-color));
+  color: var(--text-secondary);
+}
+
+.pos-retail-template .pos-general-sale-mode .pos-general-normal-mode:not(.btn-primary),
+.pos-retail-template .pos-general-sale-mode .pos-general-receivable-mode:not(.btn-primary) {
+  background: transparent;
+  border-color: transparent;
+}
+
+.pos-retail-template .pos-general-sale-mode .pos-general-receivable-mode.btn-primary {
+  background: var(--accent-soft, var(--primary-bg));
+  border-color: var(--accent-soft, var(--primary-bg));
+  color: var(--accent, var(--primary));
+}
+
+.pos-retail-template .pos-general-sale-mode .btn:hover:not(:disabled) {
+  box-shadow: none;
+  transform: none;
+}
+
+.pos-retail-credit-payment {
+  margin: 0 16px 12px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-payment-container {
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-mode-selector {
+  margin-bottom: 8px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-mode-selector .btn-group {
+  display: inline-flex;
+  gap: 0;
+  padding: 2px;
+  background: transparent;
+  border: 1px solid var(--border, var(--border-color));
+  border-radius: var(--radius-standard);
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-mode-selector .credit-mode-option {
+  min-height: 30px;
+  padding: 5px 10px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-standard);
+  box-shadow: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  transform: none;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-mode-selector .credit-mode-option.active {
+  background: var(--bg-card);
+  border-color: var(--border, var(--border-color));
+  color: var(--text-primary);
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-partial-payment-layout {
+  display: block !important;
+  height: auto !important;
+  min-height: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  height: auto !important;
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-field {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 125px;
+  width: 125px;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-field > label,
+.pos-retail-template .pos-retail-credit-payment .pos-general-saldo-field > label {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-field .input-container {
+  flex: 0 0 auto;
+  width: 105px;
+  max-width: 105px;
+  margin-left: 4px;
+  box-sizing: border-box;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-saldo-field {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 58px;
+  width: 58px;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-method {
+  display: contents;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-abono-method-options {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  margin-top: 18px;
+  gap: 4px;
+  min-width: 0;
+  width: auto;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-abono-method-options .pos-general-abono-option {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 4px 5px;
+  font-size: 10px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-abono-reference {
+  flex: 0 1 150px;
+  width: 150px;
+  margin-top: 18px;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-abono-reference .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-abono-reference .input-field {
+  height: 36px;
+  font-size: 12px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-method {
+  margin: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-method > label {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-method-options {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  width: auto;
+  gap: 4px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-abono-method-options .pos-general-abono-option {
+  min-height: 28px;
+  padding: 4px 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-credit-due-date {
+  margin-bottom: 8px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-credit-due-date-field {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls {
+  display: grid;
+  grid-template-columns: minmax(80px, 110px) 14px minmax(120px, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-actions {
+  margin-top: 8px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-mode {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-summary-row {
+  flex: 1 1 auto;
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-summary-row .credit-due-date-field {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-mode .credit-actions {
+  flex: 0 0 340px;
+  width: auto;
+  margin: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-mode .credit-actions .btn-group {
+  flex-wrap: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .credit-full-mode .credit-actions .btn {
+  flex: 1 1 0;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-credit-due-date-field {
+  flex: 1 1 390px;
+  min-width: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls {
+  grid-template-columns: max-content minmax(80px, 88px) max-content;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls > .custom-combobox {
+  width: 88px;
+  max-width: 88px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-manual-due-date-controls {
+  grid-template-columns: max-content 60px max-content;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-manual-due-date-controls > .input-container {
+  width: 60px;
+  max-width: 60px;
+}
+
+@media (max-width: 768px) {
+  .pos-retail-sale-mode-row {
+    margin-right: 8px;
+    margin-left: 8px;
+  }
+
+  .pos-retail-credit-payment {
+    margin-right: 8px;
+    margin-left: 8px;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-credit-due-date-field {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls {
+    grid-template-columns: minmax(64px, 90px) 14px minmax(0, 1fr);
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .credit-full-mode {
+    display: block;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .credit-full-summary-row {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .credit-full-mode .credit-actions {
+    width: 100%;
+    margin-top: 8px;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-credit-due-date-field {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 1200px) {
+  .pos-retail-template .pos-retail-credit-payment .credit-full-mode {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .credit-full-summary-row,
+  .pos-retail-template .pos-retail-credit-payment .credit-full-mode .credit-actions {
+    flex-basis: 100%;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-credit-due-date-field {
+    flex-basis: 100%;
+  }
 }
 
 .pos-general-template .retail-cart-items {
@@ -3250,10 +3496,6 @@
 }
 
 @media (max-width: 768px) {
-  .pos-general-template .pos-general-layout .retail-catalog-panel {
-    flex-basis: auto;
-  }
-
   .pos-general-template .pos-general-collaborator-row {
     margin: 0 8px 6px;
   }
@@ -3443,5 +3685,953 @@
 @media (max-width: 600px) {
   .pos-general-template .pos-general-partial-payment-row {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pos-retail-template .rcp-customer {
+  gap: 3px;
+  padding: 6px 12px 5px;
+}
+
+.pos-retail-template .rcp-cx-row {
+  gap: 5px;
+}
+
+.pos-retail-template .rcp-cx-doc .rcp-input {
+  width: 110px;
+}
+
+.pos-retail-template .rcp-cx-row-single .input-container {
+  min-width: 0;
+}
+
+.pos-retail-template .retail-cart-items {
+  gap: 2px;
+  padding: 4px 12px 0;
+}
+
+.pos-retail-template .rcp-item {
+  gap: 6px;
+  padding: 4px 7px;
+}
+
+.pos-retail-template .rcp-item-info > div {
+  min-width: 0;
+  gap: 5px !important;
+}
+
+.pos-retail-template .rcp-item-name {
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-item-code {
+  display: none;
+}
+
+.pos-retail-template .retail-discounts-panel {
+  margin: 3px 12px 5px !important;
+}
+
+.pos-retail-template .retail-discounts-toggle {
+  min-height: 30px;
+  padding: 5px 8px !important;
+  font-size: 12px !important;
+}
+
+.pos-retail-template .retail-discounts-content {
+  padding: 6px 8px !important;
+}
+
+.pos-retail-template .retail-discount-option {
+  padding: 5px 7px !important;
+  font-size: 11px !important;
+  line-height: 1.2;
+}
+
+.pos-retail-template .retail-coupon-pending {
+  gap: 5px !important;
+  margin-bottom: 6px !important;
+  padding: 6px !important;
+}
+
+.pos-retail-template .retail-coupon-pending > div {
+  gap: 6px !important;
+}
+
+.pos-retail-template .retail-coupon-pending > div > span {
+  font-size: 12px !important;
+}
+
+.pos-retail-template .retail-coupon-controls {
+  padding-top: 5px !important;
+}
+
+.pos-retail-template .retail-coupon-controls .retail-discount-input {
+  min-height: 30px;
+  padding: 4px 7px !important;
+  font-size: 12px !important;
+}
+
+.pos-retail-template .retail-coupon-controls .btn {
+  min-height: 30px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-payment {
+  gap: 5px;
+  padding: 7px 12px 9px;
+}
+
+.pos-retail-template .rcp-methods {
+  gap: 4px;
+}
+
+.pos-retail-template .rcp-methods .btn {
+  min-height: 30px;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-cash-actions-row {
+  align-items: flex-end;
+  gap: 6px;
+  flex-wrap: nowrap;
+}
+
+.pos-retail-template .rcp-cash-field {
+  flex: 1 1 0;
+}
+
+.pos-retail-template .rcp-cash-field .input-container,
+.pos-retail-template .rcp-ref .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-retail-template .rcp-cash-field input,
+.pos-retail-template .rcp-ref input {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-ref {
+  min-width: 0;
+}
+
+.pos-retail-template .rcp-ref label,
+.pos-retail-template .rcp-cash-field label,
+.pos-retail-template .rcp-cash-cambio label {
+  font-size: 10px;
+}
+
+.pos-retail-template .rcp-payment-actions {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+  align-self: flex-end;
+}
+
+.pos-retail-template .rcp-payment-actions .btn {
+  min-height: 32px;
+  padding: 5px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.pos-retail-template .rcp-mixto {
+  gap: 5px;
+}
+
+.pos-retail-template .rcp-mixto-toggles {
+  gap: 5px;
+}
+
+.pos-retail-template .rcp-mixto-toggle {
+  flex: 1 1 0;
+  min-height: 30px;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-mixto-toggle input {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+
+.pos-retail-template .rcp-mixto-toggle:focus-within {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+
+.pos-retail-template .rcp-mixto-fields {
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.pos-retail-template .rcp-mixto-field {
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 3px;
+}
+
+.pos-retail-template .rcp-mixto-field-cash {
+  flex-grow: 0.65;
+}
+
+.pos-retail-template .rcp-mixto-field-reference {
+  flex-grow: 1.15;
+}
+
+.pos-retail-template .rcp-mixto-validation {
+  color: var(--warning, #b45309);
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.pos-retail-template .rcp-mixto-field label {
+  font-size: 10px;
+}
+
+.pos-retail-template .rcp-mixto-field .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-retail-template .rcp-mixto-field-inputs {
+  display: grid;
+  grid-template-columns: minmax(58px, 0.45fr) minmax(0, 1.55fr);
+  gap: 4px;
+  min-width: 0;
+}
+
+.pos-retail-template .rcp-mixto-field-inputs .input-container {
+  min-width: 0;
+}
+
+.pos-retail-template .rcp-mixto-field input {
+  min-height: 32px;
+  padding: 5px 7px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-mixto-summary {
+  padding: 4px 7px;
+  font-size: 12px;
+}
+
+.pos-retail-template .rcp-actions-inline {
+  justify-content: flex-end;
+}
+
+@media (max-width: 680px) {
+  .pos-retail-template .rcp-cash-actions-row {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .rcp-cash-field {
+    flex: 1 1 120px;
+  }
+
+  .pos-retail-template .rcp-payment-actions {
+    flex: 1 1 100%;
+    justify-content: flex-end;
+  }
+
+  .pos-retail-template .rcp-mixto-field {
+    flex-basis: 100%;
+  }
+
+  .pos-retail-template .rcp-mixto-fields {
+    flex-wrap: wrap;
+  }
+}
+
+.business-content-inner:has(.page-template.pos-checkout-page) {
+  display: block;
+  flex: 1 0 auto;
+  min-height: auto;
+  padding-bottom: 12px;
+}
+
+.page-template.pos-checkout-page {
+  height: auto;
+  min-height: 0;
+}
+
+.page-template.pos-retail-template {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  height: auto;
+  min-height: 0;
+  padding-bottom: 0;
+}
+
+.business-content-inner:has(.pos-retail-template) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  padding-bottom: 5px;
+}
+
+.pos-retail-template .page-template-content,
+.pos-retail-template .retail-pos-wrapper {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.pos-retail-template .retail-pos-layout {
+  flex: 1 1 auto;
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.pos-retail-template .retail-catalog-panel {
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}
+
+.pos-retail-template .retail-product-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.pos-retail-template .retail-cart-panel {
+  height: auto;
+  max-height: none;
+  overflow: hidden;
+}
+
+.pos-retail-template .retail-cart-inner {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.pos-retail-template .retail-cart-items {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+}
+
+.pos-retail-template .retail-cart-items > .rcp-empty {
+  flex: 1 1 auto;
+}
+
+.pos-retail-template .rcp-bottom-section {
+  flex: 0 0 auto;
+  min-height: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+@media (max-width: 768px) {
+  .pos-retail-template .retail-catalog-panel,
+  .pos-retail-template .retail-cart-panel {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .pos-retail-template .retail-catalog-panel.mob-active,
+  .pos-retail-template .retail-cart-panel.mob-active {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+}
+
+.pos-retail-template .retail-catalog-panel {
+  gap: 6px;
+}
+
+.pos-retail-template .retail-search-row {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr) minmax(0, 0.9fr);
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 0;
+}
+
+.pos-retail-template .retail-search-row > * {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.pos-retail-template .retail-search-row .retail-barcode-input,
+.pos-retail-template .retail-search-row .retail-search-input {
+  flex: none;
+  max-width: none;
+}
+
+.pos-retail-template .retail-search-row .search-input-wrapper {
+  height: 36px;
+  box-sizing: border-box;
+}
+
+.pos-retail-template .retail-search-row .search-input-field {
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+}
+
+.pos-retail-template .retail-search-row .retail-category-select > div:first-child {
+  box-sizing: border-box;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0 8px !important;
+  border-width: 1px !important;
+}
+
+@media (max-width: 480px) {
+  .pos-retail-template .retail-search-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+  }
+
+  .pos-retail-template .retail-search-row .retail-category-select {
+    grid-column: 1 / -1;
+  }
+}
+
+.pos-retail-template .retail-pos-layout {
+  min-width: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-color) transparent;
+}
+
+.pos-retail-template .retail-pos-layout::-webkit-scrollbar {
+  width: 5px;
+}
+
+.pos-retail-template .retail-pos-layout::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pos-retail-template .retail-pos-layout::-webkit-scrollbar-thumb {
+  background: var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.pos-retail-template .retail-catalog-panel,
+.pos-retail-template .retail-cart-panel {
+  min-width: 0;
+  overflow: visible;
+}
+
+.pos-retail-template .retail-product-grid,
+.pos-retail-template .retail-cart-items {
+  flex: 0 0 auto;
+  min-height: 0;
+  overflow: visible;
+}
+
+.pos-retail-template .retail-cart-inner {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow: visible;
+}
+
+.pos-retail-template .pos-retail-credit-payment,
+.pos-retail-template .pos-retail-credit-payment .credit-payment-container,
+.pos-retail-template .pos-retail-credit-payment .pos-general-credit-due-date-field,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+/* Crédito: controles flexibles sin desbordamiento */
+.pos-general-template .pos-general-due-date-controls,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls {
+  display: flex !important;
+  flex-wrap: wrap;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.pos-general-template .pos-general-due-date-controls .input-container,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls .input-container {
+  flex: 1 1 90px;
+  width: auto;
+  min-width: 0;
+}
+
+.pos-general-template .pos-general-due-date-controls .custom-combobox,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls .custom-combobox {
+  flex: 2 1 160px;
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-general-template .pos-general-due-date-or,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-or {
+  flex: 0 0 14px;
+  min-width: 14px;
+}
+
+.pos-general-template .credit-actions,
+.pos-retail-template .pos-retail-credit-payment .credit-actions {
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-general-template .credit-actions .btn-group,
+.pos-retail-template .pos-retail-credit-payment .credit-actions .btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.pos-general-template .credit-actions .btn,
+.pos-retail-template .pos-retail-credit-payment .credit-actions .btn {
+  flex: 1 1 140px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.pos-general-template .retail-cart-panel,
+.pos-general-template .pos-general-cart-content,
+.pos-general-template .rcp-bottom-section,
+.pos-retail-template .retail-cart-panel,
+.pos-retail-template .retail-cart-inner,
+.pos-retail-template .rcp-bottom-section {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
+}
+
+@media (max-width: 1200px) {
+  .pos-general-template .pos-general-layout,
+  .pos-retail-template .retail-pos-layout {
+    flex-wrap: wrap;
+  }
+
+  .pos-general-template .pos-general-layout > .retail-catalog-panel,
+  .pos-general-template .pos-general-layout > .retail-cart-panel,
+  .pos-retail-template .retail-pos-layout > .retail-catalog-panel,
+  .pos-retail-template .retail-pos-layout > .retail-cart-panel {
+    flex: 1 1 420px;
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .pos-general-template .pos-general-due-date-controls,
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls {
+    align-items: stretch;
+  }
+
+  .pos-general-template .pos-general-due-date-controls .input-container,
+  .pos-general-template .pos-general-due-date-controls .custom-combobox,
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls .input-container,
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls .custom-combobox {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .pos-general-template .pos-general-due-date-or,
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-or {
+    flex-basis: 100%;
+    text-align: center;
+  }
+
+  .pos-general-template .credit-actions .btn,
+  .pos-retail-template .pos-retail-credit-payment .credit-actions .btn {
+    flex-basis: 100%;
+    width: 100%;
+  }
+}
+
+@media (min-width: 1201px) and (max-width: 1439px) {
+  .pos-retail-template .retail-catalog-panel {
+    flex-basis: 460px;
+  }
+}
+
+@media (min-width: 1440px) and (max-width: 1919px) {
+  .pos-retail-template .retail-catalog-panel {
+    flex-basis: 520px;
+  }
+}
+
+@media (min-width: 1920px) {
+  .pos-retail-template .retail-catalog-panel {
+    flex-basis: 560px;
+  }
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-credit-due-date-field > label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls {
+  display: grid !important;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  align-items: center;
+  gap: 6px;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-due-date-entry-mode {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--border, var(--border-color));
+  border-radius: var(--radius-standard);
+  background: var(--bg-tertiary, var(--bg-secondary));
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-due-date-entry-mode button {
+  min-height: 28px;
+  padding: 4px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-standard);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-due-date-entry-mode button.active {
+  border-color: var(--border, var(--border-color));
+  background: var(--bg-card);
+  color: var(--text-primary);
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls > .input-container,
+.pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls > .custom-combobox {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+}
+
+.pos-retail-template .pos-retail-credit-payment .pos-retail-exclusive-due-date-controls > .credit-due-date-preview {
+  grid-column: 3;
+  margin: 0 0 0 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+@media (max-width: 680px) {
+  .pos-retail-template .pos-retail-credit-payment .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-manual-due-date-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-manual-due-date-controls > .input-container {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-general-partial-payment-row .pos-general-due-date-controls.pos-retail-exclusive-due-date-controls > .custom-combobox {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .pos-retail-template .pos-retail-credit-payment .pos-retail-exclusive-due-date-controls > .credit-due-date-preview {
+    grid-column: 1;
+    margin: 2px 0 0;
+  }
+}
+
+.rcp-header-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pos-product-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.pos-product-picker .pos-product-picker-filters {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(240px, 1.4fr) max-content minmax(180px, 0.8fr);
+  gap: 10px;
+  width: 100%;
+  margin: 0;
+}
+
+.pos-product-picker .pos-product-picker-filters-inventory {
+  grid-template-columns: minmax(280px, 1.4fr) max-content minmax(180px, 0.8fr);
+  align-items: end;
+  gap: 14px;
+}
+
+.pos-product-picker .pos-product-picker-filters > .filter-toolbar-intro {
+  align-self: end;
+  margin-bottom: 12px;
+}
+
+.pos-product-picker .pos-product-picker-filters > *,
+.pos-product-picker .pos-product-picker-filters .retail-barcode-input,
+.pos-product-picker .pos-product-picker-filters .retail-search-input {
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.pos-product-picker-count {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.pos-product-picker .retail-product-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+  align-content: start;
+  gap: 10px;
+  min-height: 180px;
+  max-height: 60vh;
+  padding: 4px;
+  overflow-y: auto;
+}
+
+.pos-product-picker .retail-product-card {
+  min-height: 0;
+  box-sizing: border-box;
+  margin: 0;
+  width: 100%;
+  padding: 8px;
+  gap: 3px;
+  text-align: left;
+}
+
+.pos-product-picker .retail-product-card .retail-product-price {
+  margin-top: 0;
+  padding-top: 0;
+  font-size: 15px;
+}
+
+.pos-product-picker .retail-product-card .retail-product-stock {
+  margin-top: 0;
+}
+
+.pos-product-picker-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.pos-product-picker .retail-product-card.selected {
+  border-color: var(--primary, #f97316);
+}
+
+.pos-product-picker-add-label {
+  margin-top: 0;
+  color: var(--primary, #f97316);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.pos-product-picker-quantity {
+  display: grid;
+  grid-template-columns: auto minmax(40px, 1fr) auto;
+  grid-template-areas: "label input button";
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 5px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-md, 8px);
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.pos-product-picker-quantity label {
+  grid-area: label;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary, #4a5568);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pos-product-picker-quantity input {
+  grid-area: input;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 2px;
+  border: 1px solid var(--border-color, #cbd5e1);
+  border-radius: var(--radius-sm, 6px);
+  background: var(--bg-input, #fff);
+  color: var(--text-primary, #1a202c);
+  text-align: center;
+}
+
+.pos-product-picker-confirm {
+  grid-area: button;
+  box-sizing: border-box;
+  width: auto;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--radius-sm, 6px);
+  background: var(--primary, #f97316);
+  color: #fff;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pos-product-picker-confirm:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.pos-product-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .rcp-header-actions {
+    gap: 6px;
+  }
+
+  .pos-product-picker .pos-product-picker-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pos-product-picker .pos-product-picker-filters > .filter-toolbar-intro {
+    justify-self: start;
+    align-self: end;
+    margin: 0;
+  }
+
+  .pos-product-picker .retail-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(150px, 190px));
+    max-height: 58vh;
+  }
+
+  .pos-product-picker-footer {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .pos-product-picker .retail-product-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 220px));
+  }
+}
+
+.page-template.pos-retail-template {
+  padding: 0 12px 8px;
+}
+
+.pos-retail-template .page-template-header {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.pos-retail-template .page-template-content {
+  gap: 8px;
+}
+
+.pos-retail-template .rcp-header {
+  padding: 8px 12px;
+}
+
+.pos-retail-template .rcp-header-left {
+  gap: 8px;
+}
+
+.pos-retail-template .rcp-customer {
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.pos-retail-template .pos-retail-sale-mode-row {
+  margin-bottom: 4px;
+}
+
+.pos-retail-template .retail-cart-items {
+  padding-top: 3px;
+}
+
+.pos-retail-template .rcp-empty {
+  padding: 16px 10px;
+}
+
+.pos-retail-template .rcp-totals {
+  padding-top: 4px;
+  padding-bottom: 3px;
+}
+
+.pos-retail-template .rcp-payment {
+  gap: 4px;
+  padding-top: 6px;
+  padding-bottom: 7px;
+}
+
+.pos-retail-template .rcp-methods .btn,
+.pos-retail-template .rcp-payment-actions .btn {
+  min-height: 30px;
+}
+
+@media (max-width: 768px) {
+  .page-template.pos-retail-template {
+    padding-right: 8px;
+    padding-left: 8px;
   }
 }

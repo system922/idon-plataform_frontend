@@ -1,46 +1,21 @@
 .platform-invoices-toolbar {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  align-items: center;
-  min-width: min(620px, 100%);
-}
-
-.platform-invoices-search {
-  display: flex;
-  flex: 1;
-  align-items: center;
   gap: 8px;
-  min-width: 220px;
-  padding: 0 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: var(--radius-standard);
-  background: #fff;
-  color: #64748b;
 }
 
-.platform-invoices-search input {
-  width: 100%;
-  min-height: 36px;
-  border: 0;
-  outline: 0;
-  background: transparent;
-  color: #1e293b;
-  font: inherit;
-  font-size: 13px;
-}
-
-.platform-invoices-toolbar > select {
-  min-height: 38px;
-  padding: 6px 10px;
-  border: 1px solid #cbd5e1;
-  border-radius: var(--radius-standard);
-  background: #fff;
-  color: #1e293b;
+.platform-invoices-toolbar-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
 }
 
 .platform-invoice-subtext {
-  margin-top: 3px;
+  margin-top: 2px;
   color: var(--text-muted, #64748b);
   font-size: 11px;
 }
@@ -55,7 +30,7 @@
 
 .platform-invoice-status {
   display: inline-block;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: var(--radius-standard);
   background: #f1f5f9;
   color: #475569;
@@ -92,13 +67,13 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 30px;
-  padding: 5px 8px;
+  min-height: 26px;
+  padding: 3px 6px;
   border: 0;
   border-radius: var(--radius-standard);
   background: #6842fe;
   color: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -109,17 +84,13 @@
 }
 
 .platform-invoices-note {
-  margin: 12px 0 0;
+  margin: 8px 0 0;
   color: var(--text-muted, #64748b);
-  font-size: 12px;
+  font-size: 11px;
 }
 
-@media (max-width: 640px) {
-  .platform-invoices-toolbar {
-    min-width: 0;
-  }
-
-  .platform-invoices-search {
-    min-width: 100%;
+@media (max-width: 768px) {
+  .platform-invoices-toolbar-meta {
+    margin-left: 0;
   }
 }

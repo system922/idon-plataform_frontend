@@ -2,7 +2,13 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
+import PermissionDeniedToast from './components/PermissionDeniedToast';
 import reportWebVitals from './reportWebVitals';
+import {
+  API_BASE,
+  refreshSession,
+  shouldSuppressPermissionDeniedToast,
+} from './config/api';
 
 /**
  * INTERCEPTOR GLOBAL DE FETCH - SOLO PARA ERRORES NO CONTROLADOS
@@ -10,62 +16,86 @@ import reportWebVitals from './reportWebVitals';
  * SOLO ACTUA EN CASO DE 401 EN FETCH NATIVO
  */
 const originalFetch = window.fetch;
-window.fetch = function(...args) {
-  const url = args[0]?.toString() || '';
-  
-  return originalFetch.apply(this, args)
-    .then(async (response) => {
-      // IGNORAR RUTAS PÚBLICAS
-      const isPublicApi = url.includes('/api/public/');
-      const isPublicPage = window.location.pathname.endsWith('/qr') || 
-                           window.location.pathname.endsWith('/menu');
-      const isAuthPage = window.location.pathname === '/login' || 
-                         window.location.pathname === '/register';
-      
-      // Si es 401 y NO es ruta pública
-      if (response.status === 401 && !isPublicApi && !isPublicPage && !isAuthPage) {
-        
-        // Verificar si hay token
-        const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-        if (!token) {
-          window.location.href = '/login';
-          return response;
+const API_ORIGIN = new URL(API_BASE, window.location.origin);
+const redirectToLogin = () => {
+  window.dispatchEvent(new CustomEvent('idon:navigate', {
+    detail: { to: '/login', replace: true, logout: true },
+  }));
+};
+
+window.fetch = async function(input, init = {}) {
+  const requestUrl = new URL(
+    input instanceof Request ? input.url : String(input),
+    window.location.href
+  );
+  const isApiRequest = requestUrl.origin === API_ORIGIN.origin ||
+    (requestUrl.origin === window.location.origin &&
+      requestUrl.pathname.startsWith('/api/'));
+  if (!isApiRequest) return originalFetch.call(this, input, init);
+
+  const originalRequest = new Request(input, {
+    ...init,
+    credentials: 'include',
+  });
+  const headers = new Headers(originalRequest.headers);
+  headers.delete('Authorization');
+  headers.delete('X-DB-Name');
+  if (headers.get('X-Owner-Context')?.toLowerCase() !== 'true') {
+    headers.delete('X-Business-ID');
+  }
+  if (['POST', 'PUT', 'PATCH', 'DELETE'].includes(originalRequest.method.toUpperCase())) {
+    headers.set('X-IDON-Request', '1');
+  }
+  const apiRequest = new Request(originalRequest, { headers });
+  const path = requestUrl.pathname;
+  const isPublicRequest = /\/auth\/(login|refresh|logout)(\/|$)/.test(path) ||
+    path.includes('/api/public/');
+
+  try {
+    let response = await originalFetch.call(this, apiRequest.clone());
+    if (response.status === 401 && !isPublicRequest) {
+      try {
+        await refreshSession();
+        response = await originalFetch.call(this, apiRequest.clone());
+      } catch (refreshError) {
+        if ([401, 403].includes(refreshError.response?.status)) {
+          redirectToLogin();
         }
-        
-        // Si hay token pero da 401, posiblemente expiró
-        localStorage.removeItem('idonUser');
-        localStorage.removeItem('idonToken');
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('access_token');
-        localStorage.removeItem('selectedBusiness');
-        localStorage.removeItem('selectedBusinessId');
-        localStorage.removeItem('dbName');
-        localStorage.removeItem('userRole');
-        localStorage.removeItem('activeModules');
-        localStorage.removeItem('activeFeatures');
-        
-        window.location.href = '/login';
       }
-      
-      // Si es 404 y es la navegación, no redirigir
-      if (response.status === 404 && url.includes('/business-status/navigation')) {
-        console.warn('[fetch] Endpoint de navegación no encontrado (404)');
-        // No redirigir, solo mostrar warning
+    }
+
+    if (
+      response.status === 403 &&
+      !shouldSuppressPermissionDeniedToast(
+        apiRequest.headers,
+        apiRequest.method,
+        init.showPermissionDeniedToast
+      )
+    ) {
+      let message = 'No tienes permiso para realizar esta acción.';
+      try {
+        const body = await response.clone().json();
+        message = body.message || body.error || message;
+      } catch {
+        // Keep the generic permission message when the response is not JSON.
       }
-      
-      return response;
-    })
-    .catch((error) => {
-      console.error('[fetch] Error en petición:', error);
-      return Promise.reject(error);
-    });
+      window.dispatchEvent(new CustomEvent('idon:permission-denied', {
+        detail: { message },
+      }));
+    }
+
+    return response;
+  } catch (error) {
+    console.error('[fetch] Error en petición:', error);
+    throw error;
+  }
 };
 
 const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <App />
+    <PermissionDeniedToast />
   </React.StrictMode>
 );
 

@@ -5,9 +5,12 @@ import Table from '../../components/General/Table';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import {
   FiRefreshCw,
-  FiAlertCircle, 
+  FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
+import Input from '../../components/General/Input';
+import { IconTextButton } from '../../components/General/Button';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 import '../../styles/Audit.css';
 
 const TYPE_CFG = {
@@ -30,6 +33,7 @@ export default function Audit() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [filter, setFilter] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
 
   const load = useCallback(async () => {
@@ -112,13 +116,17 @@ export default function Audit() {
 
   const filteredLogs = useMemo(() => {
     let result = logs;
+    const term = searchTerm.trim().toLowerCase();
 
     if (filter !== 'all') {
       result = result.filter(l => l.type === filter);
     }
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (filterStatus !== 'all') {
+      result = result.filter(l => l.status === filterStatus);
+    }
+
+    if (term) {
       result = result.filter(l =>
         l.action?.toLowerCase().includes(term) ||
         l.target?.toLowerCase().includes(term) ||
@@ -128,7 +136,7 @@ export default function Audit() {
     }
 
     return result;
-  }, [logs, filter, searchTerm]);
+  }, [logs, filter, filterStatus, searchTerm]);
 
   const filterOptions = [
     { value: 'all', label: `Todas (${logs.length})` },
@@ -137,6 +145,19 @@ export default function Audit() {
       label: `${v.label} (${logs.filter(l => l.type === k).length})`
     })),
   ];
+  const statusOptions = [
+    { value: 'all', label: `Todos (${logs.length})` },
+    ...Object.entries(STATUS_CFG).map(([status, config]) => ({
+      value: status,
+      label: `${config.label} (${logs.filter(log => log.status === status).length})`,
+    })),
+  ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filter !== 'all' || filterStatus !== 'all';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilter('all');
+    setFilterStatus('all');
+  };
 
   const columns = [
     {
@@ -201,16 +222,60 @@ export default function Audit() {
   ];
 
   const toolbar = (
-    <div className="audit-toolbar">
-      <CustomCombobox
-        options={filterOptions}
-        value={filter}
-        onChange={setFilter}
-        placeholder="Filtrar por tipo"
-        filterable={false}
-        size="sm"
-        className="audit-filter"
-      />
+    <div className="compact-page-toolbar reports-products-style-toolbar audit-toolbar admin-audit-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control audit-search-control">
+        <span className="filter-toolbar-control-label">Buscar actividades</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Acción, objetivo, actor o detalle..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por acción, objetivo, actor o detalle"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control audit-filter-control">
+        <span className="filter-toolbar-control-label">Tipo</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={filterOptions}
+          value={filter}
+          onChange={setFilter}
+          placeholder="Todos los tipos"
+          ariaLabel="Filtrar auditoría por tipo"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control audit-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar auditoría por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="admin-audit-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="admin-audit-toolbar-count">
+          {filteredLogs.length} {filteredLogs.length === 1 ? 'actividad' : 'actividades'}
+        </span>
+      </div>
     </div>
   );
 
@@ -249,22 +314,21 @@ export default function Audit() {
         title="Registro de Actividades"
         subtitle={`${filteredLogs.length} ${filteredLogs.length === 1 ? 'actividad' : 'actividades'} encontradas`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por acción, objetivo, actor o detalle..."
-        searchFields={['action', 'target', 'actor', 'detail']}
+        searchable={false}
         pagination={true}
         itemsPerPage={15}
         itemsPerPageOptions={[10, 15, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filter !== 'all'
+          hasActiveFilters
             ? 'No hay actividades que coincidan con los filtros aplicados'
             : 'No hay actividades registradas'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        className="compact-page-table audit-table"
+        compact
       />
     </PageTemplate>
   );

@@ -59,7 +59,7 @@ export function buildPayrollPrintText(payroll, details, periodInfo, business, us
   // Encabezado negocio
   out += LINE + '\n';
   if (business) {
-    const bizName = business.trade_name || business.company_name || business.name || 'NEGOCIO';
+    const bizName = business.trade_name || business.company_name || business.name || 'EMPRESA';
     wrap(bizName.toUpperCase()).forEach(l => out += center(l) + '\n');
     if (business.address) wrap(business.address).forEach(l => out += center(l) + '\n');
     if (business.phone) out += center(`Tel: ${business.phone}`) + '\n';

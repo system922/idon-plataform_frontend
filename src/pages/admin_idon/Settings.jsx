@@ -93,6 +93,7 @@ export default function Settings() {
         return;
       }
 
+      setSaving(false);
       await alert.success(
         'La configuración fiscal y de soporte se guardó correctamente.',
         'Configuración Guardada'
@@ -298,7 +299,7 @@ export default function Settings() {
             <div className="settings-card-body">
               <p className="settings-whatsapp-description">
                 Configura el número de WhatsApp de soporte IDON. Este número se incluirá en el mensaje de bienvenida
-                que se envía automáticamente al dueño del negocio cuando crea su cuenta en la plataforma.
+                que se envía automáticamente al dueño de la empresa cuando crea su cuenta en la plataforma.
               </p>
 
               {/* ===== Número WhatsApp ===== */}

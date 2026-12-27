@@ -1,0 +1,253 @@
+.treasury-reconciliation-method-table-wrap {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.treasury-reconciliation-method-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+}
+
+.treasury-reconciliation-method-table th,
+.treasury-reconciliation-method-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-color, #e2e8f0);
+  text-align: right;
+  vertical-align: middle;
+}
+
+.treasury-reconciliation-method-table th:first-child,
+.treasury-reconciliation-method-table td:first-child {
+  text-align: left;
+}
+
+.treasury-reconciliation-method-table thead th {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.treasury-reconciliation-method-table tfoot th,
+.treasury-reconciliation-method-table tfoot td {
+  border-top: 1px solid var(--border-color, #cbd5e1);
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+.treasury-reconciliation-method-table td .input-container {
+  min-width: 125px;
+}
+
+.treasury-reconciliation-difference {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 9px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.treasury-reconciliation-difference--positive {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.treasury-reconciliation-difference--negative {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+.treasury-reconciliation-difference--balanced {
+  color: #334155;
+  background: #f1f5f9;
+}
+
+.treasury-reconciliation-method-alert {
+  margin: 12px 0;
+  padding: 10px 12px;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  color: #92400e;
+  background: #fffbeb;
+}
+
+.treasury-reconciliation-detail {
+  display: grid;
+  gap: 10px;
+}
+
+.treasury-reconciliation-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 9px;
+  background: var(--bg-card, #ffffff);
+}
+
+.treasury-reconciliation-detail-summary > div {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 8px 7px;
+  border-right: 1px solid var(--border-color, #e2e8f0);
+}
+
+.treasury-reconciliation-detail-summary > div:last-child {
+  border-right: 0;
+}
+
+.treasury-reconciliation-detail-totals > div {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  padding: 10px 8px;
+}
+
+.treasury-reconciliation-detail-summary span {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.68rem;
+}
+
+.treasury-reconciliation-detail-summary strong {
+  overflow-wrap: anywhere;
+  font-size: 0.78rem;
+  line-height: 1.2;
+}
+
+.treasury-reconciliation-detail-period {
+  white-space: nowrap;
+  overflow-wrap: normal !important;
+  font-size: 0.7rem !important;
+}
+
+.treasury-reconciliation-detail-id {
+  margin: 0;
+  color: var(--text-secondary, #64748b);
+  font-size: 0.78rem;
+  overflow-wrap: anywhere;
+}
+
+.treasury-reconciliation-detail-id span {
+  font-weight: 700;
+}
+
+.treasury-reconciliation-detail-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 9px;
+  background: var(--bg-card, #ffffff);
+}
+
+.treasury-reconciliation-detail-totals > div {
+  border-right: 1px solid var(--border-color, #e2e8f0);
+}
+
+.treasury-reconciliation-detail-totals > div:last-child {
+  border-right: 0;
+}
+
+.treasury-reconciliation-detail-totals span {
+  color: var(--text-secondary, #64748b);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.035em;
+  text-transform: uppercase;
+}
+
+.treasury-reconciliation-detail-totals strong {
+  font-size: 0.98rem;
+}
+
+.treasury-reconciliation-detail-methods {
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: 10px;
+}
+
+.treasury-reconciliation-detail-methods > summary {
+  padding: 10px 12px;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.treasury-reconciliation-detail-methods > .treasury-reconciliation-method-table-wrap {
+  padding: 0 8px 8px;
+}
+
+.treasury-reconciliation-detail-methods .treasury-reconciliation-method-table {
+  min-width: 0;
+  table-layout: fixed;
+  font-size: 0.8rem;
+}
+
+.treasury-reconciliation-detail-methods .treasury-reconciliation-method-table th,
+.treasury-reconciliation-detail-methods .treasury-reconciliation-method-table td {
+  padding: 8px 4px;
+  white-space: nowrap;
+}
+
+.treasury-reconciliation-detail-methods .treasury-reconciliation-method-table th:first-child,
+.treasury-reconciliation-detail-methods .treasury-reconciliation-method-table td:first-child {
+  width: 92px;
+}
+
+.treasury-reconciliation-detail-notes {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--bg-secondary, #f8fafc);
+}
+
+@media (max-width: 760px) {
+  .treasury-reconciliation-detail-summary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .treasury-reconciliation-detail-summary > div:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .treasury-reconciliation-detail-summary > div:nth-child(-n + 3) {
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+  }
+}
+
+@media (max-width: 520px) {
+  .treasury-reconciliation-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .treasury-reconciliation-detail-summary > div:nth-child(3n) {
+    border-right: 1px solid var(--border-color, #e2e8f0);
+  }
+
+  .treasury-reconciliation-detail-summary > div:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .treasury-reconciliation-detail-summary > div:nth-child(-n + 4) {
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+  }
+}
+
+@media (max-width: 700px) {
+  .treasury-reconciliation-detail-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .treasury-reconciliation-detail-totals > div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .treasury-reconciliation-detail-totals > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border-color, #e2e8f0);
+  }
+}

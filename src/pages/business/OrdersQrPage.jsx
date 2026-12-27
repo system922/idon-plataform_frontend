@@ -13,7 +13,7 @@ export default function BusinessQrSharePage() {
 
   // Obtener datos del negocio desde el contexto
   const businessSlug = selectedBusiness?.slug || user?.businessSlug || user?.slug || '';
-  const businessName = selectedBusiness?.name || user?.businessName || user?.name || 'Mi Negocio';
+  const businessName = selectedBusiness?.name || user?.businessName || user?.name || 'Mi empresa';
   const businessLogo = selectedBusiness?.logo_url || user?.logo_url || selectedBusiness?.logo || user?.logo || '';
   const businessAddress = selectedBusiness?.address || user?.address || '';
   const businessPhone = selectedBusiness?.phone || user?.phone || '';
@@ -69,8 +69,8 @@ export default function BusinessQrSharePage() {
           color: '#8a9bb5'
         }}>
           <div style={{ fontSize: '48px', marginBottom: '16px' }}>🔗</div>
-          <h3>No se encontró información del negocio</h3>
-          <p>Configura tu negocio para generar el enlace público.</p>
+          <h3>No se encontró información de la empresa</h3>
+          <p>Configura tu empresa para generar el enlace público.</p>
         </div>
       </PageTemplate>
     );

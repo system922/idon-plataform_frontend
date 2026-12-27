@@ -4,18 +4,22 @@ import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import Table from '../../components/General/Table';
+import Input from '../../components/General/Input';
+import SectionTabs from '../../components/General/SectionTabs';
 import { ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import Modal from '../../components/General/Modal';
 import {
   FiRefreshCw, FiPackage, FiAlertCircle,
-  FiEye, FiCalendar, FiChevronDown
+  FiEye, FiCalendar, FiChevronDown, FiSearch
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import '../../styles/ReportsInventoryPage.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 const formatDate = (isoDate) => {
@@ -35,6 +39,26 @@ const formatDate = (isoDate) => {
 
 const fmtCurrency = (n) => `$${Number(n || 0).toFixed(2)}`;
 const fmtNumber = (n) => Number(n || 0).toLocaleString();
+const isRawMaterialInventory = (inventory) =>
+  ['raw_material', 'raw_materials'].includes(inventory?.inventory_type);
+const isReportDifference = (value) => Math.abs(Number(value) || 0) > 1;
+const reportDifferenceColor = (value) => {
+  const difference = Number(value) || 0;
+  if (!isReportDifference(difference)) return '#6b7280';
+  return difference > 0 ? '#22c55e' : '#ef4444';
+};
+const formatMovementType = (type) => ({
+  entrada: 'Entrada',
+  salida: 'Salida',
+  adjustment: 'Ajuste',
+  venta: 'Venta',
+  purchase: 'Compra',
+  production: 'Producción',
+  transfer_in: 'Transferencia de entrada',
+  transfer_out: 'Transferencia de salida',
+  count_gain: 'Aumento por inventario',
+  count_loss: 'Disminución por inventario'
+}[type] || type);
 
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
@@ -103,9 +127,10 @@ const filterByDateRange = (items, from, to, dateField = 'created_at') => {
 function DateRangePicker({ startDate, endDate, onApply, onClose }) {
   const [localStart, setLocalStart] = useState(startDate || '');
   const [localEnd, setLocalEnd] = useState(endDate || '');
+  const isValidRange = localStart && localEnd && localStart <= localEnd;
 
   const handleApply = () => {
-    if (localStart && localEnd) onApply(localStart, localEnd);
+    if (isValidRange) onApply(localStart, localEnd);
   };
 
   return (
@@ -127,7 +152,7 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
       </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
-        <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>
+        <button onClick={handleApply} className="report-btn-apply" disabled={!isValidRange}>
           Aplicar
         </button>
       </div>
@@ -136,13 +161,15 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 // ─── Componente principal ──────────────────────────────────────────────
-export default function ReportsInventoryPage() {
-  const { user } = useSession();
+export default function ReportsInventoryPage({ ownerBusinessFilter = null } = {}) {
+  const { user, branches = [] } = useSession();
 
   // ─── Estados de datos ────────────────────────────────────────────────
   const [movements, setMovements] = useState([]);
+  const [rawMaterialMovements, setRawMaterialMovements] = useState([]);
   const [closedInventories, setClosedInventories] = useState([]);
   const [products, setProducts] = useState([]);
+  const [rawMaterials, setRawMaterials] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -154,9 +181,11 @@ export default function ReportsInventoryPage() {
   const [customEndDate, setCustomEndDate] = useState('');
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [showDateDropdown, setShowDateDropdown] = useState(false);
+  const [branchFilter, setBranchFilter] = useState('all');
 
   // ─── Estados de pestañas ─────────────────────────────────────────────
   const [activeTab, setActiveTab] = useState('kardex');
+  const [inventoryTypeFilter, setInventoryTypeFilter] = useState('products');
 
   // ─── Filtros por pestaña ─────────────────────────────────────────────
   const [inventorySearch, setInventorySearch] = useState('');
@@ -189,32 +218,63 @@ export default function ReportsInventoryPage() {
     { value: 'custom', label: 'Personalizado' }
   ]), []);
 
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
+
   const categoryOptions = useMemo(() => [
     { value: '', label: 'Todas las categorías' },
     ...categories.map(c => ({ value: String(c.id), label: c.name }))
   ], [categories]);
 
   // ─── Carga de datos ──────────────────────────────────────────────────
-  const loadData = useCallback(async () => {
+  const loadData = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
       
-      const [movRes, invRes, prodRes, catRes] = await Promise.all([
-        fetchWithAuth('/inventory/movements'),
-        fetchWithAuth('/inventory/physical'),
+      const branchParams = new URLSearchParams({ branch_id: branchFilter });
+      const branchQuery = branchParams.toString();
+      const productMovementQuery = new URLSearchParams({
+        branch_id: branchFilter,
+        inventory_type: 'product',
+        limit: '500'
+      }).toString();
+      const rawMaterialMovementQuery = new URLSearchParams({
+        branch_id: branchFilter,
+        inventory_type: 'raw_material',
+        limit: '500'
+      }).toString();
+      const [movRes, rawMovRes, invRes, prodRes, rawMatRes, catRes] = await Promise.all([
+        fetchWithAuth(`/inventory/movements?${productMovementQuery}`),
+        fetchWithAuth(`/inventory/movements?${rawMaterialMovementQuery}`),
+        fetchWithAuth(`/inventory/physical?${branchQuery}`),
         fetchWithAuth('/products'),
+        fetchWithAuth('/raw-materials'),
         fetchWithAuth('/categories')
       ]);
 
-      const [movData, invData, prodData, catData] = await Promise.all([
+      const [movData, rawMovData, invData, prodData, rawMatData, catData] = await Promise.all([
         movRes.json(),
+        rawMovRes.json(),
         invRes.json(),
         prodRes.json(),
+        rawMatRes.json(),
         catRes.json()
       ]);
 
+      if (!rawMovRes.ok || !Array.isArray(rawMovData)) {
+        setError(rawMovData?.error || rawMovData?.message || 'No se pudo cargar el Kardex de materias primas.');
+      } else if (!rawMatRes.ok || !Array.isArray(rawMatData)) {
+        setError(rawMatData?.error || rawMatData?.message || 'No se pudieron cargar las materias primas.');
+      }
+
       setMovements(Array.isArray(movData) ? movData : []);
+      setRawMaterialMovements(Array.isArray(rawMovData) ? rawMovData : []);
       
       const allInventories = Array.isArray(invData) ? invData : [];
       const closed = allInventories.filter(inv => inv.status === 'closed');
@@ -223,14 +283,14 @@ export default function ReportsInventoryPage() {
       const itemsMap = {};
       for (const inv of closed) {
         try {
-          const detailRes = await fetchWithAuth(`/inventory/closed/${inv.id}`);
+          const detailRes = await fetchWithAuth(`/inventory/closed/${inv.id}?${branchQuery}`);
           if (detailRes.ok) {
             const detailData = await detailRes.json();
             const inventory = detailData.inventory || {};
             const items = detailData.items || [];
             
             const pendingCount = items.filter(i => i.status === 'pending').length;
-            const diffCount = items.filter(i => i.difference !== 0).length;
+            const diffCount = items.filter(i => isReportDifference(i.difference)).length;
             
             enrichedClosed.push({
               ...inv,
@@ -266,16 +326,26 @@ export default function ReportsInventoryPage() {
       setClosedInventories(enrichedClosed);
       setInventoryItemsMap(itemsMap);
       setProducts(Array.isArray(prodData) ? prodData : []);
+      setRawMaterials(Array.isArray(rawMatData) ? rawMatData : []);
       setCategories(Array.isArray(catData) ? catData : []);
     } catch (err) {
       setError(err.message);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, []);
+  }, [branchFilter]);
 
   useEffect(() => { loadData(); }, [loadData]);
-  useRealtimeSync(['inventory', 'movements', 'products', 'inventory_physical'], loadData);
+  useRealtimeSync([
+    'inventory',
+    'movements',
+    'products',
+    'inventory_physical',
+    'raw_materials',
+    'raw_material_movements'
+  ], () => {
+    void loadData({ silent: true });
+  });
 
   const handleRefresh = async () => {
     setRefreshing(true);
@@ -304,6 +374,17 @@ export default function ReportsInventoryPage() {
     return items;
   }, [closedInventories, from, to, inventorySearch]);
 
+  const filteredInventoriesForTab = useMemo(
+    () => inventoryTypeFilter === 'all'
+      ? filteredInventories
+      : filteredInventories.filter(inv =>
+        inventoryTypeFilter === 'raw_materials'
+          ? isRawMaterialInventory(inv)
+          : !isRawMaterialInventory(inv)
+      ),
+    [filteredInventories, inventoryTypeFilter]
+  );
+
   const filteredKardex = useMemo(() => {
     let items = movements;
     if (from && to) {
@@ -330,6 +411,24 @@ export default function ReportsInventoryPage() {
     }
     return items;
   }, [movements, products, from, to, kardexProductFilter, kardexCategoryFilter, kardexSearch]);
+
+  const filteredRawMaterialMovements = useMemo(() => {
+    let items = rawMaterialMovements;
+    if (from && to) {
+      items = filterByDateRange(items, from, to, 'created_at');
+    }
+    if (kardexSearch) {
+      const s = kardexSearch.toLowerCase();
+      items = items.filter(m =>
+        m.product_name?.toLowerCase().includes(s) ||
+        m.product_code?.toLowerCase().includes(s) ||
+        m.barcode?.toLowerCase().includes(s) ||
+        m.product_description?.toLowerCase().includes(s) ||
+        m.notes?.toLowerCase().includes(s)
+      );
+    }
+    return items;
+  }, [rawMaterialMovements, from, to, kardexSearch]);
 
   // ─── Procesamiento de Kardex (agrupado por producto) ──────────────────
   const kardexProducts = useMemo(() => {
@@ -383,17 +482,114 @@ export default function ReportsInventoryPage() {
     return result;
   }, [filteredKardex, products, kardexSearch]);
 
+  const kardexRawMaterials = useMemo(() => {
+    const grouped = new Map();
+    for (const movement of filteredRawMaterialMovements) {
+      const id = String(movement.raw_material_id || '');
+      if (!id) continue;
+      if (!grouped.has(id)) {
+        grouped.set(id, {
+          raw_material_id: id,
+          product_name: movement.product_name,
+          product_code: movement.product_code,
+          barcode: movement.barcode,
+          product_desc: movement.product_description,
+          unit: movement.unit,
+          current_stock: movement.current_stock,
+          last_movement_date: movement.created_at
+        });
+      }
+      const item = grouped.get(id);
+      if (new Date(movement.created_at) > new Date(item.last_movement_date)) {
+        item.last_movement_date = movement.created_at;
+        item.current_stock = movement.current_stock;
+      }
+    }
+
+    return Array.from(grouped.values()).map(item => {
+      const material = rawMaterials.find(
+        rawMaterial => String(rawMaterial.id) === item.raw_material_id
+      );
+      return {
+        ...item,
+        product_name: material?.name || item.product_name || '—',
+        product_code: material?.code || item.product_code || '—',
+        barcode: material?.barcode || item.barcode || '—',
+        product_desc: material?.description || item.product_desc || '—',
+        unit: material?.unit || item.unit || '—',
+        stock: Number(material?.stock ?? item.current_stock ?? 0),
+        last_movement_formatted: formatDate(item.last_movement_date)
+      };
+    });
+  }, [filteredRawMaterialMovements, rawMaterials]);
+
+  const hasRawMaterialMovements = rawMaterials.length > 0 || rawMaterialMovements.length > 0;
+  const hasRawMaterialInventories = closedInventories.some(isRawMaterialInventory);
+
+  const hasRawMaterialDataForTab = activeTab === 'inventories'
+    ? hasRawMaterialInventories
+    : hasRawMaterialMovements;
+
+  useEffect(() => {
+    if (
+      (inventoryTypeFilter === 'all' && activeTab !== 'inventories') ||
+      (inventoryTypeFilter === 'raw_materials' && !hasRawMaterialDataForTab)
+    ) {
+      setInventoryTypeFilter('products');
+    }
+  }, [activeTab, inventoryTypeFilter, hasRawMaterialDataForTab]);
+
+  const typeFilterOptions = useMemo(() => [
+    ...(activeTab === 'inventories'
+      ? [{ value: 'all', label: 'Todos' }]
+      : []),
+    { value: 'products', label: 'Productos' },
+    ...(hasRawMaterialDataForTab
+      ? [{ value: 'raw_materials', label: 'Materias primas' }]
+      : [])
+  ], [activeTab, hasRawMaterialDataForTab]);
+
+  const selectedKardexMovements = inventoryTypeFilter === 'raw_materials'
+    ? filteredRawMaterialMovements
+    : filteredKardex;
+  const isRawMaterialKardex = inventoryTypeFilter === 'raw_materials';
+  const kardexTypeLabel = isRawMaterialKardex ? 'materias primas' : 'productos';
+  const kardexReportRows = useMemo(() => {
+    return selectedKardexMovements.map(movement => {
+      const item = isRawMaterialKardex
+        ? rawMaterials.find(rawMaterial => String(rawMaterial.id) === String(movement.raw_material_id))
+        : products.find(product => String(product.id) === String(movement.product_id));
+      return {
+        barcode: isRawMaterialKardex
+          ? movement.product_code || item?.code || '—'
+          : movement.barcode || item?.barcode || movement.product_code || '—',
+        product_name: movement.product_name || item?.name || '—',
+        category_name: isRawMaterialKardex
+          ? movement.unit || item?.unit || '—'
+          : categories.find(category => category.id === item?.category_id)?.name || '—',
+        created_at: formatDate(movement.created_at),
+        type: movement.type,
+        quantity: Math.abs(Number(movement.quantity) || 0),
+        unit_cost: Number(movement.unit_cost) || 0,
+        notes: movement.notes || ''
+      };
+    });
+  }, [selectedKardexMovements, isRawMaterialKardex, rawMaterials, products, categories]);
+
   // ─── Estadísticas ────────────────────────────────────────────────────
   const stats = useMemo(() => ({
-    totalMovements: movements.length,
+    totalMovements: movements.length + rawMaterialMovements.length,
     totalInventories: closedInventories.length,
     totalProducts: products.length,
-  }), [movements, closedInventories, products]);
+    totalRawMaterials: rawMaterials.length,
+  }), [movements, rawMaterialMovements, closedInventories, products, rawMaterials]);
 
   // ─── Ver detalle de inventario ──────────────────────────────────────
-  const viewInventoryDetail = async (inventoryId) => {
+  const viewInventoryDetail = useCallback(async (inventoryId) => {
     try {
-      const res = await fetchWithAuth(`/inventory/closed/${inventoryId}`);
+      const res = await fetchWithAuth(
+        `/inventory/closed/${inventoryId}?branch_id=${encodeURIComponent(branchFilter)}`
+      );
       if (!res.ok) throw new Error('Error al cargar detalle');
       const data = await res.json();
       setInventoryItems(data.items || []);
@@ -402,10 +598,10 @@ export default function ReportsInventoryPage() {
     } catch (err) {
       setError(err.message);
     }
-  };
+  }, [branchFilter]);
 
   // ─── 🔧 CORRECCIÓN: Ver kardex de producto (siempre usando todos los movimientos) ──
-  const viewProductKardex = (kardexItem) => {
+  const viewProductKardex = useCallback((kardexItem) => {
     // Filtramos todos los movimientos por product_id (comparando como string)
     const movs = movements.filter(m => String(m.product_id) === String(kardexItem.product_id));
     
@@ -414,11 +610,28 @@ export default function ReportsInventoryPage() {
       name: kardexItem.product_name,
       barcode: kardexItem.barcode,
       stock: kardexItem.stock,
-      category_id: kardexItem.category_id
+      category_id: kardexItem.category_id,
+      inventory_type: 'product'
     });
     setProductMovements(movs);
     setShowProductMovements(true);
-  };
+  }, [movements]);
+
+  const viewRawMaterialKardex = useCallback((kardexItem) => {
+    const movs = rawMaterialMovements.filter(
+      movement => String(movement.raw_material_id) === String(kardexItem.raw_material_id)
+    );
+    setSelectedProduct({
+      id: kardexItem.raw_material_id,
+      name: kardexItem.product_name,
+      barcode: kardexItem.product_code,
+      stock: kardexItem.stock,
+      unit: kardexItem.unit,
+      inventory_type: 'raw_material'
+    });
+    setProductMovements(movs);
+    setShowProductMovements(true);
+  }, [rawMaterialMovements]);
 
   // ─── Generar nombre de archivo ──────────────────────────────────────
   const getFilename = useCallback((baseName = 'reporte') => {
@@ -459,10 +672,15 @@ export default function ReportsInventoryPage() {
   const excelConfigInventories = useMemo(() => {
     const periodText = dateOptions.find(o => o.value === dateRange)?.label || dateRange;
     const filename = getFilename('reporte_inventarios');
+    const isRawMaterial = inventoryTypeFilter === 'raw_materials';
+    const isAllInventoryTypes = inventoryTypeFilter === 'all';
+    const inventoryTypeLabel = isAllInventoryTypes
+      ? 'productos y materias primas'
+      : isRawMaterial ? 'materias primas' : 'productos';
 
     const summaryColumns = [
       { label: 'ID', key: 'id', align: 'left', width: 13, formatter: (v) => String(v || '—') },
-      { label: 'Descripción', key: 'name', align: 'left', width: 20, formatter: (v) => String(v || '—') },
+      { label: 'Inventario', key: 'name', align: 'left', width: 20, formatter: (v) => String(v || '—') },
       // ← CORREGIDO: eliminado el formatter porque ya aplicamos formatDate en las filas
       { label: 'Fecha cierre', key: 'closed_date', align: 'left', width: 20 },
       { label: 'Cerrado por', key: 'closed_by_name', align: 'left', width: 15, formatter: (v) => String(v || '—') },
@@ -472,7 +690,7 @@ export default function ReportsInventoryPage() {
     ];
 
     // ← CORREGIDO: aplicamos formatDate a la fecha
-    const summaryRows = filteredInventories.map(inv => ({
+    const summaryRows = filteredInventoriesForTab.map(inv => ({
       id: inv.id,
       name: inv.name || '—',
       closed_date: formatDate(inv.closed_date),
@@ -483,9 +701,9 @@ export default function ReportsInventoryPage() {
     }));
 
     const detailColumns = [
-      { label: 'Cód. barras', key: 'product_barcode', align: 'left', width: 13 },
-      { label: 'Producto', key: 'product_name', align: 'left', width: 20 },
-      { label: 'Categoría', key: 'category_name', align: 'left', width: 12 },
+      { label: isRawMaterial ? 'Código' : isAllInventoryTypes ? 'Código / barras' : 'Cód. barras', key: isRawMaterial ? 'product_code' : isAllInventoryTypes ? 'item_code' : 'product_barcode', align: 'left', width: 13 },
+      { label: isAllInventoryTypes ? 'Producto / Materia prima' : isRawMaterial ? 'Materia prima' : 'Producto', key: 'product_name', align: 'left', width: 20 },
+      { label: isAllInventoryTypes ? 'Categoría / Unidad' : isRawMaterial ? 'Unidad' : 'Categoría', key: isAllInventoryTypes ? 'item_classification' : isRawMaterial ? 'unit' : 'category_name', align: 'left', width: 12 },
       { label: 'Stock sistema', key: 'system_stock', align: 'right', width: 15, numFmt: '#,##0' },
       { label: 'Stock contado', key: 'counted_stock', align: 'right', width: 13, numFmt: '#,##0' },
       {
@@ -502,7 +720,7 @@ export default function ReportsInventoryPage() {
     const statusMap = { adjusted: 'Ajustado', counted: 'Contado', pending: 'Pendiente' };
 
     const detailRows = [];
-    filteredInventories.forEach(inv => {
+    filteredInventoriesForTab.forEach(inv => {
       const items = inventoryItemsMap[inv.id] || [];
       items.forEach(item => {
         detailRows.push({
@@ -512,8 +730,12 @@ export default function ReportsInventoryPage() {
           inventory_date: formatDate(inv.closed_date),
           closed_by_name: inv.closed_by_name || '—',
           product_name: item.product_name || '—',
+          product_code: item.product_code || '—',
           product_barcode: item.product_barcode || '—',
           category_name: item.category_name || '—',
+          unit: item.unit || '—',
+          item_code: item.product_barcode || item.product_code || '—',
+          item_classification: item.category_name || item.unit || '—',
           system_stock: item.system_stock || 0,
           counted_stock: item.counted_stock || 0,
           difference: item.difference || 0,
@@ -523,14 +745,14 @@ export default function ReportsInventoryPage() {
     });
 
     const kpis = [
-      { label: 'Total items', value: filteredInventories.reduce((sum, inv) => sum + (inv.total_items || 0), 0), formatter: (v) => String(v) },
-      { label: 'Items con diferencias', value: filteredInventories.reduce((sum, inv) => sum + (inv.items_with_difference || 0), 0), formatter: (v) => String(v) },
-      { label: 'Items Pendientes', value: filteredInventories.reduce((sum, inv) => sum + (inv.pending_items || 0), 0), formatter: (v) => String(v) },
+      { label: 'Total items', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.total_items || 0), 0), formatter: (v) => String(v) },
+      { label: 'Items con diferencias', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.items_with_difference || 0), 0), formatter: (v) => String(v) },
+      { label: 'Items Pendientes', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.pending_items || 0), 0), formatter: (v) => String(v) },
     ];
 
     return {
       title: 'REPORTE DE INVENTARIO',
-      subtitle: 'Detalle de productos contados',
+      subtitle: `Detalle de ${inventoryTypeLabel} contados`,
       period: `Período: ${periodText}`,
       filename,
       confidential: true,
@@ -543,7 +765,7 @@ export default function ReportsInventoryPage() {
           showTotals: true
         },
         {
-          title: 'DETALLE DE PRODUCTOS CONTADOS',
+          title: `DETALLE DE ${inventoryTypeLabel.toUpperCase()} CONTADOS`,
           columns: detailColumns,
           rows: detailRows,
           showTotals: false
@@ -551,28 +773,33 @@ export default function ReportsInventoryPage() {
       ],
       observations: [
         `Reporte generado para el período ${periodText}.`,
-        `Total de productos contados: ${detailRows.length}.`,
+        `Total de ${inventoryTypeLabel} contados: ${detailRows.length}.`,
         'Los pendientes son items con diferencia que aún no han sido ajustados.'
       ],
       chartRefs: [chartRef]
     };
-  }, [filteredInventories, inventoryItemsMap, dateRange, getFilename, dateOptions]);
+  }, [filteredInventoriesForTab, inventoryItemsMap, dateRange, getFilename, dateOptions, inventoryTypeFilter]);
 
   // Inventarios - PDF
   const pdfConfigInventories = useMemo(() => {
     const periodText = dateOptions.find(o => o.value === dateRange)?.label || dateRange;
     const filename = getFilename('reporte_inventario');
+    const isRawMaterial = inventoryTypeFilter === 'raw_materials';
+    const isAllInventoryTypes = inventoryTypeFilter === 'all';
+    const inventoryTypeLabel = isAllInventoryTypes
+      ? 'productos y materias primas'
+      : isRawMaterial ? 'materias primas' : 'productos';
 
     const summaryColumns = [
       { label: 'ID', key: 'id', align: 'center', width: 8, formatter: (v) => String(v || '—') },
-      { label: 'Descripción', key: 'name', align: 'center', width: 20, formatter: (v) => String(v || '—') },
+      { label: 'Inventario', key: 'name', align: 'center', width: 20, formatter: (v) => String(v || '—') },
       { label: 'Fecha cierre', key: 'closed_date', align: 'center', width: 15, formatter: (v) => formatDate(v) },
       { label: 'Cerrado por', key: 'closed_by_name', align: 'center', width: 20, formatter: (v) => String(v || '—') },
       { label: 'Total items', key: 'total_items', align: 'center', width: 8, formatter: (v) => String(Number(v || 0).toLocaleString()) },
       { label: 'Items con diferencias.', key: 'items_with_difference', align: 'center', width: 10, formatter: (v) => String(Number(v || 0).toLocaleString()) },
     ];
 
-    const summaryRows = filteredInventories.map(inv => ({
+    const summaryRows = filteredInventoriesForTab.map(inv => ({
       id: inv.id,
       name: inv.name || '—',
       closed_date: inv.closed_date,
@@ -583,9 +810,9 @@ export default function ReportsInventoryPage() {
     }));
 
     const detailColumns = [
-      { label: 'Cód. barras', key: 'product_barcode', align: 'center', width: 12 },
-      { label: 'Producto', key: 'product_name', align: 'center', width: 18 },
-      { label: 'Categoría', key: 'category_name', align: 'center', width: 10 },
+      { label: isRawMaterial ? 'Código' : isAllInventoryTypes ? 'Código / barras' : 'Cód. barras', key: isRawMaterial ? 'product_code' : isAllInventoryTypes ? 'item_code' : 'product_barcode', align: 'center', width: 12 },
+      { label: isAllInventoryTypes ? 'Producto / Materia prima' : isRawMaterial ? 'Materia prima' : 'Producto', key: 'product_name', align: 'center', width: 18 },
+      { label: isAllInventoryTypes ? 'Categoría / Unidad' : isRawMaterial ? 'Unidad' : 'Categoría', key: isAllInventoryTypes ? 'item_classification' : isRawMaterial ? 'unit' : 'category_name', align: 'center', width: 10 },
       { label: 'Sistema', key: 'system_stock', align: 'center', width: 6 },
       { label: 'Contado', key: 'counted_stock', align: 'center', width: 6 },
       { label: 'Diferencia', key: 'difference', align: 'center', width: 6 },
@@ -597,7 +824,7 @@ export default function ReportsInventoryPage() {
     ];
 
     const detailRows = [];
-    filteredInventories.forEach(inv => {
+    filteredInventoriesForTab.forEach(inv => {
       const items = inventoryItemsMap[inv.id] || [];
       items.forEach(item => {
         detailRows.push({
@@ -606,8 +833,12 @@ export default function ReportsInventoryPage() {
           inventory_date: inv.closed_date,
           closed_by_name: inv.closed_by_name || '—',
           product_name: item.product_name || '—',
+          product_code: item.product_code || '—',
           product_barcode: item.product_barcode || '—',
           category_name: item.category_name || '—',
+          unit: item.unit || '—',
+          item_code: item.product_barcode || item.product_code || '—',
+          item_classification: item.category_name || item.unit || '—',
           system_stock: item.system_stock || 0,
           counted_stock: item.counted_stock || 0,
           difference: item.difference || 0,
@@ -617,14 +848,14 @@ export default function ReportsInventoryPage() {
     });
 
     const kpis = [
-      { label: 'Total items', value: filteredInventories.reduce((sum, inv) => sum + (inv.total_items || 0), 0), formatter: (v) => String(v) },
-      { label: 'Items con diferencias.', value: filteredInventories.reduce((sum, inv) => sum + (inv.items_with_difference || 0), 0), formatter: (v) => String(v) },
-      { label: 'Pendientes', value: filteredInventories.reduce((sum, inv) => sum + (inv.pending_items || 0), 0), formatter: (v) => String(v) },
+      { label: 'Total items', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.total_items || 0), 0), formatter: (v) => String(v) },
+      { label: 'Items con diferencias.', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.items_with_difference || 0), 0), formatter: (v) => String(v) },
+      { label: 'Pendientes', value: filteredInventoriesForTab.reduce((sum, inv) => sum + (inv.pending_items || 0), 0), formatter: (v) => String(v) },
     ];
 
     return {
       title: 'REPORTE DE INVENTARIO',
-      subtitle: 'Detalle de productos contados',
+      subtitle: `Detalle de ${inventoryTypeLabel} contados`,
       period: `Período: ${periodText}`,
       filename,
       confidential: true,
@@ -638,7 +869,7 @@ export default function ReportsInventoryPage() {
           showTotals: true
         },
         {
-          title: 'DETALLE DE PRODUCTOS CONTADOS',
+          title: `DETALLE DE ${inventoryTypeLabel.toUpperCase()} CONTADOS`,
           columns: detailColumns,
           rows: detailRows,
           showTotals: false
@@ -646,13 +877,13 @@ export default function ReportsInventoryPage() {
       ],
       observations: [
         `Reporte generado para el período ${periodText}.`,
-        `Total de inventarios: ${filteredInventories.length}.`,
-        `Total de productos contados: ${detailRows.length}.`,
+        `Total de inventarios: ${filteredInventoriesForTab.length}.`,
+        `Total de ${inventoryTypeLabel} contados: ${detailRows.length}.`,
         'Los pendientes son items con diferencia que aún no han sido ajustados.'
       ],
       chartRefs: [chartRef]
     };
-  }, [filteredInventories, inventoryItemsMap, dateRange, getFilename, dateOptions]);
+  }, [filteredInventoriesForTab, inventoryItemsMap, dateRange, getFilename, dateOptions, inventoryTypeFilter]);
 
   // Kardex - Excel
   const excelConfigKardex = useMemo(() => {
@@ -660,47 +891,28 @@ export default function ReportsInventoryPage() {
     const filename = getFilename('reporte_kardex');
 
     const columns = [
-      { label: 'Cód. barra', key: 'barcode', align: 'center', width: 13, formatter: (v) => String(v || '—') },
-      { label: 'Producto', key: 'product_name', align: 'center', width: 20, formatter: (v) => String(v || '—') },
-      { label: 'Categoría', key: 'category_name', align: 'center', width: 10, formatter: (v) => String(v || '—') },
+      { label: isRawMaterialKardex ? 'Código' : 'Cód. barra', key: 'barcode', align: 'center', width: 13, formatter: (v) => String(v || '—') },
+      { label: isRawMaterialKardex ? 'Materia prima' : 'Producto', key: 'product_name', align: 'center', width: 20, formatter: (v) => String(v || '—') },
+      { label: isRawMaterialKardex ? 'Unidad' : 'Categoría', key: 'category_name', align: 'center', width: 10, formatter: (v) => String(v || '—') },
       // ← CORREGIDO: la columna ya recibe el valor formateado en rows, no necesita formatter
       { label: 'F. movimiento', key: 'created_at', align: 'center', width: 20 },
-      { label: 'Tipo', key: 'type', align: 'center', width: 10, formatter: (v) => {
-          const map = { entrada: 'Entrada', salida: 'Salida', adjustment: 'Ajuste', venta: 'Venta' };
-          return map[v] || v;
-        }
-      },
+      { label: 'Tipo', key: 'type', align: 'center', width: 10, formatter: formatMovementType },
       { label: 'Cant.', key: 'quantity', align: 'center', width: 8, numFmt: '#,##0', formatter: (v) => String(Number(v || 0).toLocaleString()) },
       { label: 'Notas', key: 'notes', align: 'left', width: 75, formatter: (v) => String(v || '—') }
     ];
 
-    // ← CORREGIDO: aplicamos formatDate a la fecha
-    const rows = filteredKardex.map(m => {
-      const prod = products.find(p => p.id === m.product_id);
-      const barcode = m.barcode || prod?.barcode || m.product_code || '—';
-      return {
-        barcode: barcode,
-        product_name: m.product_name || '—',
-        product_code: m.product_code || prod?.code || '—',
-        category_name: prod ? categories.find(c => c.id === prod.category_id)?.name || '—' : '—',
-        created_at: formatDate(m.created_at),
-        type: m.type,
-        quantity: Math.abs(Number(m.quantity) || 0),
-        unit_cost: Number(m.unit_cost) || 0,
-        notes: m.notes || ''
-      };
-    });
+    const rows = kardexReportRows;
 
     const kpis = [
-      { label: 'T. movimientos', value: filteredKardex.length, formatter: (v) => String(v) },
-      { label: 'T. Productos', value: new Set(filteredKardex.map(m => m.product_id)).size, formatter: (v) => String(v) },
-      { label: 'T. Entradas', value: filteredKardex.filter(m => m.type === 'entrada').length, formatter: (v) => String(v) },
-      { label: 'T. Salidas', value: filteredKardex.filter(m => m.type === 'salida' || m.type === 'venta').length, formatter: (v) => String(v) },
+      { label: 'T. movimientos', value: selectedKardexMovements.length, formatter: (v) => String(v) },
+      { label: `T. ${kardexTypeLabel}`, value: new Set(selectedKardexMovements.map(m => isRawMaterialKardex ? m.raw_material_id : m.product_id)).size, formatter: (v) => String(v) },
+      { label: 'T. Entradas', value: selectedKardexMovements.filter(m => m.type === 'entrada').length, formatter: (v) => String(v) },
+      { label: 'T. Salidas', value: selectedKardexMovements.filter(m => m.type === 'salida' || m.type === 'venta').length, formatter: (v) => String(v) },
     ];
 
     return {
       title: 'REPORTE DE KARDEX',
-      subtitle: 'Movimientos de inventario por producto',
+      subtitle: `Movimientos de inventario por ${kardexTypeLabel}`,
       period: `Período: ${periodText}`,
       filename,
       confidential: true,
@@ -713,7 +925,7 @@ export default function ReportsInventoryPage() {
       ],
       chartRefs: [chartRef]
     };
-  }, [filteredKardex, products, categories, dateRange, getFilename, dateOptions]);
+  }, [kardexReportRows, selectedKardexMovements, isRawMaterialKardex, kardexTypeLabel, dateRange, getFilename, dateOptions]);
 
   // Kardex - PDF
   const pdfConfigKardex = useMemo(() => {
@@ -721,46 +933,28 @@ export default function ReportsInventoryPage() {
     const filename = getFilename('reporte_kardex');
 
     const columns = [
-      { label: 'Cód. barra', key: 'barcode', align: 'center', width: 12 },
-      { label: 'Producto', key: 'product_name', align: 'center', width: 18 },
-      { label: 'Categoría', key: 'category_name', align: 'center', width: 8 },
+      { label: isRawMaterialKardex ? 'Código' : 'Cód. barra', key: 'barcode', align: 'center', width: 12 },
+      { label: isRawMaterialKardex ? 'Materia prima' : 'Producto', key: 'product_name', align: 'center', width: 18 },
+      { label: isRawMaterialKardex ? 'Unidad' : 'Categoría', key: 'category_name', align: 'center', width: 8 },
       { label: 'Fecha', key: 'created_at', align: 'center', width: 15, formatter: (v) => formatDate(v) },
-      { label: 'Tipo', key: 'type', align: 'center', width: 8, formatter: (v) => {
-          const map = { entrada: 'Entrada', salida: 'Salida', adjustment: 'Ajuste', venta: 'Venta' };
-          return map[v] || v;
-        }
-      },
+      { label: 'Tipo', key: 'type', align: 'center', width: 8, formatter: formatMovementType },
       { label: 'Cant.', key: 'quantity', align: 'center', width: 6, formatter: (v) => String(Number(v || 0).toLocaleString()) },
       { label: 'C. unit.', key: 'unit_cost', align: 'center', width: 6, formatter: (v) => Number(v || 0) > 0 ? `$${Number(v).toFixed(2)}` : '—' },
-      { label: 'Notas', key: 'notes', align: 'justify', width: 40 }
+      { label: 'Notas', key: 'notes', align: 'left', width: 40 }
     ];
 
-    const rows = filteredKardex.map(m => {
-      const prod = products.find(p => p.id === m.product_id);
-      const barcode = m.barcode || prod?.barcode || m.product_code || '—';
-      return {
-        barcode: barcode,
-        product_name: m.product_name || '—',
-        product_code: m.product_code || prod?.code || '—',
-        category_name: prod ? categories.find(c => c.id === prod.category_id)?.name || '—' : '—',
-        created_at: formatDate(m.created_at),
-        type: m.type,
-        quantity: Math.abs(Number(m.quantity) || 0),
-        unit_cost: Number(m.unit_cost) || 0,
-        notes: m.notes || ''
-      };
-    });
+    const rows = kardexReportRows;
 
     const kpis = [
-      { label: 'Total movimientos', value: filteredKardex.length, formatter: (v) => String(v) },
-      { label: 'Productos distintos', value: new Set(filteredKardex.map(m => m.product_id)).size, formatter: (v) => String(v) },
-      { label: 'Entradas', value: filteredKardex.filter(m => m.type === 'entrada').length, formatter: (v) => String(v) },
-      { label: 'Salidas', value: filteredKardex.filter(m => m.type === 'salida' || m.type === 'venta').length, formatter: (v) => String(v) },
+      { label: 'Total movimientos', value: selectedKardexMovements.length, formatter: (v) => String(v) },
+      { label: `${kardexTypeLabel} distintos`, value: new Set(selectedKardexMovements.map(m => isRawMaterialKardex ? m.raw_material_id : m.product_id)).size, formatter: (v) => String(v) },
+      { label: 'Entradas', value: selectedKardexMovements.filter(m => m.type === 'entrada').length, formatter: (v) => String(v) },
+      { label: 'Salidas', value: selectedKardexMovements.filter(m => m.type === 'salida' || m.type === 'venta').length, formatter: (v) => String(v) },
     ];
 
     return {
       title: 'REPORTE DE KARDEX',
-      subtitle: 'Movimientos de inventario por producto',
+      subtitle: `Movimientos de inventario por ${kardexTypeLabel}`,
       period: `Período: ${periodText}`,
       filename,
       confidential: true,
@@ -774,7 +968,7 @@ export default function ReportsInventoryPage() {
       ],
       chartRefs: [chartRef]
     };
-  }, [filteredKardex, products, categories, dateRange, getFilename, dateOptions]);
+  }, [kardexReportRows, selectedKardexMovements, isRawMaterialKardex, kardexTypeLabel, dateRange, getFilename, dateOptions]);
 
   // ─── Refresh button ────────────────────────────────────────────────────
   const refreshButton = useMemo(
@@ -796,7 +990,7 @@ export default function ReportsInventoryPage() {
   const inventoryColumns = useMemo(() => [
     {
       accessor: 'name',
-      label: 'Descripción',
+      label: 'Inventario',
       render: (item) => <span>{item.name || '—'}</span>
     },
     {
@@ -845,7 +1039,7 @@ export default function ReportsInventoryPage() {
         </button>
       )
     }
-  ], []);
+  ], [viewInventoryDetail]);
 
   // ─── Columnas para kardex ──────────────────────────────────────────
   const kardexColumns = useMemo(() => [
@@ -858,11 +1052,6 @@ export default function ReportsInventoryPage() {
       accessor: 'product_name',
       label: 'Producto',
       render: (item) => <span style={{ fontWeight: 500 }}>{item.product_name || '—'}</span>
-    },
-    {
-      accessor: 'product_desc',
-      label: 'Descripción',
-      render: (item) => <span style={{ fontWeight: 500 }}>{item.product_desc || '—'}</span>
     },
     {
       accessor: 'last_movement_formatted',
@@ -885,28 +1074,119 @@ export default function ReportsInventoryPage() {
         </button>
       )
     }
-  ], []);
+  ], [viewProductKardex]);
+
+  const rawMaterialKardexColumns = useMemo(() => [
+    {
+      accessor: 'product_code',
+      label: 'Código',
+      render: (item) => <span>{item.product_code || '—'}</span>
+    },
+    {
+      accessor: 'product_name',
+      label: 'Materia prima',
+      render: (item) => <span style={{ fontWeight: 500 }}>{item.product_name || '—'}</span>
+    },
+    {
+      accessor: 'unit',
+      label: 'Unidad',
+      render: (item) => <span>{item.unit || '—'}</span>
+    },
+    {
+      accessor: 'last_movement_formatted',
+      label: 'Último movimiento',
+      render: (item) => <span>{item.last_movement_formatted || '—'}</span>
+    },
+    {
+      accessor: 'stock',
+      label: 'Stock actual',
+      align: 'center',
+      render: (item) => <span>{item.stock || 0}</span>
+    },
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      render: (item) => (
+        <button className="btn-icon" onClick={() => viewRawMaterialKardex(item)} title="Ver kardex">
+          <FiEye size={16} />
+        </button>
+      )
+    }
+  ], [viewRawMaterialKardex]);
 
   // ─── Toolbar ──────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <div className="inventory-toolbar-left">
-        {activeTab === 'kardex' && (
-          <CustomCombobox
+    <div className="reports-inventory-toolbar">
+      <div className="reports-inventory-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">
+          {activeTab === 'inventories' ? 'Buscar inventarios' : 'Buscar movimientos'}
+        </span>
+        <Input
+          type="text"
+          value={activeTab === 'inventories' ? inventorySearch : kardexSearch}
+          onChange={activeTab === 'inventories' ? setInventorySearch : setKardexSearch}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="reports-inventory-search"
+          aria-label={activeTab === 'inventories' ? 'Buscar inventarios' : 'Buscar movimientos'}
+          placeholder={activeTab === 'inventories'
+            ? 'Buscar inventario...'
+            : inventoryTypeFilter === 'raw_materials'
+              ? 'Buscar materia prima o movimiento...'
+              : 'Buscar producto o movimiento...'}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <OwnerBusinessFilter
+        filter={ownerBusinessFilter}
+        comboboxClassName="reports-inventory-filter"
+      />
+      <div className="filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          ariaLabel="Sucursal"
+          filterable={branches.length > 5}
+          size="sm"
+          className="reports-inventory-filter"
+        />
+      </div>
+      <div className="filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Tipo</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={typeFilterOptions}
+          value={inventoryTypeFilter}
+          onChange={setInventoryTypeFilter}
+          placeholder="Tipo de inventario"
+          ariaLabel="Tipo de inventario"
+          size="sm"
+          className="reports-inventory-filter"
+        />
+      </div>
+      {activeTab === 'kardex' && inventoryTypeFilter === 'products' && (
+        <div className="filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Categoría</span>
+          <CustomCombobox forceDropup={false}
             options={categoryOptions}
             value={kardexCategoryFilter || ''}
             onChange={(val) => setKardexCategoryFilter(val || null)}
             placeholder="Todas las categorías"
+            ariaLabel="Categoría"
             filterable={true}
             size="sm"
-            forceDropup={false}
-            style={{ minWidth: 140 }}
+            className="reports-inventory-filter"
           />
-        )}
-      </div>
-
-      {/* Dropdown de fechas */}
-      <div className="report-dropdown">
+        </div>
+      )}
+      <div className="report-dropdown filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
         <button onClick={() => setShowDateDropdown(!showDateDropdown)} className="report-date-btn">
           <FiCalendar size={16} />
           {dateOptions.find(o => o.value === dateRange)?.label || 'Todas las fechas'}
@@ -960,7 +1240,9 @@ export default function ReportsInventoryPage() {
       subtitle="Kardex e inventarios realizados"
       theme="business"
       loading={loading}
-      loadingContent={<ReportLoadingSkeleton kpiCount={3} variant="table" />}
+      loadingContent={<ReportLoadingSkeleton kpiCount={rawMaterials.length > 0 ? 4 : 3} variant="table" />}
+      showLoadingContentOnRefresh={Boolean(ownerBusinessFilter)}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="reports-inventory-container">
@@ -971,72 +1253,84 @@ export default function ReportsInventoryPage() {
           </div>
         )}
 
-        <section className="rd-kpi-strip rd-kpi-strip-3" aria-label="Resumen de inventario">
+        <section
+          className={`rd-kpi-strip${stats.totalRawMaterials === 0 ? ' rd-kpi-strip-3' : ''}`}
+          aria-label="Resumen de inventario"
+        >
           <div className="rd-kpi">
             <div className="rd-kpi-label">Movimientos totales</div>
             <div className="rd-kpi-value">{fmtNumber(stats.totalMovements)}</div>
           </div>
           <div className="rd-kpi">
-            <div className="rd-kpi-label">Inventarios realizados</div>
+            <div className="rd-kpi-label">Inventarios totales</div>
             <div className="rd-kpi-value">{fmtNumber(stats.totalInventories)}</div>
           </div>
           <div className="rd-kpi">
             <div className="rd-kpi-label">Productos</div>
             <div className="rd-kpi-value">{fmtNumber(stats.totalProducts)}</div>
           </div>
+          {stats.totalRawMaterials > 0 && (
+            <div className="rd-kpi">
+              <div className="rd-kpi-label">Materias primas</div>
+              <div className="rd-kpi-value">{fmtNumber(stats.totalRawMaterials)}</div>
+            </div>
+          )}
         </section>
 
-        <div className="inventory-tabs">
-          <button className={`inventory-tab ${activeTab === 'kardex' ? 'active' : ''}`} onClick={() => setActiveTab('kardex')}>
-            <FiEye size={16} /> Kardex
-          </button>
-          <button className={`inventory-tab ${activeTab === 'inventories' ? 'active' : ''}`} onClick={() => setActiveTab('inventories')}>
-            <FiPackage size={16} /> Inventarios realizados
-          </button>
-        </div>
+        <SectionTabs
+          items={[
+            { id: 'kardex', label: <><FiEye size={16} /> Kardex</> },
+            { id: 'inventories', label: <><FiPackage size={16} /> Inventarios realizados</> }
+          ]}
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Tipo de reporte de inventario"
+          idPrefix="inventory-report-sections"
+          className="inventory-tabs"
+        />
 
         <div className="inventory-table-container">
           {activeTab === 'inventories' && (
             <Table
-              data={filteredInventories}
+              className="reports-inventory-table"
+              data={filteredInventoriesForTab}
               columns={inventoryColumns}
               keyField="id"
               title="Inventarios realizados"
-              subtitle={`${filteredInventories.length} inventarios`}
+              subtitle={`${filteredInventoriesForTab.length} ${filteredInventoriesForTab.length === 1 ? 'inventario' : 'inventarios'}${inventoryTypeFilter === 'all' ? '' : ` de ${inventoryTypeFilter === 'raw_materials' ? 'materias primas' : 'productos'}`}`}
               toolbar={toolbar}
-              searchable={true}
-              searchPlaceholder="Ej: Inventario Agosto"
+              searchable={false}
               pagination={true}
               itemsPerPage={10}
               itemsPerPageOptions={[10, 15, 30]}
               loading={loading}
-              emptyMessage="No hay inventarios cerrados en este período."
+              emptyMessage={`No hay inventarios cerrados${inventoryTypeFilter === 'all' ? '' : ` de ${inventoryTypeFilter === 'raw_materials' ? 'materias primas' : 'productos'}`} en este período.`}
               striped={true}
               hoverable={true}
               bordered={false}
-              compact={false}
+              compact={true}
             />
           )}
 
           {activeTab === 'kardex' && (
             <Table
-              data={kardexProducts}
-              columns={kardexColumns}
-              keyField="product_id"
-              title="Kardex de productos"
-              subtitle={`${kardexProducts.length} productos con movimientos`}
+              className="reports-inventory-table"
+              data={isRawMaterialKardex ? kardexRawMaterials : kardexProducts}
+              columns={isRawMaterialKardex ? rawMaterialKardexColumns : kardexColumns}
+              keyField={isRawMaterialKardex ? 'raw_material_id' : 'product_id'}
+              title={`Kardex de ${kardexTypeLabel}`}
+              subtitle={`${isRawMaterialKardex ? kardexRawMaterials.length : kardexProducts.length} ${kardexTypeLabel} con movimientos`}
               toolbar={toolbar}
-              searchable={true}
-              searchPlaceholder="Ej: Producto A, 6855555475209"
+              searchable={false}
               pagination={true}
               itemsPerPage={15}
               itemsPerPageOptions={[10, 15, 30, 50]}
               loading={loading}
-              emptyMessage="No hay movimientos en este período."
+              emptyMessage={`No hay movimientos de ${kardexTypeLabel} en este período.`}
               striped={true}
               hoverable={true}
               bordered={false}
-              compact={false}
+              compact={true}
             />
           )}
         </div>
@@ -1051,21 +1345,29 @@ export default function ReportsInventoryPage() {
         >
           <div className="inventory-detail-body">
             <div className="inventory-detail-info">
-              <div><strong>Descripción:</strong> {selectedInventory?.name || '—'}</div>
+              <div><strong>Inventario:</strong> {selectedInventory?.name || '—'}</div>
               <div><strong>Fecha cierre:</strong> {formatDate(selectedInventory?.closed_date)}</div>
               <div><strong>Cerrado por:</strong> {selectedInventory?.closed_by_name || '—'}</div>
               <div><strong>Total items:</strong> {selectedInventory?.total_items || 0}</div>
-              <div><strong>Items con diferencia:</strong> {inventoryItems.filter(i => i.difference !== 0).length}</div>
+              <div><strong>Items con diferencia:</strong> {inventoryItems.filter(i => isReportDifference(i.difference)).length}</div>
             </div>
             <Table
               data={inventoryItems}
-              columns={[
+              columns={isRawMaterialInventory(selectedInventory) ? [
+                { accessor: 'product_code', label: 'Código', render: (i) => <span>{i.product_code || '—'}</span> },
+                { accessor: 'product_name', label: 'Materia prima', render: (i) => <span>{i.product_name || '—'}</span> },
+                { accessor: 'unit', label: 'Unidad', render: (i) => <span>{i.unit || '—'}</span> },
+                { accessor: 'system_stock', label: 'Cant. Sistema', align: 'right', render: (i) => <span>{i.system_stock}</span> },
+                { accessor: 'counted_stock', label: 'Cant. Contado', align: 'right', render: (i) => <span>{i.counted_stock}</span> },
+                { accessor: 'difference', label: 'Diferencia', align: 'right', render: (i) => <span style={{ color: reportDifferenceColor(i.difference) }}>{i.difference > 0 ? '+' : ''}{i.difference}</span> },
+                { accessor: 'status', label: 'Estado', render: (i) => <span>{i.status === 'adjusted' ? '✅ Ajustado' : i.status === 'counted' ? 'Contado' : 'Pendiente'}</span> },
+              ] : [
                 { accessor: 'product_barcode', label: 'Cód. barras', render: (i) => <span>{i.product_barcode || '—'}</span> },
                 { accessor: 'product_name', label: 'Producto', render: (i) => <span>{i.product_name}</span> },
                 { accessor: 'category_name', label: 'Categoría', render: (i) => <span>{i.category_name || '—'}</span> },
                 { accessor: 'system_stock', label: 'Cant. Sistema', align: 'right', render: (i) => <span>{i.system_stock}</span> },
                 { accessor: 'counted_stock', label: 'Cant. Contado', align: 'right', render: (i) => <span>{i.counted_stock}</span> },
-                { accessor: 'difference', label: 'Diferencia', align: 'right', render: (i) => <span style={{ color: i.difference > 0 ? '#22c55e' : i.difference < 0 ? '#ef4444' : '#6b7280' }}>{i.difference > 0 ? '+' : ''}{i.difference}</span> },
+                { accessor: 'difference', label: 'Diferencia', align: 'right', render: (i) => <span style={{ color: reportDifferenceColor(i.difference) }}>{i.difference > 0 ? '+' : ''}{i.difference}</span> },
                 { accessor: 'status', label: 'Estado', render: (i) => <span>{i.status === 'adjusted' ? '✅ Ajustado' : i.status === 'counted' ? 'Contado' : 'Pendiente'}</span> },
               ]}
               keyField="id"
@@ -1085,11 +1387,14 @@ export default function ReportsInventoryPage() {
           onClose={() => setShowProductMovements(false)}
           title={`Kardex - ${selectedProduct?.name || 'Producto'}`}
           size="xl"
+          className="reports-inventory-kardex-modal"
         >
           <div className="product-kardex-body">
             <div className="product-kardex-info">
-              <div><strong>Cód. barra:</strong> {selectedProduct?.barcode || '—'}</div>
-              <div><strong>Categoría:</strong> {selectedProduct?.category_id ? categories.find(c => c.id === selectedProduct.category_id)?.name || '—' : '—'}</div>
+              <div><strong>{selectedProduct?.inventory_type === 'raw_material' ? 'Código:' : 'Cód. barra:'}</strong> {selectedProduct?.barcode || '—'}</div>
+              {selectedProduct?.inventory_type === 'raw_material'
+                ? <div><strong>Unidad:</strong> {selectedProduct?.unit || '—'}</div>
+                : <div><strong>Categoría:</strong> {selectedProduct?.category_id ? categories.find(c => c.id === selectedProduct.category_id)?.name || '—' : '—'}</div>}
               <div><strong>Stock actual:</strong> {selectedProduct?.stock || 0}</div>
               <div><strong>Total movimientos:</strong> {productMovements.length}</div>
             </div>
@@ -1097,14 +1402,22 @@ export default function ReportsInventoryPage() {
               data={productMovements}
               columns={[
                 { accessor: 'created_at', label: 'Fecha', render: (i) => <span>{formatDate(i.created_at)}</span> },
-                { accessor: 'type', label: 'Tipo', render: (i) => {
-                  const map = { entrada: 'Entrada', salida: 'Salida', adjustment: 'Ajuste', venta: 'Venta' };
-                  return <span>{map[i.type] || i.type}</span>;
-                }},
+                { accessor: 'type', label: 'Tipo', render: (i) => <span>{formatMovementType(i.type)}</span> },
                 { accessor: 'quantity', label: 'Cantidad', align: 'right', render: (i) => <span>{Math.abs(Number(i.quantity) || 0).toLocaleString()}</span> },
                 { accessor: 'unit_cost', label: 'Costo unit.', align: 'right', render: (i) => <span>{i.unit_cost ? fmtCurrency(i.unit_cost) : '—'}</span> },
                 { accessor: 'notes', label: 'Notas', render: (i) => <span>{i.notes || '—'}</span> },
               ]}
+              searchFields={[
+                'product_name',
+                'product_code',
+                'barcode',
+                'type',
+                'notes',
+                'quantity',
+                'unit_cost',
+                'created_at'
+              ]}
+              searchPlaceholder="Buscar movimiento..."
               keyField="id"
               pagination={true}
               itemsPerPage={15}

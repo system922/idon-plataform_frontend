@@ -3,6 +3,8 @@ import { Route, Navigate } from 'react-router-dom';
 import RouteGuard from '../components/RouteGuard';
 
 const BusinessHome = lazy(() => import('../pages/business/BusinessHome'));
+const IdonNewsPage = lazy(() => import('../pages/business/IdonNewsPage'));
+const AlertasNotificaciones = lazy(() => import('../pages/business/AlertasNotificaciones'));
 
 const Settings = lazy(() => import('../pages/business/CoreSettingsPage'));
 const Dashboard = lazy(() => import('../pages/business/CoreDashboardPage'));
@@ -14,88 +16,133 @@ const AuditLogs = lazy(() => import('../pages/business/CoreAuditLogsPage'));
 const HistoryCajaPage = lazy(() => import('../pages/business/PosCashRegisterHistoryPage'));
 const ReceiptPrint = lazy(() => import('../pages/business/ReceiptPrintPage'));
 const PosDiscounts = lazy(() => import('../pages/business/PosDiscounts'));
-import Checkout from '../pages/business/PosCheckoutPage';
-import PosRetail from '../pages/business/PosRetailPage';
-import PosGeneral from '../pages/business/PosGeneralPage';
+const Checkout = lazy(() => import('../pages/business/PosCheckoutPage'));
+const PosReturns = lazy(() => import('../pages/business/PosReturnsPage'));
+const PosRetail = lazy(() => import('../pages/business/PosRetailPage'));
+const PosGeneral = lazy(() => import('../pages/business/PosGeneralPage'));
 
-import Inventory from '../pages/business/InventoryAdjustmentsPage';
-import InventoryCategories from '../pages/business/InventoryCategoriesPage';
-import InventoryProducts from '../pages/business/InventoryProductsPage';
-import InventoryPhysical from '../pages/business/InventoryPhysicalPage';
-import InventoryRecipes from '../pages/business/InventoryRecipesPage';
+const Inventory = lazy(() => import('../pages/business/InventoryAdjustmentsPage'));
+const InventoryCategories = lazy(() => import('../pages/business/InventoryCategoriesPage'));
+const InventoryProducts = lazy(() => import('../pages/business/InventoryProductsPage'));
+const InventoryPhysical = lazy(() => import('../pages/business/InventoryPhysicalPage'));
+const InventoryRecipes = lazy(() => import('../pages/business/InventoryRecipesPage'));
 
+const Order = lazy(() => import('../pages/business/OrderPage'));
+const OrderTable = lazy(() => import('../pages/business/OrdersTablesPage'));
+const OrderHistory = lazy(() => import('../pages/business/OrdersHistoryPage'));
+const OrdersKitchenScreenPage = lazy(() => import('../pages/business/OrdersKitchenScreenPage'));
+const OrdersQrPage = lazy(() => import('../pages/business/OrdersQrPage'));
 
-import Order from '../pages/business/OrderPage';
-import OrderTable from '../pages/business/OrdersTablesPage';
-import OrderHistory from '../pages/business/OrdersHistoryPage';
-import OrdersKitchenScreenPage from '../pages/business/OrdersKitchenScreenPage';
-import OrdersQrPage from '../pages/business/OrdersQrPage';
+const SuppliersManagePage = lazy(() => import('../pages/business/SuppliersManagePage'));
+const SuppliersPricesPage = lazy(() => import('../pages/business/SupplierPriceHistoryPage'));
+const SuppliersReceiving = lazy(() => import('../pages/business/SuppliersReceiving'));
+const SuppliersOrders = lazy(() => import('../pages/business/SuppliersOrders'));
 
+const ExpensesCategory = lazy(() => import('../pages/business/ExpensesCategories'));
+const ExpensesHistory = lazy(() => import('../pages/business/ExpensesHistory'));
 
-import SuppliersManagePage from '../pages/business/SuppliersManagePage';
-import SuppliersPricesPage from '../pages/business/SupplierPriceHistoryPage';
-import SuppliersReceiving from '../pages/business/SuppliersReceiving';
-import SuppliersOrders from '../pages/business/SuppliersOrders';
+const Attendance = lazy(() => import('../pages/business/EmployeesAttendancePage'));
+const Employees = lazy(() => import('../pages/business/EmployeesPage'));
+const EmployeesPayRoll = lazy(() => import('../pages/business/EmployeesPayRoll'));
+const Schedules = lazy(() => import('../pages/business/SchedulesPage'));
+const EmployeesLeaves = lazy(() => import('../pages/business/EmployeesLeaves'));
 
+const GenericFeaturePage = lazy(() => import('../pages/business/GenericFeaturePage'));
 
-import ExpensesCategory from '../pages/business/ExpensesCategories';
-import ExpensesHistory from '../pages/business/ExpensesHistory';
+const ProfilePage = lazy(() => import('../pages/business/ProfilePage.jsx'));
 
-
-import Attendance from '../pages/business/EmployeesAttendancePage';
-import Employees from '../pages/business/EmployeesPage';
-import EmployeesPayRoll from '../pages/business/EmployeesPayRoll';
-import Schedules from '../pages/business/SchedulesPage';
-import EmployeesLeaves from '../pages/business/EmployeesLeaves';
-
-import GenericFeaturePage from '../pages/business/GenericFeaturePage';
-
-import ProfilePage from '../pages/business/ProfilePage.jsx';
-
-import ReportsAdvancedPage from '../pages/business/ReportsAdvancedPage';
-import ReportsCollaborators from '../pages/business/ReportsCollaborators';
-import ReportsCustomersPage from '../pages/business/ReportsCustomersPage';
-import ReportsInventoryPage from '../pages/business/ReportsInventoryPage';
-import ReportProducts from '../pages/business/ReportsProductsPage';
-import ReportProfitPage from '../pages/business/ReportsProfitPage';
-import ReportsSales from '../pages/business/ReportsSalesPage';
-import CRMCustomers from '../pages/business/CRMCustomersPage';
-import CRMEmail from '../pages/business/CRMEmailPage';
-import CRMAnalytics from '../pages/business/CRMAnalyticsPage';
-import CrmSegments from '../pages/business/CrmSegments';
-import AccountingBalancePage from '../pages/business/AccountingBalancePage';
-import AccountingClosingPage from '../pages/business/AccountingClosingPage';
-import AccountingReceivablePage from '../pages/business/AccountingReceivablePage';
-import AccountingPayablePage from '../pages/business/AccountingPayablePage';
-import AccountingTaxPage from '../pages/business/AccountingTaxPage';
-import AccountingSriPage from '../pages/business/AccountingSriPage';
-import NotificationsPush from '../pages/business/NotificationsPush';
-import NotificationsScheduled from '../pages/business/NotificationsSchedulesPage';
-import NotificationsEmail from '../pages/business/NotificationsEmailPage';
-import EinvoicingInvoicesPage from '../pages/business/EinvoicingInvoicesPage';
-import CreditNotes from '../pages/business/EinvoicingCreditNotesPage';
-import DebitNotes from '../pages/business/EinvoicingDebitNotesPage';
-import EinvoicingVoidPage from '../pages/business/EinvoicingVoidPage';
-import EinvoicingRemissionsPage from '../pages/business/EinvoicingRemissionsPage';
-import EinvoicingReportsPage from '../pages/business/EinvoicingReportsPage';
-import EinvoicingRetentionsPage from '../pages/business/EinvoicingRetentionsPage';
-import OdontologiaPacientes from '../pages/business/Odontologia/OdontologiaPacientes';
-import OdontologiaTratamientos from '../pages/business/Odontologia/OdontologiaTratamientos';
-import OdontologiaPlanes from '../pages/business/Odontologia/OdontologiaPlanes';
-import OdontologiaAgenda from '../pages/business/Odontologia/OdontologiaAgenda';
-import AtencionPacientePage from '../pages/business/Odontologia/OdontologiaAtender';
-import OdontologiaPlantRecetas from '../pages/business/Odontologia/OdontologiaPlantRecetas';
-import OdontologiaHistorias from '../pages/business/Odontologia/OdontologiaHistorias';
-import OdontologiaConfiguracion from '../pages/business/Odontologia/OdontologiaConfiguracion';
-import OdontologiaReportes from '../pages/business/Odontologia/OdontologiaReportes';
+const ReportsAdvancedPage = lazy(() => import('../pages/business/ReportsAdvancedPage'));
+const ReportsCollaborators = lazy(() => import('../pages/business/ReportsCollaborators'));
+const CashRegisterReportsPage = lazy(() => import('../pages/business/CashRegisterReportsPage'));
+const ReportsCustomersPage = lazy(() => import('../pages/business/ReportsCustomersPage'));
+const ReportsInventoryPage = lazy(() => import('../pages/business/ReportsInventoryPage'));
+const ReportProducts = lazy(() => import('../pages/business/ReportsProductsPage'));
+const ReportProfitPage = lazy(() => import('../pages/business/ReportsProfitPage'));
+const ReportsSales = lazy(() => import('../pages/business/ReportsSalesPage'));
+const CRMCustomers = lazy(() => import('../pages/business/CRMCustomersPage'));
+const CRMEmail = lazy(() => import('../pages/business/CRMEmailPage'));
+const CRMAnalytics = lazy(() => import('../pages/business/CRMAnalyticsPage'));
+const CrmSegments = lazy(() => import('../pages/business/CrmSegments'));
+const AccountingBalancePage = lazy(() => import('../pages/business/AccountingBalancePage'));
+const AccountingClosingPage = lazy(() => import('../pages/business/AccountingClosingPage'));
+const AccountingReceivablePage = lazy(() => import('../pages/business/AccountingReceivablePage'));
+const AccountingPayablePage = lazy(() => import('../pages/business/AccountingPayablePage'));
+const AccountingTaxPage = lazy(() => import('../pages/business/AccountingTaxPage'));
+const AccountingSriPage = lazy(() => import('../pages/business/AccountingSriPage'));
+const TreasuryBoxesPage = lazy(() => import('../pages/business/treasury/TreasuryBoxesPage'));
+const TreasuryMovementsPage = lazy(() => import('../pages/business/treasury/TreasuryMovementsPage'));
+const TreasuryBusinessReconciliationPage = lazy(() => import('../pages/business/treasury/TreasuryBusinessReconciliationPage'));
+const AtsPage = lazy(() => import('../pages/business/AtsPage'));
+const RetornablesDashboardPage = lazy(() => import('../pages/business/activos_retornables/RetornablesDashboardPage'));
+const RetornablesCatalogPage = lazy(() => import('../pages/business/activos_retornables/RetornablesCatalogPage'));
+const RetornablesClientsPage = lazy(() => import('../pages/business/activos_retornables/RetornablesClientsPage'));
+const RetornablesRoutesPage = lazy(() => import('../pages/business/activos_retornables/RetornablesRoutesPage'));
+const RetornablesBonusesPage = lazy(() => import('../pages/business/activos_retornables/RetornablesBonusesPage'));
+const WaterPosPage = lazy(() => import('../pages/business/activos_retornables/WaterPosPage'));
+const NotificationsScheduled = lazy(() => import('../pages/business/NotificationsSchedulesPage'));
+const NotificationsEmail = lazy(() => import('../pages/business/NotificationsEmailPage'));
+const EinvoicingInvoicesPage = lazy(() => import('../pages/business/EinvoicingInvoicesPage'));
+const CreditNotes = lazy(() => import('../pages/business/EinvoicingCreditNotesPage'));
+const DebitNotes = lazy(() => import('../pages/business/EinvoicingDebitNotesPage'));
+const EinvoicingVoidPage = lazy(() => import('../pages/business/EinvoicingVoidPage'));
+const EinvoicingRemissionsPage = lazy(() => import('../pages/business/EinvoicingRemissionsPage'));
+const EinvoicingReportsPage = lazy(() => import('../pages/business/EinvoicingReportsPage'));
+const EinvoicingRetentionsPage = lazy(() => import('../pages/business/EinvoicingRetentionsPage'));
+const OdontologiaPacientes = lazy(() => import('../pages/business/Odontologia/OdontologiaPacientes'));
+const OdontologiaTratamientos = lazy(() => import('../pages/business/Odontologia/OdontologiaTratamientos'));
+const OdontologiaPlanes = lazy(() => import('../pages/business/Odontologia/OdontologiaPlanes'));
+const OdontologiaAgenda = lazy(() => import('../pages/business/Odontologia/OdontologiaAgenda'));
+const AtencionPacientePage = lazy(() => import('../pages/business/Odontologia/OdontologiaAtender'));
+const OdontologiaPlantRecetas = lazy(() => import('../pages/business/Odontologia/OdontologiaPlantRecetas'));
+const OdontologiaHistorias = lazy(() => import('../pages/business/Odontologia/OdontologiaHistorias'));
+const OdontologiaConfiguracion = lazy(() => import('../pages/business/Odontologia/OdontologiaConfiguracion'));
+const OdontologiaReportes = lazy(() => import('../pages/business/Odontologia/OdontologiaReportes'));
 
 export const businessRoutes = (
   <>
     {/* ── Home del panel ── */}
-    <Route index element={<BusinessHome />} />
+    <Route index element={<Navigate to="idon-news" replace />} />
     <Route path="home" element={<BusinessHome />} />
+    <Route path="idon-news" element={<IdonNewsPage />} />
     <Route path="dashboard" element={<Dashboard />} />
+    <Route path="alertas-notificaciones" element={<AlertasNotificaciones />} />
     <Route path="profile" element={<ProfilePage />} />
+    <Route
+      path="treasury/boxes"
+      element={<RouteGuard moduleCode="accounting" pageCode="treasury.boxes"><TreasuryBoxesPage /></RouteGuard>}
+    />
+    <Route
+      path="treasury/movements"
+      element={<RouteGuard moduleCode="accounting" pageCode="treasury.movements"><TreasuryMovementsPage /></RouteGuard>}
+    />
+    <Route
+      path="treasury/transfers"
+      element={
+        <RouteGuard moduleCode="accounting" pageCode="treasury.movements">
+          <Navigate to="/app/treasury/movements?tab=transfers" replace />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="treasury/reconciliation"
+      element={
+        <RouteGuard moduleCode="accounting" pageCode="treasury.reconcile_branch">
+          <Navigate to="/app/treasury/reconciliation/business?tab=branches" replace />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="treasury/reconciliation/business"
+      element={
+        <RouteGuard
+          moduleCode="accounting"
+          pageCode="treasury.reconcile_business"
+          pageCodes={['treasury.reconcile_branch']}
+        >
+          <TreasuryBusinessReconciliationPage />
+        </RouteGuard>
+      }
+    />
 
     {/* ────────────────────────────────────────────────
         NÚCLEO  /app/core
@@ -122,6 +169,14 @@ export const businessRoutes = (
       element={
         <RouteGuard moduleCode="core" pageCode="core.retail_dashboard">
           <DashboardRetail />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="core/core.dashboardactivos_retornables"
+      element={
+        <RouteGuard moduleCode="core" pageCode="core.dashboardactivos_retornables">
+          <RetornablesDashboardPage />
         </RouteGuard>
       }
     />
@@ -202,6 +257,14 @@ export const businessRoutes = (
       }
     />
     <Route
+      path="pos/pos.returns"
+      element={
+        <RouteGuard moduleCode="pos" pageCode="pos.returns">
+          <PosReturns />
+        </RouteGuard>
+      }
+    />
+    <Route
       path="pos/pos.retail"
       element={
         <RouteGuard moduleCode="pos" pageCode="pos.retail">
@@ -214,6 +277,22 @@ export const businessRoutes = (
       element={
         <RouteGuard moduleCode="pos" pageCode="pos.general">
           <PosGeneral />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="pos/pos.water_pos"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.rutas">
+          <WaterPosPage />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="pos/water-pos"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.rutas">
+          <WaterPosPage />
         </RouteGuard>
       }
     />
@@ -287,12 +366,16 @@ export const businessRoutes = (
       }
     />
     <Route
-      path="inventory/inventory.recipes"
+      path="inventory/inventory.composite_products"
       element={
-        <RouteGuard moduleCode="inventory" pageCode="inventory.recipes">
+        <RouteGuard moduleCode="inventory" pageCode="inventory.composite_products">
           <InventoryRecipes />
         </RouteGuard>
       }
+    />
+    <Route
+      path="inventory/inventory.recipes"
+      element={<Navigate to="/app/inventory/inventory.composite_products" replace />}
     />
     <Route
       path="inventory/:feature"
@@ -375,7 +458,15 @@ export const businessRoutes = (
       path="reports/reporte-de-turnos"
       element={
         <RouteGuard moduleCode="reports">
-          <GenericFeaturePage moduleName="Reportes" featureName="Reporte de turnos" />
+          <CashRegisterReportsPage reportType="shifts" />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="reports/reports.shifts"
+      element={
+        <RouteGuard moduleCode="reports" pageCode="reports.shifts">
+          <CashRegisterReportsPage reportType="shifts" />
         </RouteGuard>
       }
     />
@@ -383,7 +474,15 @@ export const businessRoutes = (
       path="reports/reporte-por-cajero"
       element={
         <RouteGuard moduleCode="reports">
-          <GenericFeaturePage moduleName="Reportes" featureName="Reporte por cajero" />
+          <CashRegisterReportsPage reportType="cashiers" />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="reports/reports.cashiers"
+      element={
+        <RouteGuard moduleCode="reports" pageCode="reports.cashiers">
+          <CashRegisterReportsPage reportType="cashiers" />
         </RouteGuard>
       }
     />
@@ -769,6 +868,14 @@ export const businessRoutes = (
       }
     />
     <Route
+      path="crm/crm.history"
+      element={
+        <RouteGuard moduleCode="crm" pageCode="crm.history">
+          <ReportsSales customerHistory />
+        </RouteGuard>
+      }
+    />
+    <Route
       path="crm/crm.segments"
       element={
         <RouteGuard moduleCode="crm" pageCode="crm.segments">
@@ -834,11 +941,7 @@ export const businessRoutes = (
     ──────────────────────────────────────────────── */}
     <Route
       path="notifications/notifications.push"
-      element={
-        <RouteGuard moduleCode="notifications" pageCode="notifications.push">
-          <NotificationsPush />
-        </RouteGuard>
-      }
+      element={<Navigate to="/app/alertas-notificaciones" replace />}
     />
     <Route
       path="notifications/notifications.scheduled"
@@ -916,6 +1019,12 @@ export const businessRoutes = (
         </RouteGuard>
       }
     />
+
+    {/* ────────────────────────────────────────────────
+        ATS  /app/ats
+    ──────────────────────────────────────────────── */}
+    <Route path="ats" element={<AtsPage />} />
+    <Route path="ats/:section" element={<AtsPage />} />
 
     {/* ────────────────────────────────────────────────
         ODONTOLOGÍA  /app/odontologia
@@ -998,6 +1107,52 @@ export const businessRoutes = (
       element={
         <RouteGuard moduleCode="odontologia">
           <GenericFeaturePage moduleName="Odontología" />
+        </RouteGuard>
+      }
+    />
+
+    {/* ── Distribución y Rutas (permisos reales del rol) ── */}
+    <Route
+      path="activos_retornables"
+      element={
+        <Navigate to="/app/core/core.dashboardactivos_retornables" replace />
+      }
+    />
+    <Route
+      path="activos_retornables/activos_retornables.dashboard"
+      element={
+        <Navigate to="/app/core/core.dashboardactivos_retornables" replace />
+      }
+    />
+    <Route
+      path="activos_retornables/activos_retornables.configuracion"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.configuracion">
+          <RetornablesCatalogPage />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="activos_retornables/activos_retornables.clientes"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.clientes">
+          <RetornablesClientsPage />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="activos_retornables/activos_retornables.rutas"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.rutas">
+          <RetornablesRoutesPage />
+        </RouteGuard>
+      }
+    />
+    <Route
+      path="activos_retornables/activos_retornables.bonificaciones"
+      element={
+        <RouteGuard moduleCode="activos_retornables" pageCode="activos_retornables.bonificaciones">
+          <RetornablesBonusesPage />
         </RouteGuard>
       }
     />

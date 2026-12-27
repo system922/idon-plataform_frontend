@@ -9,6 +9,12 @@ import {
   X
 } from 'react-feather';
 import CustomCombobox from './CustomCombobox';
+import {
+  hasInteractiveAction,
+  hasVisibleTableActions,
+  isActionsColumn,
+  isTableActionVisible,
+} from '../../utils/tableActions';
 
 // ─── Componente de paginación ────────────────────────────────────────────
 
@@ -68,14 +74,13 @@ const Pagination = ({
         </span>
         <div className="table-pagination-per-page">
           <label>Filas por página:</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={perPageOptions}
             value={itemsPerPage}
             onChange={(value) => onItemsPerPageChange(Number(value))}
             placeholder="Seleccionar..."
             filterable={false}
             size="sm"
-            forceDropup={false}
             className="pagination-combobox"
           />
         </div>
@@ -260,6 +265,7 @@ const Table = ({
 
   // Acciones
   actions = [],
+  actionsHeaderLabel = null,
   onRowClick = null,
   renderRow = null,
 
@@ -400,13 +406,23 @@ const Table = ({
     return value !== undefined && value !== null ? value : '—';
   };
 
+  const visibleColumns = columns.filter(column => {
+    if (!isActionsColumn(column)) return true;
+    if (typeof column.render !== 'function') return true;
+    return data.some(item => hasInteractiveAction(renderCell(item, column)));
+  });
+  const showActionsColumn = hasVisibleTableActions(actions, data) ||
+    Boolean(renderRow && actionsHeaderLabel);
+
   const renderActions = (item) => {
-    if (actions.length === 0) return null;
+    if (!showActionsColumn) return null;
     return (
       <div className="table-actions">
         {actions.map((action, index) => {
-          const disabled = action.disabled ? action.disabled(item) : false;
-          const visible = action.visible ? action.visible(item) : true;
+          const disabled = typeof action.disabled === 'function'
+            ? action.disabled(item)
+            : action.disabled === true;
+          const visible = isTableActionVisible(action, item);
           if (!visible) return null;
           return (
             <button
@@ -481,7 +497,7 @@ const Table = ({
         } ${bordered ? 'table-bordered' : ''}`}>
           <thead>
             <tr>
-              {columns.map((column, index) => (
+              {visibleColumns.map((column, index) => (
                 <th
                   key={index}
                   className={`table-header-cell ${headerClassName || ''} ${
@@ -492,15 +508,17 @@ const Table = ({
                   {column.label || column.header}
                 </th>
               ))}
-              {actions.length > 0 && (
-                <th className="table-header-cell table-actions-header">Acciones</th>
+              {showActionsColumn && (
+                <th className="table-header-cell table-actions-header">
+                  {actionsHeaderLabel || 'Acciones'}
+                </th>
               )}
             </tr>
           </thead>
           <tbody>
             {loading ? (
               <tr>
-                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)}>
+                <td colSpan={visibleColumns.length + (showActionsColumn ? 1 : 0)}>
                   <div className="table-loading">
                     <div className="table-loading-spinner"></div>
                     <span>Cargando datos...</span>
@@ -509,7 +527,7 @@ const Table = ({
               </tr>
             ) : error ? (
               <tr>
-                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)}>
+                <td colSpan={visibleColumns.length + (showActionsColumn ? 1 : 0)}>
                   <div className="table-error">
                     <span className="table-error-icon">⚠️</span>
                     <span>{error}</span>
@@ -523,7 +541,7 @@ const Table = ({
               </tr>
             ) : paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)}>
+                <td colSpan={visibleColumns.length + (showActionsColumn ? 1 : 0)}>
                   <div className="table-empty">
                     <span className="table-empty-icon">📭</span>
                     <span>{emptyMessage}</span>
@@ -532,7 +550,7 @@ const Table = ({
               </tr>
             ) : (
               renderRow
-                ? paginatedData.map((item, index) => renderRow(item, index))
+                ? paginatedData.map((item, index) => renderRow(item, index, visibleColumns))
                 : paginatedData.map((item, index) => {
                     const rowClasses = [
                       'table-row',
@@ -546,7 +564,7 @@ const Table = ({
                         className={rowClasses}
                         onClick={() => onRowClick && onRowClick(item)}
                       >
-                        {columns.map((column, colIndex) => (
+                        {visibleColumns.map((column, colIndex) => (
                           <td
                             key={colIndex}
                             className={`table-cell ${cellClassName || ''} ${
@@ -558,7 +576,7 @@ const Table = ({
                             {renderCell(item, column)}
                           </td>
                         ))}
-                        {actions.length > 0 && (
+                        {showActionsColumn && (
                           <td className="table-cell table-actions-cell">
                             {renderActions(item)}
                           </td>

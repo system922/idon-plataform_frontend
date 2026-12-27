@@ -125,7 +125,7 @@ export default function EinvoicingSignaturePage() {
               ⚙️ Gestión de firma electrónica (.p12)
             </div>
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-              La firma electrónica se gestiona desde Ajustes del negocio
+              La firma electrónica se gestiona desde Ajustes de la empresa
             </div>
           </div>
           <button
@@ -299,7 +299,7 @@ export default function EinvoicingSignaturePage() {
             <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               {config.has_signature 
                 ? 'El certificado digital está cargado y listo para firmar comprobantes'
-                : 'Configure la firma electrónica en Ajustes del negocio para poder emitir comprobantes electrónicos'
+                : 'Configure la firma electrónica en Ajustes de la empresa para poder emitir comprobantes electrónicos'
               }
             </div>
           </div>

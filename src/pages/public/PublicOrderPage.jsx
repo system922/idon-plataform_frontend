@@ -57,13 +57,13 @@ export default function PublicOrderPage() {
       if (resNegocio.status === 403) {
         const data = await resNegocio.json();
         setFeatureActive(false);
-        setError(data.error || 'Esta funcionalidad no está activa para este negocio');
+        setError(data.error || 'Esta funcionalidad no está activa para esta empresa');
         setLoading(false);
         return;
       }
       
       if (!resNegocio.ok) {
-        throw new Error('Negocio no encontrado');
+        throw new Error('Empresa no encontrado');
       }
       
       const dataNegocio = await resNegocio.json();
@@ -313,7 +313,7 @@ export default function PublicOrderPage() {
 
       if (res.status === 403) {
         const err = await res.json();
-        throw new Error(err.error || 'El negocio no tiene activa la funcionalidad de órdenes por QR');
+        throw new Error(err.error || 'La empresa no tiene activa la funcionalidad de órdenes por QR');
       }
 
       if (res.status === 409) {
@@ -371,7 +371,7 @@ export default function PublicOrderPage() {
           <h2>⚠️ Funcionalidad no disponible</h2>
           <p>{error}</p>
           <p className="public-error-sub">
-            Este negocio no tiene activa la funcionalidad de órdenes por QR.
+            Esta empresa no tiene activa la funcionalidad de órdenes por QR.
             <br />
             Contacta al administrador para más información.
           </p>
@@ -385,7 +385,7 @@ export default function PublicOrderPage() {
       <div className="public-order-page">
         <div className="public-error-state">
           <h2>⚠️ {error}</h2>
-          <p>El negocio no está disponible o no existe.</p>
+          <p>La empresa no está disponible o no existe.</p>
         </div>
       </div>
     );

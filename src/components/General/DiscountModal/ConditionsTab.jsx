@@ -2,13 +2,17 @@ import React from 'react';
 import Input from '../Input';
 import CustomCombobox from '../CustomCombobox';
 
-const ConditionsTab = ({ form, setField }) => {
+const ConditionsTab = ({ form, setField, categoryMode }) => {
+  const isQuantityPromotion = form.type === 'buy_x_get_y'
+    && !(form.applies_to === 'category' && categoryMode === 'second');
+
   return (
     <div className="conditions-tab">
-      {/* Fila 1: Monto mínimo y Descuento máximo */}
       <div className="conditions-row">
         <div className="form-group">
-          <label className="label">Monto mínimo de compra</label>
+          <label className="label">
+            {isQuantityPromotion ? 'Monto mínimo de compra (opcional)' : 'Monto mínimo de compra'}
+          </label>
           <Input
             type="number"
             min="0"
@@ -21,25 +25,28 @@ const ConditionsTab = ({ form, setField }) => {
           />
         </div>
 
-        <div className="form-group">
-          <label className="label">Descuento máximo</label>
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.max_discount || ''}
-            onChange={(value) => setField('max_discount', value)}
-            placeholder="Ej: 50.00"
-            size="md"
-            className="conditions-input"
-          />
-        </div>
+        {form.type === 'percentage' && (
+          <div className="form-group">
+            <label className="label">Descuento máximo</label>
+            <Input
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.max_discount || ''}
+              onChange={(value) => setField('max_discount', value)}
+              placeholder="Ej: 50.00"
+              size="md"
+              className="conditions-input"
+            />
+          </div>
+        )}
       </div>
 
-      {/* Fila 2: Cantidad mínima y Límite de usos */}
       <div className="conditions-row">
         <div className="form-group">
-          <label className="label">Cantidad mínima</label>
+          <label className="label">
+            {isQuantityPromotion ? 'Compra X unidades' : 'Cantidad mínima'}
+          </label>
           <Input
             type="number"
             min="1"
@@ -50,6 +57,22 @@ const ConditionsTab = ({ form, setField }) => {
             className="conditions-input"
           />
         </div>
+
+        {isQuantityPromotion && (
+          <div className="form-group">
+            <label className="label">Lleva Y unidades gratis</label>
+            <Input
+              type="number"
+              min="1"
+              step="1"
+              value={form.free_quantity}
+              onChange={(value) => setField('free_quantity', value)}
+              placeholder="1"
+              size="md"
+              className="conditions-input"
+            />
+          </div>
+        )}
 
         <div className="form-group">
           <label className="label">Límite de usos</label>
@@ -65,7 +88,23 @@ const ConditionsTab = ({ form, setField }) => {
         </div>
       </div>
 
-      {/* Fila 3: Prioridad y Segmento de clientes */}
+      {form.type === 'coupon' && (
+        <div className="conditions-row">
+          <div className="form-group">
+            <label className="label">Usos máximos por cliente</label>
+            <Input
+              type="number"
+              min="1"
+              value={form.per_user_limit || ''}
+              onChange={(value) => setField('per_user_limit', value)}
+              placeholder="Ilimitado"
+              size="md"
+              className="conditions-input"
+            />
+          </div>
+        </div>
+      )}
+
       <div className="conditions-row">
         <div className="form-group">
           <label className="label">Prioridad</label>
@@ -83,7 +122,7 @@ const ConditionsTab = ({ form, setField }) => {
 
         <div className="form-group">
           <label className="label">Segmento de clientes</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={[
               { label: 'Todos los clientes', value: 'all' },
               { label: 'Nuevos clientes', value: 'new' },
@@ -94,7 +133,6 @@ const ConditionsTab = ({ form, setField }) => {
             onChange={(value) => setField('customer_segment', value)}
             placeholder="Seleccionar segmento..."
             filterable
-            forceDropup={false}
             className="conditions-combobox"
           />
         </div>

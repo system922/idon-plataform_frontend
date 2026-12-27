@@ -6,6 +6,7 @@ import Table from '../../components/General/Table';
 import { ButtonGroup } from '../../components/General/Button';
 import SearchInput from '../../components/General/SearchInput';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import {
   AlertCircle, Check
 } from 'react-feather';
@@ -16,9 +17,11 @@ import {
   Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
 
-import ReportPdfButton from '../../components/ReportPdfButton';
+import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
 import Modal from '../../components/General/Modal';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import '../../styles/General/Pages/ReportsAdvancedPage.css';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const formatDate = (isoDate) => {
@@ -60,13 +63,50 @@ const fmtCurrency = (n) => `$${Number(n || 0).toFixed(2)}`;
 // ─── Nombres de meses ──────────────────────────────────────────────────────
 const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
+const getDateRangeFromPeriod = (period, customStart, customEnd) => {
+  const now = new Date();
+  let from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let to = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+
+  if (period === 'all') {
+    from = new Date(2020, 0, 1);
+  } else if (period === 'week') {
+    from.setDate(from.getDate() - 6);
+  } else if (period === 'month') {
+    from = new Date(now.getFullYear(), now.getMonth(), 1);
+    to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+  } else if (period === 'quarter') {
+    const quarter = Math.floor(now.getMonth() / 3);
+    from = new Date(now.getFullYear(), quarter * 3, 1);
+    to = new Date(now.getFullYear(), quarter * 3 + 3, 0);
+  } else if (period === 'year') {
+    from = new Date(now.getFullYear(), 0, 1);
+    to = new Date(now.getFullYear(), 11, 31);
+  } else if (period === 'custom') {
+    if (!customStart || !customEnd) return { from: null, to: null };
+    const [startYear, startMonth, startDay] = customStart.split('-').map(Number);
+    const [endYear, endMonth, endDay] = customEnd.split('-').map(Number);
+    from = new Date(startYear, startMonth - 1, startDay);
+    to = new Date(endYear, endMonth - 1, endDay);
+  }
+
+  const formatDateISO = date => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  return { from: formatDateISO(from), to: formatDateISO(to) };
+};
+
 // ─── Componente de selector de fechas personalizadas ──────────────────────
 function DateRangePicker({ startDate, endDate, onApply, onClose }) {
   const [localStart, setLocalStart] = useState(startDate || '');
   const [localEnd, setLocalEnd] = useState(endDate || '');
 
   const handleApply = () => {
-    if (localStart && localEnd) onApply(localStart, localEnd);
+    if (localStart && localEnd && localStart <= localEnd) onApply(localStart, localEnd);
   };
 
   return (
@@ -78,37 +118,78 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
       </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
-        <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>Aplicar</button>
+        <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd || localStart > localEnd}>Aplicar</button>
       </div>
     </div>
   );
 }
 
 // ─── Componente principal ─────────────────────────────────────────────────────
-export default function ReportsProfit() {
-  const { user } = useSession();
+export default function ReportsProfit({ ownerBusinessFilter = null } = {}) {
+  const { user, branches = [] } = useSession();
 
   // ─── Estados de filtros ──────────────────────────────────────────────────
   const [groupBy, setGroupBy] = useState('day');
-  const [dateRange, setDateRange] = useState({
-    from: new Date(new Date().setDate(1)).toISOString().split('T')[0],
-    to: new Date().toISOString().split('T')[0]
-  });
-  const [selectedYear, setSelectedYear] = useState(new Date().getFullYear().toString());
+  const [datePeriod, setDatePeriod] = useState('month');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [showCustomDate, setShowCustomDate] = useState(false);
   const [filterCategory, setFilterCategory] = useState(null);
+  const [branchFilter, setBranchFilter] = useState('all');
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
 
   // ─── Estados de datos ────────────────────────────────────────────────────
   const [data, setData] = useState(null);
   const [profitDetail, setProfitDetail] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
 
   const chartLineRef = useRef(null);
+  const reportRequestRef = useRef(0);
+
+  const dateOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las fechas' },
+    { value: 'day', label: 'Hoy' },
+    { value: 'week', label: 'Esta semana' },
+    { value: 'month', label: 'Este mes' },
+    { value: 'quarter', label: 'Este trimestre' },
+    { value: 'year', label: 'Este año' },
+    { value: 'custom', label: 'Personalizado' },
+  ], []);
+  const resolvedRange = useMemo(
+    () => getDateRangeFromPeriod(datePeriod, customStartDate, customEndDate),
+    [datePeriod, customStartDate, customEndDate]
+  );
+  const periodSpanish = useMemo(() => {
+    const { from, to } = resolvedRange;
+    if (!from || !to) return '';
+
+    const [fromYear, fromMonth] = from.split('-');
+    const [toYear, toMonth] = to.split('-');
+    if (fromYear === toYear && fromMonth === toMonth) {
+      const monthName = MONTHS[Number(fromMonth) - 1];
+      if (monthName) {
+        return `${monthName.toLocaleLowerCase('es-EC')} ${fromYear} al ${formatDate(to)}`;
+      }
+    }
+
+    return `${formatDate(from)} al ${formatDate(to)}`;
+  }, [resolvedRange]);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
+  const selectedBranchLabel = branchOptions.find(
+    option => option.value === branchFilter
+  )?.label || 'Todas las sucursales';
 
   // ─── Cargar categorías ──────────────────────────────────────────────────
   useEffect(() => {
@@ -136,61 +217,69 @@ export default function ReportsProfit() {
 
   // ─── Cargar reporte ──────────────────────────────────────────────────────
   const loadReport = useCallback(async () => {
+    const requestId = ++reportRequestRef.current;
     setLoading(true);
     setError('');
 
     try {
       // 1. Cargar datos avanzados (ventas, gastos)
-      let url = `/reports/advanced?groupBy=${groupBy}`;
+      const { from: fromDate, to: toDate } = resolvedRange;
+      if (!fromDate || !toDate) return;
 
-      let fromDate = dateRange.from;
-      let toDate = dateRange.to;
+      const params = new URLSearchParams({ groupBy, from: fromDate, to: toDate });
+      if (branchFilter !== 'all') params.set('branch_id', branchFilter);
 
-      if (groupBy === 'day' || groupBy === 'month') {
-        if (dateRange.from) url += `&from=${dateRange.from}`;
-        if (dateRange.to) url += `&to=${dateRange.to}`;
-      } else if (groupBy === 'year') {
-        fromDate = `${selectedYear}-01-01`;
-        toDate = `${selectedYear}-12-31`;
-        url += `&from=${fromDate}&to=${toDate}`;
-      }
-
-      const res = await fetchWithAuth(url);
+      const res = await fetchWithAuth(`/reports/advanced?${params.toString()}`);
       const result = await res.json();
 
       if (!res.ok) {
         throw new Error(result.error || `HTTP ${res.status}: Error al cargar reporte`);
       }
+      if (requestId !== reportRequestRef.current) return;
 
       setData(result);
 
       // 2. Cargar detalle de ganancias por producto (con filtro de categoría)
       if (fromDate && toDate) {
         try {
-          let profitUrl = `/reports/profit-detail?from=${fromDate}&to=${toDate}`;
+          const profitParams = new URLSearchParams({ from: fromDate, to: toDate });
+          if (branchFilter !== 'all') profitParams.set('branch_id', branchFilter);
           if (filterCategory) {
-            profitUrl += `&category=${filterCategory}`;
+            profitParams.set('category', filterCategory);
           }
-          const profitRes = await fetchWithAuth(profitUrl);
+          const profitRes = await fetchWithAuth(`/reports/profit-detail?${profitParams.toString()}`);
           if (profitRes.ok) {
             const profitData = await profitRes.json();
-            setProfitDetail(profitData.data);
+            if (requestId === reportRequestRef.current) {
+              setProfitDetail(profitData.data);
+            }
           }
         } catch (err) {
           console.warn('Error cargando detalle de ganancias:', err);
-          setProfitDetail(null);
+          if (requestId === reportRequestRef.current) setProfitDetail(null);
         }
       }
     } catch (err) {
-      setError(err.message || 'Error desconocido al cargar reporte');
+      if (requestId === reportRequestRef.current) {
+        setError(err.message || 'Error desconocido al cargar reporte');
+      }
     } finally {
-      setLoading(false);
+      if (requestId === reportRequestRef.current) setLoading(false);
     }
-  }, [groupBy, dateRange, selectedYear, filterCategory]);
+  }, [groupBy, resolvedRange, filterCategory, branchFilter]);
 
   useEffect(() => {
     loadReport();
   }, [loadReport]);
+
+  useEffect(() => {
+    if (
+      branchFilter !== 'all' &&
+      !branches.some(branch => String(branch.id) === branchFilter)
+    ) {
+      setBranchFilter('all');
+    }
+  }, [branches, branchFilter]);
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -359,41 +448,22 @@ export default function ReportsProfit() {
   // ─── Helper para texto del período ──────────────────────────────────────
   const getPeriodText = useCallback(() => {
     const groupLabels = { day: 'Día', month: 'Mes', year: 'Año' };
-    const label = groupLabels[groupBy] || groupBy;
-
-    if (groupBy === 'day') {
-      return `${label}: ${formatDate(dateRange.from)} al ${formatDate(dateRange.to)}`;
-    } else if (groupBy === 'month') {
-      const [year, month] = dateRange.from?.split('-') || [];
-      return `${label}: ${MONTHS[parseInt(month) - 1]} ${year}`;
-    } else if (groupBy === 'year') {
-      return `${label}: ${selectedYear}`;
-    }
-    return '';
-  }, [groupBy, dateRange, selectedYear]);
+    const periodLabel = dateOptions.find(option => option.value === datePeriod)?.label || 'Período';
+    const groupLabel = groupLabels[groupBy] || groupBy;
+    return `${periodLabel}: ${formatDate(resolvedRange.from)} al ${formatDate(resolvedRange.to)} · Agrupado por ${groupLabel} · ${selectedBranchLabel}`;
+  }, [dateOptions, datePeriod, groupBy, resolvedRange, selectedBranchLabel]);
 
   // ─── Nombre de archivo ────────────────────────────────────────────────────
   const getFilename = useCallback(() => {
-    const baseName = 'reporte_ganancias';
-    if (groupBy === 'day') {
-      const fromFormatted = formatDate(dateRange.from).replace(/\//g, '-');
-      const toFormatted = formatDate(dateRange.to).replace(/\//g, '-');
-      if (dateRange.from === dateRange.to) {
-        return `${baseName}_${fromFormatted}`;
-      } else {
-        return `${baseName}_${fromFormatted}--${toFormatted}`;
-      }
-    }
-    if (groupBy === 'month') {
-      const [year, month] = dateRange.from.split('-');
-      const monthName = MONTHS[parseInt(month) - 1];
-      return `${baseName}_${monthName}-${year}`;
-    }
-    if (groupBy === 'year') {
-      return `${baseName}_${selectedYear}`;
-    }
-    return `${baseName}_${dateRange.from || selectedYear || 'sin-fecha'}`;
-  }, [groupBy, dateRange, selectedYear]);
+    const branchSuffix = branchFilter === 'all'
+      ? 'todas_las_sucursales'
+      : `sucursal_${branchFilter}`;
+    const baseName = `reporte_ganancias_${branchSuffix}`;
+    const rangeSuffix = resolvedRange.from && resolvedRange.to
+      ? `${resolvedRange.from.replace(/-/g, '')}--${resolvedRange.to.replace(/-/g, '')}`
+      : 'sin-fecha';
+    return `${baseName}_${datePeriod}_${rangeSuffix}`;
+  }, [datePeriod, resolvedRange, branchFilter]);
 
   // ─── Configuración para Excel ────────────────────────────────────────────
   const excelConfig = useMemo(() => {
@@ -456,7 +526,7 @@ export default function ReportsProfit() {
       columns: columnsPeriod,
       title: 'REPORTE DE GANANCIAS',
       subtitle: 'Análisis de Ventas, Gastos y Rentabilidad',
-      period: periodText,
+      period: periodSpanish ? 'Período: ' + periodSpanish : periodText,
       filename,
       confidential: true,
       kpis: [
@@ -495,7 +565,7 @@ export default function ReportsProfit() {
         { name: 'Gerencia', role: 'Aprobación', date: new Date().toISOString() },
       ],
     };
-  }, [data, tableData, profitTableData, totals, groupBy, getPeriodText, getFilename, user]);
+  }, [data, tableData, profitTableData, totals, groupBy, getPeriodText, getFilename, user, periodSpanish]);
 
   // ─── Configuración para PDF ──────────────────────────────────────────────
   const reportConfig = useMemo(() => {
@@ -531,7 +601,7 @@ export default function ReportsProfit() {
     return {
       title: 'REPORTE DE GANANCIAS',
       subtitle: 'Análisis de Ventas, Gastos y Rentabilidad',
-      period: periodText,
+      period: periodSpanish ? 'Período: ' + periodSpanish : periodText,
       filename,
       confidential: true,
       landscape: false,
@@ -591,49 +661,144 @@ export default function ReportsProfit() {
         { name: 'Gerencia', role: 'Aprobación', date: new Date().toISOString() },
       ],
     };
-  }, [data, tableData, profitTableData, totals, groupBy, dateRange, selectedYear, user, getPeriodText, getFilename, chartLineRef]);
+  }, [data, tableData, profitTableData, totals, groupBy, resolvedRange, user, getPeriodText, getFilename, chartLineRef, periodSpanish]);
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
-    <div className="users-toolbar">
-      <SearchInput
-        value={searchTerm}
-        onChange={setSearchTerm}
-        placeholder="Buscar por fecha, monto o producto..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearchTerm('')}
-        autoFocus={false}
-      />
-      <ButtonGroup>
-        <ReportExcelButton
-          config={excelConfig}
-          onSuccess={() => {
-            setSuccess('Excel generado correctamente');
-            setTimeout(() => setSuccess(''), 3000);
-          }}
-          onError={(err) => {
-            setError('Error al generar Excel: ' + err.message);
-            setTimeout(() => setError(''), 5000);
-          }}
+    <div className="reports-profit-table-toolbar">
+      <div className="reports-profit-table-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar ventas</span>
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar por fecha, monto o producto..."
+          size="sm"
+          variant="bordered"
+          className="reports-profit-table-search"
+          ariaLabel="Buscar ventas por fecha, monto o producto"
+          onClear={() => setSearchTerm('')}
+          autoFocus={false}
         />
-        <ReportPdfButton
-          customConfig={reportConfig}
-          dateRange={dateRange}
-          groupBy={groupBy}
-          onSuccess={() => {
-            setSuccess('PDF generado correctamente');
-            setTimeout(() => setSuccess(''), 3000);
-          }}
-          onError={(err) => {
-            setError('Error al generar PDF: ' + err.message);
-            setTimeout(() => setError(''), 5000);
-          }}
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className={`reports-profit-table-filters${ownerBusinessFilter ? ' reports-profit-table-filters--owner' : ''}`}>
+        <OwnerBusinessFilter
+          filter={ownerBusinessFilter}
+          className="reports-profit-table-filter"
+          comboboxClassName="reports-profit-branch-select"
         />
-      </ButtonGroup>
+        <div className="reports-profit-table-filter">
+          <label>Sucursal</label>
+          <CustomCombobox
+            size="sm"
+            forceDropup={false}
+            options={branchOptions}
+            value={branchFilter}
+            onChange={setBranchFilter}
+            ariaLabel="Filtrar por sucursal"
+            filterable={branches.length > 4}
+            className="reports-profit-branch-select"
+          />
+        </div>
+        <div className="reports-profit-table-filter">
+          <label>Agrupar por</label>
+          <CustomCombobox
+            options={[
+              { value: 'day', label: 'Día' },
+              { value: 'month', label: 'Mes' },
+              { value: 'year', label: 'Año' },
+            ]}
+            value={groupBy}
+            onChange={setGroupBy}
+            filterable={false}
+            size="sm"
+            ariaLabel="Agrupar por"
+            className="reports-profit-groupby-select"
+          />
+        </div>
+        <div className="reports-profit-table-filter">
+          <label>Período</label>
+          <CustomCombobox
+            forceDropup={false}
+            options={dateOptions}
+            value={datePeriod}
+            onChange={(value) => {
+              if (value === 'custom') {
+                setShowCustomDate(true);
+                return;
+              }
+              setDatePeriod(value);
+              setCustomStartDate('');
+              setCustomEndDate('');
+            }}
+            placeholder="Todas las fechas"
+            filterable={false}
+            size="sm"
+            ariaLabel="Filtrar por período"
+            className="reports-profit-period-select"
+          />
+        </div>
+        <div className="reports-profit-table-filter">
+          <label>Categorías</label>
+          <CustomCombobox
+            options={[
+              { value: '', label: 'Todas las categorías' },
+              ...categories.map(cat => ({ value: cat.id, label: cat.name })),
+            ]}
+            value={filterCategory || ''}
+            onChange={(value) => setFilterCategory(value || null)}
+            placeholder="Todas las categorías"
+            filterable
+            size="sm"
+            ariaLabel="Categoría"
+            className="reports-profit-category-select"
+          />
+        </div>
+      </div>
+      <div className="reports-profit-table-actions">
+        <ButtonGroup>
+          <ReportExcelButton
+            config={excelConfig}
+            onSuccess={() => {
+              setSuccess('Excel generado correctamente');
+              setTimeout(() => setSuccess(''), 3000);
+            }}
+            onError={(err) => {
+              setError('Error al generar Excel: ' + err.message);
+              setTimeout(() => setError(''), 5000);
+            }}
+          />
+          <ReportPdfButton
+            customConfig={reportConfig}
+            dateRange={{ from: resolvedRange.from, to: resolvedRange.to }}
+            groupBy={groupBy}
+            onSuccess={() => {
+              setSuccess('PDF generado correctamente');
+              setTimeout(() => setSuccess(''), 3000);
+            }}
+            onError={(err) => {
+              setError('Error al generar PDF: ' + err.message);
+              setTimeout(() => setError(''), 5000);
+            }}
+          />
+        </ButtonGroup>
+      </div>
     </div>
-  ), [searchTerm, excelConfig, reportConfig, dateRange, groupBy]);
+  ), [
+    searchTerm,
+    ownerBusinessFilter,
+    branchOptions,
+    branches.length,
+    branchFilter,
+    groupBy,
+    dateOptions,
+    datePeriod,
+    categories,
+    filterCategory,
+    excelConfig,
+    reportConfig,
+    resolvedRange,
+  ]);
 
   // ─── Botón de refresh ──────────────────────────────────────────────────────
   const refreshButton = useMemo(() => (
@@ -872,6 +1037,8 @@ export default function ReportsProfit() {
       theme="business"
       loading={loading}
       loadingContent={<ReportLoadingSkeleton variant="chart" />}
+      showLoadingContentOnRefresh={Boolean(ownerBusinessFilter)}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="reports-advanced-container custom-dashboard">
@@ -885,107 +1052,6 @@ export default function ReportsProfit() {
             <Check size={16} /> {success}
           </div>
         )}
-
-        {/* FILTROS */}
-        <div className="filters-bar reports-profit-filters">
-          <div className="filter-group">
-            <label>Agrupar por</label>
-            <CustomCombobox
-              options={[
-                { value: 'day', label: 'Día' },
-                { value: 'month', label: 'Mes' },
-                { value: 'year', label: 'Año' },
-              ]}
-              value={groupBy}
-              onChange={setGroupBy}
-              filterable={false}
-              forceDropup={false}
-              className="reports-profit-groupby-select"
-            />
-          </div>
-
-          {(groupBy === 'day' || groupBy === 'month') && (
-            <div className="filter-group">
-              <label>{groupBy === 'month' ? 'Mes Desde' : 'Fecha Desde'}</label>
-              <input
-                className="reports-profit-date-input"
-                type={groupBy === 'month' ? 'month' : 'date'}
-                value={groupBy === 'month' ? dateRange.from?.slice(0, 7) : dateRange.from}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (groupBy === 'month') {
-                    setDateRange({
-                      ...dateRange,
-                      from: val ? `${val}-01` : '',
-                      to: val
-                        ? `${val}-${new Date(new Date(val).getFullYear(), new Date(val).getMonth() + 1, 0).getDate()}`
-                        : '',
-                    });
-                  } else {
-                    setDateRange({ ...dateRange, from: val });
-                  }
-                }}
-              />
-            </div>
-          )}
-
-          {(groupBy === 'day' || groupBy === 'month') && (
-            <div className="filter-group">
-              <label>{groupBy === 'month' ? 'Mes Hasta' : 'Fecha Hasta'}</label>
-              <input
-                className="reports-profit-date-input"
-                type={groupBy === 'month' ? 'month' : 'date'}
-                value={groupBy === 'month' ? dateRange.to?.slice(0, 7) : dateRange.to}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  if (groupBy === 'month') {
-                    setDateRange({
-                      ...dateRange,
-                      to: val
-                        ? `${val}-${new Date(new Date(val).getFullYear(), new Date(val).getMonth() + 1, 0).getDate()}`
-                        : '',
-                    });
-                  } else {
-                    setDateRange({ ...dateRange, to: val });
-                  }
-                }}
-              />
-            </div>
-          )}
-
-          {groupBy === 'year' && (
-            <div className="filter-group">
-              <label>Año</label>
-              <CustomCombobox
-                options={Array.from({ length: 10 }, (_, i) => {
-                  const year = new Date().getFullYear() - i;
-                  return { value: year.toString(), label: year.toString() };
-                })}
-                value={selectedYear}
-                onChange={setSelectedYear}
-                filterable={false}
-                forceDropup={false}
-                className="reports-profit-year-select"
-              />
-            </div>
-          )}
-
-          {/* Filtro de categoría (solo afecta a la tabla de productos) */}
-          <div className="filter-group">
-            <label>Categorías</label>
-            <CustomCombobox
-              options={[
-                { value: '', label: 'Todas las categorías' },
-                ...categories.map(cat => ({ value: cat.id, label: cat.name }))
-              ]}
-              value={filterCategory || ''}
-              onChange={(val) => setFilterCategory(val || null)}
-              placeholder="Todas las categorías"
-              filterable={true}
-              className="reports-profit-category-select"
-            />
-          </div>
-        </div>
 
         {/* KPIs */}
         {data && (
@@ -1019,6 +1085,7 @@ export default function ReportsProfit() {
               <div className="dashboard-graph-card" ref={chartLineRef}>
                 <h3 className="dashboard-graph-title">
                   {groupBy === 'year' ? 'Ventas vs Costo FIFO vs Gastos (Mensual)' : 'Ventas vs Costo FIFO vs Gastos'}
+                  {' · '}{selectedBranchLabel}
                 </h3>
                 <ResponsiveContainer width="100%" height={420}>
                   <LineChart
@@ -1100,11 +1167,12 @@ export default function ReportsProfit() {
             )}
 
             {/* TABLA DE VENTAS */}
-            <div className="roles-table-container">
+            <div className="roles-table-container reports-profit-sales-table">
               <Table
                 data={filteredData}
                 columns={columns}
                 keyField="id"
+                className="reports-profit-table"
                 title="Detalle de Ventas"
                 subtitle={`${filteredData.length} ${filteredData.length === 1 ? 'registro' : 'registros'} encontrados`}
                 toolbar={toolbar}
@@ -1122,26 +1190,28 @@ export default function ReportsProfit() {
                 striped={true}
                 hoverable={true}
                 bordered={false}
-                compact={false}
+                compact={true}
                 footer={tableFooter}
               />
             </div>
 
             {/* TABLA DE GANANCIAS POR PRODUCTO */}
             {profitTableData.length > 0 && (
-              <div className="roles-table-container" style={{ marginTop: 24 }}>
+              <div className="roles-table-container reports-profit-products-table">
                 <Table
                   data={filteredProfitData}
                   columns={profitColumns}
                   keyField="id"
+                  className="reports-profit-table"
                   title="Ganancias por Producto"
-                  subtitle={`${profitTableData.length} ${profitTableData.length === 1 ? 'producto' : 'productos'} vendidos`}
+                  subtitle={`${filteredProfitData.length} ${filteredProfitData.length === 1 ? 'producto' : 'productos'} encontrados`}
                   searchable={false}
                   pagination={false}
+                  emptyMessage={searchTerm ? 'No hay productos que coincidan con la búsqueda' : 'No hay productos para los filtros seleccionados'}
                   striped={true}
                   hoverable={true}
                   bordered={false}
-                  compact={false}
+                  compact={true}
                   footer={profitFooter}
                 />
               </div>
@@ -1149,6 +1219,28 @@ export default function ReportsProfit() {
           </>
         )}
       </div>
+
+      {showCustomDate && (
+        <Modal
+          closeOnOverlayClick={false}
+          isOpen={true}
+          onClose={() => setShowCustomDate(false)}
+          title="Seleccionar fechas"
+          size="sm"
+        >
+          <DateRangePicker
+            startDate={customStartDate}
+            endDate={customEndDate}
+            onApply={(start, end) => {
+              setCustomStartDate(start);
+              setCustomEndDate(end);
+              setDatePeriod('custom');
+              setShowCustomDate(false);
+            }}
+            onClose={() => setShowCustomDate(false)}
+          />
+        </Modal>
+      )}
     </PageTemplate>
   );
 }

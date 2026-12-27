@@ -41,7 +41,7 @@ export default function ReportsDashboardPage() {
   return (
     <PageTemplate
       title="Dashboard de Reportes"
-      subtitle="Indicadores clave del negocio"
+      subtitle="Indicadores clave de la empresa"
       theme="business"
     >
       <div style={{

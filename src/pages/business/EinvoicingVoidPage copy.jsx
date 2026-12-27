@@ -100,7 +100,7 @@ function VoidModal({ invoice, onClose, onConfirm, submitting }) {
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant="danger"
+            variant=""
             size="md"
             icon={<X size={14} />}
             onClick={onClose}

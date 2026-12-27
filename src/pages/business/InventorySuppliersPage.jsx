@@ -48,7 +48,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
           )}
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiX size={14} />}
               onClick={onClose}
@@ -210,6 +210,7 @@ export default function InventorySuppliersPage() {
       await loadSuppliers();
       setShowModal(false);
       setEditing(null);
+      setSaving(false);
       await alert.success(isEdit ? '✅ Proveedor actualizado correctamente' : '✅ Proveedor creado correctamente');
     } catch (e) {
       setError(e.message);
@@ -236,6 +237,7 @@ export default function InventorySuppliersPage() {
       const res = await fetchWithAuth(`/api/suppliers/${supplier.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
       await loadSuppliers();
+      setSaving(false);
       await alert.success(`Proveedor "${supplier.name}" eliminado correctamente`);
     } catch (e) {
       setError(e.message);
@@ -365,7 +367,7 @@ export default function InventorySuppliersPage() {
       
       {/* Filtro de estado con CustomCombobox */}
       <div style={{ minWidth: '180px' }}>
-        <CustomCombobox
+        <CustomCombobox forceDropup={false}
           options={statusOptions}
           value={statusFilter}
           onChange={setStatusFilter}
@@ -406,7 +408,7 @@ export default function InventorySuppliersPage() {
   return (
     <PageTemplate
       title="Proveedores"
-      subtitle="Gestión de proveedores del negocio"
+      subtitle="Gestión de proveedores de la empresa"
       theme="business"
       loading={loading}
       headerAction={refreshButton}

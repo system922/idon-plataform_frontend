@@ -160,7 +160,7 @@ export default function NotificationsPush() {
   }, []);
 
   return (
-    <PageTemplate title="Notificaciones Push" subtitle="Envía notificaciones instantáneas a todos los dispositivos del negocio">
+    <PageTemplate title="Notificaciones Push" subtitle="Envía notificaciones instantáneas a todos los dispositivos de la empresa">
       <div className="push-notifications-container">
         {error && <div className="alert-error"><AlertCircle size={16} /> {error}</div>}
         {success && <div className="alert-success"><Check size={16} /> {success}</div>}

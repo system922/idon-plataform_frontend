@@ -2,7 +2,8 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
-import { api } from '../../config/api';
+import { api, getOwnerBusinessHeaders } from '../../config/api';
+import { BANK_ACCOUNTS, OWNER_INFO } from '../../config/paymentInstructions';
 import {
   FiCreditCard,
   FiClock,
@@ -13,44 +14,8 @@ import {
   FiUser,
   FiBriefcase,
   FiCheckCircle,
-  FiPercent,
   FiInfo
 } from 'react-icons/fi';
-
-// Cuentas bancarias para transferencia
-const BANK_ACCOUNTS = [
-  {
-    id: 1,
-    bankName: 'BANCO PICHINCHA',
-    bankImage: 'https://yt3.googleusercontent.com/8XLAF1AoMmKrX999-FMbfYlCLTtudDylFsU6LnTNQUYOqIQUTQaZpwVRylSwMJAKXCUHElck4A=s900-c-k-c0x00ffffff-no-rj',
-    accountType: 'Cuenta de Ahorros',
-    accountNumber: '2207508542',
-    accountHolder: 'Jefferson Gregorio Cagua Figueroa'
-  },
-  {
-    id: 2,
-    bankName: 'BANCO BOLIVARIANO',
-    bankImage: 'https://i0.wp.com/fiduvalor.com.ec/wp-content/uploads/2023/05/AQDL9O13aRNhSG6p.jpg?fit=1024%2C1024&ssl=1',
-    accountType: 'Cuenta de Ahorros',
-    accountNumber: '0004081788',
-    accountHolder: 'Jefferson Gregorio Cagua Figueroa'
-  },
-  {
-    id: 3,
-    bankName: 'BANCO PRODUBANCO',
-    bankImage: 'https://scalashopping.com/wp-content/uploads/2018/08/NuevoLogoPBO.jpg',
-    accountType: 'Cuenta de Ahorros',
-    accountNumber: '20300944487',
-    accountHolder: 'Jefferson Gregorio Cagua Figueroa'
-  }
-];
-
-// Datos del titular
-const OWNER_INFO = {
-  fullName: 'Jefferson Gregorio Cagua Figueroa',
-  cedula: '1315614477',
-  email: 'jcaguafigueroa9907@gmail.com'
-};
 
 export default function PaymentPendingPage({ onLogout }) {
   const { user, logout } = useSession();
@@ -61,14 +26,13 @@ export default function PaymentPendingPage({ onLogout }) {
   const [amount, setAmount] = useState(0);
   const [plan, setPlan] = useState('Mensual');
   const [dueDate, setDueDate] = useState('');
-  const [discount, setDiscount] = useState(0);
-  const [amountMonthly, setAmountMonthly] = useState(0);
   const [status, setStatus] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [checking, setChecking] = useState(false);
   const [showMessage, setShowMessage] = useState(true);
   const [statusData, setStatusData] = useState(null);
+  const [suspendedBusinessPayments, setSuspendedBusinessPayments] = useState([]);
 
   useEffect(() => {
     fetchBusinessInfo();
@@ -77,7 +41,70 @@ export default function PaymentPendingPage({ onLogout }) {
   const fetchBusinessInfo = async () => {
     try {
       setLoading(true);
-      const response = await api.get('/business-status/my-status');
+      setError(null);
+      setSuspendedBusinessPayments([]);
+      const ownerBusinessId = user?.isOwner === true || user?.userType === 'owner'
+        ? user?.businessId
+        : null;
+
+      if (
+        ownerBusinessId &&
+        String(user?.businessStatus || '').toLowerCase() === 'suspended'
+      ) {
+        const businessesResponse = await api.get('/owner/businesses');
+        const ownedBusinesses = businessesResponse.data?.data;
+        if (businessesResponse.data?.success !== true || !Array.isArray(ownedBusinesses)) {
+          throw new Error('No se pudo cargar la lista de empresas del propietario.');
+        }
+
+        const businessPayments = await Promise.all(ownedBusinesses.map(async business => {
+          const accountResponse = await api.get(
+            `/owner/businesses/${encodeURIComponent(business.id)}/account`
+          );
+          const account = accountResponse.data?.data;
+          if (accountResponse.data?.success !== true || !account) {
+            throw new Error(`No se pudieron cargar los datos de pago de ${business.name}.`);
+          }
+
+          const subscription = account.subscription;
+          if (business.is_active !== false && subscription?.status !== 'suspended') {
+            return null;
+          }
+
+          const collection = account.collection_summary;
+          const rawAmount = Number(collection?.amount ?? subscription?.total_amount ?? 0);
+          const amount = Number.isFinite(rawAmount) ? rawAmount : 0;
+          const billingPeriod = collection?.billing_period || subscription?.billing_period;
+
+          return {
+            id: business.id,
+            name: collection?.business_name || account.business?.name || business.name,
+            plan: ['annual', 'yearly'].includes(billingPeriod) ? 'Anual' : 'Mensual',
+            amount,
+            dueDate: collection?.due_date || subscription?.next_billing_at,
+          };
+        }));
+
+        const suspendedPayments = businessPayments.filter(Boolean);
+        if (suspendedPayments.length > 1) {
+          const totalAmount = suspendedPayments.reduce(
+            (total, business) => total + business.amount,
+            0
+          );
+          setSuspendedBusinessPayments(suspendedPayments);
+          setAmount(totalAmount);
+          setStatus('suspended');
+          setLoading(false);
+          return;
+        }
+      }
+
+      const response = await api.get(
+        '/business-status/my-status',
+        ownerBusinessId
+          ? { headers: getOwnerBusinessHeaders(ownerBusinessId) }
+          : undefined
+      );
       const result = response.data;
 
 
@@ -92,8 +119,6 @@ export default function PaymentPendingPage({ onLogout }) {
       // EXTRAER DATOS DIRECTAMENTE DE data
       const name = data.business_name || 'Sin nombre';
       const amountValue = parseFloat(data.total_amount || 0);
-      const discountValue = parseFloat(data.discount_percentage || 0);
-      const amountMonthlyValue = parseFloat(data.amount_monthly || 0);
       const dueDateValue = data.next_billing_at || '';
       const subscriptionStatus = data.subscription_status || '';
       
@@ -108,13 +133,11 @@ export default function PaymentPendingPage({ onLogout }) {
       setAmount(amountValue);
       setPlan(planValue);
       setDueDate(dueDateValue);
-      setDiscount(discountValue);
-      setAmountMonthly(amountMonthlyValue);
       setStatus(data.status || 'provisioned');
 
       setLoading(false);
     } catch (error) {
-      console.error('Error obteniendo información del negocio:', error);
+      console.error('Error obteniendo información de la empresa:', error);
       setError(error.response?.data?.message || error.message);
       setLoading(false);
     }
@@ -143,7 +166,7 @@ export default function PaymentPendingPage({ onLogout }) {
       navigate('/login', { replace: true });
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
-      window.location.href = '/login';
+      navigate('/login', { replace: true });
     }
   };
 
@@ -179,9 +202,8 @@ export default function PaymentPendingPage({ onLogout }) {
     if (isProvisioned) {
       return {
         title: '¡Suscripción Creada!',
-        subtitle: 'Tu negocio ha sido aprobado. Realiza el pago para activarlo.',
+        subtitle: 'Tu empresa ha sido aprobada. Realiza el pago para activarla.',
         badge: 'Pendiente de pago',
-        message: 'Hemos creado tu suscripción. Para comenzar a usar IDON, solo falta realizar el pago.',
         buttonText: 'Verificar estado'
       };
     }
@@ -191,24 +213,23 @@ export default function PaymentPendingPage({ onLogout }) {
         title: 'Suscripción Suspendida',
         subtitle: 'Tu acceso está bloqueado. Realiza el pago pendiente para reactivarlo.',
         badge: 'Acceso Bloqueado',
-        message: 'Tu suscripción ha sido suspendida. Para recuperar el acceso, realiza el pago pendiente.',
         buttonText: 'Verificar estado'
       };
     }
 
     if (isApproved) {
       return {
-        title: '¡Negocio Aprobado!',
-        subtitle: 'Tu negocio ha sido aprobado. El equipo IDON te contactará para la suscripción.',
+        title: '¡Empresa aprobada!',
+        subtitle: 'Tu empresa ha sido aprobada. El equipo IDON te contactará para la suscripción.',
         badge: 'En proceso',
-        message: 'Tu negocio está aprobado. En breve recibirás información sobre el plan de suscripción.',
+        message: 'Tu empresa está aprobada. En breve recibirás información sobre el plan de suscripción.',
         buttonText: 'Verificar estado'
       };
     }
 
     return {
       title: 'Pago Pendiente',
-      subtitle: 'Completa el proceso de pago para activar tu negocio.',
+      subtitle: 'Completa el proceso de pago para activar tu empresa.',
       badge: 'Pendiente de pago',
       message: 'Realiza el pago para activar tu suscripción y comenzar a usar IDON.',
       buttonText: 'Verificar estado'
@@ -216,6 +237,7 @@ export default function PaymentPendingPage({ onLogout }) {
   };
 
   const content = getPageContent();
+  const hasMultipleSuspendedBusinesses = suspendedBusinessPayments.length > 1;
 
   if (loading) {
     return (
@@ -250,6 +272,24 @@ export default function PaymentPendingPage({ onLogout }) {
   return (
     <div className="payment-pending-container">
       <div className="payment-pending-card">
+        <div className="payment-pending-actions">
+          <button
+            onClick={handleCheckStatus}
+            disabled={checking}
+            className="btn-check-status"
+          >
+            <FiRefreshCw size={15} className={checking ? 'spinning' : ''} />
+            {checking ? 'Verificando...' : content.buttonText}
+          </button>
+          <button
+            onClick={handleLogout}
+            className="btn-logout"
+          >
+            <FiLogOut size={15} />
+            Cerrar sesión
+          </button>
+        </div>
+
         {/* Icono */}
         <div className="payment-pending-icon-wrapper">
           <div className="payment-pending-icon-circle">
@@ -266,59 +306,103 @@ export default function PaymentPendingPage({ onLogout }) {
         <p className="payment-pending-subtitle">{content.subtitle}</p>
         
         {/* Badge de estado */}
-        <div className="payment-pending-status-badge">
-          <FiClock size={12} /> {content.badge}
-        </div>
+        {status !== 'suspended' && (
+          <div className="payment-pending-status-badge">
+            <FiClock size={12} /> {content.badge}
+          </div>
+        )}
 
         {/* Información del negocio */}
-        <div className="business-payment-card">
-          <div className="business-payment-header">
-            <FiBriefcase size={16} />
-            <span>Información del negocio</span>
-          </div>
-          <div className="business-payment-grid">
-            <div className="business-payment-item">
-              <span className="business-payment-label">Negocio</span>
-              <strong className="business-payment-value">{businessName || 'Sin nombre'}</strong>
-            </div>
-            <div className="business-payment-item">
-              <span className="business-payment-label">Plan</span>
-              <strong className="business-payment-value">{plan}</strong>
-            </div>
-            <div className="business-payment-item">
-              <span className="business-payment-label">Monto a pagar</span>
-              <strong className="business-payment-value amount">
-                {formatAmount(amount)}
-              </strong>
-              {discount > 0 && (
-                <span className="business-payment-discount">
-                  <FiPercent size={12} /> Descuento: {discount}%
-                </span>
-              )}
-              {amountMonthly > 0 && discount > 0 && (
-                <span className="business-payment-original">
-                  Precio original: {formatAmount(amountMonthly)}
-                </span>
-              )}
-            </div>
-            {dueDate && (
-              <div className="business-payment-item">
-                <span className="business-payment-label">Fecha vencimiento</span>
-                <strong className="business-payment-value">{formatDate(dueDate)}</strong>
+        {hasMultipleSuspendedBusinesses ? (
+          <div className="business-payment-list">
+            {suspendedBusinessPayments.map(business => (
+              <div className="business-payment-card" key={business.id}>
+                <div className="business-payment-header">
+                  <FiBriefcase size={16} />
+                  <span>Información de la empresa</span>
+                </div>
+                <div className="business-payment-grid">
+                  <div className="business-payment-item">
+                    <span className="business-payment-label">Empresa</span>
+                    <strong className="business-payment-value">{business.name || 'Sin nombre'}</strong>
+                  </div>
+                  <div className="business-payment-item">
+                    <span className="business-payment-label">Plan</span>
+                    <strong className="business-payment-value">{business.plan}</strong>
+                  </div>
+                  <div className="business-payment-item">
+                    <span className="business-payment-label">Monto a pagar</span>
+                    <strong className="business-payment-value amount">
+                      {formatAmount(business.amount)}
+                    </strong>
+                  </div>
+                  {business.dueDate && (
+                    <div className="business-payment-item">
+                      <span className="business-payment-label">Fecha vencimiento</span>
+                      <strong className="business-payment-value">{formatDate(business.dueDate)}</strong>
+                    </div>
+                  )}
+                </div>
               </div>
-            )}
+            ))}
+            <div className="business-payment-total">
+              <span>Total a pagar por {suspendedBusinessPayments.length} empresas</span>
+              <strong className="business-payment-value amount">{formatAmount(amount)}</strong>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="business-payment-card">
+            <div className="business-payment-header">
+              <FiBriefcase size={16} />
+              <span>Información de la empresa</span>
+            </div>
+            <div className="business-payment-grid">
+              <div className="business-payment-item">
+                <span className="business-payment-label">Empresa</span>
+                <strong className="business-payment-value">{businessName || 'Sin nombre'}</strong>
+              </div>
+              <div className="business-payment-item">
+                <span className="business-payment-label">Plan</span>
+                <strong className="business-payment-value">{plan}</strong>
+              </div>
+              <div className="business-payment-item">
+                <span className="business-payment-label">Monto a pagar</span>
+                <strong className="business-payment-value amount">
+                  {formatAmount(amount)}
+                </strong>
+              </div>
+              {dueDate && (
+                <div className="business-payment-item">
+                  <span className="business-payment-label">Fecha vencimiento</span>
+                  <strong className="business-payment-value">{formatDate(dueDate)}</strong>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Mensaje */}
-        <div className="payment-pending-message-box">
-          <FiInfo size={18} className="message-icon" />
-          <span>{content.message}</span>
-        </div>
+        {status === 'suspended' ? (
+          <div className="payment-pending-message-box">
+            <FiInfo size={18} className="message-icon" />
+            <span>
+              Tu suscripción ha sido suspendida. Para continuar, realiza una transferencia por el monto total de{' '}
+              <strong className="amount-highlight">{formatAmount(amount)}</strong> a una de las siguientes cuentas.
+            </span>
+          </div>
+        ) : content.message ? (
+          <div className="payment-pending-message-box">
+            <FiInfo size={18} className="message-icon" />
+            <span>{content.message}</span>
+          </div>
+        ) : null}
 
-        <p className="payment-pending-message-text">
-          Para continuar, realiza una transferencia por el monto de <strong className="amount-highlight">{formatAmount(amount)}</strong> a una de las siguientes cuentas.
-        </p>
+        {status !== 'suspended' && (
+          <p className="payment-pending-message-text">
+            Para continuar, realiza una transferencia por el monto{hasMultipleSuspendedBusinesses ? ' total' : ''} de{' '}
+            <strong className="amount-highlight">{formatAmount(amount)}</strong> a una de las siguientes cuentas.
+          </p>
+        )}
 
         {/* Información del titular */}
         <div className="owner-info-card">
@@ -400,24 +484,6 @@ export default function PaymentPendingPage({ onLogout }) {
           </span>
         </div>
 
-        {/* Acciones */}
-        <div className="payment-pending-actions">
-          <button
-            onClick={handleCheckStatus}
-            disabled={checking}
-            className="btn-check-status"
-          >
-            <FiRefreshCw size={16} className={checking ? 'spinning' : ''} />
-            {checking ? 'Verificando...' : content.buttonText}
-          </button>
-          <button
-            onClick={handleLogout}
-            className="btn-logout"
-          >
-            <FiLogOut size={16} />
-            Cerrar sesión
-          </button>
-        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { fetchWithAuth } from '../../config/api';
 import { 
@@ -10,6 +10,7 @@ import {
 import Modal from '../../components/General/Modal';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
+import { getRoleLabel } from '../../utils/roleLabels';
 
 // Denominaciones del sistema monetario Ecuador (USD)
 const MONEDAS = [
@@ -41,6 +42,14 @@ function fmt(n) {
   });
 }
 
+const formatEmissionPointCode = (code) => {
+  const normalized = String(code ?? '').trim();
+  if (!normalized) return '—';
+  return /^\d+$/.test(normalized)
+    ? normalized.padStart(3, '0')
+    : normalized;
+};
+
 // Función para obtener el nombre del usuario
 const getNombreUsuario = (user) => {
   if (!user) return 'Usuario no identificado';
@@ -66,13 +75,53 @@ const getEmailUsuario = (user) => {
 };
 
 export default function AperturaCajaPage({ onAperturaCompleta, onCancel }) {
-  const { user } = useSession();
+  const {
+    user,
+    emissionPoints,
+    activeEmissionPointId,
+    selectEmissionPoint
+  } = useSession();
   
   const nombreUsuario = getNombreUsuario(user);
   const emailUsuario = getEmailUsuario(user);
   const userId = user?.id;
-  const roleName = user?.roleName || user?.role || '';
-
+  const roleName = getRoleLabel(
+    user?.roleName || user?.role_name || user?.roleCode || user?.role || user?.userType,
+    ''
+  );
+  const availableEmissionPoints = useMemo(
+    () => (Array.isArray(emissionPoints) ? emissionPoints : [])
+      .filter(point => point && point.available !== false),
+    [emissionPoints]
+  );
+  const [cashEmissionPoints, setCashEmissionPoints] = useState([]);
+  useEffect(() => {
+    let active = true;
+    const loadCashEmissionPoints = async () => {
+      try {
+        const response = await fetchWithAuth('/auth/me');
+        const data = response.ok ? await response.json() : null;
+        const sessionPoints = Array.isArray(data?.data?.emissionPoints)
+          ? data.data.emissionPoints
+          : [];
+        if (active) {
+          setCashEmissionPoints(
+            sessionPoints.filter(point => point?.active !== false &&
+              point?.available !== false)
+          );
+        }
+      } catch {
+        if (active) setCashEmissionPoints([]);
+      }
+    };
+    loadCashEmissionPoints();
+    return () => {
+      active = false;
+    };
+  }, []);
+  const availableCashEmissionPoints = cashEmissionPoints.length
+    ? cashEmissionPoints
+    : availableEmissionPoints;
   const today = new Date().toLocaleDateString('en-CA', { 
     timeZone: 'America/Guayaquil' 
   });
@@ -82,8 +131,27 @@ export default function AperturaCajaPage({ onAperturaCompleta, onCancel }) {
   const [observ, setObserv] = useState('');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+  const [selectedEmissionPointId, setSelectedEmissionPointId] = useState('');
+  const [selectingEmissionPoint, setSelectingEmissionPoint] = useState(false);
 
   const [montoBancaRaw, setMontoBancaRaw] = useState(''); // texto que muestra el input
+
+  const handleEmissionPointChange = async (pointId) => {
+    const previousPointId = selectedEmissionPointId;
+    setError('');
+    setSelectingEmissionPoint(true);
+    try {
+      const result = await selectEmissionPoint(pointId);
+      if (!result.success) {
+        setSelectedEmissionPointId(previousPointId);
+        setError(result.error || 'No se pudo seleccionar la caja');
+        return;
+      }
+      setSelectedEmissionPointId(pointId);
+    } finally {
+      setSelectingEmissionPoint(false);
+    }
+  };
 
   // ─── Helper para parsear entrada de dinero ────────────────────────────────
 const parseMoneyInput = (value) => {
@@ -156,6 +224,15 @@ const parseMoneyInput = (value) => {
     setSaving(true);
 
     try {
+      const activePointId = String(activeEmissionPointId || user?.emissionPointId || '');
+      if (String(selectedEmissionPointId) !== activePointId) {
+        setSelectingEmissionPoint(true);
+        const pointSelection = await selectEmissionPoint(selectedEmissionPointId);
+        if (!pointSelection.success) {
+          throw new Error(pointSelection.error || 'No se pudo conectar la caja seleccionada');
+        }
+      }
+
       const body = { 
         date: today,
         user_id: userId,  
@@ -181,37 +258,12 @@ const parseMoneyInput = (value) => {
 
       if (!res.ok) throw new Error(data?.error || 'Error al guardar apertura');
 
-      const auditPayload = {
-        user_id: userId,
-        user_name: nombreUsuario,
-        user_email: emailUsuario,
-        user_role: roleName,
-        table_name: "cash_drawer",
-        action: "apertura_caja",
-        description: `Registro de Apertura de caja realizado por ${nombreUsuario} (${roleName}). Efectivo inicial: $${totalEfectivo.toFixed(2)}, Banca inicial: $${(parseFloat(montoBanca) || 0).toFixed(2)}, Total: $${totalInicial.toFixed(2)}${observ ? `. Observaciones: ${observ}` : ''}`,
-        new_values: {
-          efectivo_inicial: totalEfectivo,
-          banca_inicial: parseFloat(montoBanca) || 0,
-          total_inicial: totalInicial,
-          denominaciones: denoms,
-          observaciones: observ || null,
-          fecha_apertura: today,
-          usuario: nombreUsuario,
-          rol: roleName
-        },
-        reason: "Registro de Apertura de Caja"
-      };
-
-      await fetchWithAuth('/audit-log', {
-        method: 'POST',
-        body: JSON.stringify(auditPayload)
-      }).catch(() => {});
-
       onAperturaCompleta(data);
 
     } catch (err) {
       setError(err.message);
     } finally {
+      setSelectingEmissionPoint(false);
       setSaving(false);
     }
   };
@@ -231,22 +283,36 @@ const parseMoneyInput = (value) => {
       closeOnOverlayClick={false}
       isOpen={true}
       size="lg"
+      onClose={onCancel}
       className="apertura-modal-container"
       overlayClassName="apertura-modal-overlay"
-      title={`Apertura de Caja - ${fechaActual}`}
+      title={
+        <div className="apertura-modal-title">
+          <span>Apertura de Caja</span>
+          <small>{fechaActual}</small>
+        </div>
+      }
       closeOnEscape={false}
       footer={
-        <ButtonGroup>
+        <ButtonGroup className="apertura-modal-actions">
+          <IconTextButton
+            variant=""
+            size="md"
+            outline
+            type="button"
+            onClick={onCancel}
+          >
+            Cancelar
+          </IconTextButton>
           <IconTextButton
             variant="success"
             size="md"
             type="submit"
             form="apertura-form"
-            disabled={saving}
+            disabled={saving || selectingEmissionPoint || !selectedEmissionPointId}
             loading={saving}
-            block
           >
-            {saving ? 'Guardando...' : 'Aperturar caja'}
+            {saving ? 'Guardando...' : 'Abrir caja'}
           </IconTextButton>
         </ButtonGroup>
       }
@@ -254,17 +320,36 @@ const parseMoneyInput = (value) => {
       <form id="apertura-form" onSubmit={handleSubmit} autoComplete="off">
         <div className="apertura-header">
           <div className="apertura-user-info">
-            <div className="apertura-user-name">
-              <strong>Usuario:</strong> {nombreUsuario}
-              {roleName && (
-                <span className="apertura-user-role">({roleName})</span>
-              )}
-            </div>
-            {emailUsuario && emailUsuario !== nombreUsuario && (
-              <div className="apertura-user-email">
-                <strong>Email:</strong> {emailUsuario}
+            <div className="apertura-user-info-row">
+              <div className="apertura-user-name">
+                <strong>Usuario:</strong> {nombreUsuario}
+                {roleName && (
+                  <span className="apertura-user-role">({roleName})</span>
+                )}
               </div>
-            )}
+              <div className="apertura-cash-register">
+                <label htmlFor="apertura-emission-point">
+                  <strong>Caja:</strong>
+                </label>
+                <select
+                  id="apertura-emission-point"
+                  className="apertura-cash-register-select"
+                  value={selectedEmissionPointId}
+                  onChange={(event) => handleEmissionPointChange(event.target.value)}
+                  disabled={saving || selectingEmissionPoint || availableCashEmissionPoints.length === 0}
+                >
+                  <option value="">Selecciona una caja</option>
+                  {availableCashEmissionPoints.map(point => (
+                    <option key={point.id} value={String(point.id)}>
+                      Caja {formatEmissionPointCode(point.code)}{point.description ? ` · ${point.description}` : ''}
+                    </option>
+                  ))}
+                </select>
+                {availableCashEmissionPoints.length === 0 && (
+                  <small>No hay cajas disponibles en esta sucursal.</small>
+                )}
+              </div>
+            </div>
           </div>
         </div>
 
@@ -274,54 +359,42 @@ const parseMoneyInput = (value) => {
           </div>
         )}
 
-        {/* Monedas */}
-        <div className="apertura-section">
-          <div className="apertura-section-header">
-            <FiBox size={14} />
-            <span>Monedas</span>
-          </div>
-          <div className="apertura-denom-grid">
-            {MONEDAS.map(d => {
-              return (
-                <div key={d.key} className="apertura-denom-card">
-                  <span className="apertura-denom-label">{d.label}</span>
-                  <Input
-                    min="0"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={denoms[d.key]}
-                    onChange={(val) => handleDenom(d.key, val)}
-                    className="input-denom-xs"
-                  />
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Billetes */}
-        <div className="apertura-section">
-          <div className="apertura-section-header">
-            <FiCreditCard size={14} />
-            <span>Billetes</span>
-          </div>
-          <div className="apertura-denom-grid">
-            {BILLETES.map(d => {
-              return (
-                <div key={d.key} className="apertura-denom-card">
-                  <span className="apertura-denom-label">{d.label}</span>
-                  <Input
-                    min="0"
-                    inputMode="numeric"
-                    placeholder="0"
-                    value={denoms[d.key]}
-                    onChange={(val) => handleDenom(d.key, val)}
-                    className="input-denom-xs"
-                  />
-                </div>
-              );
-            })}
-          </div>
+        <div className="apertura-denominations">
+          {[
+            { title: 'Monedas', icon: <FiBox size={15} />, items: MONEDAS },
+            { title: 'Billetes', icon: <FiCreditCard size={15} />, items: BILLETES },
+          ].map(group => (
+            <section className="apertura-denomination-panel" key={group.title}>
+              <div className="apertura-section-header">
+                {group.icon}
+                <span>{group.title}</span>
+              </div>
+              <div className="apertura-denomination-list">
+                {group.items.map(d => {
+                  const count = parseInt(denoms[d.key], 10) || 0;
+                  const subtotal = count * d.valor;
+                  return (
+                    <div
+                      key={d.key}
+                      className={`apertura-denom-row ${count > 0 ? 'has-value' : 'is-zero'}`}
+                    >
+                      <span className="apertura-denom-label">{d.label}</span>
+                      <Input
+                        type="text"
+                        size="sm"
+                        inputMode="numeric"
+                        placeholder="0"
+                        value={denoms[d.key]}
+                        onChange={(val) => handleDenom(d.key, val)}
+                        className="apertura-denom-input"
+                      />
+                      <span className="apertura-denom-subtotal">${fmt(subtotal)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
         </div>
 
         {/* Banco */}
@@ -376,7 +449,7 @@ const parseMoneyInput = (value) => {
           placeholder="Observaciones (opcional)"
           value={observ}
           onChange={e => setObserv(e.target.value)}
-          rows={3}
+          rows={2}
         />
 
         {/* Totales */}

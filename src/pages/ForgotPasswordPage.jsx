@@ -14,42 +14,12 @@ export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [showCookieBanner, setShowCookieBanner] = useState(false);
-
-  useEffect(() => {
-    if (localStorage.getItem('idon_cookies_accepted') === null) {
-      setShowCookieBanner(true);
-    }
-  }, []);
-
-  const handleAcceptCookies = () => {
-    localStorage.setItem('idon_cookies_accepted', 'true');
-    setShowCookieBanner(false);
-  };
-
-  const renderCookieBanner = () => showCookieBanner && (
-    <aside className="cookie-banner" aria-label="Aviso de cookies">
-      <div className="cookie-banner-copy">
-        <p className="cookie-banner-message">Usamos cookies para mejorar tu experiencia.</p>
-      </div>
-      <div className="cookie-banner-actions">
-        <label className="cookie-banner-consent">
-          <input type="checkbox" />
-          <span>Acepto cookies</span>
-        </label>
-        <button className="cookie-banner-accept" type="button" onClick={handleAcceptCookies}>
-          Aceptar
-        </button>
-      </div>
-    </aside>
-  );
-
   const renderVisualPanel = () => (
     <section className="login-left image-panel-left">
       <div className="login-visual-content">
         <h1>RECUPERA TU ACCESO</h1>
         <p className="login-visual-description">
-          No te preocupes, nos pasa a todos. Ingresa tu correo y te enviaremos un enlace seguro para que vuelvas a tu negocio.
+          No te preocupes, nos pasa a todos. Ingresa tu correo y te enviaremos un enlace seguro para que vuelvas a tu empresa.
         </p>
         <button
           type="button"
@@ -94,7 +64,7 @@ export default function ForgotPasswordPage() {
 
   if (submitted) {
     return (
-      <div className={`login-page login-mode forgot-password-page${showCookieBanner ? ' has-cookie-banner' : ''}`} style={{ position: 'relative' }}>
+      <div className="login-page login-mode forgot-password-page" style={{ position: 'relative' }}>
         <div className="login-container">
           {renderVisualPanel()}
 
@@ -131,13 +101,12 @@ export default function ForgotPasswordPage() {
             </div>
           </main>
         </div>
-        {renderCookieBanner()}
       </div>
     );
   }
 
   return (
-    <div className={`login-page login-mode forgot-password-page${showCookieBanner ? ' has-cookie-banner' : ''}`} style={{ position: 'relative' }}>
+    <div className="login-page login-mode forgot-password-page" style={{ position: 'relative' }}>
       <div className="login-container">
         {renderVisualPanel()}
 
@@ -198,7 +167,6 @@ export default function ForgotPasswordPage() {
           </div>
         </main>
       </div>
-      {renderCookieBanner()}
     </div>
   );
 }

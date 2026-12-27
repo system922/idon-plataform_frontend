@@ -4,8 +4,9 @@ import PageTemplate from '../../components/PageTemplate';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
 import { fetchWithAuth } from '../../config/api';
-import { useQzTray } from '../../components/useQzTray';
 import { usePrinterService } from '../../services/usePrinterService';
+import { waitForAuthorizedInvoice } from '../../services/invoiceAuthorization';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 
 import { BsCashCoin } from "react-icons/bs";
 import { CiCreditCard1 } from "react-icons/ci";
@@ -15,6 +16,7 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 
 // Componentes
 import OrderHeader from '../../components/POS/OrderHeader';
+import ActiveCashSessionBadge from '../../components/POS/ActiveCashSessionBadge';
 import CustomerFields from '../../components/POS/CustomerFields';
 import PaymentMethods from '../../components/POS/PaymentMethods';
 import DiscountSection from '../../components/POS/DiscountSection';
@@ -26,6 +28,7 @@ import CardPayment from '../../components/POS/PaymentForm/CardPayment';
 import TransferPayment from '../../components/POS/PaymentForm/TransferPayment';
 import MixedPayment from '../../components/POS/PaymentForm/MixedPayment';
 import CreditNotePayment from '../../components/POS/PaymentForm/CreditNotePayment';
+import CreditVoucherPayment from '../../components/POS/PaymentForm/CreditVoucherPayment';
 import CreditPayment from '../../components/POS/CreditPayment';
 import SplitCustomerCard from '../../components/POS/SplitPayment/SplitCustomerCard';
 import SplitPaymentList from '../../components/POS/SplitPayment/SplitPaymentList';
@@ -35,11 +38,11 @@ import { useCheckout } from '../../hooks/useCheckout';
 import { useDiscounts } from '../../hooks/useDiscounts';
 
 export default function PosCheckoutPage() {
-  const { user } = useSession();
+  const { user, activeCashSession } = useSession();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
-  const { printerError } = useQzTray();
-  const { print, openCashDrawer } = usePrinterService();
+  const canPrint = usePrintPermission('pos', 'pos.sales', 'create');
+  const { print, openCashDrawer } = usePrinterService({ enabled: canPrint });
 
   // ─── Toast ─────────────────────────────────────────────────────
   const [toast, setToast] = useState({ message: '', type: '', visible: false });
@@ -214,15 +217,28 @@ export default function PosCheckoutPage() {
     return true;
   };
 
-  const awaitPrintDecision = () => new Promise(resolve => {
+  const awaitPrintDecision = () => {
+    if (!canPrint) return Promise.resolve(false);
+    return new Promise(resolve => {
     printResolveRef.current = resolve;
     setShowPrintModal(true);
-  });
+    });
+  };
 
-  const FORMA_PAGO_MAP = { cash: '01', card: '19', transfer: '20', mixto: '01', split: '01', credit_note: '01' };
+  const requireOkResponse = async (response, fallbackMessage) => {
+    const body = typeof response?.json === 'function'
+      ? await response.json()
+      : null;
+    if (!response?.ok) {
+      throw new Error(body?.error || body?.message || fallbackMessage);
+    }
+    return body;
+  };
+
+  const FORMA_PAGO_MAP = { cash: '01', card: '19', transfer: '20', mixto: '01', split: '01', credit: '20', credit_note: '01' };
 
   // ─── Emitir factura (usa iva_amount guardado, sin recalcular) ─────
-  async function emitirFactura(order, custCedula, custNombre, method, discountData = null, customerEmail = null) {
+  async function emitirFactura(order, custCedula, custNombre, method, discountData = null, customerEmail = null, paymentTermDays = null) {
     const cedula = custCedula?.trim() || '9999999999';
     const isCF = cedula === '9999999999' || cedula === '9999999999999';
     const tipoId = isCF ? '07' : (cedula.length === 13 ? '04' : '05');
@@ -323,6 +339,7 @@ export default function PosCheckoutPage() {
       forma_pago: FORMA_PAGO_MAP[method] || '01',
       descuento: descuentoTotal,
       iva_rate: ivaRateGlobal,
+      ...(paymentTermDays ? { plazo: paymentTermDays, tiempo: 'Dias' } : {}),
     };
 
     try {
@@ -376,9 +393,29 @@ export default function PosCheckoutPage() {
     }
   }
 
-  // ─── Imprimir ticket (usa totales de la orden) ──────────────
-  const imprimirTicket = async (order, paid, cambio, invoiceData = null, splitMode = null, customerName = null, openDrawer = false, paymentMethod = null) => {
+  // ─── Imprime solo facturas autorizadas con totales de la venta ──────────────
+  const imprimirTicket = async (
+    order,
+    paid,
+    cambio,
+    invoiceData = null,
+    splitMode = null,
+    customerName = null,
+    openDrawer = false,
+    paymentMethod = null,
+    paymentBreakdown = null
+  ) => {
     try {
+      let printWithDrawer = openDrawer;
+      const initialStatus = String(invoiceData?.status || '').toLowerCase();
+      if (openDrawer && !['autorizada', 'authorized', 'autorizado'].includes(initialStatus)) {
+        const drawerResult = await openCashDrawer();
+        printWithDrawer = false;
+        if (drawerResult?.success === false) {
+          showToast(`No se pudo abrir el cajón: ${drawerResult.error}`, 'error');
+        }
+      }
+      const authorizedInvoice = await waitForAuthorizedInvoice(order.id, invoiceData);
       const itemsToPrint = (order.items || []).map(item => ({
         description: item.product_name || 'Producto',
         quantity:    item.quantity,
@@ -396,58 +433,43 @@ export default function PosCheckoutPage() {
       if (discountAmount > 0 && appliedDiscount) discountsPrint.push({ name: appliedDiscount.name, amount: discountAmount });
       appliedCouponsRef.current.forEach(c => discountsPrint.push({ name: `Cupón: ${c.discount.name}`, amount: c.amount }));
 
-      const tieneFactura = !!invoiceData && !!invoiceData.invoice_number;
-      const estadoFactura = String(invoiceData?.status || '').toLowerCase();
-      const tieneAutorizacion = !!invoiceData?.auth_number || estadoFactura === 'autorizada' || estadoFactura === 'authorized' || estadoFactura === 'autorizado';
-      const template = tieneFactura && tieneAutorizacion ? 'invoice' : 'ticket-simple';
       const esCash = paymentMethod === 'cash';
       const esMixto = paymentMethod === 'mixto';
       const recibidoCliente = esCash || esMixto ? paid + Math.max(0, cambio) : 0;
 
-      const invoiceInfo = tieneFactura ? {
-        number: invoiceData.invoice_number || 'N/A',
-        auth_number: invoiceData.auth_number || null,
-        auth_date: invoiceData.auth_date || null,
+      const invoiceInfo = {
+        number: authorizedInvoice.invoice_number,
+        auth_number: authorizedInvoice.auth_number,
+        auth_date: authorizedInvoice.auth_date,
         date: new Date().toISOString()
-      } : null;
+      };
 
-      const printData = (tieneFactura && tieneAutorizacion)
-        ? {
-            bizInfo,
-            invoice: invoiceInfo,
-            customer: { name: customerName || clienteNombre || 'CONSUMIDOR FINAL', id: clienteCedula || '9999999999' },
-            items: itemsToPrint,
-            subtotal_15: printSubtotal,
-            subtotal_0: 0,
-            discount: totalDescuentoImpresion,
-            discounts: discountsPrint,
-            tax: printIVA,
-            taxRate: ivaRateGlobal / 100,
-            total: printTotal,
-            payment: { cash: paid, card: 0, other: 0 },
-            recibido: recibidoCliente,
-            cambio: esCash || esMixto ? Math.max(0, cambio) : 0,
-            metodoPago: paymentMethod,
-          }
-        : {
-            bizInfo,
-            orden: order.order_number || order.id,
-            customer: { id: clienteCedula || '9999999999', name: customerName || clienteNombre || 'CONSUMIDOR FINAL' },
-            items: itemsToPrint,
-            subtotal: printSubtotal,
-            discount: totalDescuentoImpresion,
-            discounts: discountsPrint,
-            tax: printIVA,
-            taxRate: ivaRateGlobal / 100,
-            total: printTotal,
-            recibido: esCash || esMixto ? paid + Math.max(0, cambio) : 0,
-            cambio: esCash || esMixto ? Math.max(0, cambio) : 0,
-            metodoPago: paymentMethod,
-          };
+      const printData = {
+        bizInfo,
+        invoice: invoiceInfo,
+        customer: { name: customerName || clienteNombre || 'CONSUMIDOR FINAL', id: clienteCedula || '9999999999' },
+        items: itemsToPrint,
+        subtotal_15: printSubtotal,
+        subtotal_0: 0,
+        discount: totalDescuentoImpresion,
+        discounts: discountsPrint,
+        tax: printIVA,
+        taxRate: ivaRateGlobal / 100,
+        total: printTotal,
+        payment: paymentMethod === 'credit'
+          ? null
+          : paymentBreakdown || { cash: paid, card: 0, other: 0 },
+        recibido: recibidoCliente,
+        cambio: esCash || esMixto ? Math.max(0, cambio) : 0,
+        metodoPago: paymentMethod,
+      };
 
-      await print('printer_main', template, printData, openDrawer);
+      const result = await print('printer_main', 'invoice', printData, printWithDrawer);
+      if (result?.success === false) {
+        throw new Error(result.error || 'No se pudo imprimir la factura autorizada');
+      }
     } catch (err) {
-      showToast('Error al imprimir', 'error');
+      showToast(err.message || 'No se pudo imprimir la factura', 'error');
     }
   };
 
@@ -496,7 +518,7 @@ export default function PosCheckoutPage() {
   };
 
   // ─── Cuenta por cobrar con endpoint específico ──────────────
-  const handlePagoCredito = async () => {
+  const handlePagoCredito = async (dueDate, paymentTermDays) => {
     setPrintLoading(true);
     try {
       // Validar cliente REAL (no CONSUMIDOR FINAL)
@@ -522,6 +544,8 @@ export default function PosCheckoutPage() {
         paid_amount: 0,
         payment_method: null,
         reference_number: null,
+        due_date: dueDate || null,
+        payment_term_days: paymentTermDays || null,
         notes: orderNotes || `Crédito total - Orden #${selectedOrder.order_number}`,
         // Datos del usuario para auditoría (igual que apertura/cierre)
         user_id: userId,
@@ -540,39 +564,47 @@ export default function PosCheckoutPage() {
       }
 
       // Actualizar estado de la orden
-      await fetchWithAuth(`/ordenes/${selectedOrder.id}/status`, {
+      const voucherScope = new URLSearchParams({
+        branch_id: String(selectedOrder.branch_id || ''),
+        emission_point_id: String(selectedOrder.emission_point_id || '')
+      });
+      const statusResponse = await fetchWithAuth(
+        `/ordenes/${selectedOrder.id}/status?${voucherScope.toString()}`,
+        {
         method: 'PATCH',
         body: JSON.stringify({
           status: 'draft',
           payment_method: 'credit',
           notes: `${orderNotes || ''} - Cuenta por cobrar registrada (ID: ${result.data.id})`.trim()
         })
-      });
+        }
+      );
 
-      // Imprimir recibo
-      try {
-        const printData = {
-          bizInfo,
-          orden: selectedOrder.order_number,
-          customer: {
-            id: clienteCedula,
-            name: clienteNombre,
-          },
-          items: (selectedOrder.items || []).map(item => ({
-            description: item.product_name || 'Producto',
-            quantity: item.quantity,
-            price: Number(item.selling_price) || Number(item.unit_price) || 0,
-            total: (Number(item.selling_price) || Number(item.unit_price) || 0) * item.quantity,
-          })),
-          subtotal: totalOrdenConDescuento,
-          tax: 0,
-          total: totalOrdenConDescuento,
-          vencimiento: result.data.due_date,
-          printerFooter: '¡Gracias por su preferencia!',
-        };
-        await print('printer_main', 'credit-receivable', printData, false);
-        showToast('Recibo de cuenta por cobrar impreso', 'success');
-      } catch (printErr) {
+      const invoiceData = await emitirFactura(
+        selectedOrder,
+        clienteCedula,
+        clienteNombre,
+        'credit',
+        null,
+        clienteEmail,
+        paymentTermDays
+      );
+      if (invoiceData?.invoice_number) {
+        showToast(`Factura ${invoiceData.invoice_number} emitida`, 'success');
+      }
+      const shouldPrint = await awaitPrintDecision();
+      if (shouldPrint) {
+        await imprimirTicket(
+          selectedOrder,
+          0,
+          0,
+          invoiceData,
+          null,
+          clienteNombre,
+          false,
+          'credit',
+          null
+        );
       }
 
       setOrders(prev => prev.filter(o => o.id !== selectedOrder.id));
@@ -588,7 +620,13 @@ export default function PosCheckoutPage() {
   };
 
   // Handler para pago parcial (abono)
-  const handlePagoParcial = async (montoAbono, metodoAbono, refAbono) => {
+  const handlePagoParcial = async (
+    montoAbono,
+    metodoAbono,
+    refAbono,
+    dueDate,
+    paymentTermDays
+  ) => {
     setPrintLoading(true);
     try {
       // Validar cliente REAL
@@ -615,6 +653,8 @@ export default function PosCheckoutPage() {
         paid_amount: montoAbono,
         payment_method: metodoAbono,
         reference_number: refAbono || null,
+        due_date: dueDate || null,
+        payment_term_days: paymentTermDays || null,
         notes: orderNotes || `Abono parcial - Orden #${selectedOrder.order_number}`,
         // Datos del usuario para auditoría (igual que apertura/cierre)
         user_id: userId,
@@ -643,32 +683,31 @@ export default function PosCheckoutPage() {
         })
       });
 
-      // Imprimir recibo
-      try {
-        const printData = {
-          bizInfo,
-          orden: selectedOrder.order_number,
-          customer: {
-            id: clienteCedula,
-            name: clienteNombre,
-          },
-          items: (selectedOrder.items || []).map(item => ({
-            description: item.product_name || 'Producto',
-            quantity: item.quantity,
-            price: Number(item.selling_price) || Number(item.unit_price) || 0,
-            total: (Number(item.selling_price) || Number(item.unit_price) || 0) * item.quantity,
-          })),
-          subtotal: totalOrdenConDescuento,
-          tax: 0,
-          total: totalOrdenConDescuento,
-          abono: montoAbono,
-          saldo: saldoRestante,
-          vencimiento: result.data.due_date,
-          printerFooter: '¡Gracias por su preferencia!',
-        };
-        await print('printer_main', 'credit-receivable-with-abono', printData, false);
-        showToast('Recibo de abono y cuenta por cobrar impreso', 'success');
-      } catch (printErr) {
+      const invoiceData = await emitirFactura(
+        selectedOrder,
+        clienteCedula,
+        clienteNombre,
+        'credit',
+        null,
+        clienteEmail,
+        paymentTermDays
+      );
+      if (invoiceData?.invoice_number) {
+        showToast(`Factura ${invoiceData.invoice_number} emitida`, 'success');
+      }
+      const shouldPrint = await awaitPrintDecision();
+      if (shouldPrint) {
+        await imprimirTicket(
+          selectedOrder,
+          0,
+          0,
+          invoiceData,
+          null,
+          clienteNombre,
+          false,
+          'credit',
+          null
+        );
       }
 
       setOrders(prev => prev.filter(o => o.id !== selectedOrder.id));
@@ -708,31 +747,32 @@ export default function PosCheckoutPage() {
         })
       });
 
-      // ─── IMPRIMIR RECIBO DE CUENTA POR COBRAR ───
-      try {
-        const printData = {
-          bizInfo,
-          orden: selectedOrder.order_number,
-          customer: {
-            id: clienteCedula || '9999999999',
-            name: clienteNombre || 'CONSUMIDOR FINAL',
-          },
-          items: (selectedOrder.items || []).map(item => ({
-            description: item.product_name || 'Producto',
-            quantity: item.quantity,
-            price: Number(item.selling_price) || Number(item.unit_price) || 0,
-            total: (Number(item.selling_price) || Number(item.unit_price) || 0) * item.quantity,
-          })),
-          subtotal: totalOrdenConDescuento,
-          tax: 0,
-          total: totalOrdenConDescuento,
-          vencimiento: receivable.due_date || new Date(Date.now() + 30*24*60*60*1000).toISOString(),
-          printerFooter: '¡Gracias por su preferencia!',
-        };
-        await print('printer_main', 'credit-receivable', printData, false);
-        showToast('Recibo de cuenta por cobrar impreso', 'success');
-      } catch (printErr) {
-        showToast('Error al imprimir recibo de cuenta por cobrar', 'error');
+      const invoiceData = await emitirFactura(
+        selectedOrder,
+        clienteCedula || '9999999999',
+        clienteNombre || 'CONSUMIDOR FINAL',
+        'credit',
+        null,
+        clienteEmail,
+        30
+      );
+      if (invoiceData?.invoice_number) {
+        showToast(`Factura ${invoiceData.invoice_number} emitida`, 'success');
+      }
+
+      const shouldPrint = await awaitPrintDecision();
+      if (shouldPrint) {
+        await imprimirTicket(
+          selectedOrder,
+          0,
+          0,
+          invoiceData,
+          null,
+          clienteNombre || 'CONSUMIDOR FINAL',
+          false,
+          'credit',
+          null
+        );
       }
 
       setOrders(prev => prev.filter(o => o.id !== selectedOrder.id));
@@ -848,8 +888,11 @@ export default function PosCheckoutPage() {
         if (comensal.transferAmount > 0) payments.push({ method: 'transfer', amount: comensal.transferAmount, reference_number: comensal.referenciaTransfer || null });
       }
 
-      await fetchWithAuth(`/ordenes/${selectedOrder.id}/pay-items`, {
+      const payItemsResponse = await fetchWithAuth(`/ordenes/${selectedOrder.id}/pay-items`, {
         method: 'POST',
+        headers: {
+          'Idempotency-Key': `checkout:${crypto.randomUUID()}`
+        },
         body: JSON.stringify({
           item_ids: comensal.items,
           amount_paid: totalComensal,
@@ -860,6 +903,7 @@ export default function PosCheckoutPage() {
           notes: `${orderNotes} - ${nombre}`
         }),
       });
+      await requireOkResponse(payItemsResponse, 'No se pudo registrar el pago de los productos.');
 
       const nuevoTotalPagado = totalPagadoAcumulado + totalComensal;
       setTotalPagadoAcumulado(nuevoTotalPagado);
@@ -946,6 +990,19 @@ export default function PosCheckoutPage() {
       return;
     }
 
+    if (metodoPagoNormal === 'mixto') {
+      const activePaymentCount = [
+        ['cash', amountPaid],
+        ['card', cardPaid],
+        ['transfer', transferPaid],
+      ].filter(([method, amount]) => mixtoActive.has(method) && (parseFloat(amount) || 0) > 0).length;
+
+      if (mixtoActive.size < 2 || activePaymentCount < 2) {
+        showToast('El pago mixto requiere montos en al menos dos métodos.', 'error');
+        return;
+      }
+    }
+
     // VALIDACIÓN DE CLIENTE PARA MONTOS ≥ 50
     try {
       validarClienteParaMonto(totalOrdenConDescuento);
@@ -975,7 +1032,7 @@ export default function PosCheckoutPage() {
         const paid = parseFloat(amountPaid) || 0;
         const totalExacto = totalOrdenConDescuento;
         if (paid < totalExacto) throw new Error(`Monto insuficiente. Total: ${fmt(totalExacto)}`);
-        await fetchWithAuth(`/ordenes/${selectedOrder.id}/status`, {
+        const statusResponse = await fetchWithAuth(`/ordenes/${selectedOrder.id}/status`, {
           method: 'PATCH',
           body: JSON.stringify({
             status: 'paid',
@@ -989,6 +1046,7 @@ export default function PosCheckoutPage() {
             discount_amount: totalDescuento
           }),
         });
+        await requireOkResponse(statusResponse, 'No se pudo confirmar el pago de efectivo.');
         invoiceData = await emitirFactura(selectedOrder, cedula, nombre, 'cash', discountInfo, clienteEmail);
         debeAbrirCajon = true;
         const p = await awaitPrintDecision();
@@ -1151,6 +1209,127 @@ export default function PosCheckoutPage() {
       showToast('Pago completado', 'success');
     } catch (err) {
       showToast(err.message, 'error');
+    } finally {
+      setPrintLoading(false);
+    }
+  };
+
+  const handlePagoVoucher = async ({
+    code,
+    voucherAmount,
+    remainder,
+    remainderMethod,
+    cashReceived,
+    cardReference,
+    transferReference,
+    idempotencyKey,
+    voucherNumber
+  }) => {
+    try {
+      validarClienteParaMonto(totalOrdenConDescuento);
+    } catch (err) {
+      showToast(err.message, 'error');
+      return false;
+    }
+
+    setPrintLoading(true);
+    try {
+      const cedula = clienteCedula?.trim() || '9999999999';
+      const nombre = clienteNombre?.trim() || 'CONSUMIDOR FINAL';
+      const clienteId = await guardarCliente(cedula, nombre, clienteEmail?.trim() || null);
+      if (!clienteId) throw new Error('No se pudo identificar al cliente para registrar el pago');
+
+      const totalDescuento = discountAmount + couponDiscountAmount;
+      const payments = [{
+        method: 'credit_voucher',
+        amount: voucherAmount,
+        voucher_code: code
+      }];
+      if (remainder > 0) {
+        payments.push({
+          method: remainderMethod,
+          amount: remainder,
+          ...(remainderMethod === 'card' ? { reference_number: cardReference } : {}),
+          ...(remainderMethod === 'transfer' ? { reference_number: transferReference } : {})
+        });
+      }
+
+      const statusResponse = await fetchWithAuth(`/ordenes/${selectedOrder.id}/status`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          status: 'paid',
+          payment_method: 'credit_voucher',
+          amount_paid: totalOrdenConDescuento,
+          payments,
+          payment_idempotency_key: idempotencyKey,
+          cliente_id: clienteId,
+          customer_name: nombre,
+          customer_document_number: cedula,
+          notes: `Voucher ${voucherNumber}${orderNotes ? `. ${orderNotes}` : ''}`,
+          discount_id: appliedDiscount?.id || null,
+          discount_amount: totalDescuento
+        })
+      });
+      const statusData = await statusResponse.json();
+      if (!statusResponse.ok) {
+        throw new Error(statusData.error || 'No se pudo confirmar el pago con voucher');
+      }
+
+      const discountInfo = (appliedDiscount || appliedCouponsRef.current.length > 0) ? {
+        id: appliedDiscount?.id,
+        name: [
+          appliedDiscount?.name,
+          ...appliedCouponsRef.current.map(coupon => coupon.discount.name)
+        ].filter(Boolean).join(' + '),
+        amount: totalDescuento,
+        type: appliedDiscount?.type,
+        applies_to: appliedDiscount?.applies_to
+      } : null;
+      const invoicePaymentMethod = remainder > 0 ? remainderMethod : 'credit_note';
+      const invoiceData = await emitirFactura(
+        selectedOrder,
+        cedula,
+        nombre,
+        invoicePaymentMethod,
+        discountInfo,
+        clienteEmail
+      );
+      const cashRemainder = remainderMethod === 'cash' ? remainder : 0;
+      const cambio = remainderMethod === 'cash'
+        ? Math.max(0, cashReceived - remainder)
+        : 0;
+      const ticketMethod = remainder > 0 ? 'mixto' : 'credit_voucher';
+      const paymentBreakdown = {
+        cash: cashRemainder,
+        card: remainderMethod === 'card' ? remainder : 0,
+        transfer: remainderMethod === 'transfer' ? remainder : 0,
+        voucher: voucherAmount
+      };
+      const shouldOpenDrawer = cashRemainder > 0;
+      const shouldPrint = await awaitPrintDecision();
+      if (shouldPrint) {
+        await imprimirTicket(
+          selectedOrder,
+          remainderMethod === 'cash' ? cashReceived : 0,
+          cambio,
+          invoiceData,
+          null,
+          null,
+          shouldOpenDrawer,
+          ticketMethod,
+          paymentBreakdown
+        );
+      } else if (shouldOpenDrawer) {
+        await openCashDrawer();
+      }
+
+      setOrders(prev => prev.filter(order => order.id !== selectedOrder.id));
+      await resetForm();
+      showToast('Pago completado con voucher', 'success');
+      return true;
+    } catch (err) {
+      showToast(err.message, 'error');
+      return false;
     } finally {
       setPrintLoading(false);
     }
@@ -1501,9 +1680,14 @@ export default function PosCheckoutPage() {
       title="Cobrar orden"
       subtitle="Cobrar órdenes, imprimir recibo y abrir caja" 
       backButton
+      className="pos-checkout-page"
     >
       <div className="checkout-modern-main">
         <div className="checkout-modern-card">
+          <div className="checkout-cash-session-heading">
+            <span>Facturación</span>
+            <ActiveCashSessionBadge session={activeCashSession} />
+          </div>
           <OrderHeader
             selectedOrder={selectedOrder}
             orders={orders}
@@ -1520,6 +1704,7 @@ export default function PosCheckoutPage() {
                 clientApiLoading={clientApiLoading}
                 onBuscarCliente={handleBuscarCliente}
                 disabled={!selectedOrder}
+                canOpenCashDrawer={canPrint}
               />
             )}
           </OrderHeader>
@@ -1709,16 +1894,14 @@ export default function PosCheckoutPage() {
                             Mixto
                           </IconTextButton>
                           <IconTextButton
-                            variant={metodoPagoNormal === 'credit_note' ? 'primary' : 'secondary'}
+                            variant={metodoPagoNormal === 'credit_voucher' ? 'primary' : 'secondary'}
                             size="md"
                             icon={<BsCashCoin size={22} />}
-                            onClick={() => { 
-                              setMetodoPagoNormal('credit_note'); 
-                            }}
-                            outline={metodoPagoNormal !== 'credit_note'}
-                            data-method="credit_note"
+                            onClick={() => setMetodoPagoNormal('credit_voucher')}
+                            outline={metodoPagoNormal !== 'credit_voucher'}
+                            data-method="credit_voucher"
                           >
-                            N. Crédito
+                            VOUCHER NC
                           </IconTextButton>
                         </>
                       )}
@@ -1816,27 +1999,49 @@ export default function PosCheckoutPage() {
                       fmt={fmt}
                     />
                   )}
+                  {!isFromReceivable && metodoPagoNormal === 'credit_voucher' && (
+                    <CreditVoucherPayment
+                      orderId={selectedOrder?.id}
+                      branchId={selectedOrder?.branch_id}
+                      emissionPointId={selectedOrder?.emission_point_id}
+                      saleTotal={totalOrdenConDescuento}
+                      discountAmount={discountAmount + couponDiscountAmount}
+                      customerId={foundCliente?.id || null}
+                      customerDocumentNumber={clienteCedula}
+                      customerName={clienteNombre}
+                      printLoading={printLoading}
+                      onPay={handlePagoVoucher}
+                      onCancel={handleCancelar}
+                      fmt={fmt}
+                    />
+                  )}
                 </>
               )}
 
               {modoPorCobrar && (
-                <CreditPayment
-                  totalOrdenConDescuento={totalOrdenConDescuento}
-                  printLoading={printLoading}
-                  onPagarParcial={handlePagoParcial}
-                  onPagarCredito={handlePagoCredito}
-                  onCancelar={handleCancelar}
-                  fmt={fmt}
-                  // Props para validación de cliente
-                  clienteCedula={clienteCedula}
-                  clienteNombre={clienteNombre}
-                  clienteEmail={clienteEmail}
-                  onBuscarCliente={handleBuscarCliente}
-                  clientApiLoading={clientApiLoading}
-                  setClienteCedula={setClienteCedula}
-                  setClienteNombre={setClienteNombre}
-                  setClienteEmail={setClienteEmail}
-                />
+                <div className="pos-retail-template pos-general-template">
+                  <div className="pos-retail-credit-payment">
+                    <CreditPayment
+                      totalOrdenConDescuento={totalOrdenConDescuento}
+                      printLoading={printLoading}
+                      onPagarParcial={handlePagoParcial}
+                      onPagarCredito={handlePagoCredito}
+                      onCancelar={handleCancelar}
+                      fmt={fmt}
+                      clienteCedula={clienteCedula}
+                      clienteNombre={clienteNombre}
+                      clienteEmail={clienteEmail}
+                      onBuscarCliente={handleBuscarCliente}
+                      clientApiLoading={clientApiLoading}
+                      setClienteCedula={setClienteCedula}
+                      setClienteNombre={setClienteNombre}
+                      setClienteEmail={setClienteEmail}
+                      enableDueDate
+                      compact
+                      exclusiveDueDateSelection
+                    />
+                  </div>
+                </div>
               )}
              
             </>
@@ -1845,7 +2050,7 @@ export default function PosCheckoutPage() {
       </div>
 
       <PrintModal
-        isOpen={showPrintModal}
+        isOpen={canPrint && showPrintModal}
         onPrint={handlePrintDecision}
         onClose={() => handlePrintDecision(false)}
       />

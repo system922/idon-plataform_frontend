@@ -200,6 +200,7 @@ export default function PlantillasPage() {
       setShowModal(false);
       setSelectedPlantilla(null);
       setModalError('');
+      setSaving(false);
       await alert.success(data.message || 'Plantilla guardada correctamente', 'Guardado exitoso');
       return data.data;
     } catch (err) {
@@ -412,7 +413,7 @@ export default function PlantillasPage() {
     <div className="products-toolbar">
       <div className="products-toolbar-right">
         <div className="products-filter-group">
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={[
               { value: '', label: 'Todos los tipos' },
               { value: 'antibiotico', label: 'Antibióticos' },
@@ -426,7 +427,6 @@ export default function PlantillasPage() {
             placeholder="Filtrar por tipo"
             filterable={false}
             size="md"
-            forceDropup={false}
           />
         </div> 
         <ButtonGroup>

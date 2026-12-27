@@ -1,7 +1,7 @@
 // ========== src/App.js ==========
-import React, { useEffect, useState, Suspense } from 'react';
+import React, { lazy, useEffect, useRef, useState, Suspense } from 'react';
 
-import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 
 import LandingPage from './pages/LandingPage';
 import PreciosPage from './pages/PreciosPage';
@@ -13,43 +13,59 @@ import RegisterPage from './pages/RegisterPage';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 
-import AdminDashboard from './pages/admin_idon/AdminDashboard';
 import './App.css';
 import { SessionProvider, useSession } from './context/SessionContext';
-import { api } from './config/api';
+import { api, getOwnerBusinessHeaders } from './config/api';
 import PublicLayout from './admin/layout/PublicLayout';
 import LoadingOverlay from './components/General/LoadingOverlay';
+import RouteContentFallback from './components/General/RouteContentFallback';
 import ErrorBoundary from './components/ErrorBoundary';
 import { businessRoutes } from './routes/businessRoutes';
+import { useBusinessNavigation } from './hooks/useBusinessNavigation';
+import { PlatformAdminRouteGuard } from './components/RouteGuard';
+import NetworkStatusBanner from './components/NetworkStatusBanner';
 
 import AdminLayout from './admin/layout/AdminLayout';
-import BusinessStats from './pages/admin_idon/BusinessStats';
-import VersionsManager from './pages/admin_idon/VersionsManager';
-import UpdatesManager from './pages/admin_idon/UpdatesManager';
-import PendingPayments from './pages/admin_idon/PendingPayments';
-import ActivityLogs from './pages/admin_idon/ActivityLogs';
-import BackupsManager from './pages/admin_idon/BackupsManager';
-import ReportsGenerator from './pages/admin_idon/ReportsGenerator';
-import AdminIdonNews from './pages/admin_idon/AdminIdonNews';
-import Features from './pages/admin_idon/Features';
-import Templates from './pages/admin_idon/Templates';
-import Plans from './pages/admin_idon/Plans';
-import Payments from './pages/admin_idon/Payments';
-import PlatformEinvoicingPage from './pages/admin_idon/PlatformEinvoicingPage';
-import PlatformInvoicesPage from './pages/admin_idon/PlatformInvoicesPage';
-import Roles from './pages/admin_idon/Roles';
-import Settings from './pages/admin_idon/Settings';
-import Audit from './pages/admin_idon/Audit';
-import Clientes from './pages/admin_idon/Clientes';
-import Modulos from './pages/admin_idon/Modulos';
-import Users from './pages/admin_idon/Users';
-import Requests from './pages/admin_idon/Requests';
-import BusinessTypes from './pages/admin_idon/BusinessTypes';
-import EmailTemplatesPage from './pages/admin_idon/EmailTemplatesPage';
-import ProfilePage from './pages/business/ProfilePage';
+const AdminDashboard = lazy(() => import('./pages/admin_idon/AdminDashboard'));
+const BusinessStats = lazy(() => import('./pages/admin_idon/BusinessStats'));
+const VersionsManager = lazy(() => import('./pages/admin_idon/VersionsManager'));
+const UpdatesManager = lazy(() => import('./pages/admin_idon/UpdatesManager'));
+const PendingPayments = lazy(() => import('./pages/admin_idon/PendingPayments'));
+const ActivityLogs = lazy(() => import('./pages/admin_idon/ActivityLogs'));
+const BackupsManager = lazy(() => import('./pages/admin_idon/BackupsManager'));
+const ReportsGenerator = lazy(() => import('./pages/admin_idon/ReportsGenerator'));
+const AdminIdonNews = lazy(() => import('./pages/admin_idon/AdminIdonNews'));
+const Features = lazy(() => import('./pages/admin_idon/Features'));
+const Templates = lazy(() => import('./pages/admin_idon/Templates'));
+const Plans = lazy(() => import('./pages/admin_idon/Plans'));
+const Payments = lazy(() => import('./pages/admin_idon/Payments'));
+const PlatformEinvoicingPage = lazy(() => import('./pages/admin_idon/PlatformEinvoicingPage'));
+const PlatformInvoicesPage = lazy(() => import('./pages/admin_idon/PlatformInvoicesPage'));
+const Roles = lazy(() => import('./pages/admin_idon/Roles'));
+const Settings = lazy(() => import('./pages/admin_idon/Settings'));
+const Audit = lazy(() => import('./pages/admin_idon/Audit'));
+const Clientes = lazy(() => import('./pages/admin_idon/Clientes'));
+const Modulos = lazy(() => import('./pages/admin_idon/Modulos'));
+const Users = lazy(() => import('./pages/admin_idon/Users'));
+const Requests = lazy(() => import('./pages/admin_idon/Requests'));
+const BusinessTypes = lazy(() => import('./pages/admin_idon/BusinessTypes'));
+const EmailTemplatesPage = lazy(() => import('./pages/admin_idon/EmailTemplatesPage'));
+const ProfilePage = lazy(() => import('./pages/business/ProfilePage'));
 import BusinessLayout from './admin/layout/BusinessLayout';
-import PendingApprovalPage from './pages/PendingApprovalPage';
-import InactiveUserPage from './pages/InactiveUserPage';
+const IdonNewsPage = lazy(() => import('./pages/business/IdonNewsPage'));
+const AlertasNotificaciones = lazy(() => import('./pages/business/AlertasNotificaciones'));
+const BranchesPage = lazy(() => import('./pages/owner/BranchesPage'));
+const OwnerAccountPage = lazy(() => import('./pages/owner/OwnerAccountPage'));
+const OwnerDashboardPage = lazy(() => import('./pages/owner/OwnerDashboardPage'));
+const GeneralSettingsPage = lazy(() => import('./pages/owner/GeneralSettingsPage'));
+const OwnerBusinessFeaturePage = lazy(() => import('./pages/owner/OwnerBusinessFeaturePage'));
+const AccountingSriPage = lazy(() => import('./pages/business/AccountingSriPage'));
+const CoreUsersPage = lazy(() => import('./pages/business/CoreUsersPage'));
+const CoreRolesPage = lazy(() => import('./pages/business/CoreRolesPage'));
+const CoreAuditLogsPage = lazy(() => import('./pages/business/CoreAuditLogsPage'));
+const PendingApprovalPage = lazy(() => import('./pages/PendingApprovalPage'));
+const InactiveUserPage = lazy(() => import('./pages/InactiveUserPage'));
+const BusinessSuspendedPage = lazy(() => import('./pages/business/BusinessSuspendedPage'));
 
 /* Páginas Legales */
 import PrivacyPolicy from './pages/PrivacyPolicy';
@@ -66,15 +82,123 @@ import NoAccessPage from './pages/NoAccessPage';
 import PagoCompletado from './pages/PagoCompletado';
 import PagoCancelado from './pages/PagoCancelado';
 
+function OwnerWarehousesRedirect() {
+  const location = useLocation();
+  return (
+    <Navigate
+      to={{
+        pathname: '/owner/branches',
+        search: location.search,
+        hash: location.hash,
+      }}
+      replace
+    />
+  );
+}
+
+function AppNavigationBridge() {
+  const navigate = useNavigate();
+  const { logout } = useSession();
+
+  useEffect(() => {
+    const handleNavigation = async (event) => {
+      const destination = event.detail?.to;
+      if (
+        typeof destination !== 'string' ||
+        !destination.startsWith('/') ||
+        destination.startsWith('//')
+      ) {
+        return;
+      }
+
+      if (event.detail?.logout === true) {
+        await logout();
+      }
+      navigate(destination, { replace: event.detail?.replace === true });
+    };
+
+    window.addEventListener('idon:navigate', handleNavigation);
+    return () => window.removeEventListener('idon:navigate', handleNavigation);
+  }, [logout, navigate]);
+
+  return null;
+}
 
 // ==================== FUNCIÓN AUXILIAR ====================
 const isAdminUser = (user) => {
   if (!user) return false;
-  return user.userType === 'admin_idon' || 
-         user.role === 'admin' || 
-         user.role === 'superadmin' ||
-         user.role === 'super_admin';
+  return user.userType === 'admin_idon';
 };
+
+const isOwnerUser = (user) => {
+  if (!user) return false;
+  if (typeof user.isOwner === 'boolean') return user.isOwner;
+  if (typeof user.is_owner === 'boolean') return user.is_owner;
+  if (typeof user.business?.isOwner === 'boolean') return user.business.isOwner;
+  if (typeof user.business?.is_owner === 'boolean') return user.business.is_owner;
+
+  return [user.roleCode, user.role, user.userType]
+    .some(role => typeof role === 'string' && role.toLowerCase() === 'owner');
+};
+
+function OwnerRouter() {
+  const { user, isAuthenticated } = useSession();
+  const { loading, redirectTo, checked } = useBusinessStatus();
+  const hasCompletedInitialStatusCheck = useRef(false);
+
+  if (checked) {
+    hasCompletedInitialStatusCheck.current = true;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  if (isAdminUser(user)) {
+    return <Navigate to="/admin/dashboard" replace />;
+  }
+  if (!isOwnerUser(user)) {
+    return <Navigate to="/app" replace />;
+  }
+
+  if (
+    (loading || !checked) &&
+    !hasCompletedInitialStatusCheck.current
+  ) {
+    return (
+      <LoadingOverlay
+        message=""
+        backgroundColor="var(--bg-secondary)"
+      />
+    );
+  }
+
+  if (redirectTo) {
+    return <Navigate to={redirectTo} replace />;
+  }
+
+  return <Outlet />;
+}
+
+function NotificationsRedirect() {
+  const { user, isAuthenticated } = useSession();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
+  return (
+    <Navigate
+      to={isOwnerUser(user) ? '/owner/alertas-notificaciones' : '/app/alertas-notificaciones'}
+      replace
+    />
+  );
+}
+
+function OwnerModulePlaceholder({ title }) {
+  return (
+    <section className="owner-dashboard-welcome">
+      <h2>{title}</h2>
+      <p>Esta sección estará disponible próximamente.</p>
+    </section>
+  );
+}
 
 // ==================== GUARDAR RUTA ACTUAL ====================
 function useRoutePersistence() {
@@ -96,6 +220,7 @@ function useRoutePersistence() {
         '/app/inactive', 
         '/app/no-access', 
         '/app/payment-pending',
+        '/app/business-suspended',
         '/terms-and-conditions', 
         '/privacy-policy', 
         '/forgot-password', 
@@ -116,30 +241,59 @@ function useRoutePersistence() {
 function useRouteRestorer() {
   const location = useLocation();
   const navigate = useNavigate();
-  const { isAuthenticated, loading } = useSession();
+  const { user, isAuthenticated, loading } = useSession();
+  const { hasAccess, isLoading: navigationLoading } = useBusinessNavigation();
 
   useEffect(() => {
-    if (loading) return;
+    if (loading || navigationLoading) return;
     if (!isAuthenticated) return;
 
     const savedRoute = sessionStorage.getItem('lastRoute');
     const currentPath = location.pathname;
+    const currentRoute = location.pathname + location.search;
     
     if (savedRoute) {
+      const expectedRoutePrefix = isAdminUser(user)
+        ? '/admin/'
+        : isOwnerUser(user)
+          ? '/owner/'
+          : '/app/';
+      if (!savedRoute.startsWith(expectedRoutePrefix)) return;
+
+      if (!isAdminUser(user) && !isOwnerUser(user)) {
+        const savedParts = savedRoute.split('?')[0].split('/').filter(Boolean);
+        if (
+          savedParts[0] === 'app' &&
+          savedParts.length >= 3 &&
+          !hasAccess(savedParts[1], savedParts[2])
+        ) {
+          sessionStorage.removeItem('lastRoute');
+          sessionStorage.removeItem('lastRouteTimestamp');
+          if (currentPath !== '/app') {
+            navigate('/app', { replace: true });
+          }
+          return;
+        }
+      }
+
       const shouldNotRestore = 
         currentPath.includes('/login') ||
         currentPath.includes('/register') ||
+        currentPath === '/app/idon-news' ||
+        currentPath === '/owner/idon-news' ||
         currentPath.includes('/pending-approval') ||
         currentPath.includes('/app/inactive') ||
         currentPath.includes('/app/no-access') ||
         currentPath.includes('/app/payment-pending') ||
-        currentPath === savedRoute ||
+        currentPath.includes('/app/business-suspended') ||
+        currentRoute === savedRoute ||
         currentPath === '/';
 
       if (!shouldNotRestore) {
         const excludeRoutes = [
           '/login', '/register', '/pending-approval',
-          '/app/inactive', '/app/no-access', '/app/payment-pending'
+          '/app/inactive', '/app/no-access', '/app/payment-pending',
+          '/app/business-suspended'
         ];
         
         const isExcluded = excludeRoutes.some(route => savedRoute.includes(route));
@@ -149,20 +303,47 @@ function useRouteRestorer() {
         }
       }
     }
-  }, [isAuthenticated, loading, location.pathname, navigate]);
+  }, [
+    user,
+    isAuthenticated,
+    loading,
+    navigationLoading,
+    hasAccess,
+    location.pathname,
+    location.search,
+    navigate
+  ]);
 }
 
 // =============================================
 // HOOK PERSONALIZADO PARA VERIFICAR ESTADO DEL NEGOCIO
 // =============================================
 function useBusinessStatus() {
-  const { user, isAuthenticated, logout } = useSession();
+  const { user, selectedBusiness, isAuthenticated, logout } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [redirectTo, setRedirectTo] = useState(null);
   const [statusData, setStatusData] = useState(null);
   const [checked, setChecked] = useState(false);
+  const statusCheckRef = useRef(null);
+  const businessIdFromPath = location.pathname.match(/^\/owner\/features\/([^/]+)/)?.[1] || '';
+  const isOwner = isOwnerUser(user);
+  const isAdmin = isAdminUser(user);
+  const hasUser = Boolean(user);
+  const userBusinessStatus = String(user?.businessStatus || '').toLowerCase();
+  const statusBusinessId = isOwner
+    ? new URLSearchParams(location.search).get('businessId') || businessIdFromPath
+    : selectedBusiness?.id ?? user?.businessId ?? '';
+  const statusIdentityKey = JSON.stringify([
+    user?.id ?? user?.userId ?? '',
+    statusBusinessId,
+    user?.userType || user?.roleCode || user?.role || '',
+    isOwner,
+    isAdmin,
+    userBusinessStatus,
+  ]);
+  const statusCheckKey = statusIdentityKey;
 
   useEffect(() => {
     const checkStatus = async () => {
@@ -173,6 +354,24 @@ function useBusinessStatus() {
         '/privacy-policy', 
         '/forgot-password', 
         '/reset-password'];
+
+      if (location.pathname === '/owner/profile') {
+        setLoading(false);
+        setChecked(true);
+        setRedirectTo(null);
+        return;
+      }
+
+      if (
+        isOwner &&
+        !statusBusinessId &&
+        userBusinessStatus === 'active'
+      ) {
+        setLoading(false);
+        setChecked(true);
+        setRedirectTo(null);
+        return;
+      }
       
       if (publicRoutes.some(route => location.pathname.includes(route))) {
         setLoading(false);
@@ -185,6 +384,7 @@ function useBusinessStatus() {
           location.pathname.includes('/app/payment-pending') ||
           location.pathname.includes('/app/inactive') ||
           location.pathname.includes('/app/no-access') ||
+          location.pathname.includes('/app/business-suspended') ||
           location.pathname.includes('/app/suspended')) {
         setLoading(false);
         setChecked(true);
@@ -192,25 +392,59 @@ function useBusinessStatus() {
       }
 
       // Si es admin, no verificar estado de negocio
-      if (location.pathname.includes('/admin') || isAdminUser(user)) {
+      if (location.pathname.includes('/admin') || isAdmin) {
         setLoading(false);
         setChecked(true);
         // Si está en rutas de estado de negocio, redirigir al dashboard
-        const statusRoutes = ['/app/no-access', '/app/inactive', '/pending-approval', '/app/payment-pending'];
+        const statusRoutes = [
+          '/app/no-access',
+          '/app/inactive',
+          '/pending-approval',
+          '/app/payment-pending',
+          '/app/business-suspended'
+        ];
         if (statusRoutes.some(route => location.pathname.includes(route))) {
           setRedirectTo('/admin/dashboard');
         }
         return;
       }
 
-      if (!isAuthenticated || !user) {
+      if (!isAuthenticated || !hasUser) {
         setLoading(false);
         setChecked(true);
         return;
       }
 
+      const previousCheck = statusCheckRef.current;
+      if (previousCheck?.key === statusCheckKey) {
+        if (previousCheck.complete) {
+          setStatusData(previousCheck.statusData);
+          setRedirectTo(previousCheck.redirectTo);
+          setLoading(false);
+          setChecked(true);
+        }
+        return;
+      }
+
+      const currentCheck = {
+        key: statusCheckKey,
+        complete: false,
+        statusData: null,
+        redirectTo: null,
+      };
+      statusCheckRef.current = currentCheck;
+      setLoading(true);
+      setChecked(false);
+      setRedirectTo(null);
+      setStatusData(null);
+
       try {
-        const response = await api.get('/business-status/my-status');
+        const response = await api.get(
+          '/business-status/my-status',
+          isOwner && statusBusinessId
+            ? { headers: getOwnerBusinessHeaders(statusBusinessId) }
+            : undefined
+        );
         const result = response.data;
 
         let status = 'pending';
@@ -225,17 +459,21 @@ function useBusinessStatus() {
           status = result.data.status;
         }
 
-        setStatusData(data);
-
         let redirect = null;
 
-        if (status === 'inactive' || status === 'user_not_found') {
+        if (isOwner && status === 'suspended') {
+          redirect = statusBusinessId
+            ? `/owner/idon-news?businessSuspendedId=${encodeURIComponent(statusBusinessId)}`
+            : '/app/payment-pending';
+        } else if (status === 'suspended') {
+          redirect = '/app/business-suspended';
+        } else if (status === 'inactive' || status === 'user_not_found') {
           redirect = '/app/inactive';
         } else if (status === 'no_business' || status === 'no_request' || status === 'error') {
           redirect = '/app/no-access';
         } else if (status === 'active') {
           redirect = null;
-        } else if (status === 'provisioned' || status === 'suspended') {
+        } else if (status === 'provisioned') {
           redirect = '/app/payment-pending';
         } else if (status === 'pending' || status === 'approved' || status === 'rejected') {
           redirect = '/pending-approval';
@@ -243,9 +481,12 @@ function useBusinessStatus() {
           redirect = '/app/no-access';
         }
 
-        setRedirectTo(redirect);
-        setChecked(true);
-        setLoading(false);
+        currentCheck.statusData = data;
+        currentCheck.redirectTo = redirect;
+        if (statusCheckRef.current === currentCheck) {
+          setStatusData(data);
+          setRedirectTo(redirect);
+        }
 
       } catch (error) {
         console.error('Error verificando estado:', error);
@@ -253,15 +494,146 @@ function useBusinessStatus() {
         if (error.response?.status === 401 || error.response?.status === 403) {
           await logout();
           navigate('/login', { replace: true });
-          return;
         }
-        setLoading(false);
-        setChecked(true);
+      } finally {
+        currentCheck.complete = true;
+        if (statusCheckRef.current === currentCheck) {
+          setLoading(false);
+          setChecked(true);
+        }
       }
     };
 
     checkStatus();
-  }, [location.pathname, navigate, isAuthenticated, user, logout]);
+  }, [
+    location.pathname,
+    location.search,
+    navigate,
+    isAuthenticated,
+    hasUser,
+    isOwner,
+    isAdmin,
+    userBusinessStatus,
+    statusIdentityKey,
+    logout,
+    statusCheckKey,
+    statusBusinessId,
+    businessIdFromPath,
+  ]);
+
+  useEffect(() => {
+    if (
+      !isAuthenticated ||
+      !isOwner ||
+      !statusBusinessId ||
+      !location.pathname.startsWith('/owner/')
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    let requestInProgress = false;
+    const checkSelectedBusinessStatus = async () => {
+      if (requestInProgress) return;
+      requestInProgress = true;
+      try {
+        const response = await api.get('/business-status/my-status', {
+          headers: getOwnerBusinessHeaders(statusBusinessId),
+        });
+        const status = response.data?.data?.status || response.data?.status;
+        if (active && status === 'suspended') {
+          navigate(
+            `/owner/idon-news?businessSuspendedId=${encodeURIComponent(statusBusinessId)}`,
+            { replace: true }
+          );
+        }
+      } catch (error) {
+        if (error.response?.status === 401) {
+          await logout();
+          navigate('/login', { replace: true });
+        } else {
+          console.error('Error actualizando el estado de la empresa seleccionada:', error);
+        }
+      } finally {
+        requestInProgress = false;
+      }
+    };
+
+    const intervalId = window.setInterval(checkSelectedBusinessStatus, 30_000);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+    };
+  }, [
+    isAuthenticated,
+    isOwner,
+    statusIdentityKey,
+    statusBusinessId,
+    location.pathname,
+    navigate,
+    logout,
+  ]);
+
+  useEffect(() => {
+    const statusPages = [
+      '/app/business-suspended',
+      '/app/inactive',
+      '/app/no-access',
+      '/app/payment-pending'
+    ];
+    if (
+      !isAuthenticated ||
+      !hasUser ||
+      isOwner ||
+      isAdmin ||
+      !location.pathname.startsWith('/app/') ||
+      statusPages.some(path => location.pathname.startsWith(path))
+    ) {
+      return undefined;
+    }
+
+    let active = true;
+    let requestInProgress = false;
+    const checkEmployeeBusinessStatus = async () => {
+      if (requestInProgress) return;
+      requestInProgress = true;
+      try {
+        const response = await api.get('/business-status/my-status');
+        const status = response.data?.data?.status || response.data?.status;
+        if (active && status === 'suspended') {
+          navigate('/app/business-suspended', { replace: true });
+        } else if (active && (status === 'inactive' || status === 'user_not_found')) {
+          navigate('/app/inactive', { replace: true });
+        }
+      } catch (error) {
+        if (error.response?.status === 401 || error.response?.status === 403) {
+          await logout();
+          navigate('/login', { replace: true });
+        } else {
+          console.error('Error actualizando el estado del negocio:', error);
+        }
+      } finally {
+        requestInProgress = false;
+      }
+    };
+
+    const intervalId = window.setInterval(checkEmployeeBusinessStatus, 30_000);
+    window.addEventListener('focus', checkEmployeeBusinessStatus);
+    return () => {
+      active = false;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', checkEmployeeBusinessStatus);
+    };
+  }, [
+    isAuthenticated,
+    hasUser,
+    isOwner,
+    isAdmin,
+    statusIdentityKey,
+    location.pathname,
+    navigate,
+    logout,
+  ]);
 
   useEffect(() => {
     if (redirectTo && !loading && checked) {
@@ -320,18 +692,29 @@ function AppRoutesWrapper() {
 // COMPONENTE PARA RUTAS /app/*
 // =============================================
 function AppRouter() {
-  const { user, isAuthenticated } = useSession();
+  const {
+    user,
+    isAuthenticated,
+    requiresBranchSelection
+  } = useSession();
   
   // Si es admin, redirigir al dashboard
   if (isAuthenticated && isAdminUser(user)) {
     return <Navigate to="/admin/dashboard" replace />;
+  }
+
+  if (isAuthenticated && isOwnerUser(user)) {
+    return <Navigate to="/owner/idon-news" replace />;
   }
   
   // Si no está autenticado, redirigir al login
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
-  
+
+  if (requiresBranchSelection) {
+    return <Navigate to="/login" replace />;
+  }
   // Usuario de negocio
   return <AppRoutesWrapper />;
 }
@@ -350,7 +733,13 @@ function RegisterPageWrapper() {
 // COMPONENTE DE RUTAS CON PERSISTENCIA
 // =============================================
 function AppRoutes() {
-  const { user, logout, isAuthenticated, requiresBusinessSelection } = useSession();
+  const {
+    user,
+    logout,
+    isAuthenticated,
+    requiresBusinessSelection,
+    requiresBranchSelection
+  } = useSession();
   const location = useLocation();
 
   // NO redirigir en estas páginas de autenticación
@@ -359,14 +748,28 @@ function AppRoutes() {
                      location.pathname === '/forgot-password' ||
                      location.pathname === '/reset-password';
   
-  const shouldRedirectFromAuthPage = isAuthenticated && !requiresBusinessSelection && !isAuthPage;
+  const shouldRedirectFromAuthPage = isAuthenticated &&
+    !requiresBusinessSelection &&
+    !requiresBranchSelection &&
+    isAuthPage;
+  const shouldRedirectAuthenticated = isAuthenticated &&
+    !requiresBusinessSelection &&
+    !requiresBranchSelection;
   
   
   const getRedirectPath = () => {
     if (isAdminUser(user)) {
       return '/admin/dashboard';
     }
-    return '/app';
+    if (isOwnerUser(user)) {
+      if (['suspended', 'payment_pending'].includes(
+        String(user.businessStatus || '').toLowerCase()
+      )) {
+        return '/app/payment-pending';
+      }
+      return '/owner/idon-news';
+    }
+    return '/app/idon-news';
   };
 
   return (
@@ -374,6 +777,7 @@ function AppRoutes() {
       {/* Rutas públicas */}
       <Route path="/:slug/qr" element={<PublicOrderPage />} />
       <Route path="/:slug/menu" element={<PublicOrderPage />} />
+      <Route path="/alertas-notificaciones" element={<NotificationsRedirect />} />
 
       {/* Ruta de Pago Completado */}
       <Route path="/pago-completado" element={<PagoCompletado />} />
@@ -417,7 +821,22 @@ function AppRoutes() {
           )
         }
       />
-      <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
+      <Route
+        path="/"
+        element={
+          isAuthenticated
+            ? <Navigate
+                to={
+                  requiresBusinessSelection ||
+                  requiresBranchSelection
+                    ? '/login'
+                    : getRedirectPath()
+                }
+                replace
+              />
+            : <PublicLayout><LandingPage /></PublicLayout>
+        }
+      />
       <Route path="/precios" element={<PublicLayout><PreciosPage /></PublicLayout>} />
       <Route path="/contacto" element={<PublicLayout><ContactoPage /></PublicLayout>} />
       <Route path="/blog" element={<PublicLayout><BlogPage /></PublicLayout>} />
@@ -433,9 +852,7 @@ function AppRoutes() {
       />
       <Route
         path="/app/inactive"
-        element={
-          isAuthenticated ? <InactiveUserPage onLogout={logout} /> : <Navigate to="/login" replace />
-        }
+        element={<InactiveUserPage onLogout={logout} />}
       />
       <Route
         path="/app/no-access"
@@ -449,12 +866,16 @@ function AppRoutes() {
           isAuthenticated ? <PaymentPendingPage onLogout={logout} /> : <Navigate to="/login" replace />
         }
       />
-
-      {/* Ruta raíz */}
       <Route
-        path="/"
+        path="/app/business-suspended"
+        element={<BusinessSuspendedPage />}
+      />
+
+      {/* Dashboard genérico */}
+      <Route
+        path="/dashboard"
         element={
-          shouldRedirectFromAuthPage ? (
+          shouldRedirectAuthenticated ? (
             <Navigate to={getRedirectPath()} replace />
           ) : (
             <Navigate to="/login" replace />
@@ -462,23 +883,49 @@ function AppRoutes() {
         }
       />
 
-      {/* Dashboard genérico */}
-      <Route
-        path="/dashboard"
-        element={
-          shouldRedirectFromAuthPage ? (
-            <Navigate to="/app" replace />
-          ) : (
-            <Navigate to="/login" replace />
-          )
-        }
-      />
+      {/* Owner Mode */}
+      <Route element={<OwnerRouter />}>
+        <Route element={<BusinessLayout />}>
+          <Route path="/owner">
+            <Route path="dashboard" element={<OwnerDashboardPage />} />
+            <Route path="idon-news" element={<IdonNewsPage />} />
+            <Route path="alertas-notificaciones" element={<AlertasNotificaciones />} />
+            <Route path="branches" element={<BranchesPage />} />
+            <Route path="warehouses" element={<OwnerWarehousesRedirect />} />
+            <Route path="emission-points" element={<OwnerModulePlaceholder title="Puntos de Emisión" />} />
+            <Route path="users" element={<CoreUsersPage />} />
+            <Route path="profile" element={<OwnerAccountPage />} />
+            <Route path="reports" element={<OwnerModulePlaceholder title="Reportes" />} />
+            <Route path="settings" element={<Navigate to="/owner/settings/general" replace />} />
+            <Route path="settings/general" element={<GeneralSettingsPage />} />
+            <Route path="settings/sri" element={<AccountingSriPage />} />
+            <Route
+              path="features/:businessId/:moduleCode/:pageCode"
+              element={<OwnerBusinessFeaturePage />}
+            />
+            <Route path="retail-dashboard" element={<Navigate to="/owner/dashboard" replace />} />
+            <Route path="audit" element={<CoreAuditLogsPage />} />
+            <Route path="roles" element={<CoreRolesPage />} />
+            <Route index element={<Navigate to="idon-news" replace />} />
+            <Route path="*" element={<Navigate to="dashboard" replace />} />
+          </Route>
+          <Route
+            path="/reports/:pageCode"
+            element={<OwnerBusinessFeaturePage moduleCode="reports" />}
+          />
+          <Route
+            path="/einvoicing/:pageCode"
+            element={<OwnerBusinessFeaturePage moduleCode="einvoicing" />}
+          />
+        </Route>
+      </Route>
 
       {/* Admin IDON */}
-      {isAdminUser(user) && (
-        <Route path="/admin/*" element={
+      <Route path="/admin/*" element={
+        <PlatformAdminRouteGuard>
           <AdminLayout user={user} onLogout={logout}>
-            <Routes>
+            <Suspense fallback={<RouteContentFallback />}>
+              <Routes>
               {/* ===== DASHBOARD ===== */}
               <Route path="dashboard" element={<AdminDashboard user={user} onLogout={logout} />} />
 
@@ -520,16 +967,17 @@ function AppRoutes() {
               {/* ===== REDIRECCIÓN ===== */}
               <Route path="" element={<Navigate to="dashboard" replace />} />
               <Route path="*" element={<Navigate to="dashboard" replace />} />
-            </Routes>
+              </Routes>
+            </Suspense>
           </AdminLayout>
-        } />
-      )}
+        </PlatformAdminRouteGuard>
+      } />
 
       {/* App Business */}
       <Route
         path="/app/*"
         element={
-          <Suspense fallback={<LoadingOverlay message="Cargando módulo..." />}>
+          <Suspense fallback={<RouteContentFallback />}>
             <AppRouter />
           </Suspense>
         }
@@ -558,6 +1006,8 @@ function AppRoutes() {
 function AppContent() {
   const { loading, isAuthenticated, user } = useSession();
   const location = useLocation();
+  const [generalStylesReady, setGeneralStylesReady] = useState(false);
+  const [generalStylesError, setGeneralStylesError] = useState(null);
 
   useRoutePersistence();
   useRouteRestorer();
@@ -572,23 +1022,65 @@ function AppContent() {
                         location.pathname.startsWith('/pending-approval') ||
                         location.pathname.startsWith('/app/inactive') ||
                         location.pathname.startsWith('/app/no-access') ||
+                        location.pathname.startsWith('/app/business-suspended') ||
                         location.pathname.endsWith('/qr') ||
                         location.pathname.endsWith('/menu');
 
   useEffect(() => {
-    if (!isPublicRoute) {
-      import('./styles/General/index.css');
+    if (isPublicRoute) {
+      setGeneralStylesError(null);
+      return undefined;
     }
+
+    let active = true;
+    setGeneralStylesError(null);
+    import('./styles/General/index.css')
+      .then(() => {
+        if (active) setGeneralStylesReady(true);
+      })
+      .catch(error => {
+        console.error('No se pudieron cargar los estilos de la aplicación:', error);
+        if (active) setGeneralStylesError(error);
+      });
+
+    return () => {
+      active = false;
+    };
   }, [isPublicRoute]);
 
-  if (loading && !isPublicRoute) {
+  if (!isPublicRoute && generalStylesError) {
+    return (
+      <div
+        role="alert"
+        style={{
+          position: 'fixed',
+          inset: 0,
+          display: 'grid',
+          placeItems: 'center',
+          padding: 24,
+          background: '#ffffff',
+          color: '#334155',
+          textAlign: 'center',
+        }}
+      >
+        <div>
+          <p>No se pudieron cargar los estilos. Recarga la página para intentarlo de nuevo.</p>
+          <button type="button" onClick={() => window.location.reload()}>
+            Recargar página
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isPublicRoute && (loading || !generalStylesReady)) {
     return <LoadingOverlay message="" />;
   }
 
   return (
     <ErrorBoundary>
       <DrawerProvider>
-        <Suspense fallback={<LoadingOverlay message="" />}>
+        <Suspense fallback={<RouteContentFallback />}>
           <AppRoutes />
         </Suspense>
         {!isPublicRoute && <GlobalExpenseBubble />}
@@ -614,8 +1106,12 @@ function App() {
   return (
     <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
       <ConfirmProvider>
-        <SessionProvider> 
-          <AppShell />
+        <SessionProvider>
+          <>
+            <AppNavigationBridge />
+            <AppShell />
+            <NetworkStatusBanner />
+          </>
         </SessionProvider>
       </ConfirmProvider>
     </BrowserRouter>

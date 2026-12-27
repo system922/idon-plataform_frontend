@@ -138,7 +138,7 @@ function EmailTemplateModal({ template, onClose, onSave, saving }) {
                   rows={12}
                   placeholder={`<div style="font-family:sans-serif;max-width:600px;">
   <h1>Bienvenido {{nombre}}</h1>
-  <p>Gracias por unirte a {{negocio}}.</p>
+  <p>Gracias por unirte a {{empresa}}.</p>
   <p>Tu factura {{factura}} por {{monto}} ha sido generada.</p>
 </div>`}
                 />
@@ -150,7 +150,7 @@ function EmailTemplateModal({ template, onClose, onSave, saving }) {
                   <span className="email-variable">{"{{nombre}}"}</span>
                   <span className="email-variable">{"{{email}}"}</span>
                   <span className="email-variable">{"{{fecha}}"}</span>
-                  <span className="email-variable">{"{{negocio}}"}</span>
+                  <span className="email-variable">{"{{empresa}}"}</span>
                   <span className="email-variable">{"{{factura}}"}</span>
                   <span className="email-variable">{"{{monto}}"}</span>
                   <span className="email-variable">{"{{fecha_vencimiento}}"}</span>
@@ -236,7 +236,8 @@ function SendEmailModal({ template, customers, invoices, onClose, onSend, sendin
       result = result.replace(/\{\{fecha_vencimiento\}\}/g, invoice.due_date || '');
     }
     result = result.replace(/\{\{fecha\}\}/g, new Date().toLocaleDateString());
-    result = result.replace(/\{\{negocio\}\}/g, localStorage.getItem('businessName') || 'Mi Negocio');
+    result = result.replace(/\{\{empresa\}\}/g, localStorage.getItem('businessName') || 'Mi empresa');
+    result = result.replace(/\{\{negocio\}\}/g, localStorage.getItem('businessName') || 'Mi empresa');
     return result;
   };
 
@@ -422,7 +423,7 @@ function SendEmailModal({ template, customers, invoices, onClose, onSend, sendin
               placeholder="<h1>Hola {{nombre}}</h1><p>Mensaje...</p>"
             />
             <small className="email-hint">
-              Puedes usar variables: {`{{nombre}}, {{email}}, {{fecha}}, {{negocio}}, {{factura}}, {{monto}}`}
+              Puedes usar variables: {`{{nombre}}, {{email}}, {{fecha}}, {{empresa}}, {{factura}}, {{monto}}`}
             </small>
           </div>
 
@@ -656,8 +657,10 @@ export default function NotificationsEmailPage() {
       loadEmailLogs();
       
       if (data.type === 'campaign') {
+        setSaving(false);
         await alert.success(`Campaña enviada:\n✅ Enviados: ${result.sent || 0}\n❌ Fallidos: ${result.failed || 0}`);
       } else {
+        setSaving(false);
         await alert.success(`Email enviado correctamente a ${data.to}`);
       }
     } catch (e) {

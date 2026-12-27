@@ -3,59 +3,137 @@
    ============================================ */
 
 /* ─── Business Selector ────────────────────────────────────────────────── */
-.roles-business-selector {
-  margin-bottom: 16px;
-  background: var(--bg-card);
-  border-radius: var(--radius);
-  padding: 14px 16px;
-  border: 1px solid var(--border-color);
-}
-
-.roles-selector-label {
-  display: block;
-  margin-bottom: 5px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: .5px;
-  color: var(--text-muted);
-}
-
 .roles-selector-loading {
   font-size: 13px;
   color: var(--text-muted);
 }
 
-.roles-selector-wrapper {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  align-items: center;
-}
-
 .roles-selector {
-  flex: 1;
-  min-width: 200px;
-  max-width: 360px;
-}
-
-.roles-selector-slug {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 12px;
-  color: #8CB79B;
-  font-weight: 600;
+  width: 100%;
 }
 
 /* ─── Toolbar ───────────────────────────────────────────────────────────── */
-.roles-toolbar {
+.roles-toolbar.reports-products-style-toolbar {
   display: flex;
-  justify-content: flex-end;
-  align-items: center;
+  justify-content: flex-start;
+  align-items: flex-end;
   flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.roles-search-control {
+  flex: 1 1 240px;
+  min-width: 180px;
+}
+
+.roles-business-filter-control {
+  flex: 0 1 260px;
+  min-width: 180px;
+}
+
+.roles-toolbar .filter-toolbar-control > .compact-page-search,
+.roles-toolbar .filter-toolbar-control > .compact-page-filter {
+  width: 100%;
+  min-width: 0;
+}
+
+.roles-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.roles-toolbar-count {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.owner-roles-table .table-controls-left {
+  display: none;
+}
+
+.owner-roles-table .table-controls-right,
+.owner-roles-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.owner-roles-table .table-controls-right {
+  justify-content: flex-start;
+}
+
+.owner-roles-toolbar {
+  display: grid;
+  grid-template-columns:
+    minmax(180px, 1.4fr)
+    max-content
+    minmax(150px, 1fr)
+    max-content
+    max-content;
+  align-items: end;
   gap: 12px;
   width: 100%;
+  min-width: 0;
+}
+
+.owner-roles-filter-control {
+  width: 100%;
+  min-width: 0;
+}
+
+.owner-roles-search-input .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.owner-roles-search-input .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.owner-roles-filter-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.owner-roles-clear-filters {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.owner-roles-toolbar-actions {
+  justify-self: end;
+  white-space: nowrap;
+}
+
+.owner-role-modal .roles-form {
+  gap: 7px;
+}
+
+.owner-role-modal .role-modal-basic-fields {
+  gap: 9px;
+}
+
+.owner-role-modal .roles-module-row {
+  min-height: 36px;
+  padding: 3px 7px;
+}
+
+.owner-role-modal .roles-feature-row {
+  min-height: 32px;
+  padding: 3px 6px;
 }
 
 /* ─── Tabla ────────────────────────────────────────────────────────────── */
@@ -100,23 +178,40 @@
 }
 
 /* ─── MODAL ─────────────────────────────────────────────────────────────── */
-.roles-modal .modal-content {
-  max-width: 600px;
-  width: 95vw;
-  max-height: 92vh;
+.roles-modal {
+  box-sizing: border-box;
+  max-width: 600px !important;
+  width: min(94vw, 600px) !important;
+  max-height: 84vh !important;
+}
+
+.roles-modal > .modal-header {
+  padding: 10px 16px !important;
+}
+
+.roles-modal > .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.roles-modal > div:nth-child(2) {
+  padding: 12px 16px !important;
+}
+
+.roles-modal > .modal-footer {
+  padding: 8px 16px !important;
 }
 
 .roles-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px 0;
+  gap: 8px;
+  padding: 0;
 }
 
 .roles-form-group {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .roles-form-group label {
@@ -128,8 +223,43 @@
 }
 
 .roles-form-group .input-container textarea {
-  min-height: 60px;
+  min-height: 48px;
   resize: vertical;
+}
+
+.roles-modal input:not([type="checkbox"]) {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 12px;
+}
+
+.roles-modal .roles-form-group > label,
+.roles-modal .roles-permissions-section > label {
+  font-size: 10px;
+}
+
+.roles-modal .roles-permissions-hint {
+  margin-bottom: 2px;
+  font-size: 10px;
+}
+
+.role-modal-basic-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 12px;
+  width: 100%;
+  max-width: 900px;
+}
+
+.role-modal-basic-fields .input-field {
+  min-height: 40px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.role-modal-basic-fields textarea.input-field {
+  min-height: 48px;
 }
 
 /* ─── Permisos en modal ────────────────────────────────────────────────── */
@@ -139,7 +269,7 @@
   gap: 4px;
 }
 
-.roles-permissions-section label {
+.roles-permissions-section > label {
   font-size: 11px;
   font-weight: 700;
   text-transform: uppercase;
@@ -157,6 +287,11 @@
   padding: 12px 0;
   color: var(--text-muted);
   font-size: 13px;
+}
+
+.role-permission-summary-text {
+  color: var(--text-primary);
+  font-size: 12px;
 }
 
 .roles-modules-list {
@@ -184,7 +319,6 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  cursor: pointer;
   transition: background 0.15s;
 }
 
@@ -212,6 +346,19 @@
   user-select: none;
 }
 
+.roles-module-select {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.roles-module-select .roles-module-name {
+  min-width: 0;
+}
+
 .roles-module-item.on .roles-module-name {
   font-weight: 700;
   color: var(--text-primary);
@@ -235,6 +382,10 @@
   cursor: pointer;
   line-height: 1;
   padding: 2px;
+  border: 0;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
 }
 
 .roles-expand-icon:hover {
@@ -252,9 +403,9 @@
 
 .roles-feature-item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 7px;
-  cursor: pointer;
   font-size: 12px;
   padding: 3px 0;
   color: var(--text-muted);
@@ -264,6 +415,31 @@
 .roles-feature-item.on {
   color: var(--text-primary);
   font-weight: 600;
+}
+
+.roles-feature-select {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+}
+
+.roles-feature-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin: 0 0 4px 22px;
+}
+
+.roles-feature-actions label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  font-size: 11px;
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: normal;
 }
 
 .roles-feature-checkbox {
@@ -287,6 +463,27 @@
   color: var(--text-muted);
 }
 
+.role-permission-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.role-permission-summary-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.role-permission-summary-item strong {
+  color: var(--text-primary);
+}
+
+.role-permission-summary-item span {
+  color: var(--text-muted);
+}
+
 /* ─── Scrollbar ────────────────────────────────────────────────────────── */
 .roles-modules-list::-webkit-scrollbar {
   width: 4px;
@@ -304,14 +501,41 @@
 
 /* ─── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .roles-selector-wrapper {
+  .owner-roles-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .owner-roles-search-control,
+  .owner-roles-toolbar > .filter-toolbar-intro {
+    grid-column: 1 / -1;
+  }
+
+  .owner-roles-clear-filters {
+    justify-self: start;
+  }
+
+  .owner-roles-toolbar-actions {
+    justify-self: end;
+  }
+
+  .roles-toolbar.reports-products-style-toolbar {
     flex-direction: column;
     align-items: stretch;
   }
 
-  .roles-selector {
-    max-width: 100%;
-    min-width: unset;
+  .roles-search-control,
+  .roles-business-filter-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .roles-toolbar-actions {
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .roles-modal > div:nth-child(2) {
+    padding: 10px 12px !important;
   }
 
   .roles-features-list {
@@ -329,6 +553,33 @@
 }
 
 @media (max-width: 480px) {
+  .owner-roles-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .owner-roles-search-control,
+  .owner-roles-toolbar > .filter-toolbar-intro,
+  .owner-roles-clear-filters,
+  .owner-roles-toolbar-actions {
+    grid-column: 1;
+  }
+
+  .owner-roles-toolbar-actions {
+    justify-self: stretch;
+  }
+
+  .owner-roles-toolbar-actions .btn {
+    width: 100%;
+  }
+
+  .owner-role-modal {
+    max-width: calc(100vw - 32px) !important;
+  }
+
+  .owner-role-modal .role-modal-basic-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .roles-features-list {
     grid-template-columns: 1fr;
     padding: 4px 10px 8px 20px;
@@ -339,7 +590,193 @@
     padding: 1px 6px;
   }
 
-  .roles-selector-slug {
-    font-size: 11px;
+}
+
+.roles-module-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 1px 1px 8px;
+}
+
+.roles-module-accordion-item,
+.roles-feature-accordion-item {
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: visible;
+  border: 1px solid var(--border-light);
+  border-radius: 9px;
+  background: var(--bg-primary);
+}
+
+.roles-module-accordion-item {
+  box-shadow: 0 1px 2px rgba(20, 28, 36, 0.04);
+}
+
+.roles-module-row,
+.roles-feature-row {
+  box-sizing: border-box;
+  display: grid;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 5px 8px;
+  line-height: 1.3;
+}
+
+.roles-module-row {
+  grid-template-columns: 17px minmax(0, 1fr) 24px;
+  min-height: 40px;
+}
+
+.roles-feature-row {
+  grid-template-columns: 16px minmax(0, 1fr) 22px;
+  min-height: 36px;
+  padding: 4px 7px;
+}
+
+.roles-module-checkbox,
+.roles-feature-checkbox,
+.roles-feature-permissions input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: var(--primary, #ff8c42);
+}
+
+.roles-module-name-button,
+.roles-feature-name-button,
+.roles-accordion-chevron {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-primary);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+}
+
+.roles-module-name-button {
+  height: auto;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.roles-feature-name-button {
+  height: auto;
+  min-height: 26px;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: normal;
+}
+
+.roles-module-name-button:hover,
+.roles-feature-name-button:hover,
+.roles-accordion-chevron:hover {
+  color: var(--primary);
+}
+
+.roles-accordion-chevron {
+  justify-content: center;
+  border-radius: 6px;
+  color: var(--text-muted);
+}
+
+.roles-accordion-chevron:hover {
+  background: rgba(255, 140, 66, 0.08);
+}
+
+.roles-module-panel {
+  padding: 5px 7px 7px 18px;
+  border-top: 1px solid var(--border-light);
+  background: var(--bg-secondary);
+}
+
+.roles-feature-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.roles-feature-accordion-item {
+  background: var(--bg-primary);
+}
+
+.roles-feature-permissions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  padding: 0 7px 7px 29px;
+}
+
+.roles-feature-permissions label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 3px 5px;
+  border: 1px solid var(--border-light);
+  border-radius: 7px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.roles-feature-permissions input {
+  flex: 0 0 auto;
+  accent-color: var(--success, #8cb79b);
+}
+
+.roles-feature-premium {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #a45b00;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+
+.roles-module-name-button:focus-visible,
+.roles-feature-name-button:focus-visible,
+.roles-accordion-chevron:focus-visible,
+.roles-module-checkbox:focus-visible,
+.roles-feature-checkbox:focus-visible,
+.roles-feature-permissions input:focus-visible {
+  outline: 2px solid var(--primary, #ff8c42);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .role-modal-basic-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .roles-module-panel {
+    padding-left: 12px;
+  }
+
+  .roles-feature-permissions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding-left: 9px;
   }
 }

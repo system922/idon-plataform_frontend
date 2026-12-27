@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useId } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import { api } from '../config/api';
@@ -8,6 +8,48 @@ import {
 } from 'react-icons/fi';
 import Footer from '../components/common/Footer';
 import { IconTextButton, ButtonGroup } from '../components/General/Button';
+
+function StatusRing({ text, icon }) {
+  const id = useId().replace(/:/g, '');
+  const textArcId = `status-text-arc-${id}`;
+  const textLength = Math.min(260, Math.max(150, text.length * 11));
+
+  return (
+    <div className="pending-status-ring" role="img" aria-label={text}>
+      <svg
+        className="pending-status-ring__svg"
+        viewBox="0 0 240 240"
+        aria-hidden="true"
+      >
+        <circle
+          className="pending-status-ring__fill"
+          cx="120"
+          cy="120"
+          r="96"
+        />
+        <path
+          className="pending-status-ring__arc"
+          d="M 43 180 A 96 96 0 1 1 197 180"
+        />
+        <path
+          id={textArcId}
+          d="M 38 182 C 74 228 166 228 202 182"
+          fill="none"
+        />
+        <text
+          className="pending-status-ring__text"
+          textLength={textLength}
+          lengthAdjust="spacingAndGlyphs"
+        >
+          <textPath href={`#${textArcId}`} startOffset="50%" textAnchor="middle">
+            {text}
+          </textPath>
+        </text>
+      </svg>
+      <span className="pending-status-ring__icon">{icon}</span>
+    </div>
+  );
+}
 
 
 export default function PendingApprovalPage({ onLogout }) {
@@ -73,7 +115,7 @@ export default function PendingApprovalPage({ onLogout }) {
       
       // Si está activo, mostrar mensaje
       if (status === 'active') {
-        setError('¡Tu negocio está activo! Redirigiendo al dashboard...');
+        setError('¡Tu empresa está activo! Redirigiendo al dashboard...');
         setTimeout(() => setError(''), 3000);
         return;
       }
@@ -87,7 +129,7 @@ export default function PendingApprovalPage({ onLogout }) {
       
       // Si está approved (aprobado pero sin suscripción)
       if (status === 'approved') {
-        setError('Tu negocio ha sido aprobado. El equipo IDON se pondrá en contacto para coordinar la suscripción.');
+        setError('Tu empresa ha sido aprobada. El equipo IDON se pondrá en contacto para coordinar la suscripción.');
         setTimeout(() => setError(''), 5000);
         return;
       }
@@ -130,7 +172,14 @@ export default function PendingApprovalPage({ onLogout }) {
 
   // Datos del usuario
   const userData = user || {};
-  const displayName = userData.firstName || userData.name || 'usuario';
+  const firstName = (userData.firstName || userData.first_name || '').trim();
+  const lastName = (userData.lastName || userData.last_name || '').trim();
+  const singleFirstName = lastName.split(/\s+/)[0] || '';
+  const singleLastName = firstName.split(/\s+/)[0] || '';
+  const displayName =
+    [singleFirstName, singleLastName].filter(Boolean).join(' ') ||
+    userData.name ||
+    'usuario';
   const userPhone = userData.phone || 'tu número registrado';
 
   // Definir pasos según el estado
@@ -153,11 +202,11 @@ export default function PendingApprovalPage({ onLogout }) {
           : (isApproved ? 'Revisión completada' : '')
       },
       { 
-        label: isActive ? '¡Negocio Activado!' : 'Pendiente de Suscripción', 
+        label: isActive ? '¡Empresa Activada!' : 'Pendiente de Suscripción',
         done: isActive,
         active: requestStatus === 'approved' || requestStatus === 'provisioned',
         description: isActive 
-          ? 'Tu negocio ya está activo. ¡Bienvenido a IDON!' 
+          ? 'Tu empresa ya está activa. ¡Bienvenido a IDON!'
           : requestStatus === 'provisioned'
             ? 'Suscripción creada. Pendiente de pago.'
             : 'El equipo de IDON se pondrá en contacto para coordinar el plan de suscripción.'
@@ -173,9 +222,9 @@ export default function PendingApprovalPage({ onLogout }) {
       case 'active':
         return (
           <>
-            <h1 className="pending-title success">¡Negocio Activado!</h1>
+            <h1 className="pending-title success">¡Empresa Activada!</h1>
             <p className="pending-subtitle">
-              Tu negocio ya está completamente activo. Puedes comenzar a usar IDON ahora mismo.
+              Tu empresa ya está completamente activa. Puedes comenzar a usar IDON ahora mismo.
             </p>
             <div className="pending-alert pending-alert-success">
               <FiCheckCircle size={16} className="pending-alert-icon" />
@@ -189,13 +238,13 @@ export default function PendingApprovalPage({ onLogout }) {
           <>
             <h1 className="pending-title warning">Suscripción Creada</h1>
             <p className="pending-subtitle">
-              <strong>{displayName}</strong>, tu negocio ha sido aprobado y la suscripción ha sido creada.
+              <strong>{displayName}</strong>, tu empresa ha sido aprobada y la suscripción ha sido creada.
               El equipo IDON se pondrá en contacto para coordinar el pago y activar tu cuenta.
             </p>
             <div className="pending-alert pending-alert-warning">
               <FiCreditCard size={16} className="pending-alert-icon" />
               <span>
-                Tu suscripción está pendiente de pago. Una vez confirmado el pago, tu negocio se activará automáticamente.
+                Tu suscripción está pendiente de pago. Una vez confirmado el pago, tu empresa se activará automáticamente.
               </span>
             </div>
           </>
@@ -204,17 +253,22 @@ export default function PendingApprovalPage({ onLogout }) {
       case 'approved':
         return (
           <>
-            <h1 className="pending-title warning">¡Negocio Aprobado!</h1>
-            <p className="pending-subtitle">
-              <strong>{displayName}</strong>, tu negocio ha sido aprobado por el equipo de Soporte IDON.
-              Ahora debes completar el proceso de suscripción para activarlo.
-            </p>
-            <div className="pending-alert pending-alert-warning">
+            <StatusRing
+              text="EMPRESA APROBADA"
+              icon={<FiCreditCard size={64} />}
+            />
+            <div className="pending-alert pending-alert-warning pending-approved-message">
               <FiCreditCard size={16} className="pending-alert-icon" />
-              <span>
-                El equipo de IDON se pondrá en contacto contigo para coordinar el plan de suscripción.
-                Mientras tanto, puedes cerrar sesión y esperar el contacto.
-              </span>
+              <div className="pending-approved-message__content">
+                <span className="pending-approved-message__row">
+                  <strong>{displayName}</strong>, tu empresa ha sido aprobada por el equipo de Soporte IDON.
+                  Ahora debes completar el proceso de suscripción para activarlo.
+                </span>
+                <span className="pending-approved-message__row">
+                  El equipo de IDON se pondrá en contacto contigo para coordinar el plan de suscripción.
+                  Mientras tanto, puedes cerrar sesión y esperar el contacto.
+                </span>
+              </div>
             </div>
           </>
         );
@@ -253,28 +307,51 @@ export default function PendingApprovalPage({ onLogout }) {
   return (
     <div className="pending-approval-page">
       <div className="pending-card">
-        {/* Icono circular */}
-        <div className={`pending-icon-wrapper ${
-          requestStatus === 'active' ? 'approved' : 
-          requestStatus === 'approved' || requestStatus === 'provisioned' ? 'warning' : 
-          requestStatus === 'rejected' ? 'error' : ''
-        }`}>
-          {requestStatus === 'active' ? (
-            <FiCheckCircle size={40} className="pending-icon" />
-          ) : requestStatus === 'approved' || requestStatus === 'provisioned' ? (
-            <FiCreditCard size={40} className="pending-icon" />
-          ) : requestStatus === 'rejected' ? (
-            <FiClock size={40} className="pending-icon" />
-          ) : (
-            <FiClock size={40} className="pending-icon" />
+        <ButtonGroup className="pending-actions">
+          <IconTextButton
+            variant="success"
+            size="md"
+            icon={<FiRefreshCw size={14} className={checking ? 'spinner-icon' : ''}/>}
+            onClick={checkStatus}
+            disabled={checking}
+          >
+            {checking ? 'Verificando...' : 'Verificar estado'}
+          </IconTextButton>
+
+          {requestStatus !== 'active' && (
+            <IconTextButton
+              variant=""
+              size="md"
+              icon={<FiLogOut size={14}/>}
+              onClick={handleLogout}
+            >
+              Cerrar sesión
+            </IconTextButton>
           )}
-        </div>
+        </ButtonGroup>
+
+        {/* Icono circular para estados que no usan el anillo aprobado */}
+        {requestStatus !== 'approved' && (
+          <div className={`pending-icon-wrapper ${
+            requestStatus === 'active' ? 'approved' :
+            requestStatus === 'provisioned' ? 'warning' :
+            requestStatus === 'rejected' ? 'error' : ''
+          }`}>
+            {requestStatus === 'active' ? (
+              <FiCheckCircle size={40} className="pending-icon" />
+            ) : requestStatus === 'provisioned' ? (
+              <FiCreditCard size={40} className="pending-icon" />
+            ) : (
+              <FiClock size={40} className="pending-icon" />
+            )}
+          </div>
+        )}
 
         {/* Contenido dinámico */}
         {renderContent()}
 
         {/* Mensaje de error/info */}
-        {error && requestStatus !== 'active' && (
+        {error && requestStatus !== 'active' && requestStatus !== 'approved' && (
           <div className={`pending-alert ${
             requestStatus === 'approved' || requestStatus === 'provisioned' ? 'pending-alert-warning' :
             requestStatus === 'rejected' ? 'pending-alert-error' :
@@ -324,33 +401,11 @@ export default function PendingApprovalPage({ onLogout }) {
             <div>
               <div className="email-title">Notificación por correo electrónico</div>
               <div className="email-text">
-                Recibirás un correo al email registrado cuando tu negocio sea aprobado.
+                Recibirás un correo al email registrado cuando tu empresa sea aprobada.
               </div>
             </div>
           </div>
         )}
-        <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="md"
-            icon={<FiRefreshCw size={14} className={checking ? 'spinner-icon' : ''}/>}
-            onClick={checkStatus}
-            disabled={checking}
-          >
-            {checking ? 'Verificando...' : 'Verificar estado'}
-          </IconTextButton>
-
-          {requestStatus !== 'active' && (
-            <IconTextButton
-              variant=""
-              size="md"
-              icon={<FiLogOut size={14}/>}
-              onClick={handleLogout}
-            >
-              Cerrar sesión
-            </IconTextButton>
-          )}
-        </ButtonGroup>
       </div>
 
       {/* Footer */}

@@ -1,5 +1,5 @@
 // src/components/RouteGuard.jsx
-import React, { useEffect, useState } from 'react';
+import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import { useBusinessNavigation } from '../hooks/useBusinessNavigation';
@@ -11,65 +11,37 @@ import LoadingOverlay from './General/LoadingOverlay';
  * Componente que protege las rutas verificando si el usuario tiene acceso
  * al módulo/página que está intentando visitar.
  */
-export default function RouteGuard({ children, moduleCode, pageCode }) {
-  const { user, isAuthenticated, loading } = useSession();
+export default function RouteGuard({
+  children,
+  moduleCode,
+  pageCode,
+  pageCodes = [],
+  action = 'read',
+}) {
+  const { isAuthenticated, loading } = useSession();
   const location = useLocation();
   const { hasAccess, isLoading } = useBusinessNavigation();
-  const [checking, setChecking] = useState(true);
-  const [authorized, setAuthorized] = useState(false);
-
-  useEffect(() => {
-    const checkAccess = async () => {
-      if (loading || isLoading) {
-        setChecking(true);
-        return;
-      }
-
-      if (!isAuthenticated) {
-        setAuthorized(false);
-        setChecking(false);
-        return;
-      }
-
-      // Si es admin/owner, permitir acceso
-      const role = user?.roleCode || user?.role || '';
-      if (['admin', 'owner', 'manager'].includes(role.toLowerCase())) {
-        setAuthorized(true);
-        setChecking(false);
-        return;
-      }
-
-      // Si no se especifican módulo/página, permitir acceso
-      if (!moduleCode && !pageCode) {
-        setAuthorized(true);
-        setChecking(false);
-        return;
-      }
-
-      // Verificar acceso
-      const hasAccessResult = hasAccess(moduleCode, pageCode);
-      setAuthorized(hasAccessResult);
-      setChecking(false);
-    };
-
-    checkAccess();
-  }, [loading, isLoading, isAuthenticated, moduleCode, pageCode, hasAccess, user]);
-
-  // Mostrar loading mientras se verifica
-  if (loading || checking || isLoading) {
-    return (
-      <LoadingOverlay 
-        message=""
-        backgroundColor="var(--bg-secondary)"
-        mutedColor="var(--text-muted)"
-        spinnerColor="#fc7916"
-      />
-    );
-  }
+  const resolvedPageCode = pageCode ||
+    location.pathname.split('/').filter(Boolean).pop();
+  const hasAccessToAlternativePage = pageCodes.some(code =>
+    hasAccess(moduleCode, code, action)
+  );
+  const authorized = (!moduleCode && !resolvedPageCode) ||
+    hasAccess(moduleCode, resolvedPageCode, action) ||
+    hasAccessToAlternativePage ||
+    (moduleCode === 'einvoicing' &&
+      ['einvoicing.status', 'einvoicing.credit_notes', 'einvoicing.debit_notes', 'einvoicing.void']
+        .includes(resolvedPageCode) &&
+      action === 'read' &&
+      hasAccess('accounting', 'accounting.sri', 'read'));
 
   // Si no está autenticado, redirigir al login
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (loading || isLoading) {
+    return <LoadingOverlay message="" />;
   }
 
   // Si no tiene acceso, mostrar página de Acceso Denegado (con auditoría)
@@ -77,10 +49,32 @@ export default function RouteGuard({ children, moduleCode, pageCode }) {
     return (
       <AccessDeniedPage 
         moduleCode={moduleCode}
-        pageCode={pageCode}
+        pageCode={resolvedPageCode}
         attemptedPath={location.pathname}
       />
     );
+  }
+
+  return children;
+}
+
+export function PlatformAdminRouteGuard({ children }) {
+  const { user, isAuthenticated, loading } = useSession();
+  const location = useLocation();
+
+  if (loading) {
+    return <LoadingOverlay message="" />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location.pathname }} replace />;
+  }
+
+  if (user?.userType !== 'admin_idon') {
+    const isOwner = user?.isOwner === true ||
+      user?.is_owner === true ||
+      user?.userType === 'owner';
+    return <Navigate to={isOwner ? '/owner/idon-news' : '/app/idon-news'} replace />;
   }
 
   return children;

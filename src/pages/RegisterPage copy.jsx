@@ -147,8 +147,8 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
 
   const validateStep2 = () => {
     const newErrors = {};
-    if (!formData.businessName) newErrors.businessName = 'Nombre del negocio es requerido';
-    if (!formData.businessType) newErrors.businessType = 'Tipo de negocio es requerido';
+    if (!formData.businessName) newErrors.businessName = 'Nombre de la empresa es requerido';
+    if (!formData.businessType) newErrors.businessType = 'Tipo de empresa es requerido';
     if (!formData.businessSlug) newErrors.businessSlug = 'Slug es requerido';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -334,11 +334,11 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
             </>
           )}
 
-          {/* --- STEP 2: NEGOCIO --- */}
+          {/* --- STEP 2: EMPRESA --- */}
           {step === 2 && (
             <>
               <div className="form-group">
-                <label>Nombre del Negocio</label>
+                <label>Nombre de la empresa</label>
                 <input
                   type="text"
                   name="businessName"
@@ -351,7 +351,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
               </div>
 
               <div className="form-group">
-                <label>Tipo de Negocio</label>
+                <label>Tipo de Empresa</label>
                 <select
                   name="businessType"
                   value={formData.businessType}
@@ -369,7 +369,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
               </div>
 
               <div className="form-group">
-                <label>Slug del Negocio</label>
+                <label>Slug de la empresa</label>
                 <input
                   type="text"
                   name="businessSlug"
@@ -414,7 +414,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
           )}
           {step === 3 && ownerExists && (
             <div style={{ margin: "20px 0", color: "#2ecc40" }}>
-              El usuario ya existe con este documento. El negocio será asignado a su cuenta.
+              El usuario ya existe con este documento. La empresa será asignada a su cuenta.
             </div>
           )}
 

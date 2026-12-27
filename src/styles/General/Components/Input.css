@@ -48,12 +48,10 @@
 
 .input-focused .input-wrapper {
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px var(--border-focus);
 }
 
 .input-error .input-wrapper {
   border-color: var(--danger) !important;
-  box-shadow: 0 0 0 3px var(--danger-bg);
 }
 
 .input-disabled .input-wrapper {
@@ -265,8 +263,8 @@
 .custom-combobox > div {
   position: relative;
   z-index: 10;
-  background: #f8fafc;
-  border: 2px solid #e8edf3;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-standard);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
 }
@@ -277,7 +275,6 @@
 
 .custom-combobox > div:focus-within {
   border-color: #ff8c42;
-  box-shadow: 0 0 0 3px rgba(255, 140, 66, 0.1);
 }
 
 .custom-combobox input {
@@ -299,6 +296,22 @@
   cursor: not-allowed;
 }
 
+.modal-standard-theme .custom-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.modal-standard-theme .custom-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.modal-standard-theme .custom-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):read-only,
+.modal-standard-theme .custom-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):disabled {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  -webkit-text-fill-color: var(--text-primary, #1a2332) !important;
+}
+
+.modal-standard-theme .custom-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus {
+  outline: none !important;
+}
+
 /* ── Icono de flecha ────────────────────────── */
 .custom-combobox svg {
   color: #8a9bb5;
@@ -308,6 +321,17 @@
 
 .custom-combobox svg.open {
   transform: rotate(180deg);
+}
+
+.custom-combobox-leading-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  margin-right: 8px;
+}
+
+.custom-combobox-leading-icon svg {
+  color: var(--text-primary, #1a2332);
 }
 
 /* ── Dropdown (Portal) ───────────────────────── */
@@ -459,7 +483,6 @@
 
 .custom-combobox.bordered > div:focus-within {
   border-color: #ff8c42;
-  box-shadow: 0 0 0 3px rgba(255, 140, 66, 0.08);
 }
 
 /* Ghost (sin borde visible) */
@@ -483,7 +506,6 @@
 
 .custom-combobox.error > div:focus-within {
   border-color: #ef4444;
-  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.1);
 }
 
 /* ── Para que no se corte en tablas ───────────── */

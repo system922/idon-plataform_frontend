@@ -1,20 +1,26 @@
-import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
 import { useSession } from '../../context/SessionContext';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import { fetchWithAuth } from '../../config/api';
 import Table from '../../components/General/Table';
-import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import { IconTextButton } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import SectionTabs from '../../components/General/SectionTabs';
 import {
   FiRefreshCw,
   FiX,
   FiAlertCircle,
+  FiSearch,
   FiLock,
   FiUnlock,
   FiUser,
   FiUsers
 } from 'react-icons/fi';
+import CierreDeCajaPage from './PosCashRegisterPage';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────
 
@@ -25,6 +31,22 @@ const money = (val) => {
     currency: 'USD',
   });
 };
+
+const cashPointLabel = (item) => {
+  const name = item.emission_point_name || item.emission_point_description;
+  if (!name) return `Caja ${item.emission_point_code || '—'}`;
+  return item.emission_point_code ? `${name} (${item.emission_point_code})` : name;
+};
+
+const branchLabel = (item) =>
+  [item.branch_code, item.branch_name].filter(Boolean).join(' · ') || 'Sucursal no disponible';
+
+const journeyStatusLabel = (status) => ({
+  pending: 'Pendiente',
+  running: 'Consolidando',
+  completed: 'Consolidada',
+  failed: 'Fallida',
+}[status] || status);
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '-';
@@ -42,6 +64,8 @@ const formatDate = (dateStr) => {
 
 const formatDateOnly = (dateStr) => {
   if (!dateStr) return '-';
+  const dateOnly = String(dateStr).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
   const d = new Date(dateStr);
   if (isNaN(d.getTime())) return '-';
   return d.toLocaleDateString('es-EC', {
@@ -50,6 +74,24 @@ const formatDateOnly = (dateStr) => {
     month: '2-digit',
     year: 'numeric',
   });
+};
+
+const formatClosingDateTime = (item) => {
+  const closing = item?.closing;
+  const closedAt = closing?.closed_at || item?.closed_at;
+  if (closedAt) return formatDate(closedAt);
+
+  const date = closing?.closing_date;
+  if (!date) return formatDate(closing?.created_at);
+  const dateLabel = formatDateOnly(date);
+  const timeMatch = String(closing?.closing_time || '').match(/^(\d{1,2}):(\d{2})/);
+  if (!timeMatch) return dateLabel;
+
+  const hour = Number(timeMatch[1]);
+  if (hour < 0 || hour > 23) return dateLabel;
+  const displayHour = String(hour % 12 || 12).padStart(2, '0');
+  const meridiem = hour < 12 ? 'a. m.' : 'p. m.';
+  return `${dateLabel}, ${displayHour}:${timeMatch[2]} ${meridiem}`;
 };
 
 // ─── Opciones de filtro por fecha ──────────────────────────────────────────
@@ -62,79 +104,137 @@ const dateFilterOptions = [
   { value: 'custom', label: 'Personalizado' },
 ];
 
+const ecuadorDateKey = (value = new Date()) => {
+  const date = value instanceof Date ? value : new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guayaquil',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const part = type => parts.find(item => item.type === type)?.value || '';
+  return `${part('year')}-${part('month')}-${part('day')}`;
+};
+
+const CashRegisterHistorySkeleton = () => (
+  <div className="cash-audit-skeleton" aria-busy="true" aria-hidden="true">
+    <div className="cash-audit-skeleton-tabs">
+      {[1, 2, 3].map(item => (
+        <span className="cash-audit-skeleton-tab" key={item} />
+      ))}
+    </div>
+    <div className="cash-audit-skeleton-filters">
+      {[1, 2, 3, 4].map(item => (
+        <span className="cash-audit-skeleton-filter" key={item} />
+      ))}
+      <span className="cash-audit-skeleton-filter is-search" />
+    </div>
+    <div className="cash-audit-skeleton-table">
+      <div className="cash-audit-skeleton-table-header">
+        {[1, 2, 3, 4, 5, 6].map(item => (
+          <span className="cash-audit-skeleton-line" key={item} />
+        ))}
+      </div>
+      {[1, 2, 3, 4].map(row => (
+        <div className="cash-audit-skeleton-row" key={row}>
+          {[1, 2, 3, 4, 5, 6].map(column => (
+            <div className="cash-audit-skeleton-cell" key={column}>
+              <span className="cash-audit-skeleton-label" />
+              <span className="cash-audit-skeleton-line" />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 // ─── Componente principal ──────────────────────────────────────────────────
 
 export default function CashRegisterAuditPage() {
   const { user } = useSession();
+  const { hasAccess } = useBusinessNavigation();
+  const canReadTreasuryMovements = hasAccess('accounting', 'treasury.movements', 'read');
+  const [searchParams] = useSearchParams();
+  const roleNames = [user?.roleCode, user?.roleName, user?.role, user?.userType]
+    .filter(Boolean)
+    .map(role => String(role).trim().toLowerCase());
+  const canFilterBusiness = user?.isOwner === true ||
+    user?.is_owner === true ||
+    roleNames.some(role => ['owner', 'admin', 'administrator', 'administrador'].includes(role));
   
   // ── Obtener businessId de sessionStorage (igual que en BusinessLayout) ──
-  const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+  const getBusinessId = useCallback(() => user?.businessId || null, [user?.businessId]);
 
   // ── Estados ──
-  const [activeTab, setActiveTab] = useState('status');
+  const [activeTab, setActiveTab] = useState(
+    searchParams.get('mode') === 'summary' ? 'closings' : 'status'
+  );
   const [openings, setOpenings] = useState([]);
   const [closings, setClosings] = useState([]);
+  const [sessions, setSessions] = useState([]);
+  const [datosCierre, setDatosCierre] = useState(null);
+  const [mostrarCierreForm, setMostrarCierreForm] = useState(false);
+  const [auditBranches, setAuditBranches] = useState([]);
+  const [auditEmissionPoints, setAuditEmissionPoints] = useState([]);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   
-  // Filtros para tablas
-  const [searchTerm, setSearchTerm] = useState('');
-  const [dateFilter, setDateFilter] = useState('today');
+  // Filtros compartidos entre las pestañas
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [emissionPointFilter, setEmissionPointFilter] = useState('all');
+  const [recordStatusFilter, setRecordStatusFilter] = useState(
+    searchParams.get('status') === 'closed' ? 'closed' : 'all'
+  );
+  const selectedDate = searchParams.get('date');
+  const normalizedSelectedDate = selectedDate ? ecuadorDateKey(selectedDate) : '';
+  const [dateFilter, setDateFilter] = useState(
+    normalizedSelectedDate ? 'custom' : 'today'
+  );
+  const [customStartDate, setCustomStartDate] = useState(
+    normalizedSelectedDate
+  );
+  const [customEndDate, setCustomEndDate] = useState(
+    normalizedSelectedDate
+  );
+  const [closingSessionId, setClosingSessionId] = useState(null);
   const [showCustomDate, setShowCustomDate] = useState(false);
-  const [customStartDate, setCustomStartDate] = useState('');
-  const [customEndDate, setCustomEndDate] = useState('');
+  const targetSessionId = searchParams.get('session_id');
+  const isSummaryMode = searchParams.get('mode') === 'summary';
   const [filterUser, setFilterUser] = useState('');
-  
-  // Filtros para estado de caja
-  const [statusDateFilter, setStatusDateFilter] = useState('today');
-  const [statusShowCustomDate, setStatusShowCustomDate] = useState(false);
-  const [statusCustomStartDate, setStatusCustomStartDate] = useState('');
-  const [statusCustomEndDate, setStatusCustomEndDate] = useState('');
-  const [statusFilterUser, setStatusFilterUser] = useState('');
   
   // Paginación
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const loadRequestId = useRef(0);
 
   // ── Helper: Filtro por fecha ────────────────────────────────────────────
 
   const getDateFilter = (dateStr, filter, startDate, endDate) => {
     if (!dateStr) return false;
-    const date = new Date(dateStr);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
+    const raw = String(dateStr);
+    const dateKey = /^\d{4}-\d{2}-\d{2}$/.test(raw)
+      ? raw
+      : ecuadorDateKey(raw);
+    const todayKey = ecuadorDateKey();
+    if (!dateKey || !todayKey) return false;
 
     switch (filter) {
       case 'today':
-        return date.toDateString() === today.toDateString();
+        return dateKey === todayKey;
       case 'week': {
+        const today = new Date(`${todayKey}T12:00:00Z`);
         const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - today.getDay());
-        return date >= weekStart;
+        weekStart.setUTCDate(today.getUTCDate() - today.getUTCDay());
+        return dateKey >= weekStart.toISOString().slice(0, 10);
       }
       case 'month': {
-        return date.getMonth() === today.getMonth() && 
-               date.getFullYear() === today.getFullYear();
+        return dateKey.slice(0, 7) === todayKey.slice(0, 7);
       }
       case 'custom': {
         if (startDate && endDate) {
-          const start = new Date(startDate);
-          const end = new Date(endDate);
-          end.setHours(23, 59, 59, 999);
-          return date >= start && date <= end;
+          return dateKey >= startDate && dateKey <= endDate;
         }
         return true;
       }
@@ -146,10 +246,15 @@ export default function CashRegisterAuditPage() {
   // ── Cargar datos ──────────────────────────────────────────────────────
 
   const loadData = useCallback(async () => {
+    const requestId = ++loadRequestId.current;
     const businessId = getBusinessId();
     if (!businessId) {
       setOpenings([]);
       setClosings([]);
+      setSessions([]);
+      setAuditBranches([]);
+      setAuditEmissionPoints([]);
+      setLoading(false);
       return;
     }
     
@@ -157,146 +262,153 @@ export default function CashRegisterAuditPage() {
     setError('');
     
     try {
-      const [openingsRes, closingsRes] = await Promise.all([
-        fetchWithAuth(`/pos/cash-register/audit/openings?businessId=${businessId}`),
-        fetchWithAuth(`/pos/cash-register/audit/closings?businessId=${businessId}`)
+      const sessionQuery = targetSessionId
+        ? `?session_id=${encodeURIComponent(targetSessionId)}`
+        : '';
+      const [filtersRes, openingsRes, closingsRes, sessionsRes] = await Promise.all([
+        fetchWithAuth(`/pos/cash-register/audit/filters${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/audit/openings${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/audit/closings${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/audit/sessions${sessionQuery}`)
       ]);
 
-      if (openingsRes.ok) {
-        const data = await openingsRes.json();
-        setOpenings(Array.isArray(data) ? data : []);
-      } else {
-        setOpenings([]);
-      }
+      const failedResponse = [filtersRes, openingsRes, closingsRes, sessionsRes]
+        .find(response => !response.ok);
+      if (failedResponse) throw new Error(`HTTP ${failedResponse.status}`);
 
-      if (closingsRes.ok) {
-        const data = await closingsRes.json();
-        setClosings(Array.isArray(data) ? data : []);
-      } else {
-        setClosings([]);
-      }
+      const [filtersData, openingsData, closingsData, sessionsData] = await Promise.all([
+        filtersRes.json(),
+        openingsRes.json(),
+        closingsRes.json(),
+        sessionsRes.json(),
+      ]);
+      if (requestId !== loadRequestId.current) return;
+      setAuditBranches(Array.isArray(filtersData.branches) ? filtersData.branches : []);
+      setAuditEmissionPoints(
+        Array.isArray(filtersData.emissionPoints) ? filtersData.emissionPoints : []
+      );
+      setOpenings(Array.isArray(openingsData) ? openingsData : []);
+      setClosings(Array.isArray(closingsData) ? closingsData : []);
+      setSessions(Array.isArray(sessionsData) ? sessionsData : []);
 
     } catch (err) {
+      if (requestId !== loadRequestId.current) return;
       console.error('Error cargando datos:', err);
-      setError('Error al cargar los datos de auditoría');
+      setError(`Error al cargar los datos de auditoría: ${err.message}`);
       setOpenings([]);
       setClosings([]);
+      setSessions([]);
+      setAuditBranches([]);
+      setAuditEmissionPoints([]);
     } finally {
-      setLoading(false);
+      if (requestId === loadRequestId.current) setLoading(false);
     }
+  }, [getBusinessId, targetSessionId]);
+
+  useEffect(() => {
+    setBranchFilter('all');
+    setEmissionPointFilter('all');
+    setOpenings([]);
+    setClosings([]);
+    setSessions([]);
+    setAuditBranches([]);
+    setAuditEmissionPoints([]);
   }, [getBusinessId]);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
 
-  // ── Filtros para aperturas (Tabla) ──────────────────────────────────────────
+  useEffect(() => {
+    setEmissionPointFilter('all');
+  }, [branchFilter]);
 
   const filteredOpenings = useMemo(() => {
-    let result = openings;
-    
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
-      result = result.filter(o =>
-        o.user_name?.toLowerCase().includes(term) ||
-        o.user_id?.toLowerCase().includes(term) ||
-        o.user_email?.toLowerCase().includes(term) ||
-        o.observaciones?.toLowerCase().includes(term)
-      );
-    }
-    
-    if (dateFilter !== 'all') {
-      result = result.filter(o => 
-        getDateFilter(o.date || o.created_at, dateFilter, customStartDate, customEndDate)
-      );
-    }
-    
-    if (filterUser.trim()) {
-      const term = filterUser.toLowerCase();
-      result = result.filter(o =>
-        o.user_name?.toLowerCase().includes(term) ||
-        o.user_id?.toLowerCase().includes(term) ||
-        o.user_email?.toLowerCase().includes(term)
-      );
-    }
-    
-    return result.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  }, [openings, searchTerm, dateFilter, customStartDate, customEndDate, filterUser]);
-
-  // ── Filtros para cierres (Tabla) ────────────────────────────────────────────
+    const term = filterUser.trim().toLowerCase();
+    return openings.filter(opening => {
+      const matchesTargetSession = !targetSessionId ||
+        String(opening.session_id || '') === String(targetSessionId);
+      const dateValue = opening.date || opening.opened_at || opening.created_at;
+      const matchesDate = dateFilter === 'all' ||
+        getDateFilter(dateValue, dateFilter, customStartDate, customEndDate);
+      const matchesBranch = branchFilter === 'all' ||
+        String(opening.branch_id) === branchFilter;
+      const matchesPoint = emissionPointFilter === 'all' ||
+        String(opening.emission_point_id) === emissionPointFilter;
+      const matchesStatus = recordStatusFilter === 'all' ||
+        opening.status === recordStatusFilter;
+      const searchText = [
+        opening.user_name, opening.opened_by_name, opening.user_email, opening.opened_by_email,
+        opening.user_id, opening.observaciones, opening.branch_name, opening.branch_code,
+        opening.emission_point_name, opening.emission_point_description, opening.emission_point_code
+      ].filter(Boolean).join(' ').toLowerCase();
+      return matchesTargetSession && matchesDate && matchesBranch && matchesPoint && matchesStatus &&
+        (!term || searchText.includes(term));
+    }).sort((a, b) => new Date(b.created_at || b.opened_at) - new Date(a.created_at || a.opened_at));
+  }, [
+    openings, branchFilter, emissionPointFilter, recordStatusFilter, dateFilter,
+    customStartDate, customEndDate, filterUser, targetSessionId
+  ]);
 
   const filteredClosings = useMemo(() => {
-    let result = closings;
-    
-    if (searchTerm.trim()) {
-      const term = searchTerm.toLowerCase();
-      result = result.filter(c =>
-        c.closing_user_name?.toLowerCase().includes(term) ||
-        c.closing_user_id?.toLowerCase().includes(term) ||
-        c.closing_user_email?.toLowerCase().includes(term) ||
-        c.remarks?.toLowerCase().includes(term)
-      );
-    }
-    
-    if (dateFilter !== 'all') {
-      result = result.filter(c => 
-        getDateFilter(c.closing_date || c.created_at, dateFilter, customStartDate, customEndDate)
-      );
-    }
-    
-    if (filterUser.trim()) {
-      const term = filterUser.toLowerCase();
-      result = result.filter(c =>
-        c.closing_user_name?.toLowerCase().includes(term) ||
-        c.closing_user_id?.toLowerCase().includes(term) ||
-        c.closing_user_email?.toLowerCase().includes(term)
-      );
-    }
-    
-    return result.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-  }, [closings, searchTerm, dateFilter, customStartDate, customEndDate, filterUser]);
-
-  // ── Filtrar estado de caja ──────────────────────────────────────────────
+    const term = filterUser.trim().toLowerCase();
+    return closings.filter(closing => {
+      const matchesTargetSession = !targetSessionId ||
+        String(closing.session_id || '') === String(targetSessionId);
+      const dateValue = closing.closing_date || closing.closed_at || closing.created_at;
+      const matchesDate = dateFilter === 'all' ||
+        getDateFilter(dateValue, dateFilter, customStartDate, customEndDate);
+      const matchesBranch = branchFilter === 'all' ||
+        String(closing.branch_id) === branchFilter;
+      const matchesPoint = emissionPointFilter === 'all' ||
+        String(closing.emission_point_id) === emissionPointFilter;
+      const matchesStatus = recordStatusFilter === 'all' ||
+        recordStatusFilter === 'closed';
+      const searchText = [
+        closing.user_name, closing.closing_user_name, closing.user_email, closing.closing_user_email,
+        closing.closing_user_id, closing.remarks, closing.branch_name, closing.branch_code,
+        closing.emission_point_name, closing.emission_point_description, closing.emission_point_code
+      ].filter(Boolean).join(' ').toLowerCase();
+      return matchesTargetSession && matchesDate && matchesBranch && matchesPoint && matchesStatus &&
+        (!term || searchText.includes(term));
+    }).sort((a, b) => new Date(b.created_at || b.closed_at) - new Date(a.created_at || a.closed_at));
+  }, [
+    closings, branchFilter, emissionPointFilter, recordStatusFilter, dateFilter,
+    customStartDate, customEndDate, filterUser, targetSessionId
+  ]);
 
   const filteredStatus = useMemo(() => {
-    let openingsList = [...openings];
-    let closingsList = [...closings];
+    const term = filterUser.trim().toLowerCase();
+    const filteredSessions = sessions.filter(session => {
+      const matchesTargetSession = !targetSessionId ||
+        String(session.session_id || session.id) === String(targetSessionId);
+      const matchesDate = dateFilter === 'all' ||
+        getDateFilter(session.opened_at, dateFilter, customStartDate, customEndDate);
+      const matchesBranch = branchFilter === 'all' ||
+        String(session.branch_id) === branchFilter;
+      const matchesPoint = emissionPointFilter === 'all' ||
+        String(session.emission_point_id) === emissionPointFilter;
+      const matchesStatus = recordStatusFilter === 'all' ||
+        session.status === recordStatusFilter;
+      const searchText = [
+        session.user_name, session.opened_by_name, session.user_email, session.opened_by_email,
+        session.opened_by, session.branch_name, session.branch_code, session.emission_point_name,
+        session.emission_point_description, session.emission_point_code
+      ].filter(Boolean).join(' ').toLowerCase();
+      return matchesTargetSession && matchesDate && matchesBranch && matchesPoint && matchesStatus &&
+        (!term || searchText.includes(term));
+    }).sort((a, b) => new Date(b.opened_at) - new Date(a.opened_at));
 
-    // Aplicar filtro de fecha a las aperturas
-    if (statusDateFilter !== 'all') {
-      openingsList = openingsList.filter(o => 
-        getDateFilter(o.date || o.created_at, statusDateFilter, statusCustomStartDate, statusCustomEndDate)
-      );
-    }
-
-    // Aplicar filtro de fecha a los cierres
-    if (statusDateFilter !== 'all') {
-      closingsList = closingsList.filter(c => 
-        getDateFilter(c.closing_date || c.created_at, statusDateFilter, statusCustomStartDate, statusCustomEndDate)
-      );
-    }
-
-    // Aplicar filtro de usuario a las aperturas
-    if (statusFilterUser.trim()) {
-      const term = statusFilterUser.toLowerCase();
-      openingsList = openingsList.filter(o =>
-        o.user_name?.toLowerCase().includes(term) ||
-        o.user_id?.toLowerCase().includes(term) ||
-        o.user_email?.toLowerCase().includes(term)
-      );
-      
-      closingsList = closingsList.filter(c =>
-        c.closing_user_name?.toLowerCase().includes(term) ||
-        c.closing_user_id?.toLowerCase().includes(term) ||
-        c.closing_user_email?.toLowerCase().includes(term)
-      );
-    }
-
-    // Ordenar por fecha de creación
-    openingsList = openingsList.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
-
-    return { openings: openingsList, closings: closingsList };
-  }, [openings, closings, statusDateFilter, statusCustomStartDate, statusCustomEndDate, statusFilterUser]);
+    return {
+      openings: filteredOpenings,
+      closings: filteredClosings,
+      sessions: filteredSessions,
+    };
+  }, [
+    sessions, filteredOpenings, filteredClosings, branchFilter, emissionPointFilter,
+    recordStatusFilter, dateFilter, customStartDate, customEndDate, filterUser,
+    targetSessionId
+  ]);
 
   // ── Handlers ──────────────────────────────────────────────────────────
 
@@ -306,21 +418,54 @@ export default function CashRegisterAuditPage() {
     setRefreshing(false);
   };
 
+  const handleCloseSession = async (session) => {
+    const sessionId = session?.session_id || session?.id;
+    if (!sessionId) return;
+    setClosingSessionId(sessionId);
+    setError('');
+    try {
+      const today = ecuadorDateKey();
+      const [summaryRes, openingRes] = await Promise.all([
+        fetchWithAuth(`/pos/cash-register/summary?date=${today}&session_id=${encodeURIComponent(sessionId)}`),
+        fetchWithAuth(`/pos/cash-register/opening?date=${today}&session_id=${encodeURIComponent(sessionId)}`)
+      ]);
+      const summary = summaryRes.ok ? await summaryRes.json() : {};
+      const opening = openingRes.ok ? await openingRes.json() : {};
+      const incomesRes = await fetchWithAuth(
+        `/pos/cash-register/income-extra?date=${today}&session_id=${encodeURIComponent(sessionId)}`
+      );
+      const incomes = incomesRes.ok ? await incomesRes.json() : [];
+      setDatosCierre({
+        summary,
+        opening,
+        incomes: Array.isArray(incomes) ? incomes : [],
+        cashSession: {
+          session_id: sessionId,
+          branch_id: session.branch_id,
+          emission_point_id: session.emission_point_id,
+          emission_point_code: session.emission_point_code,
+          emission_point_description: session.emission_point_description,
+          opened_by: session.opened_by
+        },
+        adminClose: true
+      });
+      setMostrarCierreForm(true);
+    } catch (closeError) {
+      setError(closeError.message || 'No se pudo cerrar la caja');
+    } finally {
+      setClosingSessionId(null);
+    }
+  };
+
   const clearFilters = () => {
-    setSearchTerm('');
+    setBranchFilter('all');
+    setEmissionPointFilter('all');
+    setRecordStatusFilter('all');
     setDateFilter('today');
     setFilterUser('');
     setCustomStartDate('');
     setCustomEndDate('');
     setShowCustomDate(false);
-  };
-
-  const clearStatusFilters = () => {
-    setStatusFilterUser('');
-    setStatusDateFilter('today');
-    setStatusCustomStartDate('');
-    setStatusCustomEndDate('');
-    setStatusShowCustomDate(false);
   };
 
   // ── Botón de refrescar (headerAction) ─────────────────────────────────
@@ -345,6 +490,16 @@ export default function CashRegisterAuditPage() {
       label: 'Fecha',
       render: (item) => (
         <span className="cash-audit-cell-date">{formatDateOnly(item.date || item.created_at)}</span>
+      )
+    },
+    {
+      accessor: 'emission_point_code',
+      label: 'Caja / Sucursal',
+      render: (item) => (
+        <div>
+          <strong>{cashPointLabel(item)}</strong>
+          <div className="cash-audit-status-muted">{branchLabel(item)}</div>
+        </div>
       )
     },
     {
@@ -412,6 +567,31 @@ export default function CashRegisterAuditPage() {
       label: 'Fecha',
       render: (item) => (
         <span className="cash-audit-cell-date">{formatDateOnly(item.closing_date || item.created_at)}</span>
+      )
+    },
+    {
+      accessor: 'central_post_status',
+      label: 'Tesorería',
+      render: item => {
+        const status = item.central_post_status || item.centralPost?.status;
+        return (
+          <div>
+            <span>{status || 'No informado por API'}</span>
+            {canReadTreasuryMovements && (
+              <div><Link to="/app/treasury/movements">Ver movimientos</Link></div>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      accessor: 'emission_point_code',
+      label: 'Caja / Sucursal',
+      render: (item) => (
+        <div>
+          <strong>{cashPointLabel(item)}</strong>
+          <div className="cash-audit-status-muted">{branchLabel(item)}</div>
+        </div>
       )
     },
     {
@@ -510,16 +690,115 @@ export default function CashRegisterAuditPage() {
   ];
 
   const statusRows = useMemo(() => {
-    const closingsByUser = new Map();
-    filteredStatus.closings.forEach(closing => {
-      closingsByUser.set(closing.closing_user_id, closing);
+    const linkedOpeningIds = new Set(
+      filteredStatus.sessions.map(session => session.opening_id).filter(Boolean)
+    );
+    const sessionRows = filteredStatus.sessions.map(session => ({
+      ...session,
+      id: session.session_id,
+      created_at: session.opened_at,
+      user_id: session.opened_by,
+      user_name: session.opened_by_name,
+      user_email: session.opened_by_email,
+      date: session.opened_at,
+      total_inicial: session.opening_total ?? session.opening_amount,
+      closing: session.closing_id ? {
+        id: session.closing_id,
+        closing_date: session.closing_date,
+        closing_time: session.closing_time,
+      } : null,
+    }));
+    const legacyOpeningRows = filteredStatus.openings
+      .filter(opening => !linkedOpeningIds.has(opening.id))
+      .map(opening => {
+        const closing = filteredStatus.closings.find(item =>
+          opening.journey_id && item.journey_id === opening.journey_id &&
+          item.emission_point_id === opening.emission_point_id
+        ) || filteredStatus.closings.find(item =>
+          !opening.emission_point_id &&
+          item.closing_user_id === opening.user_id &&
+          item.closing_date === opening.date
+        );
+        return {
+          ...opening,
+          emission_point_description: opening.emission_point_description,
+          closing: closing || null,
+          status: opening.status || (closing ? 'closed' : 'pending'),
+        };
+      });
+
+    return [...sessionRows, ...legacyOpeningRows];
+  }, [filteredStatus]);
+
+  const journalSummaries = useMemo(() => {
+    const groups = new Map();
+    statusRows.forEach(row => {
+      const sessionDate = row.journey_date ||
+        ecuadorDateKey(row.opened_at || row.created_at || row.date);
+      const key = row.journey_id || `${row.branch_id}:${sessionDate}`;
+      if (!groups.has(key)) {
+        groups.set(key, {
+          key,
+          branch_code: row.branch_code,
+          branch_name: row.branch_name,
+          journey_date: row.journey_date || sessionDate,
+          journey_status: row.consolidation_status || row.journey_status,
+          total: 0,
+          open: 0,
+          closed: 0,
+          fallbackOpen: 0,
+          fallbackClosed: 0,
+          hasRosterMetrics: false,
+          pointIds: new Set(),
+        });
+      }
+
+      const summary = groups.get(key);
+      if (row.emission_point_id != null) {
+        summary.pointIds.add(String(row.emission_point_id));
+      }
+      if (Number(row.roster_total) > 0) {
+        summary.total = Number(row.roster_total);
+        summary.open = Number(row.roster_open) || 0;
+        summary.closed = Number(row.roster_closed) || 0;
+        summary.hasRosterMetrics = true;
+      } else {
+        if (row.status === 'open') summary.fallbackOpen += 1;
+        if (row.status === 'closed') summary.fallbackClosed += 1;
+      }
     });
 
-    return filteredStatus.openings.map(opening => ({
-      ...opening,
-      closing: closingsByUser.get(opening.user_id) || null,
+    return [...groups.values()].map(summary => ({
+      ...summary,
+      total: summary.total || summary.pointIds.size,
+      open: summary.hasRosterMetrics ? summary.open : summary.fallbackOpen,
+      closed: summary.hasRosterMetrics ? summary.closed : summary.fallbackClosed,
     }));
-  }, [filteredStatus]);
+  }, [statusRows]);
+
+  const currentJournalSummary = journalSummaries[0];
+  const journalHeading = currentJournalSummary
+    ? [
+      currentJournalSummary.branch_code,
+      currentJournalSummary.branch_name || 'Sucursal',
+      currentJournalSummary.journey_date &&
+        `Jornada ${formatDateOnly(currentJournalSummary.journey_date)}`,
+    ].filter(Boolean).join(' · ')
+    : '';
+  const summaryClosing = filteredClosings[0];
+  const summaryHeading = summaryClosing
+    ? `Cierre de caja: ${cashPointLabel(summaryClosing)}`
+    : 'Cierre de caja';
+  const summaryDescription = summaryClosing
+    ? `Resumen individual · ${branchLabel(summaryClosing)} · ${formatDateOnly(summaryClosing.closing_date)}`
+    : 'Resumen individual de tu cierre de caja';
+  const journalDescription = currentJournalSummary
+    ? `${currentJournalSummary.total} cajas · ${currentJournalSummary.open} abiertas · ${currentJournalSummary.closed} cerradas${
+      currentJournalSummary.journey_status
+        ? ` · ${journeyStatusLabel(currentJournalSummary.journey_status)}`
+        : ''
+    }`
+    : '';
 
   const statusColumns = [
     {
@@ -533,15 +812,25 @@ export default function CashRegisterAuditPage() {
       )
     },
     {
+      accessor: 'emission_point_description',
+      label: 'Caja / Sucursal',
+      render: (item) => (
+        <div>
+          <strong>{cashPointLabel(item)}</strong>
+          <div className="cash-audit-status-muted">{branchLabel(item)}</div>
+        </div>
+      )
+    },
+    {
       accessor: 'created_at',
       label: 'Apertura',
-      render: (item) => formatDate(item.date || item.created_at)
+      render: (item) => formatDate(item.opened_at || item.created_at || item.date)
     },
     {
       accessor: 'closing',
       label: 'Cierre',
       render: (item) => item.closing
-        ? formatDate(item.closing.closing_date || item.closing.created_at)
+        ? formatClosingDateTime(item)
         : <span className="cash-audit-status-muted">—</span>
     },
     {
@@ -554,75 +843,130 @@ export default function CashRegisterAuditPage() {
       accessor: 'status',
       label: 'Estado',
       render: (item) => (
-        <span className={`cash-audit-status-label ${item.closing ? 'is-closed' : 'is-pending'}`}>
+        <span className={`cash-audit-status-label ${item.status === 'closed' || item.closing ? 'is-closed' : 'is-pending'}`}>
           <span className="cash-audit-status-dot" aria-hidden="true" />
-          {item.closing ? 'Cerrado' : 'Pendiente'}
+          {item.status === 'open' ? 'Abierta' : item.closing || item.status === 'closed' ? 'Cerrada' : 'Pendiente'}
         </span>
       )
-    }
+    },
+    ...(canFilterBusiness ? [{
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'right',
+      render: (item) => !isSummaryMode &&
+        item.status === 'open' && !item.closing
+        ? (
+          <IconTextButton
+            size="sm"
+            variant="danger"
+            icon={<FiLock size={14} />}
+            ariaLabel={closingSessionId === (item.session_id || item.id)
+              ? 'Cerrando...'
+              : 'Cerrar caja'}
+            disabled={closingSessionId !== null}
+            onClick={() => handleCloseSession(item)}
+          >
+            {closingSessionId === (item.session_id || item.id)
+              ? 'Cerrando...'
+              : 'Cerrar caja'}
+          </IconTextButton>
+        )
+        : <span className="cash-audit-status-muted">—</span>
+    }] : [])
   ];
 
-  // ─── Toolbar de estado de caja ─────────────────────────────────────────
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...auditBranches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+      searchText: branch.code,
+    })),
+  ], [auditBranches]);
 
-  const statusToolbar = (
-    <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-        <div style={{ width: 'auto', minWidth: '160px' }}>
-          <CustomCombobox
-            options={dateFilterOptions}
-            value={statusDateFilter}
-            onChange={(value) => {
-              setStatusDateFilter(value);
-              if (value === 'custom') {
-                setStatusShowCustomDate(true);
-              } else {
-                setStatusShowCustomDate(false);
-                setStatusCustomStartDate('');
-                setStatusCustomEndDate('');
-              }
-            }}
-            placeholder="Filtrar por fecha..."
-            filterable={false}
-            forceDropup={false}
-            size="sm"
-            className="cash-audit-compact-combobox"
-          />
-        </div>
-        <div style={{ width: '200px' }}>
+  const pointOptions = useMemo(() => {
+    const points = branchFilter === 'all'
+      ? auditEmissionPoints
+      : auditEmissionPoints.filter(point => String(point.branch_id) === branchFilter);
+    return [
+      { value: 'all', label: 'Todas las cajas' },
+      ...points.map(point => ({
+        value: String(point.id),
+        label: `Caja ${point.code}${point.name ? ` · ${point.name}` : ''}`,
+        searchText: point.name,
+      })),
+    ];
+  }, [auditEmissionPoints, branchFilter]);
+
+  const statusOptions = [
+    { value: 'all', label: 'Todos los estados' },
+    { value: 'open', label: 'Abierta' },
+    { value: 'closed', label: 'Cerrada' },
+  ];
+
+  const filterToolbar = (
+    <div className={`cash-audit-filter-bar${canFilterBusiness ? ' cash-audit-filter-bar-business' : ''}${isSummaryMode ? ' cash-audit-filter-bar-summary' : ''}`}>
+      {!isSummaryMode && (
+        <div className="cash-audit-filter-control cash-audit-filter-user filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Buscar usuario</span>
           <Input
             type="text"
-            value={statusFilterUser}
-            onChange={setStatusFilterUser}
+            value={filterUser}
+            onChange={setFilterUser}
             size="sm"
+            icon={<FiSearch size={16} />}
+            clearable
             className="cash-audit-compact-input"
+            aria-label="Buscar por usuario"
             placeholder="Filtrar por usuario..."
           />
         </div>
-        {(statusFilterUser || statusDateFilter !== 'today') && (
-          <IconTextButton
-            variant=""
-            size="sm"
-            icon={<FiX size={14} />}
-            onClick={clearStatusFilters}
-          >
-            Limpiar filtros
-          </IconTextButton>
-        )}
+      )}
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      {canFilterBusiness && (
+        <>
+          <div className="cash-audit-filter-control filter-toolbar-control">
+            <span className="filter-toolbar-control-label">Sucursal</span>
+            <CustomCombobox forceDropup={false}
+              options={branchOptions}
+              value={branchFilter}
+              onChange={setBranchFilter}
+              placeholder="Sucursal"
+              ariaLabel="Sucursal"
+              size="sm"
+              className="cash-audit-compact-combobox"
+            />
+          </div>
+          <div className="cash-audit-filter-control filter-toolbar-control">
+            <span className="filter-toolbar-control-label">Caja / punto de emisión</span>
+            <CustomCombobox forceDropup={false}
+              options={pointOptions}
+              value={emissionPointFilter}
+              onChange={setEmissionPointFilter}
+              placeholder="Caja / punto de emisión"
+              ariaLabel="Caja o punto de emisión"
+              size="sm"
+              className="cash-audit-compact-combobox"
+            />
+          </div>
+        </>
+      )}
+      <div className="cash-audit-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox forceDropup={false}
+          options={statusOptions}
+          value={recordStatusFilter}
+          onChange={setRecordStatusFilter}
+          placeholder="Estado"
+          ariaLabel="Estado"
+          filterable={false}
+          size="sm"
+          className="cash-audit-compact-combobox"
+        />
       </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-          {filteredStatus.openings?.length || 0} aperturas
-        </span>
-      </div>
-    </div>
-  );
-
-  // ─── Toolbar para tablas ───────────────────────────────────────────────
-
-  const tableToolbar = (
-    <div className="users-toolbar" style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', alignItems: 'center' }}>
-      <div style={{ width: 'auto', minWidth: '160px' }}>
-        <CustomCombobox
+      <div className="cash-audit-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <CustomCombobox forceDropup={false}
           options={dateFilterOptions}
           value={dateFilter}
           onChange={(value) => {
@@ -635,24 +979,15 @@ export default function CashRegisterAuditPage() {
               setCustomEndDate('');
             }
           }}
-          placeholder="Filtrar por fecha..."
+          placeholder="Fecha"
+          ariaLabel="Fecha"
           filterable={false}
-          forceDropup={false}
           size="sm"
           className="cash-audit-compact-combobox"
         />
       </div>
-      <div style={{ width: '200px' }}>
-        <Input
-          type="text"
-          value={filterUser}
-          onChange={setFilterUser}
-          size="sm"
-          className="cash-audit-compact-input"
-          placeholder="Filtrar por usuario..."
-        />
-      </div>
-      {(filterUser || dateFilter !== 'today') && (
+      {(branchFilter !== 'all' || emissionPointFilter !== 'all' ||
+        recordStatusFilter !== 'all' || dateFilter !== 'today' || filterUser.trim()) && (
         <IconTextButton
           variant=""
           size="sm"
@@ -668,88 +1003,105 @@ export default function CashRegisterAuditPage() {
   // ── Tabs ──────────────────────────────────────────────────────────────
 
   const tabs = (
-    <div className="cash-audit-tabs">
-      <button
-        className={`cash-audit-tab-btn ${activeTab === 'status' ? 'cash-audit-tab-active' : ''}`}
-        onClick={() => setActiveTab('status')}
-      >
-        <FiUsers size={14} />
-        Estado de caja
-        <span className="cash-audit-tab-badge">
-          {filteredStatus.openings?.length || 0}
-        </span>
-      </button>
-      <button
-        className={`cash-audit-tab-btn ${activeTab === 'openings' ? 'cash-audit-tab-active' : ''}`}
-        onClick={() => setActiveTab('openings')}
-      >
-        <FiUnlock size={14} />
-        Aperturas
-        <span className="cash-audit-tab-badge">
-          {filteredOpenings.length}
-        </span>
-      </button>
-      <button
-        className={`cash-audit-tab-btn ${activeTab === 'closings' ? 'cash-audit-tab-active' : ''}`}
-        onClick={() => setActiveTab('closings')}
-      >
-        <FiLock size={14} />
-        Cierres
-        <span className="cash-audit-tab-badge">
-          {filteredClosings.length}
-        </span>
-      </button>
-    </div>
+    <SectionTabs
+      items={[
+        {
+          id: 'status',
+          label: (
+            <span className="cash-audit-tab-label">
+              <FiUsers size={14} aria-hidden="true" />
+              <span>Estado de caja</span>
+              <span className="cash-audit-tab-badge">{statusRows.length}</span>
+            </span>
+          ),
+        },
+        {
+          id: 'openings',
+          label: (
+            <span className="cash-audit-tab-label">
+              <FiUnlock size={14} aria-hidden="true" />
+              <span>Aperturas</span>
+              <span className="cash-audit-tab-badge">{filteredOpenings.length}</span>
+            </span>
+          ),
+        },
+        {
+          id: 'closings',
+          label: (
+            <span className="cash-audit-tab-label">
+              <FiLock size={14} aria-hidden="true" />
+              <span>Cierres</span>
+              <span className="cash-audit-tab-badge">{filteredClosings.length}</span>
+            </span>
+          ),
+        },
+      ]}
+      activeKey={activeTab}
+      onChange={setActiveTab}
+      ariaLabel="Secciones de auditoría de caja"
+      idPrefix="cash-register-audit"
+      className="cash-audit-page-tabs"
+    />
   );
 
   // ── Render ──────────────────────────────────────────────────────────────
 
+  const tableTitle = activeTab === 'status'
+    ? 'Estado de caja'
+    : activeTab === 'openings'
+      ? 'Lista de aperturas'
+      : 'Lista de cierres';
+  const tableRowCount = activeTab === 'status'
+    ? statusRows.length
+    : activeTab === 'openings'
+      ? filteredOpenings.length
+      : filteredClosings.length;
+  const tableSubtitle = `${tableRowCount} ${tableRowCount === 1 ? 'registro' : 'registros'}`;
+
   const renderContent = () => {
     if (activeTab === 'status') {
       return (
-        <Table
-          data={statusRows}
-          columns={statusColumns}
-          keyField="id"
-          title="Estado de caja"
-          subtitle={`${statusRows.length} ${statusRows.length === 1 ? 'registro' : 'registros'}`}
-          toolbar={statusToolbar}
-          searchable={false}
-          pagination={true}
-          itemsPerPage={itemsPerPage}
-          itemsPerPageOptions={[10, 15, 25, 50]}
-          onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
-          loading={loading}
-          emptyMessage="No hay aperturas registradas para el filtro seleccionado"
-          striped={false}
-          hoverable={true}
-          bordered={false}
-          compact={true}
-          className="cash-audit-status-table"
-          tableClassName="cash-audit-data-table"
-        />
+        <>
+          <Table
+            title={tableTitle}
+            subtitle={tableSubtitle}
+            data={statusRows}
+            columns={statusColumns}
+            keyField="id"
+            toolbar={filterToolbar}
+            searchable={false}
+            pagination={true}
+            itemsPerPage={itemsPerPage}
+            itemsPerPageOptions={[10, 15, 25, 50]}
+            onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
+            loading={loading}
+            emptyMessage="No hay sesiones ni aperturas para el filtro seleccionado"
+            striped={true}
+            hoverable={true}
+            bordered={false}
+            compact={false}
+            className="cash-audit-table cash-audit-status-table"
+            tableClassName="cash-audit-data-table"
+          />
+        </>
       );
     }
 
     const currentData = activeTab === 'openings' ? filteredOpenings : filteredClosings;
     const currentColumns = activeTab === 'openings' ? openingColumns : closingColumns;
-    const currentTitle = activeTab === 'openings' ? 'Aperturas de Caja' : 'Cierres de Caja';
-    const currentSubtitle = `${currentData.length} ${currentData.length === 1 ? 'registro' : 'registros'} encontrados`;
     const emptyMessage = activeTab === 'openings' 
       ? 'No hay aperturas de caja registradas'
       : 'No hay cierres de caja registrados';
 
     return (
       <Table
+        title={tableTitle}
+        subtitle={tableSubtitle}
         data={currentData}
         columns={currentColumns}
         keyField="id"
-        title={currentTitle}
-        subtitle={currentSubtitle}
-        toolbar={tableToolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por usuario, observaciones..."
-        onSearchChange={setSearchTerm}
+        toolbar={filterToolbar}
+        searchable={false}
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15, 25, 50]}
@@ -760,18 +1112,24 @@ export default function CashRegisterAuditPage() {
         hoverable={true}
         bordered={false}
         compact={false}
+        className="cash-audit-table"
       />
     );
   };
 
   return (
     <PageTemplate
-      title="Cuadre de caja"
-      subtitle="Historial completo de aperturas y cierres de caja"
+      title={isSummaryMode
+        ? summaryHeading
+        : journalHeading ? `Cuadre de caja: ${journalHeading}` : 'Cuadre de caja'}
+      subtitle={isSummaryMode
+        ? summaryDescription
+        : journalDescription || 'Historial completo de aperturas y cierres de caja'}
       theme="business"
       loading={loading}
+      loadingContent={<CashRegisterHistorySkeleton />}
       headerAction={refreshButton}
-      className="cash-audit-page"
+      className="cash-audit-page compact-page-template"
     >
       {error && (
         <div className="cash-audit-alert cash-audit-alert-error">
@@ -781,6 +1139,13 @@ export default function CashRegisterAuditPage() {
       )}
 
       {tabs}
+
+      {isSummaryMode && (
+        <div className="cash-audit-alert" style={{ marginBottom: 12 }}>
+          <FiLock size={16} />
+          Modo consulta: caja cerrada de hoy. No puede volver a abrirse ni guardarse otro cierre.
+        </div>
+      )}
 
       <div className="cash-audit-content-wrapper">
         {renderContent()}
@@ -845,64 +1210,19 @@ export default function CashRegisterAuditPage() {
         </div>
       )}
 
-      {/* Modal de fechas personalizadas para estado de caja */}
-      {statusShowCustomDate && (
-        <div className="cash-audit-modal-overlay" onClick={() => setStatusShowCustomDate(false)}>
-          <div className="cash-audit-modal-box" onClick={e => e.stopPropagation()}>
-            <div className="cash-audit-modal-header">
-              <h2>Seleccionar fechas</h2>
-              <button 
-                type="button" 
-                onClick={() => setStatusShowCustomDate(false)}
-                className="cash-audit-modal-close"
-              >
-                ×
-              </button>
-            </div>
-            <div className="cash-audit-modal-body">
-              <div className="cash-audit-date-range-picker">
-                <div className="cash-audit-date-range-inputs">
-                  <input
-                    type="date"
-                    value={statusCustomStartDate}
-                    onChange={(e) => setStatusCustomStartDate(e.target.value)}
-                    placeholder="Fecha inicial"
-                    className="cash-audit-date-input"
-                  />
-                  <span className="cash-audit-date-range-sep">a</span>
-                  <input
-                    type="date"
-                    value={statusCustomEndDate}
-                    onChange={(e) => setStatusCustomEndDate(e.target.value)}
-                    placeholder="Fecha final"
-                    className="cash-audit-date-input"
-                  />
-                </div>
-                <div className="cash-audit-date-range-actions">
-                  <button 
-                    onClick={() => setStatusShowCustomDate(false)}
-                    className="cash-audit-btn-cancel"
-                  >
-                    Cancelar
-                  </button>
-                  <button 
-                    onClick={() => {
-                      if (statusCustomStartDate && statusCustomEndDate) {
-                        setStatusDateFilter('custom');
-                        setStatusShowCustomDate(false);
-                      }
-                    }} 
-                    className="cash-audit-btn-apply" 
-                    disabled={!statusCustomStartDate || !statusCustomEndDate}
-                  >
-                    Aplicar
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      {mostrarCierreForm && datosCierre && (
+        <CierreDeCajaPage
+          cajaData={datosCierre}
+          onClose={(exitoso) => {
+            setMostrarCierreForm(false);
+            setDatosCierre(null);
+            if (exitoso) {
+              loadData();
+            }
+          }}
+        />
       )}
+
     </PageTemplate>
   );
 }

@@ -10,75 +10,67 @@ export default function InactiveUserPage({ onLogout }) {
   const handleLogout = () => {
     if (onLogout) {
       onLogout();
-    } else {
-      navigate('/login');
     }
+    navigate('/login', { replace: true });
   };
 
   return (
-    <PageTemplate 
-      title="Cuenta Inactiva" 
-      subtitle="Tu cuenta no tiene acceso a este negocio"
-    >
+    <PageTemplate>
       <div className="inactive-user-container" style={{
         display: 'flex',
         justifyContent: 'center',
         alignItems: 'center',
-        minHeight: '60vh',
-        padding: '20px'
+        minHeight: 'calc(100vh - 14px)',
+        padding: '12px'
       }}>
         <div style={{
-          maxWidth: '500px',
+          maxWidth: '420px',
           width: '100%',
           background: 'white',
           borderRadius: 'var(--radius-standard)',
-          padding: '40px',
+          padding: '24px',
           boxShadow: '0 4px 20px rgba(0,0,0,0.08)',
           border: '1px solid #e8edf3',
           textAlign: 'center'
         }}>
           <div style={{
-            width: '80px',
-            height: '80px',
+            width: '56px',
+            height: '56px',
             borderRadius: '50%',
             background: 'rgba(239, 68, 68, 0.1)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            margin: '0 auto 20px'
+            margin: '0 auto 12px'
           }}>
-            <FiUserX size={40} color="#ef4444" />
+            <FiUserX size={28} color="#ef4444" />
           </div>
           
-          <h2 style={{ margin: '0 0 8px', fontSize: '22px', color: '#1a2332' }}>
+          <h2 style={{ margin: '0 0 6px', fontSize: '19px', color: '#1a2332' }}>
             Cuenta Inactiva
           </h2>
           
-          <p style={{ color: '#8a9bb5', fontSize: '15px', marginBottom: '24px', lineHeight: '1.6' }}>
-            Tu cuenta no está activa en este negocio. 
-            Contacta al administrador del negocio para reactivar tu acceso.
+          <p style={{ color: '#8a9bb5', fontSize: '14px', margin: '0 0 16px', lineHeight: '1.5' }}>
+            Tu usuario está inhabilitado por el momento y no podrás iniciar sesión.
+            Contacta al administrador de la empresa para que reactive tu acceso.
           </p>
 
           <div style={{
-            background: '#f8fafc',
+            background: '#fff7ed',
             borderRadius: 'var(--radius-standard)',
-            padding: '16px',
-            border: '1px solid #e8edf3',
-            marginBottom: '24px',
-            textAlign: 'left'
+            padding: '10px 12px',
+            border: '1px solid #fed7aa',
+            marginBottom: '16px',
+            textAlign: 'left',
+            color: '#9a3412',
+            fontSize: '12px',
+            lineHeight: 1.5
           }}>
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
-              <FiAlertCircle size={16} style={{ color: '#f59e0b', marginTop: '2px' }} />
-              <div>
-                <div style={{ fontSize: '13px', color: '#1a2332', fontWeight: 500 }}>
-                  Posibles motivos:
-                </div>
-                <ul style={{ margin: '4px 0 0', paddingLeft: '20px', fontSize: '13px', color: '#8a9bb5' }}>
-                  <li>El administrador desactivó tu cuenta</li>
-                  <li>Tu cuenta fue eliminada del negocio</li>
-                  <li>No tienes permisos asignados</li>
-                </ul>
-              </div>
+              <FiAlertCircle size={16} style={{ color: '#f59e0b', marginTop: '2px', flexShrink: 0 }} />
+              <span>
+                Tu sesión se cerró automáticamente para proteger el acceso a la empresa.
+              </span>
             </div>
           </div>
 
@@ -89,12 +81,12 @@ export default function InactiveUserPage({ onLogout }) {
               alignItems: 'center',
               justifyContent: 'center',
               gap: '8px',
-              padding: '12px 24px',
+              padding: '10px 16px',
               background: '#ef4444',
               color: 'white',
               border: 'none',
               borderRadius: 'var(--radius-standard)',
-              fontSize: '15px',
+              fontSize: '14px',
               fontWeight: 600,
               cursor: 'pointer',
               width: '100%',

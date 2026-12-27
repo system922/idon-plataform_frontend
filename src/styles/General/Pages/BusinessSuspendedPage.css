@@ -1,0 +1,48 @@
+.business-suspended-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 20px;
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.business-suspended-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: min(100%, 520px);
+  padding: 18px 20px;
+  border: 1px solid #fed7aa;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+.business-suspended-alert > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+}
+
+.business-suspended-alert h1 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.business-suspended-alert p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.business-suspended-alert a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.business-suspended-alert a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}

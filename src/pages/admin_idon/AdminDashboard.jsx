@@ -184,14 +184,14 @@ export default function AdminDashboard() {
 
   const statsCards = [
     { 
-      label: 'Negocios Activos', 
+      label: 'Empresas activas',
       value: activeBusinesses.length, 
       subtitle: `${pendingRequests.length} solicitudes pendientes`
     },
     { 
       label: 'Usuarios Registrados', 
       value: totalUsers, 
-      subtitle: `${clients.filter(c => (c.businesses || []).length > 0).length} con negocios`
+      subtitle: `${clients.filter(c => (c.businesses || []).length > 0).length} con empresas`
     },
     { 
       label: 'Ingresos Mensuales', 
@@ -308,7 +308,7 @@ export default function AdminDashboard() {
             <div className="admin-chart-header">
               <FiBox size={16} />
               <span>Distribución por sector</span>
-              <span className="admin-chart-total">{activeBusinesses.length} negocios</span>
+              <span className="admin-chart-total">{activeBusinesses.length} empresas</span>
             </div>
             <ResponsiveContainer width="100%" height={200}>
               <PieChart>
@@ -419,7 +419,7 @@ export default function AdminDashboard() {
                 </span>
               </div>
               <div className="admin-kpi-item">
-                <span className="admin-kpi-label">Negocios activos</span>
+                <span className="admin-kpi-label">Empresas activas</span>
                 <span className="admin-kpi-value">{activeBusinesses.length}</span>
               </div>
               <div className="admin-kpi-item">
@@ -463,7 +463,7 @@ export default function AdminDashboard() {
               <div className="rd-kpi-value">{totalUsers}</div>
             </div>
             <div className="rd-kpi">
-              <div className="rd-kpi-label">Negocios</div>
+              <div className="rd-kpi-label">Empresas</div>
               <div className="rd-kpi-value">{activeBusinesses.length}</div>
             </div>
             <div className="rd-kpi">

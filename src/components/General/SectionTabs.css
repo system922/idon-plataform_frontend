@@ -1,0 +1,45 @@
+.section-tabs {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  padding: 5px;
+  background: #f0f3f7;
+  border-radius: 9px;
+  scrollbar-width: thin;
+}
+
+.section-tabs__tab {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 8px 13px;
+  color: #596579;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.section-tabs__tab:hover:not([aria-selected="true"]):not(:disabled) {
+  color: #172b4d;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.section-tabs__tab.is-active {
+  color: #172b4d;
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(16, 24, 40, 0.1);
+}
+
+.section-tabs__tab:focus-visible {
+  outline: 2px solid #526d94;
+  outline-offset: 1px;
+}
+
+.section-tabs__tab:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}

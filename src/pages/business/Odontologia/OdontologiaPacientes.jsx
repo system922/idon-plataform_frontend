@@ -413,6 +413,7 @@ export default function OdontologiaPacientes() {
       setShowModal(false);
       setSelectedPaciente(null);
       setModalError('');
+      setSaving(false);
       await alert.success(data.message || 'Paciente guardado correctamente', 'Guardado exitoso');
       return data.data;
     } catch (err) {
@@ -606,7 +607,7 @@ export default function OdontologiaPacientes() {
     <div className="products-toolbar">
       <div className="products-toolbar-right">
         <div className="products-filter-group">
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={[
               { value: '', label: 'Todos los estados' },
               { value: 'activos', label: 'Activos' },
@@ -617,7 +618,6 @@ export default function OdontologiaPacientes() {
             placeholder="Filtrar por estado"
             filterable={false}
             size="md"
-            forceDropup={false}
           />
         </div>
         <ButtonGroup>
@@ -1040,7 +1040,7 @@ export default function OdontologiaPacientes() {
             </div>
             <div className="form-group">
               <label>Género</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={[
                   { label: 'Masculino', value: 'Masculino' },
                   { label: 'Femenino', value: 'Femenino' },
@@ -1093,7 +1093,7 @@ export default function OdontologiaPacientes() {
             </div>
             <div className="form-group">
               <label>Tipo de Sangre</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={[
                   { label: '', value: '' },
                   { label: 'A+', value: 'A+' },
@@ -1110,7 +1110,6 @@ export default function OdontologiaPacientes() {
                 placeholder="Seleccionar"
                 filterable={false}
                 size="md"
-                forceDropup={false}
               />
             </div>
           </div>

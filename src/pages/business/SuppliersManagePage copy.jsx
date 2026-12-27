@@ -48,7 +48,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
           )}
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiX size={14} />}
               onClick={onClose}
@@ -358,13 +358,12 @@ export default function InventorySuppliersPage() {
     <div className="users-toolbar">
       {/* Filtro de estado con CustomCombobox */}
       <div style={{ minWidth: '180px' }}>
-        <CustomCombobox
+        <CustomCombobox forceDropup={false}
           options={statusOptions}
           value={statusFilter}
           onChange={setStatusFilter}
           placeholder="Filtrar por estado..."
           filterable={false}
-          forceDropup={false}
         />
       </div>
 
@@ -402,7 +401,7 @@ export default function InventorySuppliersPage() {
   return (
     <PageTemplate
       title="Proveedores"
-      subtitle="Gestión de proveedores del negocio"
+      subtitle="Gestión de proveedores de la empresa"
       theme="business"
       loading={loading}
       headerAction={refreshButton}

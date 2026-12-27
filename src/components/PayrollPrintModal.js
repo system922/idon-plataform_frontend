@@ -48,13 +48,13 @@ async function getBusinessData() {
                   selectedBusiness?.trade_name || 
                   selectedBusiness?.name || 
                   settingsData.trade_name || 
-                  "Mi Negocio",
+                  "Mi empresa",
       company_name: einvData?.razon_social || 
                     receiptData?.company_name ||
                     selectedBusiness?.company_name || 
                     selectedBusiness?.name || 
                     settingsData.company_name || 
-                    "Mi Negocio",
+                    "Mi empresa",
       address: einvData?.direccion_matriz || 
                receiptData?.address ||
                selectedBusiness?.address || 
@@ -77,8 +77,8 @@ async function getBusinessData() {
     };
   } catch (error) {
     return {
-      trade_name: "Mi Negocio",
-      company_name: "Mi Negocio",
+      trade_name: "Mi empresa",
+      company_name: "Mi empresa",
       address: "",
       phone: "",
       ruc: "",
@@ -96,7 +96,8 @@ export default function PayrollPrintModal({
   end, 
   business: propBusiness, 
   paymentType,
-  printerTicket
+  printerTicket,
+  canPrint = false,
 }) {
   const [businessData, setBusinessData] = useState(null);
   const [generatingPDF, setGeneratingPDF] = useState(false);
@@ -112,8 +113,8 @@ export default function PayrollPrintModal({
     if (open) {
       if (propBusiness && (propBusiness.name || propBusiness.trade_name || propBusiness.company_name)) {
         setBusinessData({
-          trade_name: propBusiness.trade_name || propBusiness.name || propBusiness.company_name || 'MI NEGOCIO',
-          company_name: propBusiness.company_name || propBusiness.name || propBusiness.trade_name || 'MI NEGOCIO',
+          trade_name: propBusiness.trade_name || propBusiness.name || propBusiness.company_name || 'MI EMPRESA',
+          company_name: propBusiness.company_name || propBusiness.name || propBusiness.trade_name || 'MI EMPRESA',
           address: propBusiness.address || "",
           phone: propBusiness.phone || "",
           ruc: propBusiness.ruc || "",
@@ -207,7 +208,7 @@ export default function PayrollPrintModal({
 
     try {
       if (!businessData) {
-        throw new Error('No se pudieron obtener los datos del negocio');
+        throw new Error('No se pudieron obtener los datos de la empresa');
       }
       
       const doc = new jsPDF();
@@ -221,7 +222,7 @@ export default function PayrollPrintModal({
       doc.setTextColor(255, 255, 255);
       doc.setFontSize(18);
       doc.setFont(undefined, 'bold');
-      const tituloNegocio = businessData?.trade_name?.toUpperCase() || businessData?.company_name?.toUpperCase() || "MI NEGOCIO";
+      const tituloNegocio = businessData?.trade_name?.toUpperCase() || businessData?.company_name?.toUpperCase() || "MI EMPRESA";
       doc.text(tituloNegocio, pageWidth / 2, y, { align: 'center' });
       
       y += 6;
@@ -387,6 +388,8 @@ export default function PayrollPrintModal({
   };
 
 
+  if (!canPrint) return null;
+
   return (
     <Modal
       closeOnOverlayClick={false}
@@ -421,6 +424,7 @@ export default function PayrollPrintModal({
               businessInfo={businessData}
               userName={userName}
               printerTicket={printerTicket}
+              canPrint={canPrint}
               onPrintComplete={onClose}
             />
           </ButtonGroup>

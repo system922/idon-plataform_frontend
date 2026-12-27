@@ -127,7 +127,7 @@ function AppRoutesWrapper({ user, handleLogout }) {
           if (data.status === 'suspended' || data.isSuspended === true) {
             setShowPaymentPage(true);
             if (!localStorage.getItem('pendingPaymentMessage')) {
-              localStorage.setItem('pendingPaymentMessage', data.message || 'Tu negocio está suspendido. Por favor realiza el pago.');
+              localStorage.setItem('pendingPaymentMessage', data.message || 'Tu empresa está suspendida. Por favor realiza el pago.');
             }
             if (!location.pathname.includes('/app/payment-pending')) {
               navigate('/app/payment-pending', { replace: true });
@@ -140,7 +140,7 @@ function AppRoutesWrapper({ user, handleLogout }) {
           navigate('/login', { replace: true });
         }
       } catch (error) {
-        console.error('Error verificando estado del negocio:', error);
+        console.error('Error verificando estado de la empresa:', error);
       } finally {
         setLoading(false);
         setStatusChecked(true);

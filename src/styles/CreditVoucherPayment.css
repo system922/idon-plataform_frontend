@@ -1,0 +1,171 @@
+.pos-credit-voucher-payment {
+  margin: var(--space-3, 12px) 0;
+  padding: var(--space-3, 12px) var(--space-4, 16px);
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-md, 6px);
+  background: var(--bg-tertiary, #f8fafc);
+  color: var(--text-primary, #1a202c);
+}
+
+.pos-credit-voucher-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.pos-credit-voucher-heading h3 {
+  margin: 0;
+  color: var(--text-primary, #1a202c);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pos-credit-voucher-heading-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: var(--radius-standard, 6px);
+  background: var(--success-bg, rgba(16, 185, 129, 0.1));
+  color: var(--success, #059669);
+}
+
+.pos-credit-voucher-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.pos-credit-voucher-code-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1 1 340px;
+  min-width: 0;
+  color: var(--text-secondary, #4a5568);
+  font-size: var(--font-size-sm, 12px);
+  font-weight: 600;
+}
+
+.pos-credit-voucher-code-field > span {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.pos-credit-voucher-code-input {
+  flex: 1 1 200px;
+  min-width: 120px;
+}
+
+.pos-credit-voucher-code-input .input-wrapper {
+  min-height: 32px;
+}
+
+.pos-credit-voucher-actions {
+  gap: var(--space-2, 8px);
+  flex-wrap: nowrap;
+}
+
+.pos-credit-voucher-actions .btn {
+  white-space: nowrap;
+}
+
+.pos-credit-voucher-error {
+  margin-top: 8px;
+  color: var(--danger, #dc2626);
+  font-size: var(--font-size-sm, 12px);
+}
+
+.pos-credit-voucher-details {
+  margin-top: 10px;
+}
+
+.pos-credit-voucher-summary {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding-top: 9px;
+  border-top: 1px solid var(--border-color, #e2e8f0);
+}
+
+.pos-credit-voucher-summary > div {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  color: var(--text-muted, #545456);
+  font-size: var(--font-size-sm, 12px);
+}
+
+.pos-credit-voucher-summary strong {
+  color: var(--text-primary, #1a202c);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.pos-credit-voucher-remainder {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color, #e2e8f0);
+  border-radius: var(--radius-md, 6px);
+  background: var(--bg-card, #fff);
+}
+
+.pos-credit-voucher-remainder-heading {
+  color: var(--text-secondary, #4a5568);
+  font-size: var(--font-size-sm, 12px);
+  font-weight: 600;
+}
+
+.pos-credit-voucher-remainder-heading strong {
+  color: var(--text-primary, #1a202c);
+}
+
+.pos-credit-voucher-remainder-methods {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pos-credit-voucher-remainder-field {
+  display: grid;
+  gap: 4px;
+  max-width: 280px;
+  color: var(--text-secondary, #4a5568);
+  font-size: var(--font-size-sm, 12px);
+}
+
+.pos-credit-voucher-remainder-field small {
+  color: var(--success, #059669);
+}
+
+@media (max-width: 600px) {
+  .pos-credit-voucher-code-field {
+    flex: 1 1 100%;
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  .pos-credit-voucher-code-input {
+    width: 100%;
+  }
+
+  .pos-credit-voucher-actions {
+    width: 100%;
+  }
+
+  .pos-credit-voucher-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .pos-credit-voucher-summary {
+    justify-content: space-between;
+    gap: 10px;
+  }
+}

@@ -1,6 +1,6 @@
 // components/Odontologia/Reportes/useImpresionTermica.js
-import { useRef } from 'react';
 import { usePrinterService } from '../../../services/usePrinterService';
+import { usePrintPermission } from '../../../hooks/usePrintPermission';
 
 export const FORMATOS_TERMICOS = {
   TICKET_CONSULTA: 'ticket-consulta',
@@ -14,9 +14,12 @@ export const FORMATOS_TERMICOS = {
 };
 
 export function useImpresionTermica() {
-  const { print, loading: printerLoading, error: printerError } = usePrinterService();
+  const canPrint = usePrintPermission('odontologia', 'odontologia.reportes', 'create');
+  const { print, loading: printerLoading, error: printerError } = usePrinterService({ enabled: canPrint });
 
   const imprimirTicket = async (formato, datos) => {
+    if (!canPrint) return { success: false, error: 'Sin permiso para imprimir' };
+
     try {
       let ticketData = null;
 
@@ -471,5 +474,6 @@ export function useImpresionTermica() {
     FORMATOS_TERMICOS,
     printerLoading,
     printerError,
+    canPrint,
   };
 }

@@ -21,7 +21,6 @@ import {
   FiFileText,
   FiSettings,
   FiCheckCircle,
-  FiXCircle,
   FiClock,
   FiActivity,
   FiGrid,
@@ -29,6 +28,7 @@ import {
   FiPlus,
   FiChevronDown,
   FiChevronRight,
+  FiAlertCircle,
 } from 'react-icons/fi';
 import {
   BarChart,
@@ -45,8 +45,13 @@ import {
   Cell,
 } from 'recharts';
 import PageTemplate from '../../components/PageTemplate';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import Input from '../../components/General/Input';
+import { IconTextButton } from '../../components/General/Button';
 import { adminApi } from '../../config/api';
+import { getRoleLabel } from '../../utils/roleLabels';
 import '../../styles/admin/BusinessStats.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Constantes ────────────────────────────────────────────────
 const COLORS = ['#10b981', '#3b82f6', '#8b5cf6', '#f59e0b', '#ec4899', '#06b6d4', '#f97316', '#14b8a6', '#6366f1', '#ef4444'];
@@ -110,6 +115,9 @@ export default function BusinessStats() {
   const [businesses, setBusinesses] = useState([]);
   const [selectedBusiness, setSelectedBusiness] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
+  const [businessTypeFilter, setBusinessTypeFilter] = useState('all');
+  const [migrationStatusFilter, setMigrationStatusFilter] = useState('all');
+  const [subscriptionStatusFilter, setSubscriptionStatusFilter] = useState('all');
   const [expandedSections, setExpandedSections] = useState({
     owner: true,
     users: true,
@@ -150,16 +158,40 @@ export default function BusinessStats() {
       // ✅ CORREGIDO: Los datos están en res.data
       const businessList = res.data?.businesses || [];
 
-      console.log(`📊 [BusinessStats] Negocios encontrados: ${businessList.length}`);
+      console.log(`📊 [BusinessStats] Empresas encontrados: ${businessList.length}`);
 
-      setBusinesses(businessList);
+      const migrationStatusEntries = await Promise.all(businessList.map(async (business) => {
+        try {
+          const response = await adminApi.get(
+            `/admin/businesses/${business.id}/migration-status`
+          );
+          const payload = response?.data ?? response;
+          return [business.id, payload?.data ?? payload];
+        } catch (statusError) {
+          console.warn(
+            `[BUSINESS-STATS] No se pudo consultar la migración de ${business.name}:`,
+            statusError
+          );
+          return [business.id, {
+            status: 'unavailable',
+            error: statusError.response?.data?.message || statusError.message,
+          }];
+        }
+      }));
+      const migrationStatusByBusiness = new Map(migrationStatusEntries);
+      const businessesWithMigrationStatus = businessList.map(business => ({
+        ...business,
+        migrationStatus: migrationStatusByBusiness.get(business.id) || { status: 'unavailable' },
+      }));
 
-      if (businessList.length > 0) {
+      setBusinesses(businessesWithMigrationStatus);
+
+      if (businessesWithMigrationStatus.length > 0) {
         setSelectedBusiness((prev) => {
-          if (prev && businessList.some((b) => b.id === prev.id)) {
+          if (prev && businessesWithMigrationStatus.some((b) => b.id === prev.id)) {
             return prev;
           }
-          return businessList[0];
+          return businessesWithMigrationStatus[0];
         });
       } else {
         setSelectedBusiness(null);
@@ -186,15 +218,11 @@ export default function BusinessStats() {
     setRefreshing(false);
   }, [fetchData]);
 
-  const handleSearch = useCallback((e) => {
-    setSearchTerm(e.target.value);
-  }, []);
-
   const handleBusinessChange = useCallback(
-    (e) => {
-      const biz = businesses.find((b) => String(b.id) === e.target.value);
+    (businessId) => {
+      const biz = businesses.find((business) => String(business.id) === String(businessId));
       if (biz) {
-        console.log(`🎯 [BusinessStats] Negocio seleccionado: ${biz.name}`);
+        console.log(`🎯 [BusinessStats] Empresa seleccionada: ${biz.name}`);
         setSelectedBusiness(biz);
         setExpandedSections({
           owner: true,
@@ -216,21 +244,95 @@ export default function BusinessStats() {
     }));
   }, []);
 
-  const clearSearch = useCallback(() => {
+  const clearFilters = useCallback(() => {
     setSearchTerm('');
+    setBusinessTypeFilter('all');
+    setMigrationStatusFilter('all');
+    setSubscriptionStatusFilter('all');
   }, []);
 
   // ─── Memorizados ──────────────────────────────────────────────
-  const filteredBusinesses = useMemo(() => {
-    if (!searchTerm.trim()) return businesses;
-    const term = searchTerm.toLowerCase().trim();
-    return businesses.filter(
-      (biz) =>
-        biz.name?.toLowerCase().includes(term) ||
-        biz.client_name?.toLowerCase().includes(term) ||
-        biz.schema_name?.toLowerCase().includes(term)
+  const businessTypeOptions = useMemo(() => {
+    const types = new Map();
+    businesses.forEach((business) => {
+      const label = String(business.business_type || '').trim();
+      const value = label.toLowerCase();
+      if (value && !types.has(value)) types.set(value, label);
+    });
+
+    return [
+      { value: 'all', label: 'Todos los tipos' },
+      ...Array.from(types, ([value, label]) => ({ value, label }))
+        .sort((a, b) => a.label.localeCompare(b.label, 'es')),
+    ];
+  }, [businesses]);
+
+  const migrationStatusOptions = [
+    { value: 'all', label: 'Todos los estados' },
+    { value: 'pending', label: 'Pendiente' },
+    { value: 'running', label: 'En progreso' },
+    { value: 'completed', label: 'Migrado' },
+    { value: 'failed', label: 'Error / rollback' },
+    { value: 'unavailable', label: 'No disponible' },
+  ];
+
+  const subscriptionStatusOptions = useMemo(() => {
+    const statuses = new Set(
+      businesses.map(business => business.subscription_status || 'no_subscription')
     );
-  }, [businesses, searchTerm]);
+    return [
+      { value: 'all', label: 'Todas las suscripciones' },
+      ...Array.from(statuses, value => ({
+        value,
+        label: SUBSCRIPTION_LABELS[value] || value,
+      })).sort((a, b) => a.label.localeCompare(b.label, 'es')),
+    ];
+  }, [businesses]);
+
+  const filteredBusinesses = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return businesses.filter((business) => {
+      const businessType = String(business.business_type || '').trim().toLowerCase();
+      const migrationStatus = business.migrationStatus?.status || 'unavailable';
+      const subscriptionStatus = business.subscription_status || 'no_subscription';
+      const matchesSearch = !term || [
+        business.name,
+        business.client_name,
+        business.client_email,
+        business.schema_name,
+        business.business_type,
+      ].some(value => String(value || '').toLowerCase().includes(term));
+
+      if (!matchesSearch) return false;
+      if (businessTypeFilter !== 'all' && businessType !== businessTypeFilter) return false;
+      if (migrationStatusFilter === 'failed'
+        ? !['failed', 'rolled_back'].includes(migrationStatus)
+        : migrationStatusFilter !== 'all' && migrationStatus !== migrationStatusFilter) {
+        return false;
+      }
+      if (subscriptionStatusFilter !== 'all'
+        && subscriptionStatus !== subscriptionStatusFilter) return false;
+      return true;
+    });
+  }, [
+    businesses,
+    searchTerm,
+    businessTypeFilter,
+    migrationStatusFilter,
+    subscriptionStatusFilter,
+  ]);
+
+  const hasActiveFilters = Boolean(searchTerm.trim())
+    || businessTypeFilter !== 'all'
+    || migrationStatusFilter !== 'all'
+    || subscriptionStatusFilter !== 'all';
+  const migrationStatusErrorCount = businesses.filter(
+    business => business.migrationStatus?.error
+  ).length;
+  const businessOptions = filteredBusinesses.map(business => ({
+    value: String(business.id),
+    label: `${business.name} - ${business.client_name}`,
+  }));
 
   useEffect(() => {
     if (searchTerm.trim()) {
@@ -317,8 +419,8 @@ export default function BusinessStats() {
   if (loading) {
     return (
       <PageTemplate
-        title="Estadísticas por negocio"
-        subtitle="Análisis detallado de rendimiento por negocio"
+        title="Estadísticas por empresa"
+        subtitle="Análisis detallado de rendimiento por empresa"
         theme="admin"
         loading={true}
       >
@@ -330,8 +432,8 @@ export default function BusinessStats() {
   if (error) {
     return (
       <PageTemplate
-        title="Estadísticas por negocio"
-        subtitle="Análisis detallado de rendimiento por negocio"
+        title="Estadísticas por empresa"
+        subtitle="Análisis detallado de rendimiento por empresa"
         error={error}
       >
         <div className="admin-error-content">
@@ -346,8 +448,8 @@ export default function BusinessStats() {
 
   return (
     <PageTemplate
-      title="Estadísticas por negocio"
-      subtitle="Análisis detallado de rendimiento por negocio"
+      title="Estadísticas por empresa"
+      subtitle="Análisis detallado de rendimiento por empresa"
       theme="admin"
       headerAction={
         <button
@@ -361,42 +463,96 @@ export default function BusinessStats() {
       }
     >
       <div className="business-stats-container">
-        {/* ─── Barra de búsqueda y selector ──────────────────── */}
-        <div className="business-stats-controls">
-          <div className="business-stats-search">
-            <FiSearch size={18} />
-            <input
+        <div className="business-stats-controls compact-page-toolbar reports-products-style-toolbar admin-business-stats-toolbar">
+          <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+            <span className="filter-toolbar-control-label">Buscar empresas</span>
+            <Input
               type="text"
-              placeholder="Buscar negocio por nombre, cliente o schema..."
               value={searchTerm}
-              onChange={handleSearch}
+              onChange={setSearchTerm}
+              placeholder="Nombre, cliente, correo o esquema..."
+              size="sm"
+              icon={<FiSearch size={15} />}
+              clearable
+              className="compact-page-search"
+              aria-label="Buscar por empresa, cliente, correo, tipo o esquema"
             />
-            {searchTerm && (
-              <button className="search-clear" onClick={clearSearch}>
-                <FiXCircle size={16} />
-              </button>
-            )}
           </div>
-
-          <div className="business-stats-selector-wrapper">
-            <label htmlFor="business-select">Negocio:</label>
-            <select
-              id="business-select"
-              value={selectedBusiness?.id || ''}
+          <span className="filter-toolbar-intro">Filtrar por:</span>
+          <div className="filter-toolbar-control reports-products-style-filter-control">
+            <span className="filter-toolbar-control-label">Tipo</span>
+            <CustomCombobox
+              forceDropup={false}
+              options={businessTypeOptions}
+              value={businessTypeFilter}
+              onChange={setBusinessTypeFilter}
+              placeholder="Todos los tipos"
+              ariaLabel="Tipo de empresa"
+              filterable={false}
+              size="sm"
+              className="compact-page-filter"
+            />
+          </div>
+          <div className="filter-toolbar-control reports-products-style-filter-control">
+            <span className="filter-toolbar-control-label">Migración</span>
+            <CustomCombobox
+              forceDropup={false}
+              options={migrationStatusOptions}
+              value={migrationStatusFilter}
+              onChange={setMigrationStatusFilter}
+              placeholder="Todos los estados"
+              ariaLabel="Estado de migración"
+              filterable={false}
+              size="sm"
+              className="compact-page-filter"
+            />
+          </div>
+          <div className="filter-toolbar-control reports-products-style-filter-control">
+            <span className="filter-toolbar-control-label">Suscripción</span>
+            <CustomCombobox
+              forceDropup={false}
+              options={subscriptionStatusOptions}
+              value={subscriptionStatusFilter}
+              onChange={setSubscriptionStatusFilter}
+              placeholder="Todas las suscripciones"
+              ariaLabel="Estado de suscripción"
+              filterable={false}
+              size="sm"
+              className="compact-page-filter"
+            />
+          </div>
+          <div className="filter-toolbar-control reports-products-style-filter-control business-stats-business-select">
+            <span className="filter-toolbar-control-label">Empresa seleccionada</span>
+            <CustomCombobox
+              forceDropup={false}
+              options={businessOptions}
+              value={selectedBusiness ? String(selectedBusiness.id) : ''}
               onChange={handleBusinessChange}
-            >
-              {filteredBusinesses.length > 0 ? (
-                filteredBusinesses.map((biz) => (
-                  <option key={biz.id} value={biz.id}>
-                    {biz.name} - {biz.client_name}
-                  </option>
-                ))
-              ) : (
-                <option value="">No hay negocios disponibles</option>
-              )}
-            </select>
+              placeholder={filteredBusinesses.length ? 'Seleccionar empresa' : 'Sin coincidencias'}
+              ariaLabel="Empresa para consultar estadísticas"
+              filterable
+              size="sm"
+              className="compact-page-filter"
+              disabled={!filteredBusinesses.length}
+            />
+          </div>
+          <div className="business-stats-toolbar-meta">
+            {hasActiveFilters && (
+              <IconTextButton variant="" size="sm" onClick={clearFilters}>
+                Limpiar
+              </IconTextButton>
+            )}
+            <span>{filteredBusinesses.length} {filteredBusinesses.length === 1 ? 'empresa' : 'empresas'}</span>
           </div>
         </div>
+        {migrationStatusErrorCount > 0 && (
+          <div className="business-stats-migration-warning" role="status">
+            <FiAlertCircle size={14} />
+            No se pudo consultar el estado de migración de {migrationStatusErrorCount}
+            {migrationStatusErrorCount === 1 ? ' empresa.' : ' empresas.'}
+            Se muestran como no disponibles.
+          </div>
+        )}
 
         {/* ─── Detalle del Negocio Seleccionado ───────────────── */}
         {selectedBusiness ? (
@@ -486,7 +642,7 @@ export default function BusinessStats() {
               >
                 <div className="section-header-left">
                   <FiUser size={18} />
-                  <h3>Dueño del Negocio</h3>
+                  <h3>Dueño de la empresa</h3>
                 </div>
                 <button className="section-toggle">
                   {expandedSections.owner ? <FiChevronDown size={18} /> : <FiChevronRight size={18} />}
@@ -520,7 +676,7 @@ export default function BusinessStats() {
               >
                 <div className="section-header-left">
                   <FiUsers size={18} />
-                  <h3>Usuarios del Negocio</h3>
+                  <h3>Usuarios de la empresa</h3>
                   <span className="section-badge">
                     {selectedBusiness.total_users || 0} total
                   </span>
@@ -569,7 +725,7 @@ export default function BusinessStats() {
                             <span>{user.email}</span>
                           </div>
                           <span className="business-user-role">
-                            {user.role_name || user.role_code || 'Sin rol'}
+                            {getRoleLabel(user.role_name || user.role_code, 'Sin rol')}
                           </span>
                           <span className={`business-user-status ${user.is_active ? 'active' : 'inactive'}`}>
                             {user.is_active ? 'Activo' : 'Inactivo'}
@@ -577,7 +733,7 @@ export default function BusinessStats() {
                         </div>
                       ))
                     ) : (
-                      <div className="business-users-empty">No hay usuarios registrados en este negocio.</div>
+                      <div className="business-users-empty">No hay usuarios registrados en esta empresa.</div>
                     )}
                   </div>
                 </div>
@@ -736,7 +892,7 @@ export default function BusinessStats() {
                   ) : (
                     <div className="business-empty-modules">
                       <FiPackage size={32} />
-                      <p>No hay módulos activos para este negocio</p>
+                      <p>No hay módulos activos para esta empresa</p>
                     </div>
                   )}
                 </div>
@@ -864,9 +1020,9 @@ export default function BusinessStats() {
           <div className="business-empty-state">
             <FiPackage size={48} color="#666" />
             <p>
-              {searchTerm.trim()
-                ? 'No hay negocios que coincidan con la búsqueda'
-                : 'No hay negocios disponibles'}
+              {hasActiveFilters
+                ? 'No hay empresas que coincidan con los filtros'
+                : 'No hay empresas disponibles'}
             </p>
           </div>
         )}

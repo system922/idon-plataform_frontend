@@ -1,6 +1,26 @@
 /* EmployeesManagePage.css - Solo estilos específicos de esta página */
 /* Los estilos de .product-modal-form, .form-grid, .modal-grid-2, .modal-grid-3, .full-width, .form-group, .currency-input, .error-text ya están en tu CSS global */
 
+/* ─── Filtros de la tabla ─── */
+.employees-manage-toolbar {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.employees-manage-toolbar .compact-page-search {
+  flex: 1 1 220px;
+  max-width: 320px;
+}
+
+.employees-manage-toolbar .compact-page-filter {
+  flex: 0 1 160px;
+  min-width: 140px;
+}
+
+.employees-manage-toolbar > .btn-group {
+  margin-left: auto;
+}
+
 /* ─── GRID DE 3 COLUMNAS PARA CARGO + DEPARTAMENTO + SALARIO ─── */
 .modal-grid-3 {
   display: grid;

@@ -53,11 +53,11 @@ export function buildSidebarAdmin() {
     },
     {
       moduleId: 'businesses',
-      name: 'Negocios',
+      name: 'Empresas',
       icon: 'fas fa-building',
       pages: [
         { pageId: 'requests', name: 'Solicitudes', route: '/admin/requests', icon: 'fas fa-inbox' },
-        { pageId: 'list', name: 'Lista de negocios', route: '/admin/businesses', icon: 'fas fa-list' }
+        { pageId: 'list', name: 'Lista de empresas', route: '/admin/businesses', icon: 'fas fa-list' }
       ]
     },
     {

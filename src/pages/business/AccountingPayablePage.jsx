@@ -7,10 +7,14 @@ import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import ReportPdfButton from '../../components/ReportPdfButton';
 import Table from '../../components/General/Table';
+import BranchFilter from '../../components/General/BranchFilter';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import SearchInput from '../../components/General/SearchInput';
 import { fetchWithAuth } from '../../config/api';
+import TreasuryPaymentSourceSelector from './treasury/TreasuryPaymentSourceSelector';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 import {
   Home, FileText, RefreshCw,
   Download,
@@ -138,7 +142,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
       <div className="form-row">
         <div className="form-group">
           <label>Proveedor *</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={supplierOptions}
             value={form.supplier_id}
             onChange={selectSupplier}
@@ -183,7 +187,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
         </div>
         <div className="form-group">
           <label>Tipo</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={typeOptions}
             value={form.type}
             onChange={value => set('type', value)}
@@ -246,21 +250,32 @@ function CreatePayableModal({ onClose, onSave, saving }) {
 }
 
 // ─── Modal de registro de pago ─────────────────────────────────────────────
-function PaymentModal({ payable, onClose, onSave, saving }) {
+function PaymentModal({ payable, branches, onClose, onSave, saving }) {
   const [form, setForm] = useState({
     payment_method: 'cash',
     amount: payable?.balance || 0,
     reference_number: '',
     payment_date: new Date().toISOString().split('T')[0]
   });
+  const [paymentSource, setPaymentSource] = useState({
+    scope: 'business',
+    branchId: '',
+    boxId: '',
+  });
+  const [sourceValid, setSourceValid] = useState(false);
+  const [idempotencyKey] = useState(
+    () => `ap-${payable?.id || 'payment'}-${Date.now()}-${Math.random().toString(36).slice(2)}`
+  );
   const [error, setError] = useState('');
-  const canSave = form.amount > 0 && form.amount <= (payable?.balance || 0);
+  const canSave = form.amount > 0 &&
+    form.amount <= (payable?.balance || 0) &&
+    sourceValid;
 
   const paymentMethodOptions = [
     { value: 'cash', label: 'Efectivo' },
     { value: 'card', label: 'Tarjeta' },
     { value: 'transfer', label: 'Transferencia' },
-    { value: 'check', label: 'Cheque' }
+    { value: 'other', label: 'Otro' }
   ];
 
   const handleSubmit = () => {
@@ -269,7 +284,15 @@ function PaymentModal({ payable, onClose, onSave, saving }) {
       return;
     }
     setError('');
-    onSave(form);
+    onSave({
+      ...form,
+      cash_central_box_id: paymentSource.boxId || null,
+      cash_central_scope: paymentSource.boxId ? paymentSource.scope : null,
+      branch_id: paymentSource.scope === 'branch' && paymentSource.branchId
+        ? Number(paymentSource.branchId)
+        : null,
+      idempotencyKey,
+    });
   };
 
   return (
@@ -313,11 +336,14 @@ function PaymentModal({ payable, onClose, onSave, saving }) {
           <span>Saldo pendiente:</span>
           <strong className="amount">{formatCurrency(payable?.balance || 0)}</strong>
         </div>
+        <p style={{ margin: '10px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
+          Selecciona si el pago sale de la caja BUSINESS o de una sucursal.
+        </p>
       </div>
 
       <div className="form-group">
         <label>Método de pago</label>
-        <CustomCombobox
+        <CustomCombobox forceDropup={false}
           options={paymentMethodOptions}
           value={form.payment_method}
           onChange={value => setForm({ ...form, payment_method: value })}
@@ -325,6 +351,16 @@ function PaymentModal({ payable, onClose, onSave, saving }) {
           filterable={false}
         />
       </div>
+
+      <TreasuryPaymentSourceSelector
+        branches={branches}
+        value={paymentSource}
+        onChange={setPaymentSource}
+        onValidityChange={setSourceValid}
+        paymentMethod={form.payment_method}
+        amount={form.amount}
+        disabled={saving}
+      />
 
       <div className="form-group">
         <label>Monto a pagar</label>
@@ -464,6 +500,16 @@ function DetailModal({ payable, onClose }) {
                 <div className="payment-amount">{formatCurrency(p.amount)}</div>
                 <div className="payment-method">{p.payment_method}</div>
                 {p.reference_number && <div className="payment-ref">{p.reference_number}</div>}
+                {p.central_movement_id && (
+                  <div className="payment-ref">Tesorería: {p.central_movement_id}</div>
+                )}
+                {p.cash_central_box_id && (
+                  <div className="payment-ref">
+                    Caja central: {p.cash_central_box_code || p.cash_central_box_id}
+                    {p.cash_central_box_name ? ` - ${p.cash_central_box_name}` : ''}
+                    {p.cash_central_scope === 'business' ? ' (BUSINESS)' : ''}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -475,35 +521,26 @@ function DetailModal({ payable, onClose }) {
 
 // ─── Componente principal ───────────────────────────────────────────────────
 export default function AccountingPayablePage() {
-  const { user } = useSession();
+  const { user, branches = [], selectedBusiness } = useSession();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
 
   // ─── Obtener businessId de forma robusta (igual que en RolesPage) ──────────
-  const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+  const getBusinessId = useCallback(
+    () => selectedBusiness?.id || user?.businessId || null,
+    [selectedBusiness?.id, user?.businessId]
+  );
 
   const businessId = getBusinessId();
 
   const [payables, setPayables] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('pending');
+  const [branchFilter, setBranchFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [summary, setSummary] = useState(null);
@@ -527,8 +564,7 @@ export default function AccountingPayablePage() {
       let url = `/accounting-payable/payable?page=${currentPage}&limit=15&status=${statusFilter}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
       if (typeFilter !== 'all') url += `&type=${typeFilter}`;
-      url += `&businessId=${businessId}`;
-      
+      url += `&branch_id=${encodeURIComponent(branchFilter)}`;
       const response = await fetchWithAuth(url);
       const data = await response.json();
       
@@ -549,7 +585,7 @@ export default function AccountingPayablePage() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [businessId, currentPage, statusFilter, typeFilter, search]);
+  }, [businessId, currentPage, statusFilter, typeFilter, search, branchFilter]);
 
   // ─── useEffect con carga inicial ──────────────────────────────────────────
   useEffect(() => {
@@ -571,6 +607,7 @@ export default function AccountingPayablePage() {
     setStatusFilter('pending'); 
     setTypeFilter('all'); 
     setSearch(''); 
+    setBranchFilter('all');
     setCurrentPage(1); 
     await alert.success('Filtros restablecidos');
     loadPayables();
@@ -581,10 +618,11 @@ export default function AccountingPayablePage() {
     try {
       const res = await fetchWithAuth('/accounting-payable/payable', { 
         method: 'POST', 
-        body: JSON.stringify({ ...form, businessId }) 
+        body: JSON.stringify(form)
       });
       const data = await res.json();
       if (data.success) {
+        setSaving(false);
         await alert.success('Cuenta creada exitosamente');
         setShowCreateModal(false);
         loadPayables();
@@ -603,11 +641,17 @@ export default function AccountingPayablePage() {
     try {
       const res = await fetchWithAuth(`/accounting-payable/payable/${selectedPayable.id}/register-payment`, { 
         method: 'POST', 
-        body: JSON.stringify({ ...paymentData, businessId }) 
+        body: JSON.stringify(paymentData)
       });
       const data = await res.json();
       if (data.success) {
-        await alert.success('Pago registrado exitosamente');
+        setSaving(false);
+        const centralMovementId = data.data?.centralMovementId;
+        if (centralMovementId) {
+          await alert.success(`Pago registrado en Tesorería (movimiento ${centralMovementId}).`);
+        } else {
+          await alert.warning('El pago se registró, pero no quedó vinculado a un movimiento de caja central.');
+        }
         setShowPaymentModal(false);
         setSelectedPayable(null);
         loadPayables();
@@ -639,12 +683,13 @@ export default function AccountingPayablePage() {
 
     setSaving(true);
     try {
-      const res = await fetchWithAuth(`/accounting-payable/payable/${payable.id}?businessId=${businessId}`, { 
+      const res = await fetchWithAuth(`/accounting-payable/payable/${payable.id}`, {
         method: 'DELETE' 
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al eliminar');
       
+      setSaving(false);
       await alert.success('Cuenta eliminada correctamente');
       loadPayables();
     } catch (err) {
@@ -976,68 +1021,137 @@ export default function AccountingPayablePage() {
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
-    <div className="users-toolbar">
-      <CustomCombobox
-        options={[
-          { value: 'pending', label: 'Pendientes' },
-          { value: 'overdue', label: 'Vencidas' },
-          { value: 'paid', label: 'Pagadas' },
-          { value: 'all', label: 'Todas' }
-        ]}
-        value={statusFilter}
-        onChange={setStatusFilter}
-        placeholder="Filtrar por estado"
-        filterable={false}
-        forceDropup={false}
-        className="combobox-compact"
-      />
-      <CustomCombobox
-        options={[
-          { value: 'all', label: 'Todos los tipos' },
-          { value: 'purchase', label: 'Compras' },
-          { value: 'service', label: 'Servicios' },
-          { value: 'rent', label: 'Alquiler' },
-          { value: 'tax', label: 'Impuestos' },
-          { value: 'utility', label: 'Servicios básicos' },
-          { value: 'other', label: 'Otros' }
-        ]}
-        value={typeFilter}
-        onChange={setTypeFilter}
-        placeholder="Filtrar por tipo"
-        filterable={false}
-        className="combobox-compact"
-      />
-      <IconTextButton
-        variant=""
-        size="md"
-        icon={<RefreshCw size={14} />}
-        onClick={handleResetFilters}
+    <div
+      className={`compact-page-toolbar accounting-toolbar accounting-toolbar-v5 accounting-toolbar-payable${branches.length > 1 ? ' accounting-toolbar-has-branch' : ''}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'nowrap',
+        gridTemplate: 'none',
+        alignItems: 'flex-end',
+        justifyContent: 'flex-start',
+        gap: '8px',
+        width: '100%',
+      }}
+    >
+      <div
+        className="compact-page-search-control filter-toolbar-control accounting-toolbar-search"
+        style={{ flex: '0 1 590px', width: '590px', maxWidth: '590px', minWidth: '180px' }}
       >
-        Limpiar
-      </IconTextButton>
-      <ButtonGroup>
-        <IconTextButton
-          variant="primary"
-          size="md"
-          icon={<Plus size={14} />}
-          onClick={() => setShowCreateModal(true)}
+        <span className="filter-toolbar-control-label">Buscar cuentas por pagar</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por proveedor..."
+          size="sm"
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span
+        className="filter-toolbar-intro accounting-toolbar-intro"
+        style={{ flex: '0 0 auto', alignSelf: 'flex-end', marginBottom: '7px' }}
+      >
+        Filtrar por:
+      </span>
+      {branches.length > 1 && (
+        <div
+          className="filter-toolbar-control accounting-toolbar-control accounting-toolbar-branch"
+          style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
         >
-          Nueva Cuenta
-        </IconTextButton>
-        <IconTextButton
-          variant="success"
-          size="md"
-          icon={<Download size={14} />}
-          onClick={handleExportXLSX}
-          disabled={exporting || !payables.length}
-          loading={exporting}
-        >
-          Excel
-        </IconTextButton>
-        <ReportPdfButton customConfig={pdfConfig} />
-      </ButtonGroup>
+          <span className="filter-toolbar-control-label">Sucursal</span>
+          <BranchFilter
+            value={branchFilter}
+            onChange={value => {
+              setCurrentPage(1);
+              setBranchFilter(value);
+            }}
+            className="combobox-compact compact-page-filter"
+          />
+        </div>
+      )}
+      <div
+        className="filter-toolbar-control accounting-toolbar-control accounting-toolbar-status"
+        style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
+      >
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox forceDropup={false}
+          options={[
+            { value: 'pending', label: 'Pendientes' },
+            { value: 'overdue', label: 'Vencidas' },
+            { value: 'paid', label: 'Pagadas' },
+            { value: 'all', label: 'Todas' }
+          ]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Filtrar por estado"
+          filterable={false}
+          size="sm"
+          className="combobox-compact compact-page-filter"
+        />
+      </div>
+      <div
+        className="filter-toolbar-control accounting-toolbar-control accounting-toolbar-type"
+        style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
+      >
+        <span className="filter-toolbar-control-label">Tipo</span>
+        <CustomCombobox forceDropup={false}
+          options={[
+            { value: 'all', label: 'Todos los tipos' },
+            { value: 'purchase', label: 'Compras' },
+            { value: 'service', label: 'Servicios' },
+            { value: 'rent', label: 'Alquiler' },
+            { value: 'tax', label: 'Impuestos' },
+            { value: 'utility', label: 'Servicios básicos' },
+            { value: 'other', label: 'Otros' }
+          ]}
+          value={typeFilter}
+          onChange={setTypeFilter}
+          placeholder="Filtrar por tipo"
+          filterable={false}
+          size="sm"
+          className="combobox-compact compact-page-filter"
+        />
+      </div>
+      <div
+        className="accounting-toolbar-actions"
+        style={{ display: 'flex', flex: '0 0 auto', alignItems: 'flex-end', gap: '8px', marginLeft: 'auto', width: 'auto' }}
+      >
+        {(search || statusFilter !== 'pending' || branchFilter !== 'all' || typeFilter !== 'all') && (
+          <IconTextButton
+            variant=""
+            size="sm"
+            icon={<RefreshCw size={14} />}
+            onClick={handleResetFilters}
+          >
+            Limpiar
+          </IconTextButton>
+        )}
+        <ButtonGroup>
+          <IconTextButton
+            variant="primary"
+            size="sm"
+            icon={<Plus size={14} />}
+            onClick={() => setShowCreateModal(true)}
+          >
+            Nueva Cuenta
+          </IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<Download size={14} />}
+            onClick={handleExportXLSX}
+            disabled={exporting || !payables.length}
+            loading={exporting}
+          >
+            Excel
+          </IconTextButton>
+          <ReportPdfButton customConfig={pdfConfig} />
+        </ButtonGroup>
+      </div>
     </div>
-  ), [search, statusFilter, typeFilter, payables, exporting, pdfConfig]);
+  ), [search, statusFilter, branchFilter, typeFilter, payables, exporting, pdfConfig, branches]);
 
   // ─── Botón de refrescar ──────────────────────────────────────────────────
   const refreshButton = useMemo(() => (
@@ -1083,6 +1197,7 @@ export default function AccountingPayablePage() {
       loadingContent={<ReportLoadingSkeleton kpiCount={3} variant="table" />}
       error={error}
       onRetry={loadPayables}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <section className="rd-kpi-strip rd-kpi-strip-3 payable-kpi-strip" aria-label="Resumen de cuentas por pagar">
@@ -1103,7 +1218,8 @@ export default function AccountingPayablePage() {
         title="Cuentas por Pagar"
         subtitle={`${payables.length} ${payables.length === 1 ? 'obligación' : 'obligaciones'}`}
         toolbar={toolbar}
-        searchable={true}
+        searchable={false}
+        className="compact-page-table"
         searchPlaceholder='Buscar por proveedor'
         pagination={true}
         itemsPerPage={itemsPerPage}
@@ -1111,14 +1227,14 @@ export default function AccountingPayablePage() {
         onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
         loading={loading}
         emptyMessage={
-          search || statusFilter !== 'pending' || typeFilter !== 'all'
+          search || statusFilter !== 'pending' || branchFilter !== 'all' || typeFilter !== 'all'
             ? 'No hay cuentas que coincidan con los filtros aplicados'
             : 'No hay cuentas por pagar registradas'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact={true}
         footer={tableFooter}
       />
 
@@ -1134,6 +1250,7 @@ export default function AccountingPayablePage() {
       {showPaymentModal && selectedPayable && (
         <PaymentModal 
           payable={selectedPayable} 
+          branches={branches}
           onClose={() => { 
             setShowPaymentModal(false); 
             setSelectedPayable(null); 

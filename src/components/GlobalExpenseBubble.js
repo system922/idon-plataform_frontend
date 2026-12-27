@@ -1,26 +1,29 @@
 // src/components/GlobalExpenseBubble.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import ReactDOM from 'react-dom';
+import { useLocation } from 'react-router-dom';
 import { useDrawer } from '../context/DrawerContext';
 import { useSession } from '../context/SessionContext';
 import { api } from '../config/api';
+import Input from './General/Input';
+import CustomCombobox from './General/CustomCombobox';
+import { ButtonGroup, IconButton, IconTextButton } from './General/Button';
 import { 
   FiAlertCircle, FiRefreshCw, 
   FiX, FiDollarSign 
 } from 'react-icons/fi';
 import { usePrinterService } from '../services/usePrinterService';
-
-// ─── Helper para obtener fecha actual en Ecuador ────────────────────────────
-function getTodayDateInEcuador() {
-  const TZ = 'America/Guayaquil';
-  const now = new Date();
-  return now.toLocaleDateString('en-CA', { timeZone: TZ });
-}
+import { usePrintPermission } from '../hooks/usePrintPermission';
+import { formatCentsInput } from '../utils/amountInput';
 
 function GlobalExpenseBubble() {
-  const { user } = useSession();
+  const { activeCashSession } = useSession();
+  const location = useLocation();
+  const canManageCashRegisterPrint = usePrintPermission('pos', 'pos.cash_register', 'update');
+  const canOpenCashDrawer = location.pathname === '/app/pos/pos.cash_register' &&
+    canManageCashRegisterPrint;
   const { pendingExpense, clearExpense } = useDrawer();
-  const { openCashDrawer } = usePrinterService();
+  const { openCashDrawer } = usePrinterService({ enabled: canOpenCashDrawer });
   const [expanded, setExpanded] = useState(false);
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
@@ -30,6 +33,105 @@ function GlobalExpenseBubble() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState(false);
+  const [anchor, setAnchor] = useState(null);
+  const amountInputRef = useRef(null);
+  const bubbleRef = useRef(null);
+  const dragRef = useRef(null);
+  const draggedRef = useRef(false);
+
+  const handlePointerDown = (event) => {
+    if (event.button !== 0 || !bubbleRef.current) return;
+    if (expanded && !event.target.closest('.bubble-header')) return;
+    if (event.target.closest('button, input, select, textarea')) return;
+
+    const rect = bubbleRef.current.getBoundingClientRect();
+    draggedRef.current = false;
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: rect.left,
+      top: rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+    };
+    bubbleRef.current.setPointerCapture(event.pointerId);
+  };
+
+  const handlePointerMove = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+
+    const deltaX = event.clientX - drag.startX;
+    const deltaY = event.clientY - drag.startY;
+    if (!drag.moved && Math.hypot(deltaX, deltaY) < 5) return;
+    drag.moved = true;
+
+    const left = Math.min(
+      Math.max(0, window.innerWidth - drag.width),
+      Math.max(0, drag.left + deltaX)
+    );
+    const top = Math.min(
+      Math.max(0, window.innerHeight - drag.height),
+      Math.max(0, drag.top + deltaY)
+    );
+    setAnchor({
+      right: Math.max(0, window.innerWidth - left - drag.width),
+      bottom: Math.max(0, window.innerHeight - top - drag.height),
+    });
+  };
+
+  const handlePointerEnd = (event) => {
+    const drag = dragRef.current;
+    if (!drag || drag.pointerId !== event.pointerId) return;
+    draggedRef.current = drag.moved;
+    dragRef.current = null;
+  };
+
+  const openBubble = () => {
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+    setExpanded(true);
+  };
+
+  const toggleBubble = () => {
+    if (draggedRef.current) {
+      draggedRef.current = false;
+      return;
+    }
+    setExpanded(false);
+  };
+
+  const bubbleStyle = anchor
+    ? { right: `${anchor.right}px`, bottom: `${anchor.bottom}px` }
+    : undefined;
+
+  useLayoutEffect(() => {
+    const input = amountInputRef.current;
+    if (input && document.activeElement === input) {
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
+  }, [amount]);
+
+  useEffect(() => {
+    const keepBubbleInViewport = () => {
+      const rect = bubbleRef.current?.getBoundingClientRect();
+      if (!rect) return;
+
+      const left = Math.min(Math.max(0, window.innerWidth - rect.width), Math.max(0, rect.left));
+      const top = Math.min(Math.max(0, window.innerHeight - rect.height), Math.max(0, rect.top));
+      setAnchor({
+        right: Math.max(0, window.innerWidth - left - rect.width),
+        bottom: Math.max(0, window.innerHeight - top - rect.height),
+      });
+    };
+
+    window.addEventListener('resize', keepBubbleInViewport);
+    return () => window.removeEventListener('resize', keepBubbleInViewport);
+  }, []);
 
   useEffect(() => {
     if (pendingExpense) {
@@ -45,7 +147,7 @@ function GlobalExpenseBubble() {
       const data = response.data || [];
       setCategories(data);
       if (data.length > 0 && !categoryId) {
-        setCategoryId(data[0].id);
+        setCategoryId(String(data[0].id));
       }
     } catch (err) {
       console.error('Error cargando categorías:', err);
@@ -57,14 +159,21 @@ function GlobalExpenseBubble() {
 
   const handleSave = async (e) => {
     e.preventDefault();
-    
-    // Validaciones
-    if (!amount || isNaN(parseFloat(amount)) || parseFloat(amount) <= 0) {
+    const parsedAmount = Number(amount);
+    if (!amount || !Number.isFinite(parsedAmount) || parsedAmount <= 0) {
       setError('Ingresa un monto válido mayor a 0');
       return;
     }
     if (!categoryId) {
       setError('Selecciona una categoría');
+      return;
+    }
+    const cashSessionId = pendingExpense?.cashSessionId ??
+      activeCashSession?.session_id ??
+      activeCashSession?.id ??
+      activeCashSession?.cash_session_id;
+    if (!cashSessionId || !pendingExpense?.authorizationMovementId) {
+      setError('No se encontró la autorización de retiro vinculada a esta caja. Contacta al administrador.');
       return;
     }
 
@@ -74,24 +183,25 @@ function GlobalExpenseBubble() {
 
     try {
       const payload = {
-        amount: parseFloat(amount),
+        action: 'purchase_expense',
+        amount: parsedAmount,
         description: `Retiro/egreso para compras${reason ? ': ' + reason : ''}`,
-        reference: reason || null,
         category_id: categoryId,
-        created_by: user?.id || pendingExpense?.userId || null,
-        date: getTodayDateInEcuador()
+        session_id: cashSessionId,
+        authorization_movement_id: pendingExpense.authorizationMovementId,
       };
 
-      const response = await api.post('/expenses', payload);
+      const response = await api.post('/pos/cash-register/drawer-action', payload);
 
       if (response.data) {
         setSuccess(true);
         
-        // Abrir cajón
-        try {
-          await openCashDrawer();
-        } catch (drawerError) {
-          console.warn('Error abriendo cajón:', drawerError);
+        if (canOpenCashDrawer) {
+          try {
+            await openCashDrawer();
+          } catch (drawerError) {
+            console.warn('Error abriendo cajón:', drawerError);
+          }
         }
 
         // Limpiar estado después de un momento
@@ -116,7 +226,31 @@ function GlobalExpenseBubble() {
     }
   };
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
+    const cashSessionId = pendingExpense?.cashSessionId ??
+      activeCashSession?.session_id ??
+      activeCashSession?.id ??
+      activeCashSession?.cash_session_id;
+    if (!cashSessionId || !pendingExpense?.authorizationMovementId) {
+      setError('No se encontró la autorización pendiente de este retiro.');
+      return;
+    }
+
+    setSaving(true);
+    setError('');
+    try {
+      await api.post('/pos/cash-register/drawer-action', {
+        action: 'cancel_purchase',
+        session_id: cashSessionId,
+        authorization_movement_id: pendingExpense.authorizationMovementId,
+        description: 'Retiro cancelado; no se registró gasto',
+      });
+    } catch (err) {
+      const errorMsg = err?.response?.data?.error || err.message || 'Error cancelando el retiro pendiente';
+      setError(errorMsg);
+      setSaving(false);
+      return;
+    }
     setExpanded(false);
     setAmount('');
     setReason('');
@@ -124,6 +258,7 @@ function GlobalExpenseBubble() {
     setError('');
     setSuccess(false);
     clearExpense();
+    setSaving(false);
   };
 
   // Si no hay gasto pendiente, no mostrar nada
@@ -133,8 +268,27 @@ function GlobalExpenseBubble() {
   if (!expanded) {
     return ReactDOM.createPortal(
       <div
+        ref={bubbleRef}
         className="global-expense-bubble collapsed"
-        onClick={() => setExpanded(true)}
+        style={bubbleStyle}
+        role="button"
+        tabIndex={0}
+        aria-label="Arrastra para mover o activa para registrar gasto"
+        title="Arrastra para mover"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerEnd}
+        onPointerCancel={() => {
+          dragRef.current = null;
+          draggedRef.current = false;
+        }}
+        onClick={openBubble}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') {
+            event.preventDefault();
+            openBubble();
+          }
+        }}
       >
         <FiAlertCircle size={22} className="bubble-icon" />
         <span className="bubble-text">Registrar gasto</span>
@@ -145,53 +299,72 @@ function GlobalExpenseBubble() {
 
   // Estado expandido (formulario)
   return ReactDOM.createPortal(
-    <div className="global-expense-bubble expanded">
+    <div
+      ref={bubbleRef}
+      className="global-expense-bubble expanded"
+      style={bubbleStyle}
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+      onPointerUp={handlePointerEnd}
+      onPointerCancel={() => {
+        dragRef.current = null;
+        draggedRef.current = false;
+      }}
+    >
       {/* Header */}
-      <div className="bubble-header" onClick={() => setExpanded(false)}>
-        <FiDollarSign size={18} className="header-icon" />
-        <span className="header-title">Registra lo gastado al regresar</span>
-        <FiX size={18} className="header-close" />
+      <div className="bubble-header" onClick={toggleBubble}>
+        <span className="header-title">REGISTRO DE GASTO</span>
+        <IconButton
+          variant=""
+          ghost
+          size="md"
+          className="header-close"
+          icon={<FiX size={18} />}
+          ariaLabel="Minimizar formulario"
+          onClick={(event) => {
+            event.stopPropagation();
+            setExpanded(false);
+          }}
+        />
       </div>
 
       {/* Formulario */}
       <form onSubmit={handleSave} className="bubble-form">
         {/* Monto */}
         <div className="form-group">
-          <label htmlFor="expense-amount">Monto gastado *</label>
-          <div className="input-wrapper">
-            <span className="input-prefix">$</span>
-            <input
-              id="expense-amount"
-              type="number"
-              min="0.01"
-              step="0.01"
-              placeholder="0.00"
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              disabled={saving}
-              className="form-input"
-            />
-          </div>
+          <Input
+            ref={amountInputRef}
+            id="expense-amount"
+            label="Monto gastado"
+            type="money"
+            inputMode="decimal"
+            placeholder="0.00"
+            value={amount}
+            onChange={(value) => setAmount(formatCentsInput(value))}
+            disabled={saving}
+            required
+            size="sm"
+            icon={<span aria-hidden="true">$</span>}
+          />
         </div>
 
         {/* Categoría */}
         <div className="form-group">
-          <label htmlFor="expense-category">Tipo de gasto *</label>
-          <select
-            id="expense-category"
+          <label className="bubble-field-label">Tipo de gasto *</label>
+          <CustomCombobox
+            ariaLabel="Tipo de gasto"
+            options={categories.map((category) => ({
+              value: String(category.id),
+              label: category.icon ? `${category.icon} ${category.name}` : category.name,
+              searchText: category.name,
+            }))}
             value={categoryId}
-            onChange={(e) => setCategoryId(e.target.value)}
+            onChange={setCategoryId}
+            placeholder="Selecciona una categoría"
+            forceDropup={false}
+            size="sm"
             disabled={saving || loadingCategories}
-            className="form-select"
-          >
-            <option value="" disabled>Selecciona una categoría</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.id}>
-                {cat.icon && <span className="category-icon">{cat.icon}</span>}
-                {cat.name}
-              </option>
-            ))}
-          </select>
+          />
           {loadingCategories && (
             <div className="loading-categories">
               <FiRefreshCw size={12} className="spinning" />
@@ -202,15 +375,16 @@ function GlobalExpenseBubble() {
 
         {/* Comentario */}
         <div className="form-group">
-          <label htmlFor="expense-reason">Comentario (opcional)</label>
-          <textarea
+          <Input
             id="expense-reason"
+            label="Comentario (opcional)"
+            type="textarea"
             placeholder="Ej: Compra de insumos para la cocina"
             value={reason}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={setReason}
             disabled={saving}
             rows={2}
-            className="form-textarea"
+            size="sm"
           />
         </div>
 
@@ -229,30 +403,18 @@ function GlobalExpenseBubble() {
         )}
 
         {/* Botones */}
-        <div className="bubble-actions">
-          <button
-            type="button"
-            onClick={handleCancel}
-            disabled={saving}
-            className="btn-cancel"
-          >
-            Cancelar
-          </button>
-          <button
+        <ButtonGroup className="bubble-actions">
+          <IconTextButton
             type="submit"
+            variant="success"
+            size="sm"
+            icon={saving ? null : <FiDollarSign size={14} />}
+            loading={saving}
             disabled={saving || !amount || !categoryId}
-            className={`btn-submit ${amount && categoryId ? 'active' : ''}`}
           >
-            {saving ? (
-              <>
-                <FiRefreshCw size={14} className="spinning" />
-                Guardando...
-              </>
-            ) : (
-              'Guardar Gasto'
-            )}
-          </button>
-        </div>
+            {saving ? 'Guardando...' : 'Registrar'}
+          </IconTextButton>
+        </ButtonGroup>
       </form>
     </div>,
     document.body

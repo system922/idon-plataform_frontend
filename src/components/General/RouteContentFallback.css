@@ -1,0 +1,72 @@
+.route-content-fallback {
+  display: grid;
+  gap: 18px;
+  width: 100%;
+  min-height: 260px;
+  padding: clamp(16px, 3vw, 28px);
+}
+
+.route-content-fallback__heading,
+.route-content-fallback__summary span,
+.route-content-fallback__panel span {
+  border-radius: 8px;
+  background: linear-gradient(90deg, #e8edf3 25%, #f5f7fa 50%, #e8edf3 75%);
+  background-size: 200% 100%;
+  animation: route-content-shimmer 1.4s ease-in-out infinite;
+}
+
+.route-content-fallback__heading {
+  width: min(280px, 60%);
+  height: 28px;
+}
+
+.route-content-fallback__summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.route-content-fallback__summary span {
+  height: 84px;
+}
+
+.route-content-fallback__panel {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border: 1px solid #e8edf3;
+  border-radius: 12px;
+  background: #fff;
+}
+
+.route-content-fallback__panel span {
+  height: 16px;
+}
+
+.route-content-fallback__panel span:nth-child(odd) {
+  width: 88%;
+}
+
+@keyframes route-content-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (max-width: 600px) {
+  .route-content-fallback__summary {
+    grid-template-columns: 1fr;
+  }
+
+  .route-content-fallback__summary span {
+    height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-content-fallback__heading,
+  .route-content-fallback__summary span,
+  .route-content-fallback__panel span {
+    animation: none;
+  }
+}

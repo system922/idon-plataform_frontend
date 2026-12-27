@@ -1,0 +1,781 @@
+.component-entry-grid {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) repeat(4, minmax(88px, 1fr)) max-content;
+  align-items: start;
+  gap: 12px;
+}
+
+.component-entry-grid > * {
+  min-width: 0;
+}
+
+.component-entry-grid .form-group > label {
+  display: flex;
+  align-items: flex-end;
+  min-height: 2.5em;
+  line-height: 1.2;
+}
+
+.component-entry-grid .custom-combobox,
+.component-entry-grid .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.component-conversion-hint {
+  display: block;
+  color: var(--text-muted);
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.component-entry-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px;
+  padding-top: calc(2.5em + 8px);
+}
+
+.production-entry-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 20px;
+}
+
+.production-entry-grid > .form-group {
+  min-width: 0;
+}
+
+.production-entry-grid .custom-combobox,
+.production-entry-grid .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.production-entry-grid small {
+  display: block;
+  margin-top: 8px;
+}
+
+@media (max-width: 760px) {
+  .component-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .component-material-field,
+  .component-entry-actions {
+    grid-column: 1 / -1;
+  }
+
+  .component-entry-actions {
+    justify-content: flex-end;
+    padding-top: 0;
+  }
+
+  .production-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .component-entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .component-entry-actions {
+    justify-content: flex-start;
+  }
+
+  .production-entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.inventory-recipes-table .table-controls-left {
+  display: none;
+}
+
+.inventory-recipes-table .table-controls-right,
+.inventory-recipes-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.inventory-recipes-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+.inventory-recipes-toolbar {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.3fr) max-content minmax(160px, 0.8fr) max-content max-content;
+  align-items: end;
+  justify-content: end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.inventory-recipes-filter-control,
+.inventory-recipes-search,
+.inventory-recipes-status-filter {
+  width: 100%;
+  min-width: 0;
+}
+
+.inventory-recipes-search .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.inventory-recipes-search .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.inventory-recipes-toolbar-actions {
+  grid-column: -2 / -1;
+  align-self: end;
+  white-space: nowrap;
+}
+
+.inventory-recipes-toolbar-actions .btn-group {
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .inventory-recipes-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .inventory-recipes-toolbar > .inventory-recipes-search-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .inventory-recipes-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .inventory-recipes-search-control {
+    grid-column: auto;
+  }
+
+  .inventory-recipes-toolbar-actions {
+    justify-self: end;
+    white-space: normal;
+  }
+
+  .inventory-recipes-toolbar-actions .btn-group {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .inventory-recipes-clear-filters {
+    justify-self: end;
+  }
+}
+
+.raw-materials-manager-modal .modal-header,
+.raw-material-form-modal .modal-header,
+.raw-material-adjustment-modal .modal-header,
+.composite-material-form-modal .modal-header,
+.recipe-config-modal .modal-header,
+.production-modal .modal-header,
+.ingredients-management-modal .modal-header,
+.recipe-tree-modal .modal-header {
+  padding: 10px 16px !important;
+}
+
+.production-modal .modal-header h2,
+.ingredients-management-modal .modal-header h2,
+.recipe-tree-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.raw-materials-manager-modal .modal-body,
+.raw-material-form-modal .modal-body,
+.raw-material-adjustment-modal .modal-body,
+.composite-material-form-modal .modal-body,
+.recipe-config-modal .modal-body,
+.production-modal .modal-body,
+.ingredients-management-modal .modal-body,
+.recipe-tree-modal .modal-body {
+  padding: 10px 16px !important;
+}
+
+.raw-materials-manager-modal .modal-footer,
+.raw-material-form-modal .modal-footer,
+.raw-material-adjustment-modal .modal-footer,
+.composite-material-form-modal .modal-footer,
+.recipe-config-modal .modal-footer,
+.production-modal .modal-footer,
+.ingredients-management-modal .modal-footer,
+.recipe-tree-modal .modal-footer {
+  padding: 10px 16px !important;
+}
+
+.raw-materials-manager-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.raw-materials-manager-toolbar .users-search-input {
+  width: 100%;
+  min-width: 0;
+}
+
+.raw-materials-manager-toolbar .btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.raw-materials-manager-modal .table-header {
+  padding: 12px 14px;
+}
+
+.raw-materials-manager-modal .table-controls {
+  padding: 8px 14px;
+}
+
+.raw-material-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.5fr);
+  gap: 8px;
+}
+
+.raw-material-form-modal .form-group,
+.raw-material-adjustment-modal .form-group,
+.composite-material-form-modal .form-group,
+.recipe-config-modal .form-group,
+.production-modal .form-group,
+.ingredients-management-modal .form-group {
+  gap: 4px;
+  min-width: 0;
+}
+
+.raw-material-form-modal .form-group > label,
+.raw-material-adjustment-modal .form-group > label,
+.composite-material-form-modal .form-group > label,
+.recipe-config-modal .form-group > label,
+.production-modal .form-group > label,
+.ingredients-management-modal .form-group > label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.raw-material-form-modal .input-wrapper,
+.raw-material-adjustment-modal .input-wrapper,
+.composite-material-form-modal .input-wrapper,
+.recipe-config-modal .input-wrapper,
+.production-modal .input-wrapper,
+.ingredients-management-modal .input-wrapper {
+  height: 32px;
+  min-height: 32px;
+}
+
+.raw-material-form-modal .raw-material-description-input .input-wrapper,
+.raw-material-adjustment-modal .raw-material-adjustment-reason .input-wrapper,
+.composite-material-form-modal .composite-material-description-input .input-wrapper,
+.composite-material-form-modal .composite-recipe-description-input .input-wrapper,
+.recipe-config-modal .recipe-config-description-input .input-wrapper {
+  height: auto;
+  min-height: 44px;
+}
+
+.raw-material-form-modal .raw-material-description-input .input-field,
+.raw-material-adjustment-modal .raw-material-adjustment-reason .input-field,
+.composite-material-form-modal .composite-material-description-input .input-field,
+.composite-material-form-modal .composite-recipe-description-input .input-field,
+.recipe-config-modal .recipe-config-description-input .input-field {
+  box-sizing: border-box;
+  min-height: 42px;
+  padding: 6px 8px;
+  resize: vertical;
+}
+
+.recipe-config-modal .form-row {
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.raw-material-adjustment-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.raw-material-adjustment-modal .form-row {
+  gap: 8px;
+}
+
+.production-modal .production-entry-grid {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 12px;
+}
+
+.production-modal .production-entry-grid .form-group > label {
+  font-size: 12px;
+}
+
+.production-modal .production-entry-grid small {
+  margin-top: 3px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.production-guidance {
+  display: block;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.ingredients-management-modal .ingredient-form {
+  margin-bottom: 12px !important;
+}
+
+.ingredients-management-modal .component-entry-grid {
+  grid-template-columns:
+    minmax(180px, 2fr) minmax(90px, 1fr) minmax(130px, 1.3fr)
+    minmax(140px, 1.3fr) minmax(130px, 1.2fr) max-content;
+  align-items: start;
+  gap: 8px;
+}
+
+.ingredients-management-modal .component-entry-grid .form-group > label {
+  min-height: 0;
+  align-items: flex-start;
+  font-size: 12px;
+}
+
+.ingredients-management-modal .component-entry-actions {
+  align-items: flex-end;
+  align-self: start;
+  gap: 4px;
+  padding-top: 32px;
+}
+
+.ingredients-management-modal .ingredients-row-actions {
+  flex-wrap: nowrap;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.ingredients-management-modal .ingredients-row-actions .btn {
+  padding: 4px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.ingredients-management-modal .component-conversion-hint {
+  margin-top: 2px;
+  font-size: 10px;
+}
+
+.ingredient-form-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.ingredients-table {
+  width: 100%;
+  font-size: 12px !important;
+}
+
+.ingredients-table th,
+.ingredients-table td {
+  padding: 6px 8px !important;
+}
+
+.ingredients-table th:last-child,
+.ingredients-table td:last-child {
+  width: 190px;
+  min-width: 190px;
+}
+
+.ingredients-empty-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  font-size: 12px;
+  text-align: center;
+}
+
+.ingredients-total-summary {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.recipe-tree-node {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.recipe-tree-product {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.recipe-tree-description {
+  margin-left: 6px;
+  font-size: 11px;
+}
+
+.recipe-tree-total-cost {
+  margin-left: auto;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.recipe-tree-yield {
+  padding: 2px 6px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.recipe-tree-children {
+  margin-top: 2px;
+}
+
+.recipe-tree-component {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 16px;
+  padding: 3px 8px;
+  border-radius: var(--radius-standard);
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+.recipe-tree-quantity,
+.recipe-tree-component-cost {
+  font-size: 11px;
+}
+
+.recipe-tree-component-cost {
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.recipe-tree-code {
+  padding: 0 5px;
+  font-size: 10px;
+}
+
+.recipe-tree-subtotal {
+  display: flex;
+  justify-content: flex-end;
+  margin-left: 16px;
+  padding: 3px 8px;
+  font-size: 11px;
+}
+
+.raw-material-adjustment-modal .raw-material-warehouse-stock-summary {
+  gap: 2px;
+}
+
+.raw-material-warehouse-stock-summary > strong {
+  font-size: 13px;
+  line-height: 1.3;
+}
+
+.raw-material-warehouse-stock-list {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+}
+
+.raw-material-warehouse-stock-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  line-height: 1.25;
+}
+
+.raw-material-warehouse-stock-row strong {
+  font-size: 12px;
+}
+
+.raw-material-historical-stock {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.composite-material-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.5fr) minmax(0, 1.5fr);
+  gap: 8px;
+}
+
+.composite-material-description-unit > div {
+  min-width: 0;
+}
+
+.composite-material-form-modal .composite-ingredient-entry {
+  grid-template-columns:
+    minmax(150px, 2fr) minmax(70px, 1fr) minmax(90px, 1fr)
+    minmax(80px, 1fr) max-content;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.composite-material-form-modal .composite-ingredient-entry .form-group > label {
+  min-height: 0;
+  align-items: flex-start;
+}
+
+.composite-material-form-modal .composite-ingredient-actions {
+  align-items: flex-end;
+  padding-top: 0;
+}
+
+.composite-material-ingredients {
+  margin-top: 12px;
+  border-top: 1px solid var(--border-color);
+  padding-top: 10px;
+}
+
+.composite-material-ingredients h4 {
+  font-size: 14px;
+}
+
+.composite-material-form-modal .composite-ingredients-table th,
+.composite-material-form-modal .composite-ingredients-table td {
+  padding: 5px 8px;
+}
+
+@media (max-width: 640px) {
+  .raw-materials-manager-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .raw-materials-manager-toolbar .btn-group {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 760px) {
+  .production-modal .production-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .composite-material-form-modal .composite-ingredient-entry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ingredients-management-modal .component-entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .composite-material-form-modal .component-material-field,
+  .composite-material-form-modal .composite-ingredient-actions,
+  .ingredients-management-modal .component-material-field,
+  .ingredients-management-modal .component-entry-actions {
+    grid-column: 1 / -1;
+  }
+
+  .ingredients-management-modal .component-entry-actions {
+    align-self: end;
+    justify-content: flex-end;
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .production-modal .production-entry-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .raw-material-form-grid,
+  .composite-material-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .raw-material-form-modal .raw-material-description-unit,
+  .raw-material-form-modal .raw-material-cost-stock,
+  .composite-material-form-modal .composite-material-description-unit {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .recipe-tree-node,
+  .recipe-tree-component {
+    flex-wrap: wrap;
+  }
+
+  .recipe-tree-total-cost,
+  .recipe-tree-component-cost {
+    margin-left: auto;
+  }
+}
+
+.production-history-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-standard);
+  padding: 10px 12px;
+  color: var(--danger);
+}
+
+.production-history-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 12px;
+}
+
+.production-history-summary .rd-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.production-history-summary .rd-kpi:not(:nth-child(4n)) {
+  border-right: 1px solid var(--border-color);
+}
+
+.production-history-summary .rd-kpi:nth-child(-n + 4) {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.production-history-summary .rd-kpi-label {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+.production-history-summary .rd-kpi-value {
+  margin-top: 3px;
+  overflow: visible;
+  font-size: 16px;
+  line-height: 1.2;
+  text-overflow: clip;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.production-history-muted {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.production-history-detail-section {
+  margin-top: 12px;
+}
+
+.production-history-detail-section h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.production-history-allocation-list {
+  display: grid;
+  gap: 4px;
+  min-width: 200px;
+  font-size: 12px;
+}
+
+.production-history-id {
+  overflow-wrap: anywhere;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.production-history-modal .modal-body {
+  padding: 12px;
+}
+
+.production-history-modal .modal-header {
+  padding: 10px 16px !important;
+}
+
+.production-history-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+@media (max-width: 760px) {
+  .production-history-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .production-history-summary .rd-kpi {
+    border-bottom: 1px solid var(--border-color);
+    padding: 9px 10px;
+  }
+
+  .production-history-summary .rd-kpi:not(:nth-child(4n)) {
+    border-right: 0;
+  }
+
+  .production-history-summary .rd-kpi:nth-child(odd) {
+    border-right: 1px solid var(--border-color);
+  }
+
+  .production-history-summary .rd-kpi:nth-last-child(-n + 2) {
+    border-bottom: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  .production-history-summary {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .production-history-summary .rd-kpi,
+  .production-history-summary .rd-kpi:nth-child(odd) {
+    border-right: 0;
+  }
+
+  .production-history-summary .rd-kpi:not(:last-child) {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .production-history-summary .rd-kpi:last-child {
+    border-bottom: 0;
+  }
+
+  .production-history-error {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

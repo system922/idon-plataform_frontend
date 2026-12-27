@@ -71,7 +71,7 @@ export default function LoginPage({ onLogin }) {
   const vpSlides = [
     {
       type: 'problem',
-      question: '¿AÚN HACES TODOS LOS PROCESOS DE TU NEGOCIO A MANO?',
+      question: '¿AÚN HACES TODOS LOS PROCESOS DE TU EMPRESA A MANO?',
       answer: 'Eso se acabó con IDON'
     },
     {
@@ -264,7 +264,7 @@ export default function LoginPage({ onLogin }) {
       const API_BASE = process.env.REACT_APP_API_BASE || 'https://idon-plataform-backend.onrender.com';
       fetch(`${API_BASE}/api/business-types`)
         .then(r => {
-          if (!r.ok) throw new Error('No se pudieron cargar los tipos de negocio');
+          if (!r.ok) throw new Error('No se pudieron cargar los tipos de empresa');
           return r.json();
         })
         .then(data => {
@@ -533,7 +533,7 @@ export default function LoginPage({ onLogin }) {
         setLoading(false);
         
         if (res.status === 403) {
-          const errorMessage = data.message || data.error || 'Tu negocio está suspendido. Por favor realiza el pago.';
+          const errorMessage = data.message || data.error || 'Tu empresa está suspendida. Por favor realiza el pago.';
           localStorage.setItem('pendingPaymentEmail', email);
           localStorage.setItem('pendingPaymentMessage', errorMessage);
           window.location.href = '/app/payment-pending';
@@ -568,7 +568,7 @@ export default function LoginPage({ onLogin }) {
 
       if (payload.businessStatus === 'suspended' || payload.user?.businessStatus === 'suspended') {
         localStorage.setItem('pendingPaymentEmail', email);
-        localStorage.setItem('pendingPaymentMessage', payload.message || 'Tu negocio está suspendido. Por favor realiza el pago.');
+        localStorage.setItem('pendingPaymentMessage', payload.message || 'Tu empresa está suspendida. Por favor realiza el pago.');
         localStorage.setItem('idonToken', payload.token);
         localStorage.setItem('idonUser', JSON.stringify(payload.user));
         window.location.href = '/app/payment-pending';
@@ -614,11 +614,11 @@ export default function LoginPage({ onLogin }) {
         body: JSON.stringify({ businessId }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Error al seleccionar negocio');
+      if (!res.ok) throw new Error(data.message || 'Error al seleccionar empresa');
       
       _commitLogin(data.data.token, data.data.user, 'owner');
     } catch (err) {
-      showError(err?.message || 'Error al seleccionar negocio', 'general');
+      showError(err?.message || 'Error al seleccionar empresa', 'general');
     } finally {
       setSelectingBusiness(false);
     }
@@ -760,7 +760,7 @@ export default function LoginPage({ onLogin }) {
               <span className="brand-id">ID</span>
               <span className="brand-on">ON</span>
             </div>
-            <div className="brand-tagline">Plataforma de Gestión Multi-Negocios</div>
+            <div className="brand-tagline">Plataforma de Gestión Multi-Empresas</div>
           </div>
 
           {/* ─── VALUE PROPOSITION SLIDES ─── */}
@@ -861,11 +861,11 @@ export default function LoginPage({ onLogin }) {
             <div className="form-container">
               {showBusinessSelector ? (
                 <div className="auth-form" key="biz-selector">
-                  <h3 className="form-title">Selecciona tu negocio</h3>
+                  <h3 className="form-title">Selecciona tu empresa</h3>
                   <p style={{ color: '#2c2b2b', fontSize: '0.85rem', marginBottom: 16 }}>
                     Hola <strong>{pendingUser?.firstName}</strong>, tienes{' '}
-                    <strong>{availableBusinesses.length}</strong> negocios registrados.
-                    ¿A qué negocio deseas acceder?
+                    <strong>{availableBusinesses.length}</strong> empresas registradas.
+                    ¿A qué empresa deseas acceder?
                   </p>
 
                   {error && (
@@ -1026,7 +1026,7 @@ export default function LoginPage({ onLogin }) {
 
                       <h3 className="form-title">
                         {registroStep === 1 && 'Tu información'}
-                        {registroStep === 2 && 'Tu negocio'}
+                        {registroStep === 2 && 'Tu empresa'}
                         {registroStep === 3 && 'Seguridad'}
                       </h3>
 
@@ -1041,7 +1041,7 @@ export default function LoginPage({ onLogin }) {
                           <div className="grid-2">
                             <div className="form-group">
                               <label><FiCreditCard size={14} /> Tipo de Documento *</label>
-                              <CustomCombobox
+                              <CustomCombobox forceDropup={false}
                                 options={[
                                   { value: 'cedula', label: 'Cédula' },
                                   { value: 'passport', label: 'Pasaporte' },
@@ -1133,12 +1133,12 @@ export default function LoginPage({ onLogin }) {
                       {registroStep === 2 && (
                         <div className="step-content">
                           <div className="form-group">
-                            <label><FiBriefcase size={14} /> Nombre del Negocio *</label>
+                            <label><FiBriefcase size={14} /> Nombre de la empresa *</label>
                             <Input
                               type="text"
                               value={regForm.businessName}
                               onChange={(value) => setRegForm({ ...regForm, businessName: value })}
-                              placeholder="Mi Negocio"
+                              placeholder="Mi empresa"
                               size="md"
                               disabled={loading}
                               required
@@ -1146,13 +1146,13 @@ export default function LoginPage({ onLogin }) {
                           </div>
                           
                           <div className="form-group">
-                            <label><FiBriefcase size={14} /> Tipo de Negocio *</label>
+                            <label><FiBriefcase size={14} /> Tipo de Empresa *</label>
                             {errorTypes && (
                               <small className="hint-error" style={{ marginBottom: 6, display: 'block' }}>
                                 ⚠️ {errorTypes}
                               </small>
                             )}
-                            <CustomCombobox
+                            <CustomCombobox forceDropup={false}
                               options={businessTypes.map(bt => ({
                                 value: bt.id ?? bt.slug ?? bt.name,
                                 label: bt.icon ? `${bt.icon} ${bt.name}` : bt.name
@@ -1174,7 +1174,7 @@ export default function LoginPage({ onLogin }) {
                             <div style={{ padding: '12px 0' }}>
                               <div className="alert alert-info" style={{ background: 'rgba(240,165,0,.12)', borderColor: '#f0a500', color: '#f0a500' }}>
                                 <FiCheckCircle size={16} style={{ marginRight: 8 }} />
-                                El negocio será registrado bajo la cuenta existente de <strong>{regForm.firstName} {regForm.lastName}</strong>.
+                                La empresa será registrada bajo la cuenta existente de <strong>{regForm.firstName} {regForm.lastName}</strong>.
                                 No necesitas crear una nueva contraseña.
                               </div>
                             </div>

@@ -32,7 +32,7 @@ export default function ResetPasswordPage() {
   const vpSlides = [
     {
       type: 'problem',
-      question: '¿AÚN HACES TODOS LOS PROCESOS DE TU NEGOCIO A MANO?',
+      question: '¿AÚN HACES TODOS LOS PROCESOS DE TU EMPRESA A MANO?',
       answer: 'Eso se acabó con IDON'
     },
     {

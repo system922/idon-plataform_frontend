@@ -4,10 +4,12 @@ import PageTemplate from '../../components/PageTemplate';
 import { useSession } from '../../context/SessionContext'; 
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import { 
-  Plus, Edit2, Trash2, X, RefreshCw, Save,
+  Plus, Edit2, Trash2, RefreshCw, Search,
 } from 'react-feather';
+import { FiInfo, FiSave, FiX } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import TableSkeleton from '../../components/General/TableSkeleton';
 
 
@@ -16,9 +18,12 @@ import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function InventoryCategoriesPage() {
   const { user } = useSession(); 
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('inventory', 'inventory.categories');
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   const [categories, setCategories] = useState([]);
@@ -39,11 +44,16 @@ export default function InventoryCategoriesPage() {
   });
 
   const setFormField = (k, v) => setForm(f => ({ ...f, [k]: v }));
+  const hasCategoryChanges = Boolean(editingCat && (
+    form.name !== (editingCat.name || '') ||
+    form.description !== (editingCat.description || '') ||
+    form.is_active !== (editingCat.is_active ?? true)
+  ));
 
   // ── Carga de datos ──
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
       
       // Cargar categorías
@@ -80,7 +90,7 @@ export default function InventoryCategoriesPage() {
       setError(e.message);
       setCategories([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
@@ -88,7 +98,7 @@ export default function InventoryCategoriesPage() {
     load();
   }, [load]);
 
-  useRealtimeSync('categories', load);
+  useRealtimeSync('categories', () => { void load({ silent: true }); });
 
   // ── Formateador de fechas ──
   const formatDate = (dateString) => {
@@ -154,10 +164,10 @@ export default function InventoryCategoriesPage() {
         throw new Error(errorData.error || 'Error al guardar');
       }
       
-      await load();
       closeModal();
       
       // Mostrar mensaje de éxito con useAlert
+      setSaving(false);
       await alert.success(
         editingCat ? 'Categoría actualizada exitosamente' : 'Categoría creada exitosamente',
         editingCat ? 'Categoría actualizada' : 'Categoría creada'
@@ -198,8 +208,6 @@ export default function InventoryCategoriesPage() {
         throw new Error(errorData.error || 'Error al eliminar');
       }
       
-      await load();
-      
       // Mostrar mensaje de éxito con useAlert
       await alert.success(
         `Categoría "${cat.name}" eliminada exitosamente`,
@@ -219,9 +227,10 @@ export default function InventoryCategoriesPage() {
 
   // ── Filtro ──
   const filteredCategories = useMemo(() => {
-    let result = categories.filter(c =>
-      (c.name || '').toLowerCase().includes(search.toLowerCase()) ||
-      (c.description || '').toLowerCase().includes(search.toLowerCase())
+    const term = search.trim().toLocaleLowerCase();
+    let result = categories.filter(category =>
+      [category.name, category.description]
+        .some(value => String(value ?? '').toLocaleLowerCase().includes(term))
     );
     
     // Ordenar: primero activas, luego inactivas
@@ -299,6 +308,7 @@ export default function InventoryCategoriesPage() {
       align: 'left',
       render: (item) => (
         <ButtonGroup>
+          {permissions.canEdit && (
           <IconTextButton
             variant="info"
             size="sm"
@@ -308,6 +318,8 @@ export default function InventoryCategoriesPage() {
           >
             Editar
           </IconTextButton>
+          )}
+          {permissions.canDelete && (
           <IconTextButton
             variant="danger"
             size="sm"
@@ -318,18 +330,19 @@ export default function InventoryCategoriesPage() {
           >
             Eliminar
           </IconTextButton>
+          )}
         </ButtonGroup>
       ),
     },
   ];
 
   // ── Render row personalizado ──
-  const renderRow = (item) => (
-    <tr key={item.id} className="table-row" style={{ 
+  const renderRow = (item, index, visibleColumns = columns) => (
+    <tr key={item.id || index} className="table-row" style={{
       opacity: item.is_active ? 1 : 0.6,
       background: !item.is_active ? 'var(--bg-secondary)' : undefined
     }}>
-      {columns.map((column, colIndex) => (
+      {visibleColumns.map((column, colIndex) => (
         <td key={colIndex} className="table-cell" data-label={column.label}>
           {column.render ? column.render(item) : item[column.accessor]}
         </td>
@@ -337,13 +350,27 @@ export default function InventoryCategoriesPage() {
     </tr>
   );
 
-  // ── Toolbar estilo ReportsProductsPage ──
+  // ── Toolbar ──
   const toolbar = (
-    <div className="users-toolbar">
-      <ButtonGroup>
+    <div className="inventory-categories-toolbar">
+      <div className="inventory-categories-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar categorías</span>
+        <Input
+          type="text"
+          value={search}
+          onChange={setSearch}
+          size="sm"
+          icon={<Search size={16} />}
+          clearable
+          className="inventory-categories-search"
+          aria-label="Buscar categorías por nombre o descripción"
+          placeholder="Buscar por nombre o descripción"
+        />
+      </div>
+      {permissions.canCreate && <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<Plus size={13} />}
           onClick={openCreate}
           disabled={saving}
@@ -351,7 +378,7 @@ export default function InventoryCategoriesPage() {
         >
           Nueva Categoría
         </IconTextButton>
-      </ButtonGroup>
+      </ButtonGroup>}
     </div>
   );
 
@@ -385,6 +412,7 @@ export default function InventoryCategoriesPage() {
         error={error}
         onRetry={handleRefresh}
         theme="business"
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -408,6 +436,7 @@ export default function InventoryCategoriesPage() {
       error={error}
       onRetry={handleRefresh}
       theme="business"
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="categories-page-wrapper">
@@ -419,8 +448,7 @@ export default function InventoryCategoriesPage() {
           title="Lista de categorías"
           subtitle={`${filteredCategories.length} ${filteredCategories.length === 1 ? 'categoría' : 'categorías'} registradas`}
           toolbar={toolbar}
-          searchPlaceholder='Ej: Categoría A'
-          searchable={true}
+          searchable={false}
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15]}
@@ -433,6 +461,7 @@ export default function InventoryCategoriesPage() {
           hoverable={true}
           bordered={false}
           compact={false}
+          className="inventory-categories-table"
         />
       </div>
 
@@ -443,33 +472,38 @@ export default function InventoryCategoriesPage() {
         onClose={closeModal}
         title={editingCat ? 'Editar categoría' : 'Nueva categoría'}
         size="sm"
+        className="inventory-categories-modal"
         footer={
-          <div className="modal-footer-actions">
-            <ButtonGroup>
-              <IconTextButton
-                variant=""
-                size="md"
-                icon={<X size={14} />}
-                onClick={closeModal}
-                disabled={saving}
-              >
-                Cancelar
-              </IconTextButton>
-              <IconTextButton
-                variant="success"
-                size="md"
-                icon={<Save size={14} />}
-                onClick={() => handleSave(form)}
-                disabled={saving || !form.name.trim()}
-                loading={saving}
-              >
-                {editingCat ? 'Modificar' : 'Guardar'}
-              </IconTextButton>
-            </ButtonGroup>
-          </div>
+          <ButtonGroup className="inventory-categories-modal-actions">
+            <IconTextButton
+              variant=""
+              size="md"
+              icon={<FiX size={14} />}
+              onClick={closeModal}
+              disabled={saving}
+            >
+              Cancelar
+            </IconTextButton>
+            <IconTextButton
+              variant="success"
+              size="md"
+              icon={<FiSave size={14} />}
+              onClick={() => handleSave(form)}
+              disabled={
+                saving ||
+                !form.name.trim() ||
+                (editingCat
+                  ? !permissions.canEdit || !hasCategoryChanges
+                  : !permissions.canCreate)
+              }
+              loading={saving}
+            >
+              {editingCat ? 'Modificar' : 'Guardar'}
+            </IconTextButton>
+          </ButtonGroup>
         }
       >
-        <div className="modal-form-container">
+        <div className="modal-form-container inventory-categories-form">
           <div className="form-group">
             <label className="form-label">
               Nombre *
@@ -478,7 +512,7 @@ export default function InventoryCategoriesPage() {
               value={form.name}
               onChange={(val) => setFormField('name', val)}
               placeholder="Ej: Cafetería"
-              size="md"
+              size="sm"
               required
               autoFocus
             />
@@ -493,8 +527,9 @@ export default function InventoryCategoriesPage() {
               value={form.description}
               onChange={(val) => setFormField('description', val)}
               placeholder="Ej: Productos de café y bebidas calientes"
-              size="md"
-              rows={3}
+              size="sm"
+              rows={2}
+              className="inventory-categories-description"
             />
           </div>
 
@@ -507,9 +542,10 @@ export default function InventoryCategoriesPage() {
               />
               Categoría activa
             </label>
-            <small className="form-hint">
+            <div className="inventory-categories-info" role="note">
+              <FiInfo size={15} aria-hidden="true" />
               Las categorías inactivas no aparecerán en las listas de selección
-            </small>
+            </div>
           </div>
         </div>
       </Modal>

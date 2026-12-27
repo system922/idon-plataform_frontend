@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useCallback } from 'react';
 import { X } from 'react-feather';
+import { ModalSaveActionContext } from './Button';
 
 /**
  * Componente Modal reutilizable
@@ -183,58 +184,60 @@ export default function Modal({
   };
 
   return (
-    <div
-      ref={overlayRef}
-      style={overlayStyles}
-      className={overlayClassName}
-      onClick={handleOverlayClick}
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby={title ? 'modal-title' : undefined}
-      // Prevenir que el evento de clic se propague desde el contenido
-      onMouseDown={(e) => {
-        // Si el clic comienza en el overlay, no hacer nada especial
-      }}
-    >
+    <ModalSaveActionContext.Provider value={true}>
       <div
-        ref={modalRef}
-        style={contentStyles}
-        className={modalClassName}
-        tabIndex={-1}
-        // Prevenir que el clic en el contenido cierre el modal
-        onClick={(e) => e.stopPropagation()}
-        onMouseDown={(e) => e.stopPropagation()}
+        ref={overlayRef}
+        style={overlayStyles}
+        className={overlayClassName}
+        onClick={handleOverlayClick}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? 'modal-title' : undefined}
+        // Prevenir que el evento de clic se propague desde el contenido
+        onMouseDown={(e) => {
+          // Si el clic comienza en el overlay, no hacer nada especial
+        }}
       >
-        {/* Cabecera */}
-        <div style={headerStyles} className="modal-header">
-          {title && (
-            <h2 id="modal-title" style={titleStyles}>
-              {title}
-            </h2>
-          )}
-          <button
-            style={closeButtonStyles}
-            onClick={onClose}
-            aria-label="Cerrar modal"
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'var(--bg-hover, rgba(249, 115, 22, 0.04))';
-              e.currentTarget.style.color = 'var(--primary, #f97316)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'var(--bg-tertiary, #f8fafc)';
-              e.currentTarget.style.color = 'var(--text-secondary, #4A5568)';
-            }}
-          >
-            <X size={20} />
-          </button>
+        <div
+          ref={modalRef}
+          style={contentStyles}
+          className={modalClassName}
+          tabIndex={-1}
+          // Prevenir que el clic se propague desde el contenido
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          {/* Cabecera */}
+          <div style={headerStyles} className="modal-header">
+            {title && (
+              <h2 id="modal-title" style={titleStyles}>
+                {title}
+              </h2>
+            )}
+            <button
+              style={closeButtonStyles}
+              onClick={onClose}
+              aria-label="Cerrar modal"
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'var(--bg-hover, rgba(249, 115, 22, 0.04))';
+                e.currentTarget.style.color = 'var(--primary, #f97316)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'var(--bg-tertiary, #f8fafc)';
+                e.currentTarget.style.color = 'var(--text-secondary, #4A5568)';
+              }}
+            >
+              <X size={20} />
+            </button>
+          </div>
+
+          {/* Cuerpo */}
+          <div style={bodyStyles}>{children}</div>
+
+          {/* Pie (opcional) */}
+          {footer && <div style={footerStyles} className="modal-footer">{footer}</div>}
         </div>
-
-        {/* Cuerpo */}
-        <div style={bodyStyles}>{children}</div>
-
-        {/* Pie (opcional) */}
-        {footer && <div style={footerStyles}>{footer}</div>}
       </div>
-    </div>
+    </ModalSaveActionContext.Provider>
   );
 }

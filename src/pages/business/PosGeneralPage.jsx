@@ -4,33 +4,39 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
 import {
-  FiSearch, FiX, FiPlus, FiMinus, FiTrash2,
+  FiX, FiPlus, FiMinus, FiTrash2,
   FiCreditCard, FiPercent, FiTag,
-  FiGrid, FiCheck, FiHash, FiUser, FiClock
+  FiGrid, FiCheck, FiUser, FiClock
 } from 'react-icons/fi';
 import { FaHandHoldingDollar, FaMoneyBillTransfer } from 'react-icons/fa6';
 import OpenDrawerButton from '../../components/OpenDrawerButton';
 import { fetchWithAuth } from '../../config/api';
 import { calculatePVP } from '../../utils/productUtils';
 import { consultarDocumento } from '../../utils/ecuadorApi';
-import { useQzTray } from '../../components/useQzTray';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
+import { waitForAuthorizedInvoice } from '../../services/invoiceAuthorization';
 import PrintModal from '../../components/POS/PrintModal';
 import CreditPayment from '../../components/POS/CreditPayment';
+import ProductPickerModal from '../../components/POS/ProductPickerModal';
 import Button, { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import CustomCombobox from '../../components/General/CustomCombobox';
-import SearchInput from '../../components/General/SearchInput';
+import ActiveCashSessionBadge from '../../components/POS/ActiveCashSessionBadge';
 
 const PRODUCTS_PAGE_SIZE = 12;
 
 export default function PosGeneralPage() {
-  const { selectedBusiness, user } = useSession();
+  const {
+    selectedBusiness,
+    user,
+    activeBranchId,
+    activeCashSession
+  } = useSession();
   const location = useLocation();
   const navigate = useNavigate();
-  const { printerError } = useQzTray();
-  const { print } = usePrinterService();
-  const barcodeRef = useRef(null);
+  const canPrint = usePrintPermission('pos', 'pos.general', 'create');
+  const { print, openCashDrawer } = usePrinterService({ enabled: canPrint });
   const appliedCouponRef = useRef(null);
   const manualDiscountRef = useRef(null);
   const printResolveRef = useRef(null);
@@ -39,7 +45,11 @@ export default function PosGeneralPage() {
   const receivableLoadRef = useRef(0);
 
   const [showPrintModal, setShowPrintModal] = useState(false);
-  const awaitPrintDecision = () => new Promise(res => { printResolveRef.current = res; setShowPrintModal(true); });
+  const [showProductPickerModal, setShowProductPickerModal] = useState(false);
+  const awaitPrintDecision = () => {
+    if (!canPrint) return Promise.resolve(false);
+    return new Promise(res => { printResolveRef.current = res; setShowPrintModal(true); });
+  };
   const handlePrintDecision = (shouldPrint) => {
     setShowPrintModal(false);
     printResolveRef.current?.(shouldPrint);
@@ -114,7 +124,6 @@ export default function PosGeneralPage() {
   const [success, setSuccess] = useState('');
   const [printLoading, setPrintLoading] = useState(false);
   const [processingCliente, setProcessingCliente] = useState(false);
-  const [mobileTab, setMobileTab] = useState('catalog');
 
   useEffect(() => {
     const account = location.state;
@@ -155,7 +164,7 @@ export default function PosGeneralPage() {
     setClienteNombre(account.customerName || '');
     setClienteEmail(account.customerEmail || '');
     setSelectedCollaboratorId('');
-    setMobileTab('cart');
+    setShowProductPickerModal(false);
     setCart([]);
     manualDiscountRef.current = null;
     appliedCouponRef.current = null;
@@ -377,11 +386,22 @@ export default function PosGeneralPage() {
   // ── Carga inicial ──
   useEffect(() => {
     loadProducts(); loadDiscounts(); loadFiscalConfig(); loadBizInfo(); loadCollaborators();
-  }, [selectedBusiness]);
+  }, [
+    selectedBusiness,
+    activeBranchId,
+    activeCashSession?.branch_id,
+    activeCashSession?.branchId
+  ]);
 
   const loadProducts = async () => {
     try {
-      const res = await fetchWithAuth('/productos');
+      const branchId = activeBranchId ||
+        activeCashSession?.branch_id ||
+        activeCashSession?.branchId;
+      const branchQuery = branchId
+        ? `?branch_id=${encodeURIComponent(branchId)}`
+        : '';
+      const res = await fetchWithAuth(`/productos${branchQuery}`);
       if (!res.ok) throw new Error(`Error HTTP ${res.status}`);
       const data = await res.json();
       const list = Array.isArray(data) ? data : data?.productos ?? data?.data ?? [];
@@ -437,10 +457,10 @@ export default function PosGeneralPage() {
     } catch (e) { console.error('Error loading biz info:', e); }
   };
 
-  // 🔥 Colaboradores desde /employees
+  // Colaboradores disponibles para asociar a ventas de POS General.
   const loadCollaborators = async () => {
     try {
-      const res = await fetchWithAuth('/employees');
+      const res = await fetchWithAuth('/pos-general/collaborators');
       if (res.ok) {
         const data = await res.json();
         const list = Array.isArray(data) ? data : data?.employees ?? data?.data ?? [];
@@ -474,30 +494,63 @@ export default function PosGeneralPage() {
   };
 
   // ── Carrito ──
-  const addToCart = (product) => {
-    if (receivableToCollect) return;
+  const addToCart = (product, quantity = 1) => {
+    if (receivableToCollect) return false;
+    const quantityToAdd = Number(quantity);
+    if (!Number.isInteger(quantityToAdd) || quantityToAdd < 1) {
+      alert.error('Ingrese una cantidad válida.', 'Cantidad inválida');
+      return false;
+    }
+
+    const stock = Number(product.stock);
+    if (!Number.isFinite(stock) || stock <= 0) {
+      alert.error(
+        `"${product.name}" no tiene stock disponible en esta sucursal.`,
+        'Stock insuficiente'
+      );
+      return false;
+    }
+
+    const existing = cart.find(i => i.product_id === product.id);
+    const newQuantity = (Number(existing?.quantity) || 0) + quantityToAdd;
+    if (newQuantity > stock) {
+      alert.error(
+        `No se pueden agregar ${quantityToAdd} unidades de "${product.name}". Hay ${stock} disponibles y ya agregaste ${existing?.quantity || 0}.`,
+        'Stock insuficiente'
+      );
+      return false;
+    }
+
     setCart(prev => {
-      const existing = prev.find(i => i.product_id === product.id);
-      if (existing) {
-        const newQty = existing.quantity + 1;
-        const newIva = redondear(product.iva_amount * newQty);
+      const currentItem = prev.find(i => i.product_id === product.id);
+      const finalQuantity = (Number(currentItem?.quantity) || 0) + quantityToAdd;
+      const iva = redondear(product.iva_amount * finalQuantity);
+      if (currentItem) {
         return prev.map(i => i.product_id === product.id
-          ? { ...i, quantity: newQty, iva_amount: newIva,
-              line_total: redondear(i.selling_price * newQty + newIva) }
+          ? { ...i, quantity: finalQuantity, iva_amount: iva,
+              line_total: redondear(i.selling_price * finalQuantity + iva) }
           : i);
       }
-      const iva = product.iva_amount;
       return [...prev, { product_id: product.id, product_name: product.name, selling_price: product.selling_price,
-        tax_rate: product.tax_rate, unit_iva_amount: iva, category_id: product.category_id, code: product.code,
-        quantity: 1, iva_amount: iva, line_total: redondear(product.selling_price + iva) }];
+        tax_rate: product.tax_rate, unit_iva_amount: product.iva_amount, category_id: product.category_id, code: product.code,
+        quantity: quantityToAdd, iva_amount: iva, line_total: redondear(product.selling_price * quantityToAdd + iva) }];
     });
     setError('');
+    return true;
   };
 
   const updateQty = (productId, delta) => {
+    const stock = Number(products.find(p => p.id === productId)?.stock);
     setCart(prev => prev.map(i => {
       if (i.product_id !== productId) return i;
       const quantity = Math.max(1, i.quantity + delta);
+      if (delta > 0 && (!Number.isFinite(stock) || quantity > stock)) {
+        alert.error(
+          `Stock disponible en sucursal: ${Number.isFinite(stock) ? stock : 0}.`,
+          'Stock insuficiente'
+        );
+        return i;
+      }
       const iva = redondear((i.unit_iva_amount ?? i.selling_price * (i.tax_rate / 100)) * quantity);
       return { ...i, quantity, iva_amount: iva, line_total: redondear(i.selling_price * quantity + iva) };
     }));
@@ -505,7 +558,15 @@ export default function PosGeneralPage() {
 
   const setQtyDirect = (productId, val) => {
     const n = parseInt(val, 10);
+    const stock = Number(products.find(p => p.id === productId)?.stock);
     if (!isNaN(n) && n > 0) {
+      if (!Number.isFinite(stock) || n > stock) {
+        alert.error(
+          `Stock disponible en sucursal: ${Number.isFinite(stock) ? stock : 0}.`,
+          'Stock insuficiente'
+        );
+        return;
+      }
       setCart(prev => prev.map(i => {
         if (i.product_id !== productId) return i;
         const iva = redondear((i.unit_iva_amount ?? i.selling_price * (i.tax_rate / 100)) * n);
@@ -530,7 +591,6 @@ export default function PosGeneralPage() {
     setAppliedCouponDiscount(null); setTotalConDescuento(0);
     setSubtotalConDescuento(0); setIvaConDescuento(0); setShowDiscounts(false);
     setSelectedCollaboratorId('');
-    if (barcodeRef.current) barcodeRef.current.focus();
   };
 
   // ── Cupones ──
@@ -712,7 +772,7 @@ export default function PosGeneralPage() {
   };
 
   // ── Emitir factura ──
-  const FORMA_PAGO_MAP = { cash: '01', card: '19', transfer: '20', mixto: '01' };
+  const FORMA_PAGO_MAP = { cash: '01', card: '19', transfer: '20', mixto: '01', credit: '20' };
 
   const emitirFactura = async (orderObj, cedula, nombre, method, email = null) => {
     const isCF = cedula === '9999999999' || cedula === '9999999999999';
@@ -746,7 +806,14 @@ export default function PosGeneralPage() {
       const res = await fetchWithAuth('/einvoicing/invoices/emit', { method: 'POST', body: JSON.stringify(payload) });
       const result = await res.json();
       if (!res.ok) { const msg = String(result.error || res.status); if (!/firma|signature|p12|certificado|electr/i.test(msg)) setError(`Error factura: ${msg}`); return null; }
-      return { id: result.id, invoice_number: result.invoice_number };
+      return {
+        id: result.id,
+        invoice_number: result.invoice_number,
+        auth_number: result.auth_number,
+        auth_date: result.auth_date,
+        status: result.status,
+        sri_message: result.sri_message,
+      };
     } catch (e) {
       if (!/firma|signature|p12|certificado|electr/i.test(e.message)) setError(`Error emitir factura: ${e.message}`);
       return null;
@@ -754,8 +821,26 @@ export default function PosGeneralPage() {
   };
 
   // ── Imprimir ──
-  const imprimirFactura = async (orderObj, paid, cambio, invoiceNumber, openDrawer, paymentMethod) => {
+  const imprimirFactura = async (
+    orderObj,
+    paid,
+    cambio,
+    invoiceData,
+    openDrawer,
+    paymentMethod,
+    payments = []
+  ) => {
     try {
+      let printWithDrawer = openDrawer;
+      const initialStatus = String(invoiceData?.status || '').toLowerCase();
+      if (openDrawer && !['autorizada', 'authorized', 'autorizado'].includes(initialStatus)) {
+        const drawerResult = await openCashDrawer();
+        printWithDrawer = false;
+        if (drawerResult?.success === false) {
+          setError(`No se pudo abrir el cajón: ${drawerResult.error}`);
+        }
+      }
+      const authorizedInvoice = await waitForAuthorizedInvoice(orderObj.id, invoiceData);
       const items = (orderObj.items || []).map(i => ({
         description: i.product_name, quantity: i.quantity,
         price: Number(i.unit_price) || Number(i.selling_price) || 0,
@@ -765,6 +850,14 @@ export default function PosGeneralPage() {
         ? Number(receivableOrder.discount_amount) || 0
         : redondear(discountAmount + couponDiscountAmount);
       const esCash = paymentMethod === 'cash' || paymentMethod === 'mixto';
+      const paymentBreakdown = paymentMethod === 'credit' ? null : payments.reduce((summary, payment) => {
+        const method = String(payment.method || '').toLowerCase();
+        const key = ['credit', 'credito', 'por_cobrar', 'account'].includes(method)
+          ? 'credit'
+          : method === 'cash' ? 'cash' : method === 'card' ? 'card' : 'other';
+        summary[key] = redondear((summary[key] || 0) + (Number(payment.amount) || 0));
+        return summary;
+      }, { cash: 0, card: 0, other: 0 });
       const discountsPrint = [];
       if (receivableOrder && totalDesc > 0) discountsPrint.push({ name: 'Descuento de orden', amount: totalDesc });
       else {
@@ -784,12 +877,27 @@ export default function PosGeneralPage() {
         recibido: esCash ? paid + Math.max(0, cambio) : 0,
         cambio: esCash ? Math.max(0, cambio) : 0, metodoPago: paymentMethod,
       };
-      if (invoiceNumber) {
-        await print('printer_main', 'invoice', { ...baseData, invoice: { number: invoiceNumber, date: new Date().toISOString() }, payment: { cash: paid, card: 0, other: 0 } }, openDrawer);
-      } else {
-        await print('printer_main', 'ticket-simple', baseData, openDrawer);
+      const result = await print('printer_main', 'invoice', {
+        ...baseData,
+        invoice: {
+          number: authorizedInvoice.invoice_number,
+          auth_number: authorizedInvoice.auth_number,
+          auth_date: authorizedInvoice.auth_date,
+          date: new Date().toISOString(),
+        },
+        payment: paymentMethod === 'credit'
+          ? null
+          : payments.length
+            ? paymentBreakdown
+            : { cash: paid, card: 0, other: 0 },
+      }, printWithDrawer);
+      if (result?.success === false) {
+        throw new Error(result.error || 'No se pudo imprimir la factura autorizada');
       }
-    } catch (e) { console.error(e); setError('Error al imprimir'); }
+    } catch (e) {
+      console.error(e);
+      setError(e.message || 'No se pudo imprimir la factura');
+    }
   };
 
   const salirDeCobroCuenta = () => {
@@ -810,13 +918,19 @@ export default function PosGeneralPage() {
     setCardPaidRaw('');
     setTransferPaid('');
     setTransferPaidRaw('');
-    setMobileTab('catalog');
+    setShowProductPickerModal(false);
     setError('');
     setSuccess('');
     navigate('/app/pos/pos.general', { replace: true });
   };
 
-  const procesarVentaPorCobrar = async (paidAmount = 0, paymentMethod = null, referenceNumber = null, dueDate = null) => {
+  const procesarVentaPorCobrar = async (
+    paidAmount = 0,
+    paymentMethod = null,
+    referenceNumber = null,
+    dueDate = null,
+    paymentTermDays = null
+  ) => {
     if (cart.length === 0) { setError('El carrito está vacío'); return; }
     if (!selectedCollaboratorId) { setError('Seleccione el colaborador asociado a la venta.'); return; }
     if (totalConDescuento <= 0) { setError('El total de la venta debe ser mayor a cero.'); return; }
@@ -868,6 +982,9 @@ export default function PosGeneralPage() {
 
       const orderResponse = await fetchWithAuth('/pos-general/orders', {
         method: 'POST',
+        headers: {
+          'Idempotency-Key': `pos-general-credit:${crypto.randomUUID()}`
+        },
         body: JSON.stringify({
           items: itemsFormateados,
           customer_document_number: cedula,
@@ -880,77 +997,55 @@ export default function PosGeneralPage() {
           discount_id: appliedDiscount?.id || appliedCouponDiscount?.id || null,
           discount_amount: redondear(discountAmount + couponDiscountAmount),
           payment_method: 'credit',
-          payments: [],
-          amount_paid: 0,
+          payments: paidAmount > 0
+            ? [
+                {
+                  method: paymentMethod,
+                  amount: paidAmount,
+                  reference_number: referenceNumber?.trim() || null
+                },
+                {
+                  method: 'credit',
+                  amount: redondear(totalConDescuento - paidAmount)
+                }
+              ]
+            : [{ method: 'credit', amount: totalConDescuento }],
+          amount_paid: paidAmount,
+          reference_number: referenceNumber?.trim() || null,
+          due_date: dueDate,
+          payment_term_days: paymentTermDays,
           collaborator_id: selectedCollaboratorId,
         }),
       });
       const order = await orderResponse.json();
       if (!orderResponse.ok) throw new Error(order.error || 'No se pudo registrar la orden a crédito.');
       orderNumberCreated = order.order_number;
-
-      const userId = user?.id || user?.userId || null;
-      const userName = user?.firstName || user?.first_name || user?.nombre || user?.name || 'Usuario';
-      const receivableResponse = await fetchWithAuth('/accounting-receivable/create-from-order', {
-        method: 'POST',
-        body: JSON.stringify({
-          order_id: order.id,
-          order_number: order.order_number,
-          customer_id: customerId,
-          customer_name: nombre,
-          customer_document: cedula,
-          customer_email: clienteEmail?.trim() || null,
-          total_amount: totalConDescuento,
-          due_date: dueDate,
-          paid_amount: paidAmount,
-          payment_method: paidAmount > 0 ? paymentMethod : null,
-          reference_number: referenceNumber?.trim() || null,
-          notes: `POS General${paidAmount > 0 ? ` - Abono inicial ${fmt(paidAmount)}` : ''}`,
-          user_id: userId,
-          user_name: userName,
-          user_email: user?.email || '',
-        }),
-      });
-      const receivableResult = await receivableResponse.json();
-      if (!receivableResponse.ok || !receivableResult.success) {
-        throw new Error(receivableResult.error || 'No se pudo crear la cuenta por cobrar.');
+      if (!order.receivable) {
+        throw new Error('La orden se registró, pero no se creó su cuenta por cobrar.');
       }
-
-      const receivable = receivableResult.data;
+      const receivable = order.receivable;
+      if (order.invoiceError) {
+        printWarning = `La cuenta por cobrar se registró, pero la factura quedó pendiente: ${order.invoiceError}`;
+      }
       const dueDateLabel = String(receivable.due_date || dueDate)
         .slice(0, 10)
         .split('-')
         .reverse()
         .join('/');
-      try {
-        const printData = {
-          bizInfo,
-          orden: order.order_number,
-          customer: { id: cedula, name: nombre },
-          items: itemsFormateados.map(item => ({
-            description: item.product_name,
-            quantity: item.quantity,
-            price: item.unit_price,
-            total: item.line_total,
-          })),
-          subtotal: totalConDescuento,
-          tax: 0,
-          total: totalConDescuento,
-          ...(paidAmount > 0
-            ? { abono: paidAmount, saldo: Number(receivable.balance) }
-            : {}),
-          vencimiento: receivable.due_date,
-          printerFooter: '¡Gracias por su preferencia!',
-        };
-        await print(
-          'printer_main',
-          paidAmount > 0 ? 'credit-receivable-with-abono' : 'credit-receivable',
-          printData,
-          false
+      const shouldOpenDrawer = paidAmount > 0 && paymentMethod === 'cash';
+      const shouldPrint = await awaitPrintDecision();
+      if (shouldPrint) {
+        await imprimirFactura(
+          order,
+          paidAmount,
+          0,
+          order.invoice,
+          shouldOpenDrawer,
+          'credit',
+          payments
         );
-      } catch (printError) {
-        console.error('Error al imprimir recibo de cuenta por cobrar:', printError);
-        printWarning = 'La cuenta por cobrar se registró, pero no se pudo imprimir el recibo.';
+      } else if (shouldOpenDrawer) {
+        await openCashDrawer();
       }
 
       clearCart();
@@ -999,8 +1094,9 @@ export default function PosGeneralPage() {
       const pagosMixtos = (parseFloat(amountPaid) || 0) + (parseFloat(cardPaid) || 0) + (parseFloat(transferPaid) || 0);
       const faltante = redondear(Math.max(0, totalParaCobrar - pagosMixtos));
       if (faltante > 0.01) { setError(`Falta ${fmt(faltante)} por cubrir en el pago mixto`); return; }
-      if (receivableToCollect && pagosMixtos > totalParaCobrar + 0.01) {
-        setError(`El pago no puede superar el saldo pendiente de ${fmt(totalParaCobrar)}.`);
+      const pagosNoEfectivo = (parseFloat(cardPaid) || 0) + (parseFloat(transferPaid) || 0);
+      if (pagosNoEfectivo > totalParaCobrar + 0.01) {
+        setError('Los pagos con tarjeta y transferencia no pueden superar el total de la venta.');
         return;
       }
     }
@@ -1030,7 +1126,7 @@ export default function PosGeneralPage() {
       if (metodoPago === 'cash') {
         cashPaidAmt = receivableToCollect ? totalParaCobrar : (parseFloat(amountPaid) || 0);
         cambioFinal = receivableToCollect ? 0 : redondear(cashPaidAmt - totalParaCobrar);
-        payments = [{ method: 'cash', amount: receivableToCollect ? totalParaCobrar : cashPaidAmt }];
+        payments = [{ method: 'cash', amount: totalParaCobrar }];
         debeAbrirCajon = true;
       } else if (metodoPago === 'card') {
         payments = [{ method: 'card', amount: totalParaCobrar, reference_number: refCard }];
@@ -1040,7 +1136,9 @@ export default function PosGeneralPage() {
         const ca = parseFloat(amountPaid) || 0;
         const ka = parseFloat(cardPaid) || 0;
         const ta = parseFloat(transferPaid) || 0;
-        if (ca > 0) { payments.push({ method: 'cash', amount: ca }); debeAbrirCajon = true; cashPaidAmt = ca; }
+        const cashApplied = redondear(Math.min(ca, Math.max(0, totalParaCobrar - ka - ta)));
+        if (cashApplied > 0) payments.push({ method: 'cash', amount: cashApplied });
+        if (ca > 0) { debeAbrirCajon = true; cashPaidAmt = ca; }
         if (ka > 0) payments.push({ method: 'card', amount: ka, reference_number: refCard });
         if (ta > 0) payments.push({ method: 'transfer', amount: ta, reference_number: refTransfer });
         cambioFinal = redondear(Math.max(0, (ca + ka + ta) - totalParaCobrar));
@@ -1095,22 +1193,33 @@ export default function PosGeneralPage() {
         setRefCard('');
         setRefTransfer('');
 
-        let invoiceData = null;
-        if (newBalance <= 0) {
-          const orderForInvoice = {
-            ...receivableOrder,
-            items: itemsFormateados.map(item => ({ ...item, selling_price: item.unit_price })),
-          };
-          invoiceData = await emitirFactura(orderForInvoice, cedula, nombre, paymentMethod, clienteEmail?.trim() || null);
-          const shouldPrint = await awaitPrintDecision();
-          if (shouldPrint) {
-            await imprimirFactura(orderForInvoice, totalParaCobrar, cambioFinal,
-              invoiceData?.invoice_number, debeAbrirCajon, paymentMethod);
-          }
+        const shouldPrint = await awaitPrintDecision();
+        if (shouldPrint) {
+          await print(
+            'printer_main',
+            'credit-receivable',
+            {
+              bizInfo,
+              orden: receivableToCollect.orderNumber,
+              customer: { id: cedula, name: nombre },
+              items: itemsFormateados.map(item => ({
+                description: item.product_name,
+                quantity: item.quantity,
+                price: item.unit_price,
+                total: item.line_total,
+              })),
+              subtotal: receivableOrder?.subtotal ?? subtotalConDescuento,
+              tax: receivableOrder?.tax_amount ?? ivaConDescuento,
+              total: totalParaCobrar,
+              vencimiento: receivableToCollect.dueDate,
+              printerFooter: '¡Gracias por su preferencia!',
+            },
+            debeAbrirCajon
+          );
         }
 
         setSuccess(newBalance <= 0
-          ? `Cuenta #${receivableToCollect.orderNumber} pagada completamente${invoiceData ? ` | Factura ${invoiceData.invoice_number}` : ''}.`
+          ? `Cuenta #${receivableToCollect.orderNumber} pagada completamente.`
           : 'Abono registrado correctamente.');
         navigate('/app/accounting/accounting.receivable', { replace: true });
         return;
@@ -1118,6 +1227,9 @@ export default function PosGeneralPage() {
 
       const ordenRes = await fetchWithAuth('/pos-general/orders', {
         method: 'POST',
+        headers: {
+          'Idempotency-Key': `pos-general:${crypto.randomUUID()}`
+        },
         body: JSON.stringify({
           items: itemsFormateados,
           subtotal: subtotalSinIVA,
@@ -1131,13 +1243,15 @@ export default function PosGeneralPage() {
           discount_amount: redondear(discountAmount + couponDiscountAmount),
           payment_method: paymentMethod,
           payments,
-          amount_paid: metodoPago === 'cash' ? cashPaidAmt : totalParaCobrar,
+          amount_paid: totalParaCobrar,
           reference_number: paymentMethod === 'card' ? refCard : paymentMethod === 'transfer' ? refTransfer : null,
           collaborator_id: selectedCollaboratorId,
         }),
       });
-      if (!ordenRes.ok) throw new Error('Error al registrar la venta');
       const orden = await ordenRes.json();
+      if (!ordenRes.ok) {
+        throw new Error(orden.error || orden.message || `Error ${ordenRes.status} al registrar la venta`);
+      }
 
       const ordenParaFactura = { ...orden, items: itemsFormateados.map(i => ({ ...i, selling_price: i.unit_price })) };
       const invoiceData = await emitirFactura(ordenParaFactura, cedula, nombre, paymentMethod, clienteEmail?.trim() || null);
@@ -1145,7 +1259,7 @@ export default function PosGeneralPage() {
       const shouldPrint = await awaitPrintDecision();
       if (shouldPrint) {
         await imprimirFactura(ordenParaFactura, metodoPago === 'cash' ? cashPaidAmt : totalConDescuento, cambioFinal,
-          invoiceData?.invoice_number, debeAbrirCajon, paymentMethod);
+          invoiceData, debeAbrirCajon, paymentMethod);
       }
 
       setSuccess(`Venta completada${invoiceData ? ` | Factura ${invoiceData.invoice_number}` : ''}`);
@@ -1158,59 +1272,36 @@ export default function PosGeneralPage() {
   return (
     <PageTemplate title="POS General" subtitle="Escanea, cobra y asocia vendedor" className="pos-retail-template pos-general-template">
       <div className="retail-pos-wrapper pos-general-wrapper">
-        <div className={`retail-mobile-tabs${receivableToCollect ? ' pos-general-hidden' : ''}`}>
-          <button className={`retail-mobile-tab${mobileTab === 'catalog' ? ' active' : ''}`} onClick={() => setMobileTab('catalog')}>
-            <FiGrid size={15} /> Catálogo
-          </button>
-          <button className={`retail-mobile-tab${mobileTab === 'cart' ? ' active' : ''}`} onClick={() => setMobileTab('cart')}>
-            <FiCheck size={15} /> Cobrar
-            {cart.length > 0 && <span className="retail-mobile-tab-badge">{cart.reduce((s,i)=>s+i.quantity,0)}</span>}
-          </button>
-        </div>
-
         <div className={`retail-pos-layout pos-general-layout${receivableToCollect ? ' pos-general-collecting' : ''}`}>
-          {/* CATÁLOGO */}
-          <div className={`retail-catalog-panel${mobileTab === 'catalog' ? ' mob-active' : ' mob-hidden'}`}>
-            <div className="retail-search-row">
-              <SearchInput ref={barcodeRef} value={barcodeInput} onChange={handleBarcodeChange} onSearch={handleBarcodeSubmit}
-                placeholder="Ej: 7855555475209" icon={<FiHash size={18} />} size="sm" clearable autoFocus className="retail-barcode-input" />
-              <SearchInput value={searchQuery} onChange={handleProductSearchChange} placeholder="Buscar producto..."
-                icon={<FiSearch size={18} />} size="sm" clearable className="retail-search-input" />
-            </div>
-
-            <CustomCombobox options={[{ value: '', label: 'Todas las categorías' },
-              ...categories.map(cat => ({ value: String(cat.id), label: cat.name }))]}
-              value={selectedCategory !== null ? String(selectedCategory) : ''}
-              onChange={handleCategoryChange} placeholder="Categoría" 
-              forceDropup={false}/>
-
-            <div className="retail-product-grid">
-              {filteredProducts.length === 0 ? (
-                <div className="retail-empty-state">No se encontraron productos</div>
-              ) : visibleProducts.map(product => (
-                <button key={product.id} className="retail-product-card" onClick={() => addToCart(product)}>
-                  <div className="retail-product-name">{product.name}</div>
-                  {product.code && <div className="retail-product-code">{product.barcode}</div>}
-                  <div className="retail-product-price">{fmt(product.selling_price + product.iva_amount)}</div>
-                  {product.stock !== null && (
-                    <div className={`retail-product-stock${product.stock <= 0 ? ' out' : product.stock <= 5 ? ' low' : ''}`}>
-                      Stock: {product.stock}
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* FACTURACIÓN */}
-          <div className={`retail-cart-panel pos-general-cart-panel${mobileTab === 'cart' ? ' mob-active' : ' mob-hidden'}`}>
+          <div className="retail-cart-panel pos-general-cart-panel">
             <div className="pos-general-cart-content">
               <div className="rcp-header">
                 <div className="rcp-header-left">
                   <span className="rcp-title">Facturación</span>
+                  <ActiveCashSessionBadge session={activeCashSession} />
                   {cart.length > 0 && <span className="rcp-count">({cart.reduce((s,i)=>s+i.quantity,0)} ítems)</span>}
                 </div>
-                <OpenDrawerButton />
+                <div className="rcp-header-actions">
+                  {!receivableToCollect && (
+                    <IconTextButton
+                      variant="primary"
+                      size="sm"
+                      onClick={() => {
+                        setError('');
+                        setShowProductPickerModal(true);
+                      }}
+                      disabled={printLoading}
+                    >
+                      <FiPlus size={16} /> Agregar productos
+                    </IconTextButton>
+                  )}
+                  {canPrint && (
+                    <OpenDrawerButton
+                      enabled
+                      label={activeCashSession ? 'Abrir cajón' : 'Abrir Caja'}
+                    />
+                  )}
+                </div>
               </div>
 
               {receivableToCollect && (
@@ -1257,7 +1348,7 @@ export default function PosGeneralPage() {
                     Colaborador
                   </span>
                   <div style={{ flex: receivableToCollect ? '1 1 0' : '1 1 200px', minWidth: 0 }}>
-                    <CustomCombobox
+                    <CustomCombobox forceDropup={false}
                       options={[
                         { value: '', label: '— Seleccionar colaborador —' },
                         ...collaborators.map(c => ({
@@ -1407,7 +1498,6 @@ export default function PosGeneralPage() {
 
               {error && <div className="rcp-msg rcp-msg-error">{error}</div>}
               {success && <div className="rcp-msg rcp-msg-success">{success}</div>}
-              {printerError && <div className="rcp-msg rcp-msg-error">⚠️ {printerError}</div>}
 
               {/* Items */}
               <div className="retail-cart-items pos-general-cart-items">
@@ -1499,13 +1589,14 @@ export default function PosGeneralPage() {
               )}
 
               {cart.length > 0 && (
-                <div className="rcp-payment">
+                <div className={modoPorCobrar && !receivableToCollect ? 'pos-retail-credit-payment' : 'rcp-payment'}>
                   {modoPorCobrar && !receivableToCollect ? (
                     <CreditPayment
                       totalOrdenConDescuento={totalConDescuento}
                       printLoading={printLoading}
                       onPagarParcial={procesarVentaPorCobrar}
-                      onPagarCredito={(dueDate) => procesarVentaPorCobrar(0, null, null, dueDate)}
+                      onPagarCredito={(dueDate, paymentTermDays) =>
+                        procesarVentaPorCobrar(0, null, null, dueDate, paymentTermDays)}
                       onCancelar={() => setModoPorCobrar(false)}
                       fmt={fmt}
                       clienteCedula={clienteCedula}
@@ -1513,6 +1604,7 @@ export default function PosGeneralPage() {
                       clienteEmail={clienteEmail}
                       enableDueDate
                       compact
+                      exclusiveDueDateSelection
                     />
                   ) : (
                     <>
@@ -1642,7 +1734,24 @@ export default function PosGeneralPage() {
         </div>
       </div>
 
-      <PrintModal isOpen={showPrintModal} onPrint={handlePrintDecision} onClose={() => handlePrintDecision(false)} />
+      <ProductPickerModal
+        isOpen={showProductPickerModal && !receivableToCollect}
+        onClose={() => setShowProductPickerModal(false)}
+        barcodeInput={barcodeInput}
+        onBarcodeChange={handleBarcodeChange}
+        onBarcodeSubmit={handleBarcodeSubmit}
+        searchQuery={searchQuery}
+        onSearchChange={handleProductSearchChange}
+        categories={categories}
+        selectedCategory={selectedCategory}
+        onCategoryChange={handleCategoryChange}
+        products={visibleProducts}
+        onAddProduct={addToCart}
+        error={error}
+        fmt={fmt}
+      />
+
+      <PrintModal isOpen={canPrint && showPrintModal} onPrint={handlePrintDecision} onClose={() => handlePrintDecision(false)} />
     </PageTemplate>
   );
 }

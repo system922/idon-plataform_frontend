@@ -176,6 +176,7 @@ export default function OdontologiaPlanes() {
       setShowModal(false);
       setSelectedPlan(null);
       setModalError('');
+      setSaving(false);
       await alert.success(data.message || 'Plan guardado correctamente', 'Guardado exitoso');
       return data.data;
     } catch (err) {
@@ -400,7 +401,7 @@ export default function OdontologiaPlanes() {
     <div className="products-toolbar">
       <div className="products-toolbar-right">
         <div className="products-filter-group">
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={[
               { value: '', label: 'Todos los estados' },
               { value: 'draft', label: 'Borrador' },
@@ -413,7 +414,6 @@ export default function OdontologiaPlanes() {
             placeholder="Filtrar por estado"
             filterable={false}
             size="md"
-            forceDropup={false}
           />
         </div>
         <ButtonGroup>

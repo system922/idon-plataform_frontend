@@ -12,6 +12,7 @@ import SearchInput from "../../components/General/SearchInput";
 import Input from "../../components/General/Input";
 import Modal from "../../components/General/Modal";
 import TableSkeleton from '../../components/General/TableSkeleton';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 
 const COLOR_PALETTE = [
@@ -47,25 +48,29 @@ function CategoryModal({ category, onClose, onSave, saving }) {
       onClose={onClose}
       title={category ? 'Editar categoría' : 'Nueva categoría'}
       size="sm"
+      className="purchase-category-modal"
       footer={
         <>
           {error && (
             <div
+              className="purchase-category-modal-error"
               style={{
                 color: 'var(--danger)',
-                marginBottom: '12px',
+                marginBottom: '6px',
                 display: 'flex',
                 alignItems: 'center',
-                gap: '6px'
+                gap: '6px',
+                fontSize: 'var(--font-size-xs)'
               }}
             >
               <FiAlertCircle size={16} /> {error}
             </div>
           )}
-          <ButtonGroup>
+          <ButtonGroup className="purchase-category-modal-actions">
             <IconTextButton
-              variant="danger"
-              size="md"
+              variant="secondary"
+              outline
+              size="sm"
               icon={<FiX size={14} />}
               onClick={onClose}
               disabled={saving}
@@ -74,7 +79,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
               disabled={saving || !form.name.trim()}
@@ -87,7 +92,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
       }
     >
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div className="purchase-category-form">
           <div className="form-group">
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Nombre de la categoría *
@@ -97,7 +102,7 @@ function CategoryModal({ category, onClose, onSave, saving }) {
               value={form.name}
               onChange={(value) => setForm(f => ({ ...f, name: value }))}
               placeholder="Ej: Alquiler, Servicios, Proveedores..."
-              size="md"
+              size="sm"
               autoFocus
               required
             />
@@ -107,11 +112,12 @@ function CategoryModal({ category, onClose, onSave, saving }) {
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Color
             </label>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center' }}>
+            <div className="purchase-category-colors">
               {COLOR_PALETTE.map(col => (
                 <button
                   key={col}
                   type="button"
+                  className="purchase-category-color-swatch"
                   onClick={() => setForm(f => ({ ...f, color: col }))}
                   style={{
                     width: '32px',
@@ -127,12 +133,14 @@ function CategoryModal({ category, onClose, onSave, saving }) {
                 />
               ))}
               <Input
+                className="purchase-category-color-input"
                 type="color"
                 value={form.color}
                 onChange={(value) => setForm(f => ({ ...f, color: value }))}
+                size="sm"
                 style={{
-                  width: '40px',
-                  height: '40px',
+                  width: '32px',
+                  height: '32px',
                   padding: '2px',
                   cursor: 'pointer',
                   border: '2px solid var(--border-color)',
@@ -143,11 +151,11 @@ function CategoryModal({ category, onClose, onSave, saving }) {
             </div>
           </div>
 
-          <div style={{
+          <div className="purchase-category-preview" style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '12px',
-            padding: '12px',
+            gap: '8px',
+            padding: '8px',
             background: 'var(--bg-secondary)',
             borderRadius: 'var(--radius-standard)',
             border: '1px solid var(--border-color)'
@@ -155,11 +163,11 @@ function CategoryModal({ category, onClose, onSave, saving }) {
             <span style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-secondary)' }}>
               Vista previa:
             </span>
-            <div style={{
+            <div className="purchase-category-preview-chip" style={{
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              padding: '6px 12px',
+              padding: '5px 9px',
               background: form.color,
               borderRadius: 'var(--radius-standard)',
               color: '#fff',
@@ -195,18 +203,8 @@ export default function PurchasesCategories() {
   const [searchTerm, setSearchTerm] = useState('');
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
-  // ============================================================
-  // OBTENER BUSINESS ID (solo desde sessionStorage o user)
-  // ============================================================
   const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) return fromSession;
-      if (user?.businessId) return user.businessId;
-      return null;
-    } catch {
-      return null;
-    }
+    return user?.businessId || null;
   }, [user]);
 
   const businessId = getBusinessId();
@@ -225,9 +223,7 @@ export default function PurchasesCategories() {
     setError('');
 
     try {
-      const res = await fetchWithAuth(
-        `/purchases/expense-categories?businessId=${businessId}`
-      );
+      const res = await fetchWithAuth('/expense-categories');
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -270,7 +266,7 @@ export default function PurchasesCategories() {
   // ============================================================
   const handleSave = async (form) => {
     if (!businessId) {
-      setError('No se encontró el negocio activo.');
+      setError('No se encontró la empresa activo.');
       return;
     }
 
@@ -281,15 +277,14 @@ export default function PurchasesCategories() {
       const { name, color } = form;
       const isEdit = !!editingCategory;
       const url = isEdit
-        ? `/purchases/expense-categories/${editingCategory.id}?businessId=${businessId}`
-        : `/purchases/expense-categories?businessId=${businessId}`;
+        ? `/expense-categories/${editingCategory.id}`
+        : '/expense-categories';
       const method = isEdit ? 'PUT' : 'POST';
 
       const res = await fetchWithAuth(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          businessId,
           name: name.trim(),
           color,
         }),
@@ -319,7 +314,7 @@ export default function PurchasesCategories() {
   // ============================================================
   const handleDelete = async (category) => {
     if (!businessId) {
-      setError('No se encontró el negocio activo.');
+      setError('No se encontró la empresa activo.');
       return;
     }
 
@@ -333,7 +328,7 @@ export default function PurchasesCategories() {
 
     try {
       const res = await fetchWithAuth(
-        `/purchases/expense-categories/${category.id}?businessId=${businessId}`,
+        `/expense-categories/${category.id}`,
         { method: 'DELETE' }
       );
 
@@ -470,21 +465,34 @@ export default function PurchasesCategories() {
   // TOOLBAR
   // ============================================================
   const toolbar = (
-    <div className="users-toolbar">
-      <SearchInput
-        value={searchTerm}
-        onChange={setSearchTerm}
-        placeholder="Buscar categorías..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearchTerm('')}
-        autoFocus={false}
-      />
+    <div className="compact-page-toolbar reports-products-style-toolbar purchases-categories-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar categorías</span>
+        <SearchInput
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar categorías..."
+          size="sm"
+          variant="bordered"
+          className="users-search-input compact-page-search"
+          onClear={() => setSearchTerm('')}
+          autoFocus={false}
+        />
+      </div>
+      {searchTerm && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={() => setSearchTerm('')}
+        >
+          Limpiar
+        </IconTextButton>
+      )}
       <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={openCreate}
           disabled={saving || !businessId}
@@ -518,6 +526,7 @@ export default function PurchasesCategories() {
         subtitle="Gestiona las categorías para clasificar tus gastos operativos"
         theme="business"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -542,6 +551,7 @@ export default function PurchasesCategories() {
       subtitle="Gestiona las categorías para clasificar tus gastos operativos"
       theme="business"
       loading={loading}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {!businessId && !loading && (
@@ -559,7 +569,7 @@ export default function PurchasesCategories() {
           }}
         >
           <FiAlertCircle size={16} />
-          No se encontró un negocio activo.
+          No se encontró una empresa activa.
         </div>
       )}
 
@@ -609,6 +619,7 @@ export default function PurchasesCategories() {
         subtitle={`${filteredCategories.length} ${filteredCategories.length === 1 ? 'categoría' : 'categorías'} registradas`}
         toolbar={toolbar}
         searchable={false}
+        className="compact-page-table"
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -622,7 +633,7 @@ export default function PurchasesCategories() {
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact={true}
       />
 
       {showModal && (

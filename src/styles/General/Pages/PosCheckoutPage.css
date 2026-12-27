@@ -33,6 +33,17 @@
   display: none;
 }
 
+.checkout-cash-session-heading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-2);
+  color: var(--text-strong);
+  font-size: var(--font-size-md);
+  font-weight: var(--font-weight-extrabold);
+}
+
 
 
 /* ============================================
@@ -1638,6 +1649,11 @@
   background: var(--bg-secondary);
   color: var(--text-primary);
   margin-top: 16px;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+  box-sizing: border-box;
 }
 
 .credit-mode-selector {
@@ -1684,4 +1700,189 @@
   display: flex;
   justify-content: flex-end;
   margin-top: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.credit-actions .btn-group {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  min-width: 0;
+  gap: 8px;
+}
+
+.credit-actions .btn {
+  flex: 1 1 140px;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.credit-due-date-field,
+.credit-due-date-field .custom-combobox {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.pos-checkout-mixto-toggle-row .checklist-items.checklist-simple {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 8px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0;
+}
+
+.pos-checkout-mixto-toggle-row .checklist-item-wrapper {
+  flex: 1 1 0;
+  min-width: 0;
+  margin: 0;
+}
+
+.pos-checkout-mixto-toggle-row .checklist-item {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.mixto-validation-message {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: -8px 0 10px;
+  color: var(--warning-dark, #92400e);
+  font-size: 12px;
+}
+
+@media (max-width: 480px) {
+  .credit-actions .btn {
+    flex-basis: 100%;
+    width: 100%;
+  }
+
+  .pos-checkout-mixto-toggle-row .checklist-item {
+    display: flex;
+    gap: 6px;
+    padding: 6px;
+  }
+
+  .pos-checkout-mixto-toggle-row .checklist-item-icon {
+    display: none;
+  }
+
+  .pos-checkout-mixto-toggle-row .checklist-label {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+}
+
+.page-template.pos-checkout-page {
+  padding: 0 12px 8px;
+}
+
+.pos-checkout-page .page-template-header {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.pos-checkout-page .page-template-content {
+  gap: 8px;
+}
+
+.pos-checkout-page .checkout-cash-session-heading {
+  gap: 6px;
+  margin-bottom: 4px;
+  font-size: 15px;
+}
+
+.pos-checkout-page .cmbx-row {
+  gap: 6px;
+  margin-top: 4px;
+  padding-bottom: 5px;
+}
+
+.pos-checkout-page .cliente-fields {
+  gap: 8px;
+}
+
+.pos-checkout-page .cliente-fields input,
+.pos-checkout-page .cliente-fields select,
+.pos-checkout-page .cliente-fields .input-container,
+.pos-checkout-page .cliente-fields .input-container input,
+.pos-checkout-page .cliente-fields .OpenDrawerButton {
+  height: 34px;
+  min-height: 34px;
+}
+
+.pos-checkout-page .pay-methods {
+  margin: 6px 0;
+}
+
+.pos-checkout-page .pay-methods .btn-group {
+  gap: 6px;
+}
+
+.pos-checkout-page .pay-methods .btn,
+.pos-checkout-page .metodo-pago-seleccion .btn {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+.pos-checkout-page .order-details {
+  margin: 6px 0;
+  padding: 8px 12px;
+}
+
+.pos-checkout-page .order-head {
+  gap: 6px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+}
+
+.pos-checkout-page .order-items {
+  max-height: 280px;
+  margin-bottom: 6px;
+  padding: 2px 0;
+}
+
+.pos-checkout-page .totals-footer .sub-iva-total {
+  padding: 4px 2px;
+}
+
+.pos-checkout-page .totals-footer .sub-iva-total.total-row .total-amount {
+  font-size: 20px;
+}
+
+.pos-checkout-page .payment-cash-row,
+.pos-checkout-page .payment-reference-row {
+  gap: 8px;
+  margin: 8px 0;
+  padding: 8px 10px;
+}
+
+.pos-checkout-page .payment-cash-row .payment-field input,
+.pos-checkout-page .payment-reference-row input {
+  min-height: 34px;
+  padding: 5px 8px;
+  font-size: 13px;
+}
+
+.pos-checkout-page .cambio-amount {
+  min-height: 34px;
+  padding: 5px 10px;
+  font-size: 16px;
+}
+
+@media (max-width: 768px) {
+  .page-template.pos-checkout-page {
+    padding-right: 8px;
+    padding-left: 8px;
+  }
+
+  .pos-checkout-page .order-items {
+    max-height: 220px;
+  }
 }

@@ -1,5 +1,6 @@
 // pages/Inventory/SuppliersOrders.jsx
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import {
   FiPlus,
@@ -7,13 +8,14 @@ import {
   FiRefreshCw,
   FiX,
   FiShoppingCart,
-  FiPackage,
   FiAlertCircle,
   FiInfo,
   FiEye,
   FiEdit,
   FiCheck,
-  FiCalendar
+  FiCalendar,
+  FiTruck,
+  FiSearch
 } from 'react-icons/fi';
 
 import PageTemplate from '../../components/PageTemplate';
@@ -22,6 +24,7 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 import { fetchWithAuth } from '../../config/api';
 import { useAlert } from '../../components/ConfirmContext';
@@ -47,7 +50,7 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
   const [localEnd, setLocalEnd] = useState(endDate || '');
 
   const handleApply = () => {
-    if (localStart && localEnd) {
+    if (localStart && localEnd && localStart <= localEnd) {
       onApply(localStart, localEnd);
     }
   };
@@ -71,7 +74,11 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
       </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
-        <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>
+        <button
+          onClick={handleApply}
+          className="report-btn-apply"
+          disabled={!localStart || !localEnd || localStart > localEnd}
+        >
           Aplicar
         </button>
       </div>
@@ -84,11 +91,22 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 // ============================================================
 
 const dateFilterOptions = [
-  { value: 'all', label: 'Todas' },
+  { value: 'all', label: 'Todas las fechas' },
   { value: 'today', label: 'Hoy' },
   { value: 'week', label: 'Esta semana' },
   { value: 'month', label: 'Este mes' },
+  { value: 'quarter', label: 'Este trimestre' },
+  { value: 'year', label: 'Este año' },
   { value: 'custom', label: 'Personalizado' },
+];
+
+const orderStatusFilterOptions = [
+  { value: 'all', label: 'Todos los estados' },
+  { value: 'draft', label: 'Borrador' },
+  { value: 'pending', label: 'Pendiente' },
+  { value: 'approved', label: 'Aprobada' },
+  { value: 'received', label: 'Recibida' },
+  { value: 'cancelled', label: 'Cancelada' },
 ];
 
 // ============================================================
@@ -784,14 +802,14 @@ function PurchaseOrderModal({
   const productToolbar = (
     <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', width: '100%' }}>
       <div style={{ minWidth: '180px' }}>
-        <CustomCombobox
+        <CustomCombobox forceDropup={false}
           options={categoryOptions}
           value={selectedCategory}
           onChange={setSelectedCategory}
           placeholder="Filtrar por categoría..."
           filterable={true}
-          size="md"
-          
+          size="sm"
+          className="purchase-order-combobox"
         />
       </div>
       <ButtonGroup>
@@ -843,7 +861,7 @@ function PurchaseOrderModal({
         <ButtonGroup>
           <IconTextButton
             variant=""
-            size="md"
+            size="sm"
             icon={<FiX size={14} />}
             onClick={onClose}
             disabled={saving}
@@ -853,7 +871,7 @@ function PurchaseOrderModal({
 
           <IconTextButton
             variant="success"
-            size="md"
+            size="sm"
             icon={<FiShoppingCart size={14} />}
             onClick={handleSubmit}
             loading={saving}
@@ -878,19 +896,20 @@ function PurchaseOrderModal({
                 type="date"
                 value={orderDate}
                 onChange={setOrderDate}
-                size="md"
+                size="sm"
               />
             </div>
 
             <div className="form-group">
               <label>Tipo de producto</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={productTypeOptions}
                 value={productType}
                 onChange={handleProductTypeChange}
                 placeholder="Seleccionar tipo..."
                 filterable={false}
-                size="md"
+                size="sm"
+                className="purchase-order-combobox"
               />
             </div>
           </div>
@@ -961,7 +980,7 @@ function PurchaseOrderModal({
             value={notes}
             onChange={setNotes}
             placeholder="Observaciones de la orden..."
-            size="md"
+            size="sm"
           />
         </div>
 
@@ -979,6 +998,7 @@ function OrderDetailModal({
   items, 
   onClose, 
   onStatusChange, 
+  onReceiveOrder,
   onUpdateOrder,
   loading,
   changingStatus
@@ -1107,6 +1127,7 @@ function OrderDetailModal({
       setIsEditing(false);
       setHasChanges(false);
       
+      setSaving(false);
       await alert.success(`Cambios guardados correctamente`, 'Modificación de Orden');
       
       if (onUpdateOrder) {
@@ -1307,6 +1328,7 @@ function OrderDetailModal({
       <IconTextButton 
         key="close" 
         variant="" 
+        size="sm"
         onClick={onClose}
         disabled={saving}
       >
@@ -1317,14 +1339,14 @@ function OrderDetailModal({
     if (currentStatus === 'draft' || currentStatus === 'pending') {
       actions.push(
         <IconTextButton
-          key="cancel-order"
-          variant=""
+          variant="danger"
+          size="sm"
           icon={<FiX size={14} />}
           onClick={() => onStatusChange('cancelled')}
           disabled={loading || saving || isEditing}
           tooltip={isEditing ? 'Guarda los cambios primero' : ''}
         >
-          Cancelar
+          Anular
         </IconTextButton>
       );
     }
@@ -1336,6 +1358,7 @@ function OrderDetailModal({
         <IconTextButton
           key="approve"
           variant="success"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={() => onStatusChange('approved')}
           disabled={isApproveDisabled}
@@ -1351,11 +1374,12 @@ function OrderDetailModal({
         <IconTextButton
           key="receive"
           variant="success"
-          icon={<FiCheck size={14} />}
-          onClick={() => onStatusChange('received')}
-          disabled={loading}
+          size="sm"
+          icon={<FiTruck size={14} />}
+          onClick={() => onReceiveOrder(order)}
+          disabled={loading || saving || isEditing}
         >
-          Recibir
+          Iniciar recepción
         </IconTextButton>
       );
     }
@@ -1398,23 +1422,13 @@ function OrderDetailModal({
           <span>Detalle de orden #{order?.order_number || ''}</span>
         </div>
       }
-      size="xl"
+      size="lg"
       className="order-detail-modal"
       footer={renderFooter()}
     >
       <div className="order-detail-content">
         <div className="detail-modal-header">
           <div className="detail-modal-info-grid">
-            <div className="detail-modal-field">
-              <div className="detail-modal-label">
-                <FiPackage size={14} />
-                <span>Número de orden</span>
-              </div>
-              <span className="detail-modal-value" style={{ color: '#1a2332', fontWeight: 500 }}>
-                {order?.order_number || '—'}
-              </span>
-            </div>
-
             <div className="detail-modal-field">
               <div className="detail-modal-label">
                 <FiCalendar size={14} />
@@ -1442,7 +1456,7 @@ function OrderDetailModal({
               </span>
             </div>
 
-            <div className="detail-modal-field" style={{ gridColumn: '1 / -1' }}>
+            <div className="detail-modal-field">
               <div className="detail-modal-label">
                 <FiInfo size={14} />
                 <span>Observaciones</span>
@@ -1455,7 +1469,7 @@ function OrderDetailModal({
                     setNotes(value);
                   }}
                   placeholder="Observaciones de la orden..."
-                  size="md"
+                  size="sm"
                   style={{ marginTop: '4px' }}
                 />
               ) : (
@@ -1485,7 +1499,7 @@ function OrderDetailModal({
             striped={true}
             hoverable={true}
             bordered={false}
-            compact={false}
+            compact={true}
           />
         </div>
       </div>
@@ -1498,6 +1512,7 @@ function OrderDetailModal({
 // ============================================================
 
 export default function SuppliersOrders() {
+  const navigate = useNavigate();
   const { user } = useSession();
   const alert = useAlert();
   const confirm = useConfirm();
@@ -1518,9 +1533,15 @@ export default function SuppliersOrders() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateFilter, setDateFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+
+  const handleReceiveOrder = (order) => {
+    setShowDetailModal(false);
+    navigate(`/app/suppliers/suppliers.receiving?orderId=${encodeURIComponent(order.id)}`);
+  };
 
   // ----------------------------------------------------------
   // Cargar datos
@@ -1531,24 +1552,31 @@ export default function SuppliersOrders() {
     setError('');
 
     try {
-      const [ordersResponse, categoriesResponse] = await Promise.all([
-        fetchWithAuth('/purchase-orders'),
-        fetchWithAuth('/categories')
-      ]);
-
+      const ordersResponse = await fetchWithAuth('/purchase-orders');
       const ordersData = await ordersResponse.json();
-      const categoriesData = await categoriesResponse.json();
 
       if (!ordersResponse.ok) {
         throw new Error(ordersData.error || 'Error al cargar órdenes');
       }
 
+      if (!Array.isArray(ordersData)) {
+        throw new Error('La respuesta de órdenes de compra no tiene un formato válido');
+      }
+
+      setOrders(ordersData);
+
+      const categoriesResponse = await fetchWithAuth('/categories');
+      const categoriesData = await categoriesResponse.json();
+
       if (!categoriesResponse.ok) {
         throw new Error(categoriesData.error || 'Error al cargar categorías');
       }
 
-      setOrders(Array.isArray(ordersData) ? ordersData : []);
-      setCategories(Array.isArray(categoriesData) ? categoriesData : []);
+      if (!Array.isArray(categoriesData)) {
+        throw new Error('La respuesta de categorías no tiene un formato válido');
+      }
+
+      setCategories(categoriesData);
 
     } catch (error) {
       setError(error.message);
@@ -1670,8 +1698,23 @@ export default function SuppliersOrders() {
         throw new Error(data.error || data.message || 'No se pudo crear la orden');
       }
 
+      const createdOrder = data?.order || data?.data || data;
+      if (!createdOrder?.id) {
+        throw new Error('La orden se creó, pero la respuesta no incluye su identificador');
+      }
+
+      setOrders(current => [
+        createdOrder,
+        ...current.filter(order => String(order.id) !== String(createdOrder.id))
+      ]);
+      setDateFilter('all');
+      setStatusFilter('all');
+      setSearchTerm('');
+      setCustomStartDate('');
+      setCustomEndDate('');
       setShowModal(false);
       await loadData();
+      setSaving(false);
       await alert.success(
         `Orden de compra creada correctamente.`,
         'Creación de Orden Exitosa'
@@ -1726,7 +1769,14 @@ export default function SuppliersOrders() {
   // ----------------------------------------------------------
   const getDateFilter = (dateStr, filter, startDate, endDate) => {
     if (!dateStr) return false;
-    const date = new Date(dateStr);
+    const date = new Date(
+      typeof dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)
+        ? `${dateStr}T00:00:00`
+        : dateStr
+    );
+    if (Number.isNaN(date.getTime())) return false;
+    date.setHours(0, 0, 0, 0);
+
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -1735,17 +1785,27 @@ export default function SuppliersOrders() {
         return date.toDateString() === today.toDateString();
         case 'week': {
         const weekStart = new Date(today);
-        weekStart.setDate(today.getDate() - today.getDay());
-        return date >= weekStart;
+        weekStart.setDate(today.getDate() - ((today.getDay() + 6) % 7));
+        weekStart.setHours(0, 0, 0, 0);
+        const weekEnd = new Date(weekStart);
+        weekEnd.setDate(weekEnd.getDate() + 7);
+        weekEnd.setMilliseconds(-1);
+        return date >= weekStart && date <= weekEnd;
         }
         case 'month': {
         return date.getMonth() === today.getMonth() && 
                 date.getFullYear() === today.getFullYear();
         }
+        case 'quarter': {
+        return Math.floor(date.getMonth() / 3) === Math.floor(today.getMonth() / 3) &&
+                date.getFullYear() === today.getFullYear();
+        }
+        case 'year':
+        return date.getFullYear() === today.getFullYear();
         case 'custom': {
         if (startDate && endDate) {
-            const start = new Date(startDate);
-            const end = new Date(endDate);
+            const start = new Date(`${startDate}T00:00:00`);
+            const end = new Date(`${endDate}T00:00:00`);
             end.setHours(23, 59, 59, 999);
             return date >= start && date <= end;
         }
@@ -1775,8 +1835,14 @@ export default function SuppliersOrders() {
         );
     }
 
+    if (statusFilter !== 'all') {
+        result = result.filter(order =>
+          String(order.status || 'draft').toLowerCase() === statusFilter
+        );
+    }
+
     return result;
-  }, [orders, searchTerm, dateFilter, customStartDate, customEndDate]);
+  }, [orders, searchTerm, dateFilter, statusFilter, customStartDate, customEndDate]);
 
   // ----------------------------------------------------------
   // Columnas principales
@@ -1852,6 +1918,19 @@ export default function SuppliersOrders() {
               Eliminar
             </IconTextButton>
           )}
+
+          {String(item.status).toLowerCase() === 'approved' && (
+            <IconTextButton
+              variant="success"
+              size="sm"
+              inline={true}
+              icon={<FiTruck size={14} />}
+              onClick={() => handleReceiveOrder(item)}
+              tooltip="Abrir recepción de mercadería"
+            >
+              Recibir
+            </IconTextButton>
+          )}
         </div>
       )
     }
@@ -1861,52 +1940,89 @@ export default function SuppliersOrders() {
   // Toolbar
   // ----------------------------------------------------------
   const toolbar = (
-    <div className="users-toolbar">
-      <div style={{ minWidth: '180px' }}>
+    <div className="supplier-orders-toolbar compact-page-toolbar">
+      <div className="supplier-orders-filter-control supplier-orders-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar órdenes de compra</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="supplier-orders-search"
+          aria-label="Buscar órdenes de compra"
+          placeholder="Buscar orden de compra..."
+        />
+      </div>
+      <span className="filter-toolbar-intro supplier-orders-filter-intro">Filtrar por:</span>
+      <div className="supplier-orders-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Período</span>
         <CustomCombobox
-            options={dateFilterOptions}
-            value={dateFilter}
-            onChange={(value) => {
-            setDateFilter(value);
+          forceDropup={false}
+          options={dateFilterOptions}
+          value={dateFilter}
+          onChange={(value) => {
             if (value === 'custom') {
                 setShowCustomDate(true);
-            } else {
-                setShowCustomDate(false);
-                setCustomStartDate('');
-                setCustomEndDate('');
+                return;
             }
-            }}
-            placeholder="Filtrar por fecha..."
-            filterable={false}
-            size="md"
+            setDateFilter(value);
+            setShowCustomDate(false);
+            setCustomStartDate('');
+            setCustomEndDate('');
+          }}
+          placeholder="Todas las fechas"
+          filterable={false}
+          size="sm"
+          className="supplier-orders-filter-combobox"
         />
-        </div>
+      </div>
 
+      <div className="supplier-orders-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={orderStatusFilterOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          filterable={false}
+          size="sm"
+          className="supplier-orders-filter-combobox"
+        />
+      </div>
+
+      <div className="supplier-orders-toolbar-actions">
         <ButtonGroup>
+          {(searchTerm || dateFilter !== 'all' || statusFilter !== 'all' || customStartDate || customEndDate) && (
             <IconTextButton
-                variant=""
-                size="sm"
-                icon={<FiX size={14} />}
-                onClick={() => {
+              variant=""
+              size="sm"
+              icon={<FiX size={14} />}
+              onClick={() => {
                 setSearchTerm('');
                 setDateFilter('all');
+                setStatusFilter('all');
                 setCustomStartDate('');
                 setCustomEndDate('');
                 setShowCustomDate(false);
-                }}
+              }}
             >
-                Limpiar
+              Limpiar
             </IconTextButton>
+          )}
 
-            <IconTextButton
-                variant="success"
-                size="md"
-                icon={<FiPlus size={13} />}
-                onClick={() => setShowModal(true)}
-            >
-                Nueva orden de compra
-            </IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<FiPlus size={13} />}
+            onClick={() => setShowModal(true)}
+          >
+            Nueva orden de compra
+          </IconTextButton>
         </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -1935,6 +2051,7 @@ export default function SuppliersOrders() {
         subtitle="Gestión de compras a proveedores"
         theme="business"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -1960,6 +2077,7 @@ export default function SuppliersOrders() {
       subtitle="Gestión de compras a proveedores"
       theme="business"
       loading={loading}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {error && (
@@ -1976,8 +2094,8 @@ export default function SuppliersOrders() {
         title="Órdenes de compra"
         subtitle={`${filteredOrders.length} ${filteredOrders.length === 1 ? 'orden' : 'órdenes'}`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder='Ej: OC-20260810-0001'
+        searchable={false}
+        className="compact-page-table supplier-orders-table"
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -1986,7 +2104,7 @@ export default function SuppliersOrders() {
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact={true}
       />
 
       {showModal && (
@@ -2008,6 +2126,7 @@ export default function SuppliersOrders() {
             setOrderItems([]);
           }}
           onStatusChange={handleStatusChange}
+          onReceiveOrder={handleReceiveOrder}
           onUpdateOrder={loadData}
           loading={changingStatus}
         />

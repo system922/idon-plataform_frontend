@@ -5,6 +5,7 @@ import Modal from './General/Modal';
 import Input from './General/Input';
 import CustomCombobox from './General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from './General/Button';
+import { normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
 
 // ─── UNIDADES DE MEDIDA ──────────────────────────────────────────────
 const UNIT_OPTIONS = [
@@ -32,7 +33,6 @@ const EMPTY_MATERIAL = {
   name: '',
   description: '',
   unit: 'unidad',
-  stock: 0,
   min_stock: 0,
   unit_cost: 0,
   barcode: '',
@@ -51,7 +51,6 @@ const RawMaterialModal = ({ isOpen, material, onSave, onClose, isSaving }) => {
           name: material.name || '',
           description: material.description || '',
           unit: material.unit || 'unidad',
-          stock: material.stock || 0,
           min_stock: material.min_stock || 0,
           unit_cost: material.unit_cost || 0,
           barcode: material.barcode || '',
@@ -84,13 +83,17 @@ const RawMaterialModal = ({ isOpen, material, onSave, onClose, isSaving }) => {
 
   const handleSubmit = async () => {
     if (!validate()) return;
-    await onSave(form);
+    await onSave({
+      ...form,
+      min_stock: parseDecimalInput(form.min_stock) ?? 0,
+      unit_cost: parseDecimalInput(form.unit_cost) ?? 0
+    });
   };
 
   const footer = (
     <ButtonGroup>
       <IconTextButton
-        variant="danger"
+        variant=""
         size="md"
         icon={<X size={14} />}
         onClick={onClose}
@@ -160,7 +163,7 @@ const RawMaterialModal = ({ isOpen, material, onSave, onClose, isSaving }) => {
 
         <div className="form-group">
           <label>Unidad *</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={UNIT_OPTIONS}
             value={form.unit}
             onChange={(val) => handleChange('unit', val)}
@@ -193,25 +196,11 @@ const RawMaterialModal = ({ isOpen, material, onSave, onClose, isSaving }) => {
         <div className="form-group">
           <label>Costo Unitario</label>
           <Input
-            type="number"
-            min="0"
-            step="0.01"
+            type="text"
+            inputMode="decimal"
             value={form.unit_cost}
-            onChange={(val) => handleChange('unit_cost', Number(val))}
-            placeholder="0.00"
-            size="md"
-          />
-        </div>
-
-        <div className="form-group">
-          <label>Stock Inicial</label>
-          <Input
-            type="number"
-            min="0"
-            step="0.001"
-            value={form.stock}
-            onChange={(val) => handleChange('stock', Number(val))}
-            placeholder="0"
+            onChange={(val) => handleChange('unit_cost', normalizeDecimalInput(val))}
+            placeholder="0.0000"
             size="md"
           />
         </div>
@@ -219,11 +208,10 @@ const RawMaterialModal = ({ isOpen, material, onSave, onClose, isSaving }) => {
         <div className="form-group">
           <label>Stock Mínimo</label>
           <Input
-            type="number"
-            min="0"
-            step="0.001"
+            type="text"
+            inputMode="decimal"
             value={form.min_stock}
-            onChange={(val) => handleChange('min_stock', Number(val))}
+            onChange={(val) => handleChange('min_stock', normalizeDecimalInput(val))}
             placeholder="0"
             size="md"
           />

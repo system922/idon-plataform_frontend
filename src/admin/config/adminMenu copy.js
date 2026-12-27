@@ -11,7 +11,7 @@ export const ADMIN_MENU = [
     ],
   },
   {
-    label: 'Negocios',
+    label: 'Empresas',
     icon: 'building',
     subitems: [
       { label: 'Solicitudes de Registro', path: '/admin/requests'    },
@@ -22,7 +22,7 @@ export const ADMIN_MENU = [
     label: 'Sistema',
     icon: 'layers',
     subitems: [
-      { label: 'Tipos de Negocios',  path: '/admin/business-types' },
+      { label: 'Tipos de Empresas',  path: '/admin/business-types' },
       { label: 'Módulos',          path: '/admin/modules'        },
       { label: 'Funcionalidades',  path: '/admin/features'       },
     ],

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { FiBell, FiX, FiCheck, FiArrowRight } from 'react-icons/fi';
 import '../styles/NotificationBell.css';
-
-import API_BASE from '../config/apiBase';
+import { api } from '../config/api';
 
 const NotificationBell = ({ user }) => {
   const [isOpen, setIsOpen] = useState(false);
@@ -20,61 +20,28 @@ const NotificationBell = ({ user }) => {
 
   const loadNotifications = async () => {
     try {
-      const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-      if (!token) return;
-
-      const selectedBusiness = JSON.parse(localStorage.getItem('selectedBusiness') || '{}');
-      const schemaName = selectedBusiness.schema_name;
-
-      const response = await fetch(`${API_BASE}/notifications-admin/all?filterType=pending`, {
-        headers: {
-          'Authorization': `Bearer ${token}`,
-          'Content-Type': 'application/json',
-          ...(schemaName && { 'X-DB-Name': schemaName })
-        }
+      const response = await api.get('/notifications-admin/all', {
+        params: { filterType: 'pending' },
       });
-
-      if (response.ok) {
-        const result = await response.json();
-        const data = result.data || result;
-        setNotifications(Array.isArray(data) ? data.slice(0, 5) : []); // Mostrar últimas 5
-        setPendingCount(Array.isArray(data) ? data.length : 0);
-      }
+      const data = response.data?.data || response.data;
+      setNotifications(Array.isArray(data) ? data.slice(0, 5) : []);
+      setPendingCount(Array.isArray(data) ? data.length : 0);
     } catch (error) {
-      // Notification loading error
+      console.error('No se pudieron cargar las notificaciones:', error);
     }
   };
 
   const handleResolve = async (notificationId) => {
     try {
       setResolving(notificationId);
-      const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-      const selectedBusiness = JSON.parse(localStorage.getItem('selectedBusiness') || '{}');
-      const schemaName = selectedBusiness.schema_name;
-      
-      const response = await fetch(
-        `${API_BASE}/notifications-admin/${notificationId}/resolve`,
-        {
-          method: 'PATCH',
-          headers: {
-            'Authorization': `Bearer ${token}`,
-            'Content-Type': 'application/json',
-            ...(schemaName && { 'X-DB-Name': schemaName })
-          },
-          body: JSON.stringify({
-            resolution_note: 'Resuelto desde campana flotante',
-            status: 'resolved'
-          })
-        }
-      );
-
-      if (response.ok) {
-        // Remove from list
+      await api.patch(`/notifications-admin/${notificationId}/resolve`, {
+        resolution_note: 'Resuelto desde campana flotante',
+        status: 'resolved',
+      });
         setNotifications(notifications.filter(n => n.id !== notificationId));
         setPendingCount(Math.max(0, pendingCount - 1));
-      }
     } catch (error) {
-      // Notification resolution error
+      console.error('No se pudo resolver la notificación:', error);
     } finally {
       setResolving(null);
     }
@@ -166,9 +133,9 @@ const NotificationBell = ({ user }) => {
           {/* Footer */}
           {notifications.length > 0 && (
             <div className="nb-footer">
-              <a href="/admin/notifications" className="nb-view-all-link">
+              <Link to="/admin/notifications" className="nb-view-all-link">
                 📋 Ver todas las notificaciones <FiArrowRight size={16} />
-              </a>
+              </Link>
             </div>
           )}
         </div>

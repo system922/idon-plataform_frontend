@@ -18,15 +18,17 @@ export default function PrintPayrollButton({
   size = 'md',
   icon = <FiPrinter size={14} />,
   disabled = false,
+  canPrint = false,
   ...rest
 }) {
   const [printing, setPrinting] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   
-  const { print } = usePrinterService();
+  const { print } = usePrinterService({ enabled: canPrint });
 
   const handlePrint = async () => {
+    if (!canPrint) return;
     setError('');
     setSuccess('');
     
@@ -83,8 +85,8 @@ export default function PrintPayrollButton({
 
       const data = {
         bizInfo: {
-          company_name: businessInfo?.company_name || businessInfo?.trade_name || businessInfo?.name || 'MI NEGOCIO',
-          trade_name: businessInfo?.trade_name || businessInfo?.company_name || businessInfo?.name || 'MI NEGOCIO',
+          company_name: businessInfo?.company_name || businessInfo?.trade_name || businessInfo?.name || 'MI EMPRESA',
+          trade_name: businessInfo?.trade_name || businessInfo?.company_name || businessInfo?.name || 'MI EMPRESA',
           ruc: businessInfo?.ruc || '',
           address: businessInfo?.address || '',
           phone: businessInfo?.phone || ''
@@ -135,7 +137,7 @@ export default function PrintPayrollButton({
     const sep = '-'.repeat(width);
     
     text += line + '\n';
-    const negocioNombre = businessInfo?.trade_name || businessInfo?.company_name || 'MI NEGOCIO';
+    const negocioNombre = businessInfo?.trade_name || businessInfo?.company_name || 'MI EMPRESA';
     text += negocioNombre.padStart((width + negocioNombre.length) / 2) + '\n';
     text += line + '\n';
     text += 'RECIBO DE NÓMINA\n';
@@ -176,6 +178,8 @@ export default function PrintPayrollButton({
       setError('Permite ventanas emergentes para imprimir');
     }
   };
+
+  if (!canPrint) return null;
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', flex: 1 }}>

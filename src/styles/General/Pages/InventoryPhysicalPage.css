@@ -7,6 +7,8 @@
   flex-direction: column;
   gap: var(--space-5);
   padding: 0px;
+  min-width: 0;
+  width: 100%;
 }
 
 /* ── LISTA DE INVENTARIOS ───────────────────── */
@@ -15,6 +17,25 @@
   border-radius: var(--radius);
   border: 1px solid var(--border-color);
   overflow: hidden;
+  min-width: 0;
+  width: 100%;
+  max-width: 100%;
+  container: physical-inventory / inline-size;
+}
+
+.physical-inventory-table {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.physical-inventory-table .table-header-cell {
+  white-space: normal;
+}
+
+.physical-inventory-table .table-scroll,
+.physical-items-table .table-scroll {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .inventory-id {
@@ -24,6 +45,21 @@
   background: var(--bg-tertiary);
   padding: 2px 10px;
   border-radius: var(--radius-xs);
+}
+
+.physical-inventory-type-badge {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--primary-bg, #eff6ff);
+  color: var(--primary, #2563eb);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.physical-inventory-type-badge.raw-material {
+  background: var(--warning-bg, #fff7ed);
+  color: var(--warning, #c2410c);
 }
 
 .inventory-status-badge {
@@ -292,10 +328,14 @@
   flex-direction: column;
 }
 
+.inventory-detail-modal .modal-body {
+  padding: 12px 16px !important;
+}
+
 .detail-modal-content {
   display: flex;
   flex-direction: column;
-  gap: var(--space-5, 20px);
+  gap: 12px;
   padding: 4px 0;
   flex: 1;
   overflow: hidden;
@@ -303,8 +343,9 @@
 
 .detail-modal-header {
   background: var(--bg-tertiary);
-  padding: var(--space-1, 16px) var(--space-1, 20px);
+  padding: 10px 12px;
   border: 1px solid var(--border-color, #e8edf3);
+  border-radius: var(--radius-sm, 6px);
 }
 
 .detail-modal-title-section {
@@ -323,21 +364,26 @@
 
 .detail-modal-info-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: var(--space-3, 12px) var(--space-6, 24px);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px 16px;
 }
 
 .detail-modal-field {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  min-width: 0;
+  gap: 4px;
+}
+
+.detail-modal-field--wide {
+  grid-column: 1 / -1;
 }
 
 .detail-modal-label {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: var(--font-size-xs, 11px);
+  gap: 4px;
+  font-size: 10px;
   font-weight: var(--font-weight-semibold, 600);
   color: var(--text-muted, #8a9bb5);
   text-transform: uppercase;
@@ -349,10 +395,12 @@
 }
 
 .detail-modal-value {
-  font-size: var(--font-size-base, 14px);
+  font-size: 13px;
   font-weight: var(--font-weight-medium, 500);
   color: var(--text-primary, #1a2332);
-  padding-left: 22px;
+  padding-left: 18px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .recount-field {
@@ -388,14 +436,40 @@
 
 .detail-modal-table {
   flex: 1;
+  min-height: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
 }
 
-.detail-modal-table .table-container {
+.inventory-detail-modal .detail-modal-table .table-header {
+  padding: 8px 12px;
+  gap: 8px;
+}
+
+.inventory-detail-modal .detail-modal-table .table-controls {
+  padding: 8px 12px;
+}
+
+.inventory-detail-modal .table-quick-filter-input {
+  box-sizing: border-box;
+  padding: 9px 36px 9px 40px !important;
+}
+
+.inventory-detail-modal .detail-modal-table .table-scroll {
   flex: 1;
+  min-height: 0;
   overflow: auto;
+}
+
+.inventory-detail-modal .table-row.inventory-detail-row--difference,
+.inventory-detail-modal .table-row.inventory-detail-row--difference:hover {
+  background: var(--danger-bg, rgba(239, 68, 68, 0.12)) !important;
+}
+
+.inventory-detail-modal .table-row.inventory-detail-row--correct,
+.inventory-detail-modal .table-row.inventory-detail-row--correct:hover {
+  background: var(--success-bg, rgba(16, 185, 129, 0.12)) !important;
 }
 
 /* ── MODAL DE RECONTEO ────────────────────────── */
@@ -447,10 +521,23 @@
 }
 
 /* ── MODAL DE CREACIÓN ────────────────────────── */
+.inventory-modal .modal-header {
+  padding: 12px 18px !important;
+}
+
+.inventory-modal .modal-body {
+  padding: 10px 18px !important;
+}
+
+.inventory-modal .modal-footer {
+  padding: 10px 18px !important;
+}
+
 .inventory-modal .modal-subtitle {
-  font-size: var(--font-size-base);
+  font-size: 12px;
   color: var(--text-muted);
-  margin: 0 0 var(--space-4) 0;
+  line-height: 1.35;
+  margin: 0;
 }
 
 .inventory-modal .modal-footer-actions {
@@ -483,19 +570,40 @@
 .inventory-modal-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: 10px;
 }
 
 .inventory-modal-field {
   display: flex;
   flex-direction: column;
-  gap: var(--space-1);
+  gap: 4px;
+}
+
+.inventory-modal-location-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.inventory-modal-location-row--single .inventory-modal-field {
+  grid-column: 1 / -1;
 }
 
 .inventory-modal-field label {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
+  font-size: 12px;
+  font-weight: 500;
   color: var(--text-secondary);
+}
+
+.inventory-modal .input-wrapper {
+  height: 32px;
+  min-height: 32px;
+}
+
+.inventory-modal .checklist-actions {
+  gap: 8px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
 }
 
 .create-inventory-btn {
@@ -539,6 +647,10 @@
 }
 
 @media (max-width: 480px) {
+  .inventory-modal-location-row {
+    grid-template-columns: 1fr;
+  }
+
   .detail-header {
     padding: var(--space-2) var(--space-3);
   }
@@ -684,5 +796,188 @@
 
   .progress-total {
     color: var(--text-muted);
+  }
+}
+
+.physical-inventory-table .table-controls-left,
+.physical-items-table .table-controls-left {
+  display: none;
+}
+
+.physical-inventory-table .table-controls-right,
+.physical-inventory-table .table-toolbar-inline,
+.physical-items-table .table-controls-right,
+.physical-items-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.physical-inventory-table .table-controls-right,
+.physical-items-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+.physical-inventory-toolbar,
+.physical-items-toolbar {
+  display: grid;
+  align-items: center;
+  justify-content: end;
+  gap: 14px;
+  width: 100%;
+  min-width: 0;
+}
+
+.physical-inventory-toolbar {
+  grid-template-columns: minmax(210px, 1.3fr) max-content minmax(150px, 0.8fr) minmax(150px, 0.8fr) max-content max-content;
+}
+
+.physical-inventory-toolbar--with-type {
+  grid-template-columns: minmax(200px, 1.2fr) max-content repeat(3, minmax(135px, 0.8fr)) max-content max-content;
+}
+
+.physical-items-toolbar {
+  grid-template-columns: minmax(220px, 1.2fr) max-content minmax(180px, 0.8fr) max-content max-content;
+}
+
+.physical-items-toolbar--raw-materials {
+  grid-template-columns: minmax(0, 1fr) max-content;
+}
+
+.physical-items-toolbar--raw-materials .physical-items-search-control {
+  grid-column: 1;
+  justify-self: stretch;
+  width: 100%;
+  max-width: none;
+}
+
+.physical-inventory-filter-control,
+.physical-items-filter-control,
+.physical-inventory-search,
+.physical-items-search,
+.physical-inventory-filter-combobox,
+.physical-items-filter-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.physical-inventory-search .input-wrapper,
+.physical-items-search .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.physical-inventory-search .input-field,
+.physical-items-search .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.physical-inventory-toolbar-actions,
+.physical-items-toolbar-actions,
+.physical-inventory-toolbar .btn-group,
+.physical-items-toolbar .btn-group {
+  white-space: nowrap;
+}
+
+.physical-inventory-toolbar-actions,
+.physical-items-toolbar-actions {
+  grid-column: -2 / -1;
+}
+
+.physical-inventory-toolbar-actions {
+  align-self: end;
+}
+
+.physical-items-toolbar-actions {
+  align-self: end;
+}
+
+.physical-items-toolbar--raw-materials .physical-items-toolbar-actions {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+@media (max-width: 900px) {
+  .physical-inventory-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .physical-inventory-toolbar--with-type {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content max-content max-content;
+  }
+
+  .physical-items-toolbar {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .physical-items-toolbar--raw-materials {
+    grid-template-columns: minmax(0, 1fr) max-content;
+  }
+
+  .physical-inventory-toolbar > .physical-inventory-search-control,
+  .physical-items-toolbar > .physical-items-search-control {
+    grid-column: 1 / -1;
+  }
+
+  .physical-items-toolbar--raw-materials > .physical-items-search-control {
+    grid-column: 1;
+  }
+}
+
+@media (max-width: 640px) {
+  .physical-inventory-toolbar,
+  .physical-items-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .physical-inventory-search-control,
+  .physical-items-search-control {
+    grid-column: auto;
+  }
+
+  .physical-items-toolbar--raw-materials .physical-items-toolbar-actions {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .physical-inventory-clear-filters,
+  .physical-items-clear-filters,
+  .physical-inventory-toolbar-actions,
+  .physical-items-toolbar-actions {
+    justify-self: end;
+  }
+}
+
+@container physical-inventory (max-width: 1400px) {
+  .physical-inventory-table .table-header-cell:nth-child(5),
+  .physical-inventory-table .table-header-cell:nth-child(6),
+  .physical-inventory-table .table-header-cell:nth-child(7),
+  .physical-inventory-table .table-header-cell:nth-child(8),
+  .physical-inventory-table .table-cell:nth-child(5),
+  .physical-inventory-table .table-cell:nth-child(6),
+  .physical-inventory-table .table-cell:nth-child(7),
+  .physical-inventory-table .table-cell:nth-child(8) {
+    display: none;
+  }
+}
+
+@container physical-inventory (max-width: 760px) {
+  .physical-inventory-table .table-header-cell:nth-child(3),
+  .physical-inventory-table .table-cell:nth-child(3) {
+    display: none;
+  }
+}
+
+@container physical-inventory (max-width: 480px) {
+  .physical-inventory-table .table-header-cell,
+  .physical-inventory-table .table-cell {
+    padding: 8px 6px;
   }
 }

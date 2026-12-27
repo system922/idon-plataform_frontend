@@ -1,6 +1,6 @@
 .platform-einvoice-card {
-  margin-bottom: 20px;
-  padding: 22px;
+  margin-bottom: 12px;
+  padding: 14px;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-standard);
   background: var(--bg-primary, #fff);
@@ -14,8 +14,8 @@
 }
 
 .platform-einvoice-header-actions > button:first-child {
-  min-height: 38px;
-  padding: 8px 14px;
+  min-height: 32px;
+  padding: 6px 10px;
   border: 1px solid #6842fe;
   border-radius: var(--radius-standard);
   background: transparent;
@@ -25,27 +25,27 @@
 }
 
 .platform-einvoice-card h2 {
-  margin: 0 0 6px;
+  margin: 0 0 4px;
   color: var(--text-primary, #1e293b);
-  font-size: 18px;
+  font-size: 16px;
 }
 
 .platform-einvoice-card > p {
-  margin: 0 0 18px;
+  margin: 0 0 12px;
   color: var(--text-muted, #64748b);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .platform-einvoice-form-section {
-  margin: 22px 0;
-  padding-top: 18px;
+  margin: 14px 0;
+  padding-top: 12px;
   border-top: 1px solid var(--border-color, #e2e8f0);
 }
 
 .platform-einvoice-form-section h3 {
-  margin: 0 0 14px;
+  margin: 0 0 10px;
   color: var(--text-primary, #334155);
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
 }
 
@@ -53,13 +53,13 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) 260px;
   align-items: start;
-  gap: 20px;
+  gap: 14px;
 }
 
 .platform-einvoice-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 18px;
+  gap: 10px 12px;
 }
 
 .platform-einvoice-identity > .platform-einvoice-grid {
@@ -70,8 +70,8 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 10px;
-  padding: 14px;
+  gap: 8px;
+  padding: 10px;
   border: 1px solid var(--border-color, #e2e8f0);
   border-radius: var(--radius-standard);
   background: var(--bg-secondary, #f8fafc);
@@ -85,7 +85,7 @@
 
 .platform-einvoice-logo-preview {
   display: grid;
-  min-height: 120px;
+  min-height: 92px;
   place-items: center;
   overflow: hidden;
   border: 1px dashed var(--border-color, #cbd5e1);
@@ -96,7 +96,7 @@
 .platform-einvoice-logo-preview img {
   display: block;
   max-width: 100%;
-  max-height: 150px;
+  max-height: 120px;
   object-fit: contain;
 }
 
@@ -104,7 +104,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 5px;
   color: var(--text-muted, #64748b);
   font-size: 12px;
 }
@@ -113,7 +113,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
 }
 
 .platform-einvoice-logo-select {
@@ -144,15 +144,15 @@
 }
 
 .platform-einvoice-logo-form .platform-einvoice-primary {
-  min-height: 34px;
-  padding: 7px 10px;
+  min-height: 30px;
+  padding: 5px 8px;
   font-size: 12px;
 }
 
 .platform-einvoice-logo-clear {
   display: inline-grid;
-  width: 30px;
-  height: 30px;
+  width: 26px;
+  height: 26px;
   place-items: center;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: var(--radius-standard);
@@ -170,17 +170,17 @@
   display: flex;
   min-width: 0;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   color: var(--text-primary, #1e293b);
-  font-size: 13px;
+  font-size: 12px;
   font-weight: 600;
 }
 
 .platform-einvoice-field input,
 .platform-einvoice-field select {
   width: 100%;
-  min-height: 40px;
-  padding: 8px 10px;
+  min-height: 34px;
+  padding: 6px 8px;
   border: 1px solid var(--border-color, #cbd5e1);
   border-radius: var(--radius-standard);
   background: var(--bg-primary, #fff);
@@ -192,18 +192,18 @@
 .platform-einvoice-checkbox {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   color: var(--text-primary, #1e293b);
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .platform-einvoice-primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
-  min-height: 38px;
-  padding: 8px 14px;
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 11px;
   border: 0;
   border-radius: var(--radius-standard);
   background: #6842fe;
@@ -220,7 +220,7 @@
 .platform-einvoice-signature-form {
   display: flex;
   align-items: flex-end;
-  gap: 14px;
+  gap: 10px;
 }
 
 .platform-einvoice-signature-form .platform-einvoice-field {

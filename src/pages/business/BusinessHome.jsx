@@ -3,6 +3,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../config/api';
+import NewsLoadingSkeleton from './NewsLoadingSkeleton';
 
 // Iconos
 import { 
@@ -111,25 +112,7 @@ const BusinessHome = () => {
   const GreetingIcon = greeting.icon; // ✅ AHORA SÍ TIENE 'icon'
 
   if (newsLoading) {
-    return (
-      <div className="business-home-loading">
-        <div className="skeleton-card">
-          <div className="skeleton-line" style={{ width: '50%' }} />
-          <div className="skeleton-line" style={{ width: '30%' }} />
-          <div className="skeleton-line" style={{ width: '70%' }} />
-        </div>
-        <div className="skeleton-card">
-          <div className="skeleton-line" style={{ width: '50%' }} />
-          <div className="skeleton-line" style={{ width: '30%' }} />
-          <div className="skeleton-line" style={{ width: '70%' }} />
-        </div>
-        <div className="skeleton-card">
-          <div className="skeleton-line" style={{ width: '50%' }} />
-          <div className="skeleton-line" style={{ width: '30%' }} />
-          <div className="skeleton-line" style={{ width: '70%' }} />
-        </div>
-      </div>
-    );
+    return <NewsLoadingSkeleton />;
   }
 
   return (

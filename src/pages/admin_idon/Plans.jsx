@@ -31,7 +31,7 @@ const PLANS = [
     code: 'emprendedor',
     price_monthly: 11.00,
     price_annual: 110.00,
-    description: 'Plan ideal para emprendedores que inician su negocio',
+    description: 'Plan ideal para emprendedores que inician su empresa',
     icon: <FiTrendingUp size={35} />,
     color: '#3b82f6',
     glowColor: 'rgba(59, 130, 246, 0.25)',
@@ -106,7 +106,7 @@ export default function Plans() {
   return (
     <PageTemplate
       title="Planes IDON"
-      subtitle="Conoce nuestros planes y elige el que mejor se adapte a tu negocio"
+      subtitle="Conoce nuestros planes y elige el que mejor se adapte a tu empresa"
       theme="admin"
       loading={false}
       error={null}

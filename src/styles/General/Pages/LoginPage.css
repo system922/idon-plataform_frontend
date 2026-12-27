@@ -1118,6 +1118,61 @@
   transform: translateX(var(--space-1));
 }
 
+.login-page .form-container:has(.emission-point-selector) {
+  max-width: 620px;
+}
+
+.emission-point-selector {
+  max-width: 620px;
+}
+
+.emission-point-selector-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+}
+
+.emission-point-selector-list .business-selector-btn {
+  min-width: 0;
+  min-height: 82px;
+  box-sizing: border-box;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+}
+
+.emission-point-selector-list .business-selector-avatar {
+  width: 38px;
+  height: 38px;
+}
+
+.emission-point-selector-list .business-selector-name,
+.emission-point-selector-list .business-selector-type {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emission-point-selector-list .business-selector-arrow {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 640px) {
+  .login-page .form-container:has(.emission-point-selector) {
+    max-width: 400px;
+  }
+
+  .emission-point-selector-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .emission-point-selector-list .business-selector-btn {
+    min-height: 64px;
+  }
+}
+
 .back-to-login-btn {
   margin-top: var(--space-5);
   background: none;
@@ -2082,25 +2137,12 @@
 
 .login-page .btn-primary {
   padding: 12px 24px;
-  border: 1px solid #f97316;
   border-radius: var(--radius-standard);
-  background: #f97316;
-  box-shadow: none !important;
-  color: #fff !important;
   transform: none;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 .login-page .btn-primary:hover:not(:disabled) {
-  border-color: #ea580c;
-  background: #ea580c;
-  box-shadow: none !important;
   transform: none;
-}
-
-.login-page .btn-primary:focus-visible {
-  outline: 2px solid rgba(249, 115, 22, 0.5);
-  outline-offset: 2px;
 }
 
 .cookie-banner {
@@ -2302,6 +2344,14 @@
   min-height: 48px;
   padding: 14px;
   border-radius: var(--radius-standard);
+  border-color: #f97316;
+  background-color: #f97316;
+  color: #fff;
+}
+
+.login-page .login-submit-button:hover:not(:disabled) {
+  border-color: #ea580c;
+  background-color: #ea580c;
 }
 
 .forgot-password-link {
@@ -2896,13 +2946,6 @@
 .login-page .login-submit-button {
   min-height: 46px;
   border-radius: var(--radius-standard);
-  background: #f97316;
-  box-shadow: none;
-}
-
-.login-page .login-submit-button:hover {
-  background: #ea580c;
-  box-shadow: none;
 }
 
 @media (max-width: 767px) {
@@ -3384,15 +3427,6 @@
   min-height: 42px;
   padding: 10px 18px;
   border-radius: var(--radius-standard);
-  background: #f97316;
-  box-shadow: none;
-  color: #fff;
-}
-
-.login-page .auth-form .btn-group .btn:hover,
-.login-page .login-submit-button:hover {
-  background: #ea580c;
-  box-shadow: none;
 }
 
 .login-page .login-options {
@@ -4104,8 +4138,13 @@
 
   .login-page .step-content-personal-info > .register-document-fields.grid-2,
   .login-page .step-content-personal-info .register-document-fields {
-    grid-template-columns: 1fr !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 12px;
+  }
+
+  .login-page .step-content-personal-info .register-document-fields > .form-group {
+    width: 100% !important;
+    min-width: 0;
   }
 
   .login-page .step-content-personal-info .form-group,
@@ -4123,5 +4162,163 @@
   .login-page .step-content-personal-info .form-group .input-wrapper input {
     width: 100%;
     padding: 0.6rem 0.8rem;
+  }
+}
+
+.existing-owner-registration-alert {
+  display: flex !important;
+  align-items: center;
+  justify-content: flex-start;
+  width: 100%;
+  max-width: none;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 12px !important;
+  margin: 0 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.existing-owner-registration-alert span {
+  flex: 1;
+  min-width: 0;
+  overflow: visible;
+  text-overflow: clip;
+  white-space: normal;
+}
+
+@media (max-width: 640px) {
+  .existing-owner-registration-alert,
+  .existing-owner-registration-alert span {
+    white-space: normal;
+  }
+}
+
+/* Ajustes visuales del registro */
+.login-page.register-mode:not(.forgot-password-page) .auth-form .btn-group .btn-primary {
+  border-color: #f97316;
+  background-color: #f97316;
+  color: #fff;
+}
+
+.login-page.register-mode:not(.forgot-password-page) .auth-form .btn-group .btn-primary:hover:not(:disabled) {
+  border-color: #ea580c;
+  background-color: #ea580c;
+}
+
+.login-page.register-mode:not(.forgot-password-page) .login-form-brand {
+  margin-top: 0;
+  margin-bottom: 20px;
+  transform: translateY(-12px);
+}
+
+.login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo--lg {
+  --idon-logo-icon-width: clamp(250px, 26vw, 290px);
+}
+
+.login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo__icon {
+  max-width: 290px !important;
+}
+
+@media (max-width: 767px) {
+  .login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo--lg {
+    --idon-logo-icon-width: clamp(200px, 48vw, 240px);
+  }
+
+  .login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo__icon {
+    max-width: 240px !important;
+  }
+}
+
+@media (max-width: 420px) {
+  .login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo--lg {
+    --idon-logo-icon-width: clamp(180px, 52vw, 215px);
+  }
+}
+
+.login-page .login-right-inner:has(.emission-point-selector),
+.login-page:not(.forgot-password-page) .login-right-inner:has(.emission-point-selector) {
+  max-width: 540px !important;
+  width: min(540px, calc(100vw - 32px)) !important;
+}
+
+.login-page .form-container:has(.emission-point-selector),
+.login-page:not(.forgot-password-page) .form-container:has(.emission-point-selector) {
+  max-width: 540px !important;
+  width: 100% !important;
+  min-height: 0 !important;
+}
+
+.login-page:not(.forgot-password-page) .auth-form.emission-point-selector,
+.login-page .auth-form.emission-point-selector {
+  max-width: 540px !important;
+  width: 100% !important;
+}
+
+.login-page .emission-point-selector-list {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 540px !important;
+}
+
+.login-page .emission-point-selector-list .business-selector-btn {
+  width: 100% !important;
+  min-width: 0 !important;
+  min-height: 72px !important;
+  box-sizing: border-box !important;
+  gap: 6px !important;
+  padding: 8px 8px !important;
+}
+
+.login-page .emission-point-selector-list .business-selector-avatar {
+  width: 48px !important;
+  height: 48px !important;
+  flex: 0 0 48px !important;
+  font-size: 13px !important;
+  letter-spacing: 0.03em;
+}
+
+.login-page .emission-point-selector-list .business-selector-name {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.78rem !important;
+}
+
+.login-page .emission-point-selector-list .business-selector-type {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem !important;
+}
+
+.login-page .emission-point-selector-list .business-selector-arrow {
+  flex: 0 0 14px !important;
+  width: 14px !important;
+}
+
+@media (max-width: 640px) {
+  .login-page .login-right-inner:has(.emission-point-selector),
+  .login-page:not(.forgot-password-page) .login-right-inner:has(.emission-point-selector) {
+    width: 100% !important;
+    max-width: 400px !important;
+  }
+
+  .login-page .emission-point-selector-list {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .login-page .emission-point-selector-list .business-selector-btn {
+    min-height: 64px !important;
+  }
+
+  .login-page.register-mode:not(.forgot-password-page) .login-form-brand .idon-logo__icon {
+    max-width: 215px !important;
   }
 }

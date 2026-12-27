@@ -4,6 +4,7 @@ import { FiPlus, FiSave, FiEdit2, FiTrash2, FiPrinter, FiSearch, FiRefreshCw, Fi
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 import AddItemModal from '../../components/AddItemModal';
 import EditItemModal from '../../components/EditItemModal';
 import ItemsList from '../../components/ItemsList';
@@ -11,9 +12,12 @@ import { fetchWithAuth } from '../../config/api';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import Input from '../../components/General/Input';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import Modal from '../../components/General/Modal';
 import Checklist from '../../components/General/Checklist';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const fmt = (n) => `$${parseFloat(n || 0).toFixed(2)}`;
 
@@ -77,26 +81,18 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 export default function OrdersHistoryPage() {
-  const { user } = useSession();
+  const { user, activeBranchId, activeEmissionPointId, activeCashSession, selectedBusiness } = useSession();
+  const canPrint = usePrintPermission('orders', 'orders.history', 'create');
   const isSavingRef = useRef(false);
-  const { print } = usePrinterService();
+  const loadRequestRef = useRef(0);
+  const { print } = usePrinterService({ enabled: canPrint });
   const { showConfirm } = useConfirm();
 
   // ─── Obtener businessId de forma robusta ──────────────────────────────────
-  const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+  const getBusinessId = useCallback(
+    () => selectedBusiness?.id || user?.businessId || null,
+    [selectedBusiness?.id, user?.businessId]
+  );
 
   const businessId = getBusinessId();
 
@@ -111,7 +107,7 @@ export default function OrdersHistoryPage() {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [statusFilter, setStatusFilter] = useState('active');
-  const [loadingOrders, setLoadingOrders] = useState(false);
+  const [loadingOrders, setLoadingOrders] = useState(true);
   const [guardando, setGuardando] = useState(false);
 
   // Estado para modales
@@ -144,19 +140,32 @@ export default function OrdersHistoryPage() {
   ]), []);
 
   // ── Carga inicial ─────────────────────────────────────────────────────────
-  const loadOrders = useCallback(async () => {
+  const loadOrders = useCallback(async ({ silent = false } = {}) => {
+    const requestId = ++loadRequestRef.current;
     if (!businessId) {
       setOrders([]);
       setLoadingOrders(false);
       return;
     }
 
-    setLoadingOrders(true);
+    if (!silent) setLoadingOrders(true);
     try {
-      let url = `/ordenes?businessId=${businessId}`;
-      if (statusFilter) url += `&status=${statusFilter}`;
+      const params = new URLSearchParams();
+      if (statusFilter) params.set('status', statusFilter);
+      const role = String(user?.roleCode || user?.role || '').toLowerCase();
+      const hasBusinessWideAccess = user?.isOwner === true ||
+        user?.is_owner === true ||
+        String(user?.userType || '').toLowerCase() === 'owner' ||
+        ['admin', 'administrator', 'administrador', 'business_admin', 'business-administrator', 'admin_business'].includes(role);
+      if (!hasBusinessWideAccess) {
+        const branchId = activeCashSession?.branch_id ?? activeCashSession?.branchId ?? activeBranchId;
+        const emissionPointId = activeCashSession?.emission_point_id ??
+          activeCashSession?.emissionPointId ?? activeEmissionPointId;
+        if (branchId) params.set('branch_id', String(branchId));
+        if (emissionPointId) params.set('emission_point_id', String(emissionPointId));
+      }
 
-      const response = await fetchWithAuth(url);
+      const response = await fetchWithAuth(`/ordenes?${params.toString()}`);
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
 
       const data = await response.json();
@@ -209,20 +218,25 @@ export default function OrdersHistoryPage() {
         });
       }
 
-      setOrders(filtered);
+      if (requestId === loadRequestRef.current) setOrders(filtered);
     } catch (err) {
-      setError(`Error al cargar órdenes: ${err.message}`);
-      setTimeout(() => setError(''), 3000);
-      setOrders([]);
+      if (requestId === loadRequestRef.current) {
+        setError(`Error al cargar órdenes: ${err.message}`);
+        setTimeout(() => setError(''), 3000);
+        setOrders([]);
+      }
     } finally {
-      setLoadingOrders(false);
+      if (requestId === loadRequestRef.current) setLoadingOrders(false);
     }
-  }, [businessId, statusFilter, dateRange, customStartDate, customEndDate]);
+  }, [
+    businessId, statusFilter, dateRange, customStartDate, customEndDate,
+    user, activeBranchId, activeEmissionPointId, activeCashSession, selectedBusiness,
+  ]);
 
   const loadProductos = useCallback(async () => {
     if (!businessId) return;
     try {
-      const res = await fetchWithAuth(`/products?businessId=${businessId}`);
+      const res = await fetchWithAuth('/products');
       const data = await res.json();
       const productosList = Array.isArray(data) ? data : data?.productos ?? data?.data ?? [];
 
@@ -252,7 +266,7 @@ export default function OrdersHistoryPage() {
   const loadCategorias = useCallback(async () => {
     if (!businessId) return;
     try {
-      const res = await fetchWithAuth(`/categories?businessId=${businessId}`);
+      const res = await fetchWithAuth('/categories');
       const data = await res.json();
       setCategorias(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -272,7 +286,7 @@ export default function OrdersHistoryPage() {
     }
   }, [businessId, loadOrders, loadProductos, loadCategorias]);
 
-  useRealtimeSync('orders', loadOrders);
+  useRealtimeSync('orders', () => { void loadOrders({ silent: true }); });
 
   // ── Enriquecer items con precios, is_taxable ─────────────────────────────
   const enrichOrderItemsWithPrices = async (order) => {
@@ -334,7 +348,7 @@ export default function OrdersHistoryPage() {
     }
 
     try {
-      const res = await fetchWithAuth(`/ordenes/${order.id}?businessId=${businessId}`);
+      const res = await fetchWithAuth(`/ordenes/${order.id}`);
       const fresh = res.ok ? await res.json() : order;
       const merged = { ...order, ...fresh, items: fresh.items || order.items || [] };
       const enrichedOrder = await enrichOrderItemsWithPrices(merged);
@@ -350,7 +364,7 @@ export default function OrdersHistoryPage() {
     console.log('handleEditOrder iniciado para orden:', order.id);
     let fresh = order;
     try {
-      const res = await fetchWithAuth(`/ordenes/${order.id}?businessId=${businessId}`);
+      const res = await fetchWithAuth(`/ordenes/${order.id}`);
       if (res.ok) {
         const data = await res.json();
         fresh = { ...order, ...data, items: data.items || order.items || [] };
@@ -458,11 +472,12 @@ export default function OrdersHistoryPage() {
 
   // ── Reimprimir ────────────────────────────────────────────────────────────
   const handlePrintOriginalOrder = async (order) => {
+    if (!canPrint) return;
     let items = Array.isArray(order.items) ? order.items : [];
 
     if (items.length === 0) {
       try {
-        const res = await fetchWithAuth(`/ordenes/${order.id}?businessId=${businessId}`);
+        const res = await fetchWithAuth(`/ordenes/${order.id}`);
         if (res.ok) {
           const data = await res.json();
           const fetched = data.order || data.pedido || data;
@@ -494,11 +509,10 @@ export default function OrdersHistoryPage() {
       danger: true,
     })) return;
     try {
-      const res = await fetchWithAuth(`/ordenes/${orderId}?businessId=${businessId}`, { method: 'DELETE' });
+      const res = await fetchWithAuth(`/ordenes/${orderId}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
       setSuccess('Orden eliminada correctamente');
       setTimeout(() => setSuccess(''), 3000);
-      loadOrders();
       setSelectedOrder(null);
     } catch (err) {
       setError('Error al eliminar orden');
@@ -635,7 +649,7 @@ export default function OrdersHistoryPage() {
       const nuevaTotals = calcTotals(itemsParaNueva);
       const quedaTotals = calcTotals(itemsQueQuedan);
 
-      const resNueva = await fetchWithAuth(`/ordenes?businessId=${businessId}`, {
+      const resNueva = await fetchWithAuth('/ordenes', {
         method: 'POST',
         body: JSON.stringify({
           mesa_numero: selectedOrder.mesa_numero,
@@ -654,7 +668,7 @@ export default function OrdersHistoryPage() {
         throw new Error(d.error || 'Error al crear nueva orden');
       }
 
-      const resOriginal = await fetchWithAuth(`/ordenes/${selectedOrder.id}?businessId=${businessId}`, {
+      const resOriginal = await fetchWithAuth(`/ordenes/${selectedOrder.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
           items: toItems(itemsQueQuedan),
@@ -671,7 +685,6 @@ export default function OrdersHistoryPage() {
       setShowSplitModal(false);
       setSuccess(`Orden dividida. Nueva orden creada con ${itemsParaNueva.length} producto(s)`);
       setTimeout(() => setSuccess(''), 5000);
-      await loadOrders();
     } catch (err) {
       setError(err.message || 'Error al dividir la orden');
       setTimeout(() => setError(''), 4000);
@@ -937,7 +950,7 @@ export default function OrdersHistoryPage() {
 
       console.log('💾 Guardando cambios editados:', { editSubtotal, editIva, editTotal, itemsToSend });
 
-      const res = await fetchWithAuth(`/ordenes/${selectedOrder.id}?businessId=${businessId}`, {
+      const res = await fetchWithAuth(`/ordenes/${selectedOrder.id}`, {
         method: 'PATCH',
         body: JSON.stringify({
           items: itemsToSend,
@@ -957,16 +970,12 @@ export default function OrdersHistoryPage() {
       setSuccess('Orden guardada correctamente');
       setTimeout(() => setSuccess(''), 4000);
 
-      await loadOrders();
-
-      const imprimirMod = await showConfirm('¿Deseas imprimir la comanda modificada?', {
+      if (canPrint && await showConfirm('¿Deseas imprimir la comanda modificada?', {
         title: 'Imprimir comanda',
         danger: false,
         confirmText: 'Imprimir',
         cancelText: 'No imprimir',
-      });
-
-      if (imprimirMod) {
+      })) {
         const tipoOrden = orderSnapshot.order_type === 'dine_in' ? 'LOCAL'
           : orderSnapshot.order_type === 'take_away' ? 'LLEVAR' : 'DELIVERY';
         const printResult = await print('printer_ticket', 'comanda-mod', {
@@ -1142,7 +1151,7 @@ export default function OrdersHistoryPage() {
             >
               Eliminar
             </IconTextButton>
-            <IconTextButton
+            {canPrint && <IconTextButton
               variant=""
               size="sm"
               inline={true}
@@ -1154,7 +1163,7 @@ export default function OrdersHistoryPage() {
               title="Reimprimir comanda"
             >
               Imprimir
-            </IconTextButton>
+            </IconTextButton>}
           </ButtonGroup>
         </td>
       </tr>
@@ -1252,103 +1261,84 @@ export default function OrdersHistoryPage() {
 
   const [itemsPerPage, setItemsPerPage] = useState(5);
 
+  const hasActiveFilters = searchTerm.trim() !== '' ||
+    statusFilter !== 'active' ||
+    dateRange !== 'all' ||
+    customStartDate !== '' ||
+    customEndDate !== '';
+
   // ─── Toolbar ─────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
-    <div>
-      <div className="products-toolbar-right">
-        <div className="products-filter-actions" style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '6px',
-          flexWrap: 'nowrap',
-          flex: 1,
-          minWidth: 0,
-        }}>
-          {/* Buscador en el toolbar */}
-          <div className="search-input-wrapper" style={{
-            position: 'relative',
-            minWidth: '40px',
-            maxWidth: '220px',
-            flex: '1 1 120px',
-            flexShrink: 1,
-          }}>
-            <FiSearch size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Buscar..."
-              style={{
-                padding: '6px 12px 6px 34px',
-                border: '1px solid var(--border-color)',
-                borderRadius: 'var(--radius-standard)',
-                width: '100%',
-                minWidth: '40px',
-                fontSize: '12px',
-                background: 'var(--bg-input)',
-                color: 'var(--text-primary)',
-                outline: 'none',
-                transition: 'border-color 0.2s, width 0.2s',
-                height: '34px'
-              }}
-            />
-            {searchTerm && (
-              <button
-                onClick={() => setSearchTerm('')}
-                style={{
-                  position: 'absolute',
-                  right: '6px',
-                  top: '50%',
-                  transform: 'translateY(-50%)',
-                  background: 'none',
-                  border: 'none',
-                  cursor: 'pointer',
-                  color: 'var(--text-muted)',
-                  padding: '2px',
-                  display: 'flex',
-                  alignItems: 'center'
-                }}
-              >
-                <FiX size={14} />
-              </button>
-            )}
-          </div>
+    <div className="orders-history-toolbar">
+      <div className="orders-history-filter-control orders-history-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar órdenes</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="orders-history-search"
+          aria-label="Buscar órdenes"
+          placeholder="Buscar..."
+        />
+      </div>
 
-          <CustomCombobox
+      <span className="filter-toolbar-intro orders-history-filter-intro">Filtrar por:</span>
+
+      <div className="orders-history-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Período</span>
+        <CustomCombobox
+          forceDropup={false}
             options={dateOptions}
             value={dateRange}
             onChange={handleDateRangeChange}
             placeholder="Todas las fechas"
             filterable={false}
-            forceDropup={false}
-            className="combobox-compact"
-            style={{ flexShrink: 1, minWidth: '80px', maxWidth: '150px' }}
-          />
+            size="sm"
+            className="orders-history-filter-combobox"
+        />
+      </div>
 
-          <CustomCombobox
+      <div className="orders-history-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
             options={estadosDisponibles}
             value={statusFilter}
             onChange={setStatusFilter}
             placeholder="Todos los estados"
             filterable={false}
-            forceDropup={false}
-            className="combobox-compact"
-            style={{ flexShrink: 1, minWidth: '80px', maxWidth: '150px' }}
-          />
-
-          <IconTextButton
-            variant=""
             size="sm"
-            icon={<FiRefreshCw size={14} />}
-            onClick={handleClearFilters}
-            style={{ flexShrink: 0 }}
-          >
-            Limpiar
-          </IconTextButton>
-        </div>
+            className="orders-history-filter-combobox"
+        />
       </div>
+
+      {hasActiveFilters && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={handleClearFilters}
+          className="orders-history-clear-filters"
+        >
+          Limpiar
+        </IconTextButton>
+      )}
     </div>
-  ), [dateRange, statusFilter, searchTerm, handleDateRangeChange, handleClearFilters, dateOptions, estadosDisponibles]);
+  ), [
+    dateRange,
+    statusFilter,
+    searchTerm,
+    customStartDate,
+    customEndDate,
+    hasActiveFilters,
+    handleDateRangeChange,
+    handleClearFilters,
+    dateOptions,
+    estadosDisponibles,
+  ]);
 
   // Botón de refrescar
   const refreshButton = (
@@ -1370,6 +1360,17 @@ export default function OrdersHistoryPage() {
       subtitle={`${filteredOrders.length} orden${filteredOrders.length !== 1 ? 'es' : ''} encontradas`}
       theme="business"
       loading={loadingOrders}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={7}
+          title="Historial de órdenes"
+          subtitle="Cargando órdenes..."
+          toolbarWidth={150}
+          columnWidths={['1fr', '1.2fr', '1.5fr', '1fr', '1fr', '0.8fr', '1fr']}
+        />
+      }
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="takeorder-shell">
@@ -1415,6 +1416,7 @@ export default function OrdersHistoryPage() {
                 striped={true}
                 compact={false}
                 toolbar={toolbar}
+                className="orders-history-table"
               />
 
           </section>
@@ -1422,26 +1424,33 @@ export default function OrdersHistoryPage() {
           {/* Panel Derecho - Detalle de orden */}
           <section className="card card-soft order-detail" style={{ maxHeight: '80vh', display: 'flex', flexDirection: 'column' }}>
             <div className="card-head">
-              <h3>Detalle de Orden</h3>
+              <h3>
+                Detalle de Orden
+                {selectedOrder && (() => {
+                  const orderNumber = selectedOrder.order_number || selectedOrder.id.slice(0, 8);
+                  const match = String(orderNumber).match(/\d+$/);
+                  return `: #${match ? match[0] : orderNumber}`;
+                })()}
+                {editMode && (
+                  <span
+                    className="edit-badge"
+                    style={{
+                      marginLeft: 'var(--space-2)',
+                      background: 'var(--bg-primary)',
+                      color: 'var(--text-muted)',
+                      padding: '2px 10px',
+                      fontSize: 'var(--font-xs)',
+                      fontWeight: 600,
+                    }}
+                  >
+                    (Modo edición)
+                  </span>
+                )}
+              </h3>
             </div>
 
             {selectedOrder ? (
               <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-                <div className="order-header-info" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
-                  <div className="order-mesa" style={{ fontWeight: 600, fontSize: 'var(--font-md)' }}>
-                    {selectedOrder.mesa_numero != null ? `Mesa ${selectedOrder.mesa_numero}` : 'Sin Mesa'}
-                  </div>
-                  <div className="order-number" style={{ color: 'var(--text-muted)', fontSize: 'var(--font-sm)' }}>
-                    Orden #{selectedOrder ? (() => {
-                      const orderNumber = selectedOrder.order_number || selectedOrder.id.slice(0, 8);
-                      const match = String(orderNumber).match(/\d+$/);
-                      const displayNumber = match ? match[0] : orderNumber;
-                      return displayNumber;
-                    })() : 'Selecciona una orden'}
-                  </div>
-                  {editMode && <span className="edit-badge" style={{ background: 'var(--bg-primary)', color: 'var(--text-muted)', padding: '2px 10px', fontSize: 'var(--font-xs)', fontWeight: 600 }}>(Modo edición)</span>}
-                </div>
-
                 {editMode && (
                   <div className="edit-actions-bar" style={{ display: 'flex', gap: 'var(--space-2)', marginBottom: 'var(--space-3)', flexWrap: 'wrap' }}>
                     <IconTextButton
@@ -1504,6 +1513,7 @@ export default function OrdersHistoryPage() {
                           return grupos;
                         })()
                     }
+                    standardActionButtons
                     eliminarItem={editMode
                       ? (itemId) => setEditItems(prev => prev.map(it => it.id === itemId ? { ...it, _remove: true } : it))
                       : () => {}

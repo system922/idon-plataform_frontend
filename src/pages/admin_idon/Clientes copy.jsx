@@ -141,7 +141,7 @@ function BusinessModulesModal({ business, onClose, onSaved }) {
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Módulos del Negocio"
+      title="Módulos de la empresa"
       size="md"
       className="clients-modules-modal"
       footer={
@@ -351,11 +351,11 @@ function EditBusinessModal({ business, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/businesses/${business.id}`, { name });
-      await alert.success('Negocio actualizado correctamente', 'Negocio Actualizado');
+      await alert.success('Empresa actualizado correctamente', 'Empresa Actualizado');
       if (onSaved) onSaved();
       onClose();
     } catch (e) {
-      setError(e.message || 'Error al guardar negocio');
+      setError(e.message || 'Error al guardar empresa');
     } finally {
       setSaving(false);
     }
@@ -389,17 +389,17 @@ function EditBusinessModal({ business, onClose, onSaved }) {
     <Modal
       isOpen={true}
       onClose={onClose}
-      title="Editar Negocio"
+      title="Editar Empresa"
       size="sm"
       className="clients-edit-business-modal"
       footer={footer}
     >
       <div className="clients-edit-field">
-        <label>Nombre del Negocio</label>
+        <label>Nombre de la empresa</label>
         <input
           value={name}
           onChange={e => setName(e.target.value)}
-          placeholder="Nombre del negocio"
+          placeholder="Nombre de la empresa"
         />
       </div>
     </Modal>
@@ -465,7 +465,8 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
         </div>
         <div className="clients-accordion-header-right">
           <span className="clients-business-count">
-            {client.businesses?.length || 0} negocio(s)
+            {client.businesses?.length || 0}{' '}
+            {client.businesses?.length === 1 ? 'empresa' : 'empresas'}
           </span>
           <IconTextButton
             variant="blue"
@@ -487,7 +488,7 @@ function ClientAccordion({ client, onEditClient, onEditBusiness, onModBusiness, 
             {client.businesses?.length === 0 ? (
               <div className="clients-no-businesses">
                 <FiInfo size={24} />
-                <p>Sin negocios aprovisionados</p>
+                <p>Sin empresas aprovisionados</p>
               </div>
             ) : (
               <div className="clients-businesses-list">
@@ -729,7 +730,7 @@ export default function ClientsPage() {
   return (
     <PageTemplate
       title="Gestión de clientes"
-      subtitle="Administra clientes, negocios y suscripciones"
+      subtitle="Administra clientes, empresas y suscripciones"
       theme="admin"
       loading={loading}
       error={error}
@@ -749,7 +750,7 @@ export default function ClientsPage() {
               <FiSearch size={16} className="clients-search-icon" />
               <input
                 type="text"
-                placeholder="Buscar por nombre, email o negocio..."
+                placeholder="Buscar por nombre, email o empresa..."
                 value={searchTerm}
                 onChange={e => setSearchTerm(e.target.value)}
                 className="clients-search-input"

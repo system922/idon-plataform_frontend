@@ -9,9 +9,10 @@ import Input from '../../components/General/Input';
 import {
   FiRefreshCw, FiMail, FiPhone, FiCheck, FiX,
   FiAlertCircle, FiEdit2, FiTrash2, FiLock, FiUnlock,
-  FiSave,
+  FiSave, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function UsersList() {
   const { showConfirm } = useConfirm();
@@ -92,9 +93,9 @@ export default function UsersList() {
 
   const filteredUsers = useMemo(() => {
     let result = users;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(u =>
         `${u.first_name || ''} ${u.last_name || ''} ${u.email || ''} ${u.document_number || ''}`
           .toLowerCase().includes(term)
@@ -102,13 +103,13 @@ export default function UsersList() {
     }
 
     if (filterStatus === 'active') {
-      result = result.filter(u => u.is_active === true);
+      result = result.filter(u => Boolean(u.is_active));
     } else if (filterStatus === 'inactive') {
-      result = result.filter(u => u.is_active === false);
+      result = result.filter(u => !u.is_active);
     } else if (filterStatus === 'verified') {
-      result = result.filter(u => u.email_verified === true);
+      result = result.filter(u => Boolean(u.email_verified));
     } else if (filterStatus === 'unverified') {
-      result = result.filter(u => u.email_verified === false);
+      result = result.filter(u => !u.email_verified);
     }
 
     return result;
@@ -116,11 +117,16 @@ export default function UsersList() {
 
   const statusOptions = [
     { value: 'todos', label: `Todos (${users.length})` },
-    { value: 'active', label: `Activos (${users.filter(u => u.is_active).length})` },
+    { value: 'active', label: `Activos (${users.filter(u => Boolean(u.is_active)).length})` },
     { value: 'inactive', label: `Inactivos (${users.filter(u => !u.is_active).length})` },
-    { value: 'verified', label: `Verificados (${users.filter(u => u.email_verified).length})` },
+    { value: 'verified', label: `Verificados (${users.filter(u => Boolean(u.email_verified)).length})` },
     { value: 'unverified', label: `No verificados (${users.filter(u => !u.email_verified).length})` },
   ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterStatus !== 'todos';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterStatus('todos');
+  };
 
   const columns = [
     {
@@ -132,8 +138,9 @@ export default function UsersList() {
             <span>{(item.first_name || item.email || '?')[0].toUpperCase()}</span>
           </div>
           <div>
-            <div className="user-full-name">{item.first_name} {item.last_name}</div>
-            <div className="user-id">{item.id?.slice(0, 8)}…</div>
+            <div className="user-full-name">
+              {[item.first_name, item.last_name].filter(Boolean).join(' ') || '—'}
+            </div>
           </div>
         </div>
       ),
@@ -218,16 +225,46 @@ export default function UsersList() {
   ];
 
   const toolbar = (
-    <div className="users-toolbar">
-      <CustomCombobox
-        options={statusOptions}
-        value={filterStatus}
-        onChange={setFilterStatus}
-        placeholder="Filtrar por estado"
-        filterable={false}
-        size="sm"
-        className="users-filter"
-      />
+    <div className="compact-page-toolbar reports-products-style-toolbar users-toolbar admin-users-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control admin-users-search-control">
+        <span className="filter-toolbar-control-label">Buscar usuarios</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Nombre, email o documento..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por nombre, email o documento"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control admin-users-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar usuarios por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="admin-users-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="admin-users-toolbar-count">
+          {filteredUsers.length} {filteredUsers.length === 1 ? 'usuario' : 'usuarios'}
+        </span>
+      </div>
     </div>
   );
 
@@ -263,25 +300,24 @@ export default function UsersList() {
         data={filteredUsers}
         columns={columns}
         keyField="id"
+        className="compact-page-table users-page-table"
         title="Usuarios del Sistema"
         subtitle={`${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} encontrados`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por nombre, email..."
-        searchFields={['first_name', 'last_name', 'email']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filterStatus !== 'todos'
+          hasActiveFilters
             ? 'No hay usuarios que coincidan con los filtros aplicados'
             : 'No hay usuarios registrados'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {editModal && (
@@ -316,6 +352,7 @@ function EditUserModal({ user, onClose, onSaved }) {
     setError('');
     try {
       await adminApi.put(`/admin/users/${user.id}`, form);
+      setSaving(false);
       await alert.success(
         `Usuario "${form.first_name} ${form.last_name}" actualizado correctamente`,
         'Usuario Actualizado'
@@ -339,7 +376,7 @@ function EditUserModal({ user, onClose, onSaved }) {
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           onClick={onClose}
           disabled={saving}
         >
@@ -347,7 +384,7 @@ function EditUserModal({ user, onClose, onSaved }) {
         </IconTextButton>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiSave size={14} />}
           onClick={handleSubmit}
           disabled={saving || !form.first_name || !form.last_name || !form.email}
@@ -378,7 +415,7 @@ function EditUserModal({ user, onClose, onSaved }) {
               value={form.first_name}
               onChange={(value) => setForm(f => ({ ...f, first_name: value }))}
               placeholder="Nombre"
-              size="md"
+              size="sm"
               autoFocus
               required
             />
@@ -390,7 +427,7 @@ function EditUserModal({ user, onClose, onSaved }) {
               value={form.last_name}
               onChange={(value) => setForm(f => ({ ...f, last_name: value }))}
               placeholder="Apellido"
-              size="md"
+              size="sm"
               required
             />
           </div>
@@ -403,7 +440,7 @@ function EditUserModal({ user, onClose, onSaved }) {
             value={form.email}
             onChange={(value) => setForm(f => ({ ...f, email: value }))}
             placeholder="correo@ejemplo.com"
-            size="md"
+            size="sm"
             required
           />
         </div>
@@ -415,7 +452,7 @@ function EditUserModal({ user, onClose, onSaved }) {
             value={form.phone}
             onChange={(value) => setForm(f => ({ ...f, phone: value }))}
             placeholder="0999999999"
-            size="md"
+            size="sm"
           />
         </div>
 

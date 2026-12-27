@@ -758,7 +758,7 @@ export default function CitaModal({
                     ⚠️ No hay especialistas disponibles para esta fecha y hora
                   </div>
                 ) : (
-                  <CustomCombobox
+                  <CustomCombobox forceDropup={false}
                     options={listaEspecialistas.map(e => ({ label: e.nombre, value: e.id }))}
                     value={form.especialista_id}
                     onChange={(val) => {
@@ -767,7 +767,6 @@ export default function CitaModal({
                     }}
                     placeholder="Seleccionar especialista"
                     filterable
-                    forceDropup={false}
                   />
                 )}
               </>
@@ -833,7 +832,7 @@ export default function CitaModal({
             </div>
             <div className="form-group">
               <label>Duración</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={[
                   { label: '15 min', value: 15 },
                   { label: '30 min', value: 30 },
@@ -849,7 +848,6 @@ export default function CitaModal({
                 }}
                 placeholder="Duración"
                 filterable={false}
-                forceDropup={false}
               />
             </div>
           </div>
@@ -865,7 +863,7 @@ export default function CitaModal({
                 <FiActivity size={14} style={{ marginRight: 4 }} />
                 Tratamiento
               </label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={tratamientos.map(t => ({
                   label: `${t.name}${t.duration_minutes ? ` (${t.duration_minutes} min)` : ''}`,
                   value: t.id
@@ -874,12 +872,11 @@ export default function CitaModal({
                 onChange={(val) => setForm(prev => ({ ...prev, tratamiento_id: val }))}
                 placeholder="Seleccionar tratamiento"
                 filterable
-                forceDropup={false}
               />
             </div>
             <div className="form-group">
               <label>Motivo de Consulta</label>
-              <CustomCombobox
+              <CustomCombobox forceDropup={false}
                 options={motivos.map(m => ({
                   label: `${m.nombre}${m.duracion ? ` (${m.duracion} min)` : ''}`,
                   value: m.id
@@ -888,7 +885,6 @@ export default function CitaModal({
                 onChange={(val) => setForm(prev => ({ ...prev, motivo_id: val }))}
                 placeholder="Seleccionar motivo"
                 filterable
-                forceDropup={false}
               />
             </div>
           </div>
@@ -914,7 +910,7 @@ export default function CitaModal({
             {esEdicion && (
               <div className="form-group">
                 <label>Estado</label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={[
                     { label: 'Programada', value: 'scheduled' },
                     { label: 'Confirmada', value: 'confirmed' },
@@ -927,7 +923,6 @@ export default function CitaModal({
                   onChange={(val) => setForm(prev => ({ ...prev, status: val }))}
                   placeholder="Estado"
                   filterable={false}
-                  forceDropup={false}
                 />
               </div>
             )}

@@ -171,6 +171,7 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
   const savedDiscount = Number(existingSub?.discount_percentage) || 0;
   
   const discPct = discountInput !== '' ? parseFloat(discountInput) : savedDiscount;
+  const billingDayValue = parseInt(billingDay, 10) || 1;
   
   const subtotalMens = modules.reduce((s, m) => s + parseFloat(m.price_monthly || 0), 0);
   const subtotalAnu  = modules.reduce((s, m) => s + parseFloat(m.price_annual  || 0), 0);
@@ -180,6 +181,12 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
   const totalWithDiscount = parseFloat((activeSubtotal - discountAmount).toFixed(2));
 
   const isEdit = !!existingSub && !!existingSub.id;
+  const hasChanges = isEdit && (
+    period !== (existingSub.billing_period || 'monthly')
+    || billingDayValue !== Number(existingSub.billing_day || 1)
+    || status !== (existingSub.status || 'active')
+    || discPct !== savedDiscount
+  );
 
   const formatDate = (date) => {
     if (!date) return '—';
@@ -193,8 +200,9 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
   };
 
   const handleSave = async () => {
+    if (saving || (isEdit && !hasChanges)) return;
     if (modules.length === 0 && !isEdit) {
-      alert.warning('El negocio no tiene módulos activos. Configura módulos primero.');
+      alert.warning('La empresa no tiene módulos activos. Configura módulos primero.');
       return;
     }
     setSaving(true);
@@ -202,16 +210,18 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
     try {
       const payload = {
         billing_period: period,
-        billing_day: parseInt(billingDay) || 1,
+        billing_day: billingDayValue,
         discount_percentage: discPct,
       };
 
       if (isEdit) {
         payload.status = status;
         await adminApi.put(`/admin/businesses/${business.id}/subscription/${existingSub.id}`, payload);
+        setSaving(false);
         await alert.success('Suscripción actualizada correctamente', 'Suscripción Actualizada');
       } else {
         await adminApi.post(`/admin/businesses/${business.id}/subscribe`, payload);
+        setSaving(false);
         await alert.success('Suscripción creada correctamente', 'Suscripción Creada');
       }
       setMsg({ ok: true, text: isEdit ? '✅ Suscripción actualizada correctamente' : '✅ Suscripción creada correctamente' });
@@ -246,7 +256,7 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
           size="md"
           icon={<FiCreditCard size={15} />}
           onClick={handleSave}
-          disabled={saving || (modules.length === 0 && !isEdit)}
+          disabled={saving || (isEdit && !hasChanges) || (modules.length === 0 && !isEdit)}
           loading={saving}
         >
           {saving ? (isEdit ? 'Actualizando...' : 'Creando...') : (isEdit ? 'Actualizar Suscripción' : 'Crear Suscripción')}
@@ -285,7 +295,7 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
     >
       <div className="subscription-body">
         <div className="subscription-section">
-          <Lbl>Negocio</Lbl>
+          <Lbl>Empresa</Lbl>
           <div className="subscription-business-grid">
             <div>
               <p className="subscription-business-label">Nombre</p>
@@ -335,7 +345,7 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
           <Lbl>Módulos activos ({modules.length})</Lbl>
           {modules.length === 0 ? (
             <p className="subscription-no-modules">
-              Sin módulos activos. Configura módulos desde la sección de módulos del negocio.
+              Sin módulos activos. Configura módulos desde la sección de módulos de la empresa.
             </p>
           ) : (
             <div className="subscription-modules-list">
@@ -444,7 +454,7 @@ export default function SubscriptionModal({ business, existingSubscription, onCl
         {isEdit && (
           <div className="subscription-section">
             <Lbl>Estado de la suscripción</Lbl>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={statusOptions}
               value={status}
               onChange={setStatus}

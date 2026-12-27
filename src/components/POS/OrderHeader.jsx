@@ -23,7 +23,7 @@ const OrderHeader = ({
 
   return (
     <div className="cmbx-row">
-      <CustomCombobox
+      <CustomCombobox forceDropup={false}
         options={orderOptions}
         value={selectedOrder?.id ? String(selectedOrder.id) : ''}
         onChange={(value) => onSelectOrder(value)}

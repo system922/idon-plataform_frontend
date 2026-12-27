@@ -266,7 +266,7 @@ export default function ReportPdfButton({ customConfig, dateRange, groupBy, titl
         doc.setFontSize(7);
         doc.setTextColor(160, 160, 160);
         doc.setFont(undefined, 'normal');
-        doc.text('IDON | Plataforma de Gestión Multinegocios', marginX, fy);
+        doc.text('IDON | Plataforma de Gestión para Empresas', marginX, fy);
         doc.text(`Página ${p} de ${totalPages}  |  ${new Date().toLocaleDateString('es-EC')}`, pageWidth - marginX, fy, { align: 'right' });
       }
 
@@ -290,21 +290,23 @@ export default function ReportPdfButton({ customConfig, dateRange, groupBy, titl
         disabled={generating || (!customConfig && !data)}
         className={className}
         style={{
-          display: 'flex', alignItems: 'center', gap: 8,
-          padding: '9px 18px',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          gap: 'var(--space-2)', boxSizing: 'border-box', height: 28, minHeight: 28,
+          padding: 'var(--space-1) var(--space-3)', fontFamily: 'var(--font-family)',
+          fontWeight: 'var(--font-weight-medium)', fontSize: 'var(--font-size-xs)',
+          lineHeight: 1.5, whiteSpace: 'nowrap',
           background: generating || (!customConfig && !data)
             ? 'rgba(104,66,254,0.35)'
             : 'linear-gradient(135deg,#6842fe,#4a1dcc)',
           color: '#fff', border: 'none', borderRadius: 'var(--radius-standard)',
           cursor: generating || (!customConfig && !data) ? 'not-allowed' : 'pointer',
-          fontWeight: 700, fontSize: 13,
           transition: 'opacity 0.2s',
           opacity: generating ? 0.7 : 1,
         }}
       >
-        <FiFileText size={15} />
+        <FiFileText size={13} />
         {generating ? 'Generando PDF...' : 'PDF'}
-        <FiDownload size={14} />
+        <FiDownload size={13} />
       </button>
       {error && (
         <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 11, color: '#ef4444' }}>

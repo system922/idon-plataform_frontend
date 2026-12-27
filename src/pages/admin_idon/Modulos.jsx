@@ -8,9 +8,10 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
   FiPlus, FiEdit2, FiTrash2, FiCheck,
-  FiRefreshCw, FiSettings, FiAlertCircle
+  FiRefreshCw, FiSettings, FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function AdminModulos() {
   const { showConfirm } = useConfirm();
@@ -63,9 +64,9 @@ export default function AdminModulos() {
 
   const filteredModules = useMemo(() => {
     let result = modules;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(m =>
         m.name?.toLowerCase().includes(term) ||
         m.code?.toLowerCase().includes(term) ||
@@ -87,11 +88,18 @@ export default function AdminModulos() {
     { value: 'active', label: `Activos (${modules.filter(m => m.is_active !== false).length})` },
     { value: 'inactive', label: `Inactivos (${modules.filter(m => m.is_active === false).length})` },
   ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterStatus !== 'todos';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterStatus('todos');
+  };
 
   const columns = [
     {
       accessor: 'name',
-      label: 'Nombre',
+      label: 'Módulo',
+      style: { width: '32%' },
+      cellStyle: { width: '32%' },
       render: (item) => (
         <div className="modulo-name">
           <div className="modulo-icon">
@@ -109,6 +117,8 @@ export default function AdminModulos() {
     {
       accessor: 'code',
       label: 'Código',
+      style: { width: '12%' },
+      cellStyle: { width: '12%' },
       render: (item) => (
         <code className="modulo-code">{item.code}</code>
       ),
@@ -117,6 +127,8 @@ export default function AdminModulos() {
       accessor: 'price_monthly',
       label: 'Precio/mes',
       align: 'right',
+      style: { width: '11%' },
+      cellStyle: { width: '11%' },
       render: (item) => (
         <span className="modulo-price-monthly">
           ${parseFloat(item.price_monthly || 0).toFixed(2)}
@@ -127,6 +139,8 @@ export default function AdminModulos() {
       accessor: 'price_annual',
       label: 'Precio/año',
       align: 'right',
+      style: { width: '11%' },
+      cellStyle: { width: '11%' },
       render: (item) => (
         <span className="modulo-price-annual">
           ${parseFloat(item.price_annual || 0).toFixed(2)}
@@ -137,6 +151,8 @@ export default function AdminModulos() {
       accessor: 'sort_order',
       label: 'Orden',
       align: 'center',
+      style: { width: '8%' },
+      cellStyle: { width: '8%' },
       render: (item) => (
         <span className="modulo-sort-order">{item.sort_order}</span>
       ),
@@ -144,6 +160,8 @@ export default function AdminModulos() {
     {
       accessor: 'is_active',
       label: 'Estado',
+      style: { width: '10%' },
+      cellStyle: { width: '10%' },
       render: (item) => (
         item.is_active !== false
           ? <span className="admin-badge admin-badge-success"><FiCheck size={11} /> Activo</span>
@@ -154,8 +172,10 @@ export default function AdminModulos() {
       accessor: 'actions',
       label: 'Acciones',
       align: 'center',
+      style: { width: '16%' },
+      cellStyle: { width: '16%' },
       render: (item) => (
-        <ButtonGroup>
+        <ButtonGroup className="modulo-actions">
           <IconTextButton
             variant="blue"
             size="sm"
@@ -180,28 +200,54 @@ export default function AdminModulos() {
   ];
 
   const toolbar = (
-    <div className="features-toolbar">
-      <div className="features-filters">
+    <div className="compact-page-toolbar reports-products-style-toolbar admin-modules-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+        <span className="filter-toolbar-control-label">Buscar módulos</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Nombre, código o descripción..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar módulos por nombre, código o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
         <CustomCombobox
+          forceDropup={false}
           options={statusOptions}
           value={filterStatus}
           onChange={setFilterStatus}
-          placeholder="Filtrar por estado"
+          placeholder="Todos los estados"
+          ariaLabel="Estado del módulo"
           filterable={false}
           size="sm"
-          className="features-filter"
+          className="compact-page-filter"
         />
-        <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="md"
-            icon={<FiPlus size={13} />}
-            onClick={() => setModal('new')}
-          >
-            Nuevo módulo
-          </IconTextButton>
-        </ButtonGroup>
       </div>
+      <div className="admin-modules-toolbar-meta">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span>{filteredModules.length} {filteredModules.length === 1 ? 'módulo' : 'módulos'}</span>
+      </div>
+      <ButtonGroup>
+        <IconTextButton
+          variant="success"
+          size="sm"
+          icon={<FiPlus size={13} />}
+          onClick={() => setModal('new')}
+        >
+          Nuevo módulo
+        </IconTextButton>
+      </ButtonGroup>
     </div>
   );
 
@@ -237,25 +283,24 @@ export default function AdminModulos() {
         data={filteredModules}
         columns={columns}
         keyField="id"
+        className="compact-page-table admin-modules-table"
         title="Módulos del Sistema"
         subtitle={`${filteredModules.length} ${filteredModules.length === 1 ? 'módulo' : 'módulos'} encontrados`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por nombre, código o descripción..."
-        searchFields={['name', 'code', 'description']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filterStatus !== 'todos'
+          searchTerm.trim() || filterStatus !== 'todos'
             ? 'No hay módulos que coincidan con los filtros aplicados'
             : 'No hay módulos registrados'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {modal && (
@@ -278,6 +323,7 @@ function ModuloModal({ item, onClose, onSaved }) {
     price_monthly: item?.price_monthly || 0,
     price_annual: item?.price_annual || 0,
     icon: item?.icon || '',
+    icon_code: item?.icon_code || '',
     sort_order: item?.sort_order || 0,
     is_active: item?.is_active !== false,
   });
@@ -295,9 +341,11 @@ function ModuloModal({ item, onClose, onSaved }) {
     try {
       if (item) {
         await adminApi.put(`/admin/modules/${item.id}`, form);
+        setSaving(false);
         await alert.success('Módulo actualizado correctamente', 'Módulo Actualizado');
       } else {
         await adminApi.post('/admin/modules', form);
+        setSaving(false);
         await alert.success('Módulo creado correctamente', 'Módulo Creado');
       }
       onSaved();
@@ -363,7 +411,7 @@ function ModuloModal({ item, onClose, onSaved }) {
                 value={form.name}
                 onChange={(value) => setForm(f => ({ ...f, name: value }))}
                 placeholder="Ej: Punto de Venta, Inventario..."
-                size="md"
+                size="sm"
                 autoFocus
                 required
               />
@@ -375,7 +423,7 @@ function ModuloModal({ item, onClose, onSaved }) {
                 value={form.code}
                 onChange={(value) => setForm(f => ({ ...f, code: value }))}
                 placeholder="pos, inventory..."
-                size="md"
+                size="sm"
                 disabled={!!item}
                 required
               />
@@ -392,7 +440,7 @@ function ModuloModal({ item, onClose, onSaved }) {
                 value={form.price_monthly}
                 onChange={(value) => setForm(f => ({ ...f, price_monthly: value }))}
                 placeholder="0.00"
-                size="md"
+                size="sm"
               />
             </div>
             <div className="modulos-form-group">
@@ -404,22 +452,35 @@ function ModuloModal({ item, onClose, onSaved }) {
                 value={form.price_annual}
                 onChange={(value) => setForm(f => ({ ...f, price_annual: value }))}
                 placeholder="0.00"
-                size="md"
+                size="sm"
               />
             </div>
           </div>
 
           <div className="modulos-form-row">
             <div className="modulos-form-group">
-              <label>Ícono (código)</label>
+              <label>Ícono legado</label>
               <Input
                 type="text"
                 value={form.icon}
                 onChange={(value) => setForm(f => ({ ...f, icon: value }))}
                 placeholder="shopping-cart"
-                size="md"
+                size="sm"
               />
             </div>
+            <div className="modulos-form-group">
+              <label>Ícono del sidebar (icon_code)</label>
+              <Input
+                type="text"
+                value={form.icon_code}
+                onChange={(value) => setForm(f => ({ ...f, icon_code: value }))}
+                placeholder="truck"
+                size="sm"
+              />
+            </div>
+          </div>
+
+          <div className="modulos-form-row">
             <div className="modulos-form-group">
               <label>Orden de aparición</label>
               <Input
@@ -428,7 +489,7 @@ function ModuloModal({ item, onClose, onSaved }) {
                 value={form.sort_order}
                 onChange={(value) => setForm(f => ({ ...f, sort_order: value }))}
                 placeholder="0"
-                size="md"
+                size="sm"
               />
             </div>
           </div>
@@ -440,7 +501,7 @@ function ModuloModal({ item, onClose, onSaved }) {
               value={form.description}
               onChange={(value) => setForm(f => ({ ...f, description: value }))}
               placeholder="Descripción del módulo"
-              size="md"
+              size="sm"
               rows={2}
             />
           </div>

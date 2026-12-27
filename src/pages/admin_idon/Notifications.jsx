@@ -10,7 +10,7 @@ const TYPE_CFG = {
   payment_overdue:  { label: 'Pago vencido',       color: '#ef4444', bg: 'rgba(239,68,68,.08)',  border: 'rgba(239,68,68,.25)',  icon: <FiAlertCircle size={18}/> },
   payment_upcoming: { label: 'Pago próximo',        color: '#f59e0b', bg: 'rgba(245,158,11,.08)', border: 'rgba(245,158,11,.25)', icon: <FiClock size={18}/> },
   pending_request:  { label: 'Solicitud pendiente', color: '#3b82f6', bg: 'rgba(59,130,246,.08)', border: 'rgba(59,130,246,.25)', icon: <FiClipboard size={18}/> },
-  suspended:        { label: 'Negocio suspendido',  color: '#9ca3af', bg: 'rgba(107,114,128,.08)',border: 'rgba(107,114,128,.25)',icon: <FiXCircle size={18}/> },
+  suspended:        { label: 'Empresa suspendida',  color: '#9ca3af', bg: 'rgba(107,114,128,.08)',border: 'rgba(107,114,128,.25)',icon: <FiXCircle size={18}/> },
 };
 const PRIORITY_DOT = { high: '#ef4444', medium: '#f59e0b', low: '#22c55e' };
 
@@ -42,7 +42,7 @@ export default function Notifications() {
   const highCount = notifs.filter(n => n.priority === 'high').length;
 
   return (
-    <PageTemplate theme="admin" title={`Notificaciones del sistema${highCount > 0 ? ` (${highCount} urgentes)` : ''}`} subtitle="Alertas de pagos, solicitudes y estado de negocios — auto-actualiza cada 60 seg" loading={loading && !notifs.length} error={error} onRetry={load} headerAction={
+    <PageTemplate theme="admin" title={`Notificaciones del sistema${highCount > 0 ? ` (${highCount} urgentes)` : ''}`} subtitle="Alertas de pagos, solicitudes y estado de empresas — auto-actualiza cada 60 seg" loading={loading && !notifs.length} error={error} onRetry={load} headerAction={
       <div style={{ marginLeft: 'auto', display: 'flex', alignItems: 'center', gap: 8 }}>
         {lastLoad && <span style={{ fontSize: 11, color: 'var(--admin-text-muted)' }}>Actualizado: {lastLoad.toLocaleTimeString('es-EC')}</span>}
         <button className="admin-btn admin-btn-secondary" onClick={load}><FiRefreshCw size={14} /> Actualizar</button>

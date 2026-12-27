@@ -68,7 +68,7 @@ export default function SuspendedSubscriptionPage({ businessName, onLogout }) {
         {/* Título y mensaje */}
         <h1 className="suspended-title">Suscripción Suspendida</h1>
         <p className="suspended-message">
-          El acceso a <strong>{businessName || 'tu negocio'}</strong> ha sido suspendido por falta de pago.
+          El acceso a <strong>{businessName || 'tu empresa'}</strong> ha sido suspendido por falta de pago.
           Para reactivar tu suscripción, realiza una transferencia a una de las siguientes cuentas.
         </p>
 

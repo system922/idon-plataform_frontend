@@ -2,13 +2,11 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiAlertCircle, FiLock, FiArrowLeft, FiInfo, FiUser, FiGlobe, FiMonitor } from 'react-icons/fi';
 import { useSession } from '../../context/SessionContext';
-import { useAudit } from '../../Helper/useAudit';
 
 export default function AccessDeniedPage({ moduleCode, pageCode, attemptedPath }) {
   const navigate = useNavigate();
   const { user } = useSession();
-  const { logCustom } = useAudit();
-  const [userIP, setUserIP] = useState('Obteniendo IP...');
+  const [userIP] = useState('No disponible');
   const [userAgent, setUserAgent] = useState('');
   const [browserInfo, setBrowserInfo] = useState({});
 
@@ -46,109 +44,9 @@ export default function AccessDeniedPage({ moduleCode, pageCode, attemptedPath }
     setBrowserInfo({ browserName, osName, deviceType });
   };
 
-  // ─── OBTENER IP PÚBLICA ──────────────────────────────────────────────
-  const getPublicIP = async () => {
-    try {
-      // Usar múltiples servicios como fallback
-      const services = [
-        'https://api.ipify.org?format=json',
-        'https://api.myip.com',
-        'https://ipapi.co/json/'
-      ];
-      
-      for (const service of services) {
-        try {
-          const response = await fetch(service);
-          if (response.ok) {
-            const data = await response.json();
-            const ip = data.ip || data.ip_address || null;
-            if (ip) {
-              setUserIP(ip);
-              return;
-            }
-          }
-        } catch (e) {
-          // Continuar con el siguiente servicio
-        }
-      }
-      setUserIP('No disponible');
-    } catch (error) {
-      console.warn('No se pudo obtener la IP pública:', error);
-      setUserIP('No disponible');
-    }
-  };
-
-  // ─── INICIALIZAR ──────────────────────────────────────────────────────
   useEffect(() => {
     getBrowserInfo();
-    getPublicIP();
   }, []);
-
-  // ─── REGISTRAR AUDITORÍA DE ACCESO DENEGADO ──────────────────────────
-  useEffect(() => {
-    const logAccessDenied = async () => {
-      try {
-        // Esperar a tener la IP
-        let ip = userIP;
-        if (ip === 'Obteniendo IP...') {
-          await new Promise(resolve => setTimeout(resolve, 1500));
-          ip = userIP;
-        }
-
-        await logCustom(
-          'security',
-          'ACCESS_DENIED',
-          {
-            newValues: {
-              // Información del usuario
-              user_id: user?.id || 'unknown',
-              user_email: user?.email || 'unknown',
-              user_name: user?.firstName || user?.first_name || user?.name || 'Usuario',
-              user_lastname: user?.lastName || user?.last_name || '',
-              user_role: user?.roleCode || user?.role || user?.roleName || 'unknown',
-              user_phone: user?.phone || user?.telefono || '',
-              
-              // Información del intento
-              module: moduleCode || 'unknown',
-              page: pageCode || 'unknown',
-              attempted_path: attemptedPath || window.location.pathname,
-              full_url: window.location.href,
-              
-              // Información técnica
-              timestamp: new Date().toISOString(),
-              ip_address: ip || 'unknown',
-              user_agent: userAgent || navigator.userAgent,
-              browser: browserInfo.browserName || 'Desconocido',
-              os: browserInfo.osName || 'Desconocido',
-              device: browserInfo.deviceType || 'Desconocido',
-              screen_resolution: `${window.screen.width}x${window.screen.height}`,
-              language: navigator.language || 'unknown',
-              
-              // Información de sesión
-              session_id: sessionStorage.getItem('session_id') || 'unknown',
-              referrer: document.referrer || 'direct',
-              timestamp_local: new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' })
-            },
-            description: `ACCESO DENEGADO: ${user?.email || 'Usuario'} intentó acceder a ${moduleCode}/${pageCode || attemptedPath} desde IP ${ip}`,
-            reason: 'Acceso denegado - Usuario sin permisos suficientes para el módulo/página solicitada'
-          }
-        );
-      } catch (error) {
-        console.error('Error registrando auditoría de acceso denegado:', error);
-      }
-    };
-
-    // Ejecutar después de tener la IP
-    if (userIP !== 'Obteniendo IP...') {
-      logAccessDenied();
-    } else {
-      // Esperar un poco para que se obtenga la IP
-      const timeout = setTimeout(() => {
-        logAccessDenied();
-      }, 2000);
-      return () => clearTimeout(timeout);
-    }
-  }, [moduleCode, pageCode, attemptedPath, user, logCustom, userIP, userAgent, browserInfo]);
 
   const handleGoBack = () => {
     navigate(-1);

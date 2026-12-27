@@ -36,7 +36,7 @@ export default function OrderHeader({
         {/* TIPO DE ORDEN */}
         <div className="field">
           <label>Tipo de orden</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={orderTypeOptions}
             value={orderType}
             onChange={setOrderType}

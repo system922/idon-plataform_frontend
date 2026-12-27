@@ -73,11 +73,11 @@ export default function BusinessSubscriptionPage({ onLogout }) {
       
       // Obtener negocio del usuario
       const bizRes = await fetchWithAuth('/api/business-status/my-businesses');
-      if (!bizRes.ok) throw new Error('Error al cargar el negocio');
+      if (!bizRes.ok) throw new Error('Error al cargar la empresa');
       
       const bizData = await bizRes.json();
       if (!bizData.ok || !bizData.businesses || bizData.businesses.length === 0) {
-        throw new Error('No se encontró ningún negocio asociado');
+        throw new Error('No se encontró ningún empresa asociado');
       }
       
       const currentBusiness = bizData.businesses[0];
@@ -220,7 +220,7 @@ export default function BusinessSubscriptionPage({ onLogout }) {
         </div>
         
         <p className="subscription-subtitle">
-          Selecciona los módulos que deseas para tu negocio <strong>{business?.name || business?.business_name}</strong>
+          Selecciona los módulos que deseas para tu empresa <strong>{business?.name || business?.business_name}</strong>
         </p>
         
         {/* Error/Success messages */}

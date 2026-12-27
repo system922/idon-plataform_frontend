@@ -1,0 +1,158 @@
+.cash-close-summary-modal > .modal-header {
+  padding: 10px 16px !important;
+}
+
+.cash-close-summary-modal > .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.cash-close-summary-modal > div:nth-child(2) {
+  padding: 12px 16px !important;
+}
+
+.cash-close-summary-modal > .modal-footer {
+  padding: 8px 16px !important;
+}
+
+.cash-close-summary-modal > .modal-footer > button {
+  min-height: 34px;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.cash-close-summary {
+  font-size: 13px;
+}
+
+.cash-close-summary__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cash-close-summary__identity strong {
+  font-size: 15px;
+}
+
+.cash-close-summary__identity div {
+  margin-top: 2px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+.cash-close-summary__metrics {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin-bottom: 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.cash-close-summary__metric {
+  min-width: 0;
+  padding: 8px 10px;
+  border-right: 1px solid #e2e8f0;
+}
+
+.cash-close-summary__metric:last-child {
+  border-right: 0;
+}
+
+.cash-close-summary__metric span,
+.cash-close-summary__metric strong {
+  display: block;
+}
+
+.cash-close-summary__metric span {
+  margin-bottom: 3px;
+  color: #64748b;
+  font-size: 11px;
+  line-height: 1.3;
+}
+
+.cash-close-summary__metric strong {
+  font-size: 15px;
+  line-height: 1.25;
+}
+
+.cash-close-summary__table-wrap {
+  overflow-x: auto;
+}
+
+.cash-close-summary__table {
+  width: 100%;
+  min-width: 420px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.cash-close-summary__table th,
+.cash-close-summary__table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #f1f5f9;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.cash-close-summary__table th {
+  color: #475569;
+  font-weight: 600;
+}
+
+.cash-close-summary__table .cash-close-summary__left,
+.cash-close-summary__table td:first-child {
+  text-align: left;
+}
+
+.cash-close-summary__remarks {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+
+@media (max-width: 700px) {
+  .cash-close-summary__metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .cash-close-summary__metric:nth-child(3n) {
+    border-right: 0;
+  }
+
+  .cash-close-summary__metric:nth-child(n + 4) {
+    border-top: 1px solid #e2e8f0;
+  }
+
+  .cash-close-summary__metric:last-child {
+    border-right: 0;
+  }
+}
+
+@media (max-width: 460px) {
+  .cash-close-summary-modal > .modal-header {
+    padding: 9px 12px !important;
+  }
+
+  .cash-close-summary-modal > div:nth-child(2) {
+    padding: 10px 12px !important;
+  }
+
+  .cash-close-summary__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .cash-close-summary__metric:nth-child(3n) {
+    border-right: 1px solid #e2e8f0;
+  }
+
+  .cash-close-summary__metric:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .cash-close-summary__metric:nth-child(n + 3) {
+    border-top: 1px solid #e2e8f0;
+  }
+}

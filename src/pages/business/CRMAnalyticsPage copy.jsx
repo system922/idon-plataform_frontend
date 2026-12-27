@@ -366,7 +366,7 @@ export default function CrmAnalytics() {
           <div className="analytics-section half">
             <div className="section-header">
               <h3><Target size={18} /> Valor de Vida del Cliente (CLV)</h3>
-              <p>Métrica clave de negocio</p>
+              <p>Métrica clave de empresa</p>
             </div>
             <div className="clv-cards">
               <div className="clv-card">

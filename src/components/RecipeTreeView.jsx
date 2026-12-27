@@ -10,14 +10,11 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
   const toggleExpand = () => setExpanded(!expanded);
 
   return (
-    <div style={{ marginLeft: level * 20 }}>
-      {/* Nodo de la receta */}
-      <div 
-        style={{ 
-          display: 'flex', 
-          alignItems: 'center', 
-          gap: 8,
-          padding: '6px 10px',
+    <div className="recipe-tree-view" style={{ marginLeft: level * 16 }}>
+      {/* Nodo del producto */}
+      <div
+        className="recipe-tree-node"
+        style={{
           backgroundColor: level === 0 ? 'rgba(0,79,57,0.1)' : 'rgba(255,255,255,0.03)',
           borderRadius: 'var(--radius-standard)',
           cursor: 'pointer',
@@ -31,77 +28,59 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
           <span style={{ width: 16 }} />
         )}
         <Layers size={16} style={{ color: 'var(--info)' }} />
-        <span>
-          {recipe.product_name || `Receta #${recipe.id}`}
+        <span className="recipe-tree-product">
+          {recipe.product_name || `Producto #${recipe.id}`}
           {recipe.description && (
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', marginLeft: 8 }}>
+            <span className="recipe-tree-description" style={{ color: 'var(--text-muted)' }}>
               {recipe.description}
             </span>
           )}
         </span>
-        <span style={{ 
-          fontSize: 12, 
-          color: 'var(--text-muted)',
-          marginLeft: 'auto'
-        }}>
+        <span className="recipe-tree-total-cost" style={{ color: 'var(--text-muted)' }}>
           ${Number(recipe.total_cost || 0).toFixed(2)}
         </span>
-        <span style={{ 
-          fontSize: 11, 
+        <span className="recipe-tree-yield" style={{
           color: 'var(--text-muted)',
           background: 'rgba(255,255,255,0.05)',
-          padding: '2px 8px',
           borderRadius: 'var(--radius-standard)'
         }}>
           {recipe.yield_qty} {recipe.yield_unit}
         </span>
       </div>
 
-      {/* Ingredientes */}
+      {/* Componentes */}
       {expanded && recipe.ingredients && (
-        <div style={{ marginTop: 4 }}>
+        <div className="recipe-tree-children">
           {recipe.ingredients.map((ing, idx) => (
             <div key={ing.id || idx}>
               {ing.is_sub_recipe && ing.sub_recipe ? (
-                // Sub-receta recursiva
+                // Producto compuesto anidado
                 <RecipeTreeView 
                   recipe={ing.sub_recipe} 
                   level={level + 1}
                   onIngredientClick={onIngredientClick}
                 />
               ) : (
-                // Ingrediente simple
-                <div 
-                  style={{ 
-                    display: 'flex', 
-                    alignItems: 'center', 
-                    gap: 8,
-                    padding: '4px 10px',
-                    marginLeft: 20,
-                    cursor: onIngredientClick ? 'pointer' : 'default',
-                    borderRadius: 'var(--radius-standard)',
-                    fontSize: 13
-                  }}
+                // Componente simple
+                <div
+                  className="recipe-tree-component"
+                  style={{ cursor: onIngredientClick ? 'pointer' : 'default' }}
                   onClick={() => onIngredientClick?.(ing)}
                 >
                   <Package size={12} style={{ color: 'var(--text-muted)' }} />
-                  <span style={{ fontWeight: 400 }}>{ing.raw_material_name}</span>
-                  <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>
+                  <span className="recipe-tree-component-name" style={{ fontWeight: 400 }}>
+                    {ing.raw_material_name}
+                  </span>
+                  <span className="recipe-tree-quantity" style={{ color: 'var(--text-muted)' }}>
                     {ing.quantity} {ing.unit || ing.raw_material_unit}
                   </span>
-                  <span style={{ 
-                    marginLeft: 'auto',
-                    color: 'var(--success)',
-                    fontSize: 12
-                  }}>
+                  <span className="recipe-tree-component-cost" style={{ color: 'var(--success)' }}>
                     ${Number(ing.total_cost || 0).toFixed(2)}
                   </span>
                   {ing.code && (
-                    <span style={{ 
-                      fontSize: 10, 
+                    <span className="recipe-tree-code" style={{
                       color: 'var(--text-muted)',
                       background: 'rgba(255,255,255,0.05)',
-                      padding: '0 6px',
                       borderRadius: 'var(--radius-standard)'
                     }}>
                       {ing.code}
@@ -113,15 +92,10 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
           ))}
           
           {/* Total del nivel */}
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'flex-end',
-            padding: '4px 10px',
-            marginLeft: 20,
-            fontSize: 12,
+          <div className="recipe-tree-subtotal" style={{
             color: 'var(--text-muted)',
             borderTop: '1px solid rgba(255,255,255,0.05)',
-            marginTop: 4
+            marginTop: 3
           }}>
             Subtotal: ${recipe.ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0).toFixed(2)}
           </div>

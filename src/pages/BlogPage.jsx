@@ -89,7 +89,7 @@ const BlogPage = () => {
           <header className="public-page__intro">
             <h1 className="blog-title">Blog IDON</h1>
             <p className="public-page__lead">
-              Novedades, consejos y recursos para gestionar tu negocio con más claridad.
+              Novedades, consejos y recursos para gestionar tu empresa con más claridad.
             </p>
           </header>
 

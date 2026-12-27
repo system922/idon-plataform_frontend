@@ -1,0 +1,188 @@
+.debit-notes-page {
+  padding: 0;
+}
+
+.debit-notes-table .table-controls-left {
+  display: none;
+}
+
+.debit-notes-table .table-controls-right,
+.debit-notes-table .table-toolbar-inline {
+  flex: 1 1 100% !important;
+  width: 100%;
+  min-width: 0;
+}
+
+.debit-notes-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+.debit-notes-toolbar {
+  align-items: flex-end;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar {
+  flex-wrap: wrap !important;
+  justify-content: flex-start !important;
+}
+
+.page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+  > .reports-products-style-search-control {
+  flex: 1 1 280px !important;
+  min-width: 0 !important;
+}
+
+.page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+  > .reports-products-style-filter-control {
+  flex: 1 1 140px !important;
+  min-width: 0 !important;
+}
+
+.debit-notes-toolbar .btn-group,
+.debit-notes-row-actions {
+  white-space: nowrap;
+}
+
+.debit-notes-number {
+  color: var(--theme-business-primary, var(--primary, #f97316));
+}
+
+.debit-notes-reason {
+  display: -webkit-box;
+  max-width: 320px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  text-overflow: ellipsis;
+  white-space: normal;
+  vertical-align: middle;
+}
+
+.debit-notes-total {
+  color: var(--success, #059669);
+}
+
+.debit-notes-modal {
+  width: min(720px, 100%);
+  max-height: 82vh !important;
+}
+
+.debit-notes-modal > .modal-header {
+  padding: 9px 14px !important;
+}
+
+.debit-notes-modal .modal-header h2 {
+  font-size: 15px !important;
+}
+
+.debit-notes-modal > div:nth-child(2) {
+  min-height: 0;
+  padding: 10px 14px !important;
+  overflow-y: auto !important;
+}
+
+.debit-notes-modal > div:last-child {
+  padding: 7px 14px !important;
+}
+
+.debit-notes-modal .credit-note-form-section {
+  margin-bottom: 8px;
+}
+
+.debit-notes-modal .credit-note-section-title {
+  gap: 5px;
+  margin-bottom: 6px;
+  padding-bottom: 5px;
+  font-size: 12px;
+}
+
+.debit-notes-modal .credit-note-form-grid {
+  gap: 7px 10px;
+}
+
+.debit-notes-modal .credit-note-form-field input,
+.debit-notes-modal .credit-note-form-field select,
+.debit-notes-modal .credit-note-form-field textarea {
+  min-height: 31px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+
+.debit-notes-modal .credit-note-form-field textarea {
+  min-height: 44px;
+}
+
+.debit-notes-modal .credit-note-summary-grid {
+  gap: 6px;
+}
+
+.debit-notes-modal .credit-note-summary-item {
+  padding: 6px 7px;
+}
+
+.debit-notes-modal .credit-note-totals {
+  gap: 4px 9px;
+  margin-top: 5px;
+  font-size: 10px;
+}
+
+.debit-notes-form-error {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.debit-notes-spinning {
+  animation: debit-notes-spin 0.8s linear infinite;
+}
+
+@keyframes debit-notes-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 640px) {
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar {
+    align-items: stretch !important;
+  }
+
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .reports-products-style-search-control,
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .reports-products-style-filter-control,
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .filter-toolbar-intro,
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .btn-group {
+    flex: 1 1 100% !important;
+    width: 100%;
+    min-width: 0 !important;
+  }
+
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .filter-toolbar-intro {
+    margin: 0;
+  }
+
+  .page-template .compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+    > .btn-group {
+    flex-wrap: wrap !important;
+    justify-content: flex-end;
+    white-space: normal;
+  }
+
+  .debit-notes-modal {
+    width: 100%;
+    max-height: 82vh !important;
+  }
+
+  .debit-notes-row-actions {
+    justify-content: center;
+  }
+}

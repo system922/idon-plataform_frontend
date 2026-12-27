@@ -168,8 +168,8 @@ export async function registerBusinessApi(businessData) {
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Error al registrar negocio' }));
-    throw new Error(err.error || 'Error al registrar negocio');
+    const err = await res.json().catch(() => ({ error: 'Error al registrar empresa' }));
+    throw new Error(err.error || 'Error al registrar empresa');
   }
 
   return res.json();
@@ -198,8 +198,8 @@ export async function getBusinessesByCedula(cedula) {
   });
 
   if (!res.ok) {
-    const err = await res.json().catch(() => ({ error: 'Error al obtener negocios' }));
-    throw new Error(err.error || 'Error al obtener negocios');
+    const err = await res.json().catch(() => ({ error: 'Error al obtener empresas' }));
+    throw new Error(err.error || 'Error al obtener empresas');
   }
 
   return res.json();

@@ -16,11 +16,15 @@ import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
+import SearchInput from '../../components/General/SearchInput';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import Table from '../../components/General/Table';
 import '../../styles/CRMCustomersPage.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 // ── Modal para agregar/editar cliente ──────────────────────────────────────
-function CustomerModal({ customer, onClose, onSave, saving }) {
+function CustomerModal({ customer, onClose, onSave, saving, canSave = true }) {
   const [form, setForm] = useState({
     nombre: '',
     email: '',
@@ -234,7 +238,7 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
         <>
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<X size={14} />}
               onClick={onClose}
@@ -247,7 +251,7 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
               size="md"
               icon={<Plus size={14} />}
               onClick={handleSaveClick}
-              disabled={!isFormValid() || saving || isSubmitting}
+              disabled={!canSave || !isFormValid() || saving || isSubmitting}
               loading={saving || isSubmitting}
             >
               {saving ? 'Guardando...' : (customer ? 'Actualizar' : 'Crear cliente')}
@@ -398,6 +402,8 @@ function CustomerModal({ customer, onClose, onSave, saving }) {
 // ── Componente principal ─────────────────────────────────────────────────────
 export default function CrmCustomers() {
   const { user } = useSession(); // ✅ AGREGADO
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('crm', 'crm.customers');
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   const [customers, setCustomers] = useState([]);
@@ -435,9 +441,9 @@ export default function CrmCustomers() {
     }
   }, []);
 
-  const loadCustomers = useCallback(async () => {
+  const loadCustomers = useCallback(async ({ silent = false } = {}) => {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       setError('');
       
       // ✅ SIN /api
@@ -480,8 +486,10 @@ export default function CrmCustomers() {
       setTotalPages(1);
       showNotification('Error al cargar clientes', 'error');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [currentPage, search, statusFilter]);
 
@@ -498,7 +506,10 @@ export default function CrmCustomers() {
     loadStats();
   }, [loadCustomers, loadStats]);
 
-  useRealtimeSync('customers', () => { loadCustomers(); loadStats(); });
+  useRealtimeSync('customers', () => {
+    void loadCustomers({ silent: true });
+    void loadStats();
+  });
 
   const handleSaveCustomer = async (form) => {
     setSaving(true);
@@ -530,8 +541,7 @@ export default function CrmCustomers() {
       
       setShowModal(false);
       setEditingCustomer(null);
-      await loadCustomers();
-      await loadStats();
+      setSaving(false);
       await alert.success(
         editingCustomer ? 'Cliente actualizado correctamente' : 'Cliente creado correctamente',
         'Éxito'
@@ -560,8 +570,6 @@ export default function CrmCustomers() {
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       
-      await loadCustomers();
-      await loadStats();
       await alert.success('Cliente eliminado correctamente', 'Eliminado');
     } catch (err) {
       await alert.error(err.message);
@@ -605,6 +613,15 @@ export default function CrmCustomers() {
   // ── Columnas para la tabla ──────────────────────────────────────────────────
   const columns = [
     {
+      accessor: 'document',
+      label: 'No. Identificación',
+      render: (item) => (
+        <div className="document-info">
+          {item.document_type || 'Cédula'}: {item.document_number || '—'}
+        </div>
+      )
+    },
+    {
       accessor: 'customer',
       label: 'Cliente',
       render: (item) => (
@@ -636,15 +653,6 @@ export default function CrmCustomers() {
           {!item.email && !item.phone && (
             <div>Sin contacto</div>
           )}
-        </div>
-      )
-    },
-    {
-      accessor: 'document',
-      label: 'Documento',
-      render: (item) => (
-        <div className="document-info">
-          {item.document_type || 'Cédula'}: {item.document_number || '—'}
         </div>
       )
     },
@@ -689,6 +697,7 @@ export default function CrmCustomers() {
       align: 'center',
       render: (item) => (
         <ButtonGroup>
+          {permissions.canEdit && (
           <IconTextButton
             variant="blue"
             size="sm"
@@ -699,6 +708,8 @@ export default function CrmCustomers() {
           >
             Editar
           </IconTextButton>
+          )}
+          {permissions.canDelete && (
           <IconTextButton
             variant="danger"
             size="sm"
@@ -709,6 +720,7 @@ export default function CrmCustomers() {
           >
             Eliminar
           </IconTextButton>
+          )}
         </ButtonGroup>
       )
     }
@@ -716,11 +728,63 @@ export default function CrmCustomers() {
 
   // ── Toolbar ──────────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="crm-toolbar">
-      <ButtonGroup>
+    <div className="compact-page-toolbar crm-toolbar reports-products-style-toolbar crm-customers-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar clientes</span>
+        <SearchInput
+          value={search}
+          onChange={value => {
+            setSearch(value);
+            setCurrentPage(1);
+          }}
+          placeholder="Buscar por nombre, email o documento..."
+          size="sm"
+          className="compact-page-search"
+          onClear={() => {
+            setSearch('');
+            setCurrentPage(1);
+          }}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+        options={[
+          { value: 'all', label: 'Todos los estados' },
+          { value: 'active', label: 'Activos' },
+          { value: 'inactive', label: 'Inactivos' }
+        ]}
+        value={statusFilter}
+        onChange={value => {
+          setStatusFilter(value);
+          setCurrentPage(1);
+        }}
+        placeholder="Todos los estados"
+        filterable={false}
+        size="sm"
+        className="compact-page-filter"
+        />
+      </div>
+      {(search || statusFilter !== 'all') && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<X size={14} />}
+          onClick={() => {
+            setSearch('');
+            setStatusFilter('all');
+            setCurrentPage(1);
+          }}
+        >
+          Limpiar
+        </IconTextButton>
+      )}
+      {permissions.canCreate && <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<Plus size={13} />}
           onClick={openCreate}
           disabled={!!saving}
@@ -728,7 +792,7 @@ export default function CrmCustomers() {
         >
           Nuevo cliente
         </IconTextButton>
-      </ButtonGroup>
+      </ButtonGroup>}
     </div>
   );
 
@@ -756,6 +820,7 @@ export default function CrmCustomers() {
       loadingContent={<ReportLoadingSkeleton kpiCount={4} variant="table" />}
       error={error}
       onRetry={handleRefresh}
+      className="compact-page-template"
       headerAction={
         <div className="header-actions">
           {refreshButton}
@@ -788,8 +853,8 @@ export default function CrmCustomers() {
           title="Lista de clientes"
           subtitle={`${totalCustomers} ${totalCustomers === 1 ? 'cliente' : 'clientes'} registrados`}
           toolbar={toolbar}
-          searchable={true}
-          searchPlaceholder="Buscar por nombre, email o documento..."
+          searchable={false}
+          className="compact-page-table"
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15]}
@@ -799,7 +864,7 @@ export default function CrmCustomers() {
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
         />
 
         {/* Modal */}
@@ -809,6 +874,7 @@ export default function CrmCustomers() {
             onClose={closeModal}
             onSave={handleSaveCustomer}
             saving={saving}
+            canSave={editingCustomer ? permissions.canEdit : permissions.canCreate}
           />
         )}
       </div>

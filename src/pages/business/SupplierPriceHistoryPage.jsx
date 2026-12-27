@@ -3,17 +3,40 @@ import { useAlert } from '../../components/ConfirmContext';
 import {
   FiRefreshCw, FiDollarSign, FiSave, FiX, FiPlus,
   FiAlertCircle, FiPackage, FiUser, FiTrendingUp, FiTrendingDown,
-  FiBarChart2, FiShoppingBag
+  FiBarChart2, FiShoppingBag, FiSearch
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
+import ReportPdfButton from '../../components/ReportPdfGenerator';
+import ReportExcelButton from '../../components/ReportExcelGenerator';
 import { fetchWithAuth } from '../../config/api';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import SectionTabs from '../../components/General/SectionTabs';
+import { useSession } from '../../context/SessionContext';
 import { formatCurrency, toNumber } from '../../utils/productUtils';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+
+const fmtCurrency = value => formatCurrency(toNumber(value));
+
+function formatReportDate(value) {
+  if (!value) return '—';
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value));
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleDateString('es-EC', {
+      timeZone: 'America/Guayaquil',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+    });
+}
 
 function SupplierPriceModal({ item, itemType, suppliers, itemOptions, onClose, onSave, saving }) {
   const isEditing = Boolean(item && !item.isNew);
@@ -61,7 +84,7 @@ function SupplierPriceModal({ item, itemType, suppliers, itemOptions, onClose, o
           )}
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiX size={14} />}
               onClick={onClose}
@@ -86,7 +109,7 @@ function SupplierPriceModal({ item, itemType, suppliers, itemOptions, onClose, o
       <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div className="form-group">
           <label>Proveedor *</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={suppliers
               .filter(supplier => supplier.is_active !== false)
               .map(supplier => ({ value: supplier.id, label: supplier.name }))}
@@ -100,7 +123,7 @@ function SupplierPriceModal({ item, itemType, suppliers, itemOptions, onClose, o
         </div>
         <div className="form-group">
           <label>{itemType === 'COMMERCIAL' ? 'Producto' : 'Materia prima'} *</label>
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={itemOptions}
             value={productId}
             onChange={setProductId}
@@ -134,6 +157,7 @@ function SupplierPriceModal({ item, itemType, suppliers, itemOptions, onClose, o
 // ─── Página principal ──────────────────────────────────────────────────────
 export default function SupplierPriceHistoryPage() {
   const alert = useAlert();
+  const { user } = useSession();
 
   const [history, setHistory] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -224,6 +248,7 @@ export default function SupplierPriceHistoryPage() {
         throw new Error(errorData.error || 'Error al guardar el precio del proveedor');
       }
 
+      setSaving(false);
       await alert.success(`Precio del proveedor guardado: ${formatCurrency(data.unit_cost)}`);
       await loadData();
       setEditModal(null);
@@ -266,6 +291,204 @@ export default function SupplierPriceHistoryPage() {
     return result;
   }, [history, searchTerm, supplierFilter, activeTab]);
 
+  const filteredProducts = useMemo(
+    () => filteredData.filter(item => item.item_type === 'COMMERCIAL'),
+    [filteredData]
+  );
+  const filteredRawMaterials = useMemo(
+    () => filteredData.filter(item => item.item_type === 'MANUFACTURED'),
+    [filteredData]
+  );
+  const resolvedRange = useMemo(() => ({ from: null, to: null }), []);
+  const periodSpanish = useMemo(() => 'Todas las fechas', []);
+
+  const sortedProducts = useMemo(() => filteredProducts
+    .map(item => {
+      const cost = toNumber(item.last_unit_cost);
+      const salePrice = item.current_sale_price == null
+        ? null
+        : toNumber(item.current_sale_price);
+      return {
+        supplier_id: item.supplier_id,
+        supplier_name: item.supplier_name || '—',
+        product_name: item.product_name || '—',
+        product_code: item.product_code || '—',
+        last_cost: cost,
+        sale_price: salePrice ?? 0,
+        profitability_pct: salePrice == null || cost <= 0
+          ? 0
+          : ((salePrice - cost) / cost) * 100,
+        profitability_amount: salePrice == null ? 0 : salePrice - cost,
+        orders_count: toNumber(item.total_orders),
+        updated_at: item.last_order_date || item.updated_at || '',
+      };
+    })
+    .sort((a, b) => (
+      a.supplier_name.localeCompare(b.supplier_name, 'es')
+      || a.product_name.localeCompare(b.product_name, 'es')
+    )), [filteredProducts]);
+
+  const sortedRawMaterials = useMemo(() => filteredRawMaterials
+    .map(item => ({
+      supplier_id: item.supplier_id,
+      supplier_name: item.supplier_name || '—',
+      material_name: item.material_name || item.product_name || '—',
+      material_code: item.material_code || item.product_code || '—',
+      orders_count: toNumber(item.total_orders),
+      updated_at: item.last_order_date || item.updated_at || '',
+    }))
+    .sort((a, b) => (
+      a.supplier_name.localeCompare(b.supplier_name, 'es')
+      || a.material_name.localeCompare(b.material_name, 'es')
+    )), [filteredRawMaterials]);
+
+  const sortedRows = activeTab === 'products' ? sortedProducts : sortedRawMaterials;
+  const activeFilteredRows = activeTab === 'products' ? filteredProducts : filteredRawMaterials;
+
+  const totals = useMemo(() => {
+    const suppliersWithOrders = new Set(activeFilteredRows
+      .map(item => item.supplier_id ?? item.supplier_name)
+      .filter(value => value != null && String(value).trim() !== '')
+      .map(String));
+    const productRows = activeTab === 'products' ? activeFilteredRows : [];
+    const rowsWithSalePrice = productRows.filter(item => item.current_sale_price != null);
+
+    return {
+      totalRegistros: activeFilteredRows.length,
+      totalProveedores: suppliersWithOrders.size,
+      totalOrdenes: activeFilteredRows.reduce(
+        (sum, item) => sum + toNumber(item.total_orders),
+        0
+      ),
+      costoPromedio: productRows.length
+        ? productRows.reduce((sum, item) => sum + toNumber(item.last_unit_cost), 0) / productRows.length
+        : 0,
+      precioPromedio: rowsWithSalePrice.length
+        ? rowsWithSalePrice.reduce((sum, item) => sum + toNumber(item.current_sale_price), 0) / rowsWithSalePrice.length
+        : 0,
+      rentabilidadPromedio: rowsWithSalePrice.length
+        ? rowsWithSalePrice.reduce((sum, item) => {
+          const cost = toNumber(item.last_unit_cost);
+          const margin = cost > 0
+            ? ((toNumber(item.current_sale_price) - cost) / cost) * 100
+            : 0;
+          return sum + margin;
+        }, 0) / rowsWithSalePrice.length
+        : 0,
+    };
+  }, [activeFilteredRows, activeTab]);
+
+  const productColumns = useMemo(() => [
+    { label: 'Proveedor', key: 'supplier_name', align: 'left', width: 28 },
+    { label: 'Producto', key: 'product_name', align: 'left', width: 28 },
+    { label: 'Código', key: 'product_code', align: 'left', width: 14 },
+    { label: 'Último costo', key: 'last_cost', align: 'right', width: 14, numFmt: '"$"#,##0.00' },
+    { label: 'Precio venta actual', key: 'sale_price', align: 'right', width: 16, numFmt: '"$"#,##0.00' },
+    { label: 'Rentabilidad %', key: 'profitability_pct', align: 'right', width: 14, numFmt: '0.0"%"' },
+    { label: 'Rentabilidad ($)', key: 'profitability_amount', align: 'right', width: 14, numFmt: '"$"#,##0.00' },
+    { label: 'Órdenes', key: 'orders_count', align: 'right', width: 10, numFmt: '#,##0', total: true },
+    { label: 'Actualizado', key: 'updated_at', align: 'center', width: 14, formatter: formatReportDate },
+  ], []);
+
+  const rawMaterialColumns = useMemo(() => [
+    { label: 'Proveedor', key: 'supplier_name', align: 'left', width: 28 },
+    { label: 'Materia prima', key: 'material_name', align: 'left', width: 28 },
+    { label: 'Código', key: 'material_code', align: 'left', width: 14 },
+    { label: 'Órdenes', key: 'orders_count', align: 'right', width: 10, numFmt: '#,##0', total: true },
+    { label: 'Actualizado', key: 'updated_at', align: 'center', width: 14, formatter: formatReportDate },
+  ], []);
+
+  const getFilename = useCallback(
+    () => `precios_proveedor_${activeTab === 'products' ? 'productos' : 'materias_primas'}_${new Date().toISOString().slice(0, 10)}`,
+    [activeTab]
+  );
+
+  const excelConfig = useMemo(() => {
+    if (!activeFilteredRows.length) return null;
+
+    const isProducts = activeTab === 'products';
+    const columns = isProducts ? productColumns : rawMaterialColumns;
+    const rows = sortedRows;
+    const kpis = isProducts
+      ? [
+        { label: 'Registros', value: totals.totalRegistros, formatter: value => Number(value).toLocaleString('es-EC') },
+        { label: 'Proveedores', value: totals.totalProveedores, formatter: value => Number(value).toLocaleString('es-EC') },
+        { label: 'Órdenes', value: totals.totalOrdenes, formatter: value => Number(value).toLocaleString('es-EC') },
+        { label: 'Costo promedio', value: totals.costoPromedio, formatter: fmtCurrency },
+        { label: 'Precio venta promedio', value: totals.precioPromedio, formatter: fmtCurrency, bold: true },
+        { label: 'Rentabilidad promedio', value: totals.rentabilidadPromedio, formatter: value => `${Number(value || 0).toFixed(1)}%`, bold: true },
+      ]
+      : [
+        { label: 'Registros', value: totals.totalRegistros, formatter: value => Number(value).toLocaleString('es-EC') },
+        { label: 'Proveedores', value: totals.totalProveedores, formatter: value => Number(value).toLocaleString('es-EC') },
+        { label: 'Órdenes', value: totals.totalOrdenes, formatter: value => Number(value).toLocaleString('es-EC') },
+      ];
+    const signatures = [
+      { name: user?.firstName || user?.nombre || 'Usuario', role: 'Responsable del Reporte', date: new Date().toISOString() },
+      { name: 'Gerencia', role: 'Aprobación', date: new Date().toISOString() },
+    ];
+
+    return {
+      columns,
+      title: 'PRECIOS POR PROVEEDOR',
+      subtitle: isProducts
+        ? 'Consulta y administración de precios de compra por proveedor y producto'
+        : 'Consulta y administración de precios de compra por proveedor y materia prima',
+      period: periodSpanish ? `Período: ${periodSpanish}` : 'Todas las fechas',
+      filename: getFilename(),
+      confidential: true,
+      sheetName: isProducts ? 'Precios Productos' : 'Precios Materias Primas',
+      kpis,
+      sections: [{
+        title: isProducts ? 'DETALLE DE PRECIOS · PRODUCTOS' : 'DETALLE DE PRECIOS · MATERIAS PRIMAS',
+        columns,
+        rows,
+        showTotals: true,
+      }],
+      observations: [
+        `Reporte generado para el período ${periodSpanish || 'Todas las fechas'}.`,
+        `Total de registros: ${totals.totalRegistros}.`,
+        'Las cifras están expresadas en dólares americanos (USD).',
+      ],
+      signatures,
+    };
+  }, [
+    activeFilteredRows.length,
+    activeTab,
+    getFilename,
+    periodSpanish,
+    productColumns,
+    rawMaterialColumns,
+    sortedRows,
+    totals,
+    user,
+  ]);
+
+  const pdfConfig = useMemo(() => {
+    if (!excelConfig) return null;
+    return {
+      ...excelConfig,
+      landscape: activeTab === 'products',
+      sections: excelConfig.sections.map(section => ({
+        ...section,
+        columns: section.columns.map(column => ({
+          label: column.label,
+          key: column.key,
+          align: column.align,
+          total: column.total,
+          formatter: column.formatter || (column.numFmt
+            ? value => {
+              if (column.numFmt.includes('"$"')) return fmtCurrency(value);
+              if (column.numFmt.includes('%')) return `${Number(value || 0).toFixed(1)}%`;
+              return Number(value || 0).toLocaleString('es-EC');
+            }
+            : undefined),
+        })),
+      })),
+      chartRefs: [],
+    };
+  }, [activeTab, excelConfig]);
+
   // ── Columnas ────────────────────────────────────────────────────────────
   const columns = useMemo(() => [
     {
@@ -302,44 +525,46 @@ export default function SupplierPriceHistoryPage() {
         </span>
       ),
     },
-    {
-      accessor: 'current_sale_price',
-      label: 'Precio venta actual',
-      align: 'right',
-      render: (item) => (
-        item.item_type === 'COMMERCIAL' && item.current_sale_price != null
-          ? <span style={{ fontWeight: '700', color: 'var(--primary)' }}>
-              {formatCurrency(toNumber(item.current_sale_price))}
-            </span>
-          : <span style={{ color: 'var(--text-muted)' }}>—</span>
-      ),
-    },
-    {
-      accessor: 'profit_margin',
-      label: 'Rentabilidad',
-      align: 'right',
-      render: (item) => {
-        if (item.item_type !== 'COMMERCIAL' || item.current_sale_price == null) {
-          return <span style={{ color: 'var(--text-muted)' }}>—</span>;
-        }
-        const cost = toNumber(item.last_unit_cost);
-        const sale = toNumber(item.current_sale_price);
-        const profit = sale - cost;
-        const margin = cost > 0 ? ((sale - cost) / cost) * 100 : 0;
-
-        return (
-          <span style={{
-            fontWeight: '600',
-            color: margin >= 0 ? 'var(--success)' : 'var(--danger)'
-          }}>
-            {margin >= 0 ? '+' : ''}{margin.toFixed(1)}%
-            <span style={{ fontSize: '11px', fontWeight: '400', marginLeft: '4px', color: 'var(--text-muted)' }}>
-              ({profit >= 0 ? '+' : ''}{formatCurrency(profit)})
-            </span>
-          </span>
-        );
+    ...(activeTab === 'products' ? [
+      {
+        accessor: 'current_sale_price',
+        label: 'Precio venta actual',
+        align: 'right',
+        render: (item) => (
+          item.current_sale_price != null
+            ? <span style={{ fontWeight: '700', color: 'var(--primary)' }}>
+                {formatCurrency(toNumber(item.current_sale_price))}
+              </span>
+            : <span style={{ color: 'var(--text-muted)' }}>—</span>
+        ),
       },
-    },
+      {
+        accessor: 'profit_margin',
+        label: 'Rentabilidad',
+        align: 'right',
+        render: (item) => {
+          if (item.current_sale_price == null) {
+            return <span style={{ color: 'var(--text-muted)' }}>—</span>;
+          }
+          const cost = toNumber(item.last_unit_cost);
+          const sale = toNumber(item.current_sale_price);
+          const profit = sale - cost;
+          const margin = cost > 0 ? ((sale - cost) / cost) * 100 : 0;
+
+          return (
+            <span style={{
+              fontWeight: '600',
+              color: margin >= 0 ? 'var(--success)' : 'var(--danger)'
+            }}>
+              {margin >= 0 ? '+' : ''}{margin.toFixed(1)}%
+              <span style={{ fontSize: '11px', fontWeight: '400', marginLeft: '4px', color: 'var(--text-muted)' }}>
+                ({profit >= 0 ? '+' : ''}{formatCurrency(profit)})
+              </span>
+            </span>
+          );
+        },
+      },
+    ] : []),
     {
       accessor: 'total_orders',
       label: 'Órdenes',
@@ -393,7 +618,7 @@ export default function SupplierPriceHistoryPage() {
         </ButtonGroup>
       ),
     },
-  ], []);
+  ], [activeTab]);
 
   // ── Opciones para el filtro de proveedor ──────────────────────────────
   const supplierOptions = useMemo(() => {
@@ -414,39 +639,81 @@ export default function SupplierPriceHistoryPage() {
 
   // ── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <div style={{ minWidth: '200px' }}>
+    <div className="supplier-prices-toolbar">
+      <div className="supplier-prices-filter-control supplier-prices-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar historial de precios</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="supplier-prices-search"
+          aria-label="Buscar proveedor o producto"
+          placeholder="Buscar proveedor o producto..."
+        />
+      </div>
+      <span className="filter-toolbar-intro supplier-prices-filter-intro">Filtrar por:</span>
+      <div className="supplier-prices-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Proveedor</span>
         <CustomCombobox
+          forceDropup={false}
           options={supplierOptions}
           value={supplierFilter}
           onChange={setSupplierFilter}
-          placeholder="Filtrar por proveedor..."
+          placeholder="Todos los proveedores"
           filterable={false}
           size="sm"
+          className="supplier-prices-filter-combobox"
         />
       </div>
 
-      <ButtonGroup>
+      {(searchTerm || supplierFilter !== 'all') && (
         <IconTextButton
-          variant="success"
-          size="md"
-          icon={<FiPlus size={14} />}
-          onClick={() => setEditModal({ isNew: true })}
-          disabled={suppliers.length === 0 || itemOptions.length === 0}
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={() => {
+            setSearchTerm('');
+            setSupplierFilter('all');
+          }}
+          className="supplier-prices-clear-filters"
         >
-          Registrar precio
+          Limpiar
         </IconTextButton>
-        <IconTextButton
-          variant="primary"
-          size="md"
-          icon={<FiRefreshCw size={13} />}
-          onClick={handleRefresh}
-          disabled={refreshing}
-          loading={refreshing}
-        >
-          {refreshing ? 'Actualizando...' : 'Actualizar'}
-        </IconTextButton>
-      </ButtonGroup>
+      )}
+      <div className="supplier-prices-toolbar-actions">
+        <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<FiPlus size={14} />}
+            onClick={() => setEditModal({ isNew: true })}
+            disabled={suppliers.length === 0 || itemOptions.length === 0}
+          >
+            Registrar precio
+          </IconTextButton>
+          <IconTextButton
+            variant="primary"
+            size="sm"
+            icon={<FiRefreshCw size={13} />}
+            onClick={handleRefresh}
+            disabled={refreshing}
+            loading={refreshing}
+          >
+            {refreshing ? 'Actualizando...' : 'Actualizar'}
+          </IconTextButton>
+        </ButtonGroup>
+        <ButtonGroup>
+          <ReportExcelButton config={excelConfig} />
+          <ReportPdfButton
+            customConfig={pdfConfig}
+            dateRange={{ from: resolvedRange.from, to: resolvedRange.to }}
+            groupBy={null}
+          />
+        </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -473,6 +740,7 @@ export default function SupplierPriceHistoryPage() {
       theme="business"
       loading={loading}
       loadingContent={<ReportLoadingSkeleton kpiCount={0} variant="table" />}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {/* Mensaje de error */}
@@ -491,102 +759,67 @@ export default function SupplierPriceHistoryPage() {
         </div>
       )}
 
-      {/* Tabs */}
-      <div style={{
-        display: 'flex',
-        gap: '4px',
-        marginBottom: '16px',
-        borderBottom: '1px solid var(--border-color)',
-        paddingBottom: '4px'
-      }}>
-        <button
-          onClick={() => setActiveTab('products')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 20px',
-            border: 'none',
-            background: activeTab === 'products' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'products' ? '#fff' : 'var(--text-secondary)',
-            borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0',
-            cursor: 'pointer',
-            fontWeight: activeTab === 'products' ? '600' : '500',
-            fontSize: '14px',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <FiPackage size={16} />
-          Productos
-          <span style={{
-            background: activeTab === 'products' ? 'rgba(255,255,255,0.2)' : 'var(--bg-secondary)',
-            padding: '1px 10px',
-            borderRadius: 'var(--radius-standard)',
-            fontSize: '12px',
-            fontWeight: '600'
-          }}>
-            {productsCount}
-          </span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('raw_materials')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            padding: '10px 20px',
-            border: 'none',
-            background: activeTab === 'raw_materials' ? 'var(--primary)' : 'transparent',
-            color: activeTab === 'raw_materials' ? '#fff' : 'var(--text-secondary)',
-            borderRadius: 'var(--radius-standard) var(--radius-standard) 0 0',
-            cursor: 'pointer',
-            fontWeight: activeTab === 'raw_materials' ? '600' : '500',
-            fontSize: '14px',
-            transition: 'all 0.2s ease'
-          }}
-        >
-          <FiBarChart2 size={16} />
-          Materias Primas
-          <span style={{
-            background: activeTab === 'raw_materials' ? 'rgba(255,255,255,0.2)' : 'var(--bg-secondary)',
-            padding: '1px 10px',
-            borderRadius: 'var(--radius-standard)',
-            fontSize: '12px',
-            fontWeight: '600'
-          }}>
-            {rawMaterialsCount}
-          </span>
-        </button>
-      </div>
-
-      {/* Tabla */}
-      <Table
-        data={filteredData}
-        columns={columns}
-        keyField="id"
-        title=""
-        toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder={`Buscar por proveedor o producto...`}
-        searchFields={['supplier_name', 'product_name', 'product_code']}
-        pagination={true}
-        itemsPerPage={itemsPerPage}
-        itemsPerPageOptions={[10, 15, 20, 50]}
-        onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
-        loading={loading}
-        emptyMessage={
-          searchTerm || supplierFilter !== 'all'
-            ? 'No hay registros que coincidan con los filtros aplicados'
-            : activeTab === 'products'
-              ? 'No hay productos con historial de compras'
-              : 'No hay materias primas con historial de compras'
-        }
-        striped={true}
-        hoverable={true}
-        bordered={false}
-        compact={false}
+      <SectionTabs
+        items={[
+          {
+            id: 'products',
+            label: (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <FiPackage size={14} aria-hidden="true" />
+                <span>Productos</span>
+                <span>{productsCount}</span>
+              </span>
+            ),
+          },
+          {
+            id: 'raw_materials',
+            label: (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <FiBarChart2 size={14} aria-hidden="true" />
+                <span>Materias Primas</span>
+                <span>{rawMaterialsCount}</span>
+              </span>
+            ),
+          },
+        ]}
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        ariaLabel="Tipos de historial de precios"
+        idPrefix="supplier-price-history"
       />
+
+      <div
+        id="supplier-price-history-panel"
+        role="tabpanel"
+        aria-labelledby={`supplier-price-history-tab-${activeTab}`}
+        tabIndex={0}
+      >
+        <Table
+          data={filteredData}
+          columns={columns}
+          keyField="id"
+          title=""
+          toolbar={toolbar}
+          searchable={false}
+          className="compact-page-table supplier-prices-table"
+          pagination={true}
+          itemsPerPage={itemsPerPage}
+          itemsPerPageOptions={[10, 15, 20, 50]}
+          onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
+          loading={loading}
+          emptyMessage={
+            searchTerm || supplierFilter !== 'all'
+              ? 'No hay registros que coincidan con los filtros aplicados'
+              : activeTab === 'products'
+                ? 'No hay productos con historial de compras'
+                : 'No hay materias primas con historial de compras'
+          }
+          striped={true}
+          hoverable={true}
+          bordered={false}
+          compact={true}
+        />
+      </div>
 
       {/* Modal de edición de precio */}
       {editModal && (

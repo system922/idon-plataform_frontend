@@ -360,7 +360,7 @@ export default function CreditNotes() {
         style={{ flex: 1, minWidth: '200px' }}
       />
 
-      <CustomCombobox
+      <CustomCombobox forceDropup={false}
         options={statusOptions}
         value={statusFilter}
         onChange={setStatusFilter}

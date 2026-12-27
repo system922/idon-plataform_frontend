@@ -1,35 +1,15 @@
 // src/services/qzConfig.js
 import qz from 'qz-tray';
 import API_BASE from '../config/apiBase';
+import {
+  getQzCertificate,
+  getQzCertificateRetryDelay,
+} from '../services/qzCertificate';
 
 // Configuración de QZ Tray con certificado
 const QZ_CONFIG = {
-  // Usar la misma URL base que fetchWithAuth
-  API_BASE: API_BASE,
-  
-  // Configuración del certificado
   certificate: {
-    fetch: async () => {
-      try {
-        const response = await fetch(`${API_BASE}/api/print/cert`, {
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'text/plain',
-          },
-        });
-        
-        if (!response.ok) {
-          throw new Error(`Error obteniendo certificado: ${response.status}`);
-        }
-        
-        const certData = await response.text();
-        console.log('[QZ] Certificado obtenido correctamente');
-        return certData;
-      } catch (error) {
-        console.error('[QZ] Error obteniendo certificado:', error);
-        return null;
-      }
-    }
+    fetch: getQzCertificate,
   },
   
   // Configuración para firma de peticiones
@@ -44,11 +24,11 @@ const QZ_CONFIG = {
           },
           body: JSON.stringify({ data }),
         });
-        
+
         if (!response.ok) {
           throw new Error(`Error firmando petición: ${response.status}`);
         }
-        
+
         const result = await response.json();
         return result.signature;
       } catch (error) {
@@ -70,9 +50,7 @@ export async function initializeQZTray() {
     
     // Obtener el certificado del servidor
     const certData = await QZ_CONFIG.certificate.fetch();
-    if (!certData) {
-      throw new Error('No se pudo obtener el certificado del servidor');
-    }
+    qz.security.setCertificatePromise(getQzCertificate);
 
     // Conectar usando el certificado
     await qz.websocket.connect({
@@ -100,6 +78,10 @@ export async function initializeQZTray() {
     return true;
   } catch (error) {
     console.error('[QZ] Error de conexión:', error);
+    const retryDelay = getQzCertificateRetryDelay(error);
+    if (retryDelay > 0) {
+      console.warn(`[QZ] Reintento de conexión limitado por cooldown (${Math.ceil(retryDelay / 1000)}s)`);
+    }
     return false;
   }
 }

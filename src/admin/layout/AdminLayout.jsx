@@ -56,6 +56,15 @@ export default function AdminLayout({ children }) {
 
   const closeMobile = () => setMobileOpen(false);
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
+
   // Manejar logout
   const handleLogout = async () => {
     try {
@@ -74,9 +83,12 @@ export default function AdminLayout({ children }) {
       {isMobile && (
         <div className="admin-mobile-topbar">
           <button
+            type="button"
             className="admin-mobile-hamburger"
             onClick={() => setMobileOpen(v => !v)}
-            aria-label="Abrir menú"
+            aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+            aria-expanded={mobileOpen}
+            aria-controls="admin-sidebar"
           >
             <FiMenu size={20} />
           </button>
@@ -89,11 +101,19 @@ export default function AdminLayout({ children }) {
 
       {/* ── Backdrop (cierra sidebar al tocar fuera) ── */}
       {mobileOpen && (
-        <div className="admin-mobile-backdrop" onClick={closeMobile} />
+        <button
+          type="button"
+          className="admin-mobile-backdrop"
+          onClick={closeMobile}
+          aria-label="Cerrar menú"
+        />
       )}
 
       {/* ── Sidebar ── */}
-      <div className={`admin-sidebar-wrapper ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+      <div
+        id="admin-sidebar"
+        className={`admin-sidebar-wrapper ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+      >
         <SidebarModern
           user={user}
           menu={ADMIN_MENU}

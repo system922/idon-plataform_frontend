@@ -40,6 +40,7 @@
   text-align: center;
   transition: var(--transition, all 0.3s cubic-bezier(0.4, 0, 0.2, 1));
   margin: 0 auto;
+  position: relative;
 }
 
 .pending-card:hover {
@@ -276,8 +277,12 @@
 .pending-actions {
   display: flex;
   gap: var(--space-3, 12px);
-  justify-content: center;
+  justify-content: flex-end;
   flex-wrap: wrap;
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
 }
 
 .btn-check-status {
@@ -388,6 +393,18 @@
 
 /* ── MÓVIL (640px) ── */
 @media (max-width: 640px) {
+  .pending-actions {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: 78px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: calc(100% - 24px);
+    justify-content: center;
+    gap: var(--space-2, 8px);
+  }
+
   .pending-approval-page {
     padding: var(--space-2, 8px);
     min-height: 100vh;
@@ -482,15 +499,15 @@
   }
 
   .pending-actions {
-    flex-direction: column;
+    flex-direction: row;
     gap: var(--space-2, 8px);
-    margin-top: auto;
-    padding-top: var(--space-3, 12px);
+    margin-top: 0;
+    padding-top: 0;
   }
 
   .btn-check-status,
   .btn-logout {
-    width: 100%;
+    width: auto;
     justify-content: center;
     padding: var(--space-3, 12px) var(--space-4, 16px);
     font-size: var(--font-size-sm, 14px);
@@ -693,11 +710,53 @@
 
 .pending-icon-wrapper.warning {
   background: #fef3c7;
-  border-color: #f59e0b;
+  border: 2px solid #f59e0b;
 }
 
 .pending-icon-wrapper.warning .pending-icon {
   color: #f59e0b;
+}
+
+.pending-status-ring {
+  position: relative;
+  width: 240px;
+  height: 240px;
+  margin: 0 auto var(--space-4, 16px);
+}
+
+.pending-status-ring__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.pending-status-ring__fill {
+  fill: #fff7d6;
+}
+
+.pending-status-ring__arc {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pending-status-ring__text {
+  fill: #f59e0b;
+  font-size: 22px;
+  font-weight: var(--font-weight-bold, 700);
+  letter-spacing: 1px;
+}
+
+.pending-status-ring__icon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #f59e0b;
+  pointer-events: none;
 }
 
 .pending-alert-success {
@@ -763,4 +822,133 @@
   background: #fef2f2;
   border-color: #ef4444;
   color: #991b1b;
+}
+
+/* ── Mensaje aprobado en una sola alerta y dos filas ── */
+.pending-approved-message {
+  align-items: flex-start;
+}
+
+.pending-approved-message__content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 8px);
+  min-width: 0;
+}
+
+.pending-approved-message__row {
+  display: block;
+}
+
+/* ── Flujo horizontal ── */
+.pending-steps {
+  display: flex;
+  align-items: flex-start;
+  gap: 0;
+}
+
+.step-item {
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: center;
+}
+
+.step-item:not(:last-child) {
+  margin-bottom: 0;
+}
+
+.step-indicator {
+  flex-direction: row;
+  width: 100%;
+}
+
+.step-connector {
+  width: auto;
+  height: 2px;
+  flex: 1;
+  margin: 0 8px;
+  align-self: center;
+}
+
+.step-content {
+  padding-bottom: 0;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .pending-status-ring {
+    width: 210px;
+    height: 210px;
+  }
+
+  .pending-steps {
+    flex: none;
+  }
+
+  .step-connector {
+    height: 2px;
+    margin: 0 4px;
+  }
+
+  .step-content {
+    padding-bottom: 0;
+  }
+
+  .step-content .step-description {
+    font-size: 0.68rem;
+  }
+}
+
+/* ── Ajuste final: página y estado aprobado ocupan exactamente el alto disponible ── */
+.pending-approval-page {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  justify-content: flex-start;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+.pending-card {
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  padding: 12px 16px 68px;
+  box-sizing: border-box;
+}
+
+.pending-status-ring {
+  width: 180px;
+  height: 180px;
+  margin: 0 auto 8px;
+  flex-shrink: 0;
+}
+
+.pending-status-ring__icon svg {
+  width: 64px;
+  height: 64px;
+}
+
+@media (max-width: 640px) {
+  .pending-approval-page {
+    padding: 0;
+  }
+
+  .pending-card {
+    height: 100dvh;
+    min-height: 0;
+    max-height: 100dvh;
+    padding: 8px 12px 62px;
+  }
+
+  .pending-status-ring {
+    width: 168px;
+    height: 168px;
+  }
 }

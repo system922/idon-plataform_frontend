@@ -3,12 +3,13 @@ import { useSession } from '../../context/SessionContext';
 import ExcelJS from 'exceljs';
 import {
   FiPlus, FiEdit2, FiTrash2, FiRefreshCw,
-  FiAlertCircle, FiCalendar, FiChevronDown,
+  FiAlertCircle, FiEye,
   FiDownload, FiX
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportPdfButton from '../../components/ReportPdfButton';
 import { fetchWithAuth } from '../../config/api'; 
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
@@ -17,6 +18,7 @@ import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 
 // ─── Helper para obtener fecha actual en Ecuador ────────────────────────────
@@ -32,6 +34,23 @@ const formatDate = (dateValue) => {
   const date = new Date(dateValue);
   if (isNaN(date.getTime())) return 'Fecha inválida';
   return date.toLocaleDateString('es-EC');
+};
+
+const handleBranchChange = (value) => {
+  setSelectedEmissionPoint('all');
+  setSelectedBranch(value);
+};
+
+const formatTime = (dateValue) => {
+  if (!dateValue) return '—';
+  const date = new Date(dateValue);
+  if (isNaN(date.getTime())) return '—';
+  return date.toLocaleTimeString('es-EC', {
+    timeZone: 'America/Guayaquil',
+    hour: 'numeric',
+    minute: '2-digit',
+    second: '2-digit',
+  });
 };
 
 // ─── Helper para convertir a número seguro ───────────────────────────────────
@@ -75,6 +94,39 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
           placeholder="Fecha final"
         />
       </div>
+
+      <div className="form-group">
+        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+          Método de pago *
+        </label>
+        <select
+          value={form.payment_method}
+          onChange={event => setForm(f => ({ ...f, payment_method: event.target.value }))}
+          disabled={Boolean(expense)}
+          required
+          style={{ minHeight: 36, width: '100%' }}
+        >
+          <option value="cash">Efectivo</option>
+          <option value="card">Tarjeta</option>
+          <option value="transfer">Transferencia</option>
+          <option value="other">Otro</option>
+        </select>
+        {expense && <small>El método original no se puede cambiar en la edición del gasto.</small>}
+      </div>
+
+      <div className="form-group">
+        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+          Caja central *
+        </label>
+        <div style={{ minHeight: 36, padding: '8px 10px', border: '1px solid var(--border-color)', borderRadius: 6 }}>
+          {centralBoxLoading
+            ? 'Consultando caja…'
+            : centralBox
+              ? `${centralBox.name}${centralBox.is_active ? '' : ' (inactiva)'}`
+              : centralBoxError || 'Sin caja central disponible'}
+        </div>
+        <small>La caja de la sucursal se resuelve automáticamente al guardar.</small>
+      </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
         <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>
@@ -86,15 +138,30 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 // ─── Modal de Gastos ─────────────────────────────────────────────────────────
-function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
+function ExpenseModal({
+  expense,
+  categories,
+  branches,
+  defaultBranchId,
+  onClose,
+  onSave,
+  saving
+}) {
   const [form, setForm] = useState({
     description: '',
     amount: '',
     category_id: '',
+    branch_id: defaultBranchId || '',
+    payment_method: 'cash',
     date: getTodayDateInEcuador(),
     reference: ''
   });
   const [error, setError] = useState('');
+  const [centralBox, setCentralBox] = useState(null);
+  const [centralBoxLoading, setCentralBoxLoading] = useState(false);
+  const [centralBoxError, setCentralBoxError] = useState('');
+  const { hasAccess, isLoading: navigationLoading } = useBusinessNavigation();
+  const canReadCentralBoxes = hasAccess('accounting', 'treasury.boxes', 'read');
 
   useEffect(() => {
     if (expense) {
@@ -103,11 +170,71 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
         description: expense.description || '',
         amount: amountValue,
         category_id: expense.category_id ? String(expense.category_id) : '',
+        branch_id: expense.branch_id ? String(expense.branch_id) : '',
+        payment_method: expense.payment_method || 'cash',
         date: expense.date?.split('T')[0] || getTodayDateInEcuador(),
         reference: expense.reference || ''
       });
+    } else {
+      setForm(formState => ({
+        ...formState,
+        branch_id: defaultBranchId || ''
+      }));
     }
-  }, [expense]);
+  }, [expense, defaultBranchId]);
+
+  useEffect(() => {
+    let active = true;
+    if (navigationLoading) return () => { active = false; };
+    if (!canReadCentralBoxes) {
+      setCentralBox(null);
+      setCentralBoxError('Se requiere treasury.boxes:read para validar la caja central.');
+      setCentralBoxLoading(false);
+      return () => { active = false; };
+    }
+    if (!form.branch_id) {
+      setCentralBox(null);
+      setCentralBoxError('Seleccione la sucursal del gasto.');
+      setCentralBoxLoading(false);
+      return () => { active = false; };
+    }
+
+    const loadCentralBox = async () => {
+      setCentralBoxLoading(true);
+      setCentralBoxError('');
+      try {
+        const response = await fetchWithAuth(
+          `/treasury/boxes?scope=branch&branchId=${encodeURIComponent(form.branch_id)}`
+        );
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data?.error || 'No se pudo consultar la caja central');
+        }
+        const boxes = Array.isArray(data.boxes) ? data.boxes : [];
+        const savedBox = expense?.cash_central_box_id
+          ? boxes.find(box => String(box.id) === String(expense.cash_central_box_id))
+          : null;
+        const box = savedBox || boxes.find(item =>
+          item.scope_type === 'branch' &&
+          String(item.branch_id) === String(form.branch_id) &&
+          item.is_active === true
+        );
+        if (active) {
+          setCentralBox(box || null);
+          if (!box) setCentralBoxError('No existe una caja central activa para esta sucursal.');
+        }
+      } catch (loadError) {
+        if (active) {
+          setCentralBox(null);
+          setCentralBoxError(loadError.message || 'No se pudo consultar la caja central.');
+        }
+      } finally {
+        if (active) setCentralBoxLoading(false);
+      }
+    };
+    loadCentralBox();
+    return () => { active = false; };
+  }, [canReadCentralBoxes, expense, form.branch_id, navigationLoading]);
 
   const categoryOptions = useMemo(() => {
     return categories.map(cat => ({
@@ -115,6 +242,10 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
       label: cat.name
     }));
   }, [categories]);
+  const branchOptions = useMemo(() => branches.map(branch => ({
+    value: String(branch.id),
+    label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`
+  })), [branches]);
 
   const formatMoneyRealtime = (value) => {
     if (!value) return '';
@@ -149,6 +280,18 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
       setError('❌ La categoría es requerida');
       return;
     }
+    if (!form.branch_id) {
+      setError('❌ La sucursal es requerida');
+      return;
+    }
+    if (!form.payment_method) {
+      setError('❌ El método de pago es requerido');
+      return;
+    }
+    if (!centralBox || centralBox.is_active !== true) {
+      setError(centralBoxError || '❌ Se requiere una caja central activa para registrar el gasto');
+      return;
+    }
     onSave({
       ...form,
       amount: amountNumber
@@ -166,6 +309,7 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
       onClose={onClose}
       title={expense ? 'Editar gasto' : 'Nuevo gasto'}
       size="md"
+      className="purchase-expense-modal"
       footer={
         <>
           {error && (
@@ -173,10 +317,11 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
               <FiAlertCircle size={16} /> {error}
             </div>
           )}
-          <ButtonGroup>
+          <ButtonGroup className="purchase-expense-modal-actions">
             <IconTextButton
-              variant="danger"
-              size="md"
+              variant="secondary"
+              outline
+              size="sm"
               icon={<FiX size={14} />}
               onClick={onClose}
               disabled={saving}
@@ -185,10 +330,12 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
-              disabled={saving || !form.description.trim() || !form.amount || !form.category_id}
+              disabled={saving || centralBoxLoading || !centralBox || centralBox.is_active !== true ||
+                !form.description.trim() || !form.amount || !form.payment_method ||
+                !form.category_id || !form.branch_id}
               loading={saving}
             >
               {saving ? 'Guardando...' : expense ? 'Guardar cambios' : 'Crear gasto'}
@@ -197,9 +344,9 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
         </>
       }
     >
-      <form onSubmit={handleSubmit}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-          <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+      <form onSubmit={handleSubmit} className="purchase-expense-form">
+        <div className="purchase-expense-grid">
+          <div className="form-group purchase-expense-description">
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Descripción *
             </label>
@@ -208,7 +355,7 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
               value={form.description}
               onChange={(value) => setForm(f => ({ ...f, description: value }))}
               placeholder="Ej: Compra de insumos, Pago de servicios..."
-              size="md"
+              size="sm"
               autoFocus
               required
             />
@@ -224,7 +371,7 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
               onChange={handleAmountChange}
               onFocus={handleFocus}
               placeholder="0.00"
-              size="md"
+              size="sm"
               required
             />
           </div>
@@ -233,13 +380,28 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Categoría *
             </label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={categoryOptions}
               value={form.category_id || ''}
               onChange={(value) => setForm(f => ({ ...f, category_id: value }))}
               placeholder="Seleccionar categoría"
               filterable={true}
-              size="md"
+              size="sm"
+            />
+          </div>
+
+          <div className="form-group">
+            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+              Sucursal *
+            </label>
+            <CustomCombobox
+              forceDropup={false}
+              options={branchOptions}
+              value={form.branch_id}
+              onChange={(value) => setForm(f => ({ ...f, branch_id: value }))}
+              placeholder="Seleccionar sucursal"
+              filterable={branches.length > 5}
+              size="sm"
             />
           </div>
 
@@ -251,7 +413,7 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
               type="date"
               value={form.date}
               onChange={(value) => setForm(f => ({ ...f, date: value }))}
-              size="md"
+              size="sm"
               required
             />
           </div>
@@ -265,7 +427,7 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
               value={form.reference}
               onChange={(value) => setForm(f => ({ ...f, reference: value }))}
               placeholder="Factura #, comprobante..."
-              size="md"
+              size="sm"
             />
           </div>
         </div>
@@ -274,9 +436,80 @@ function ExpenseModal({ expense, categories, onClose, onSave, saving }) {
   );
 }
 
+function ExpenseDetailsModal({ expense, onClose }) {
+  const branchName = [
+    expense.branch_code,
+    expense.branch_name,
+  ].filter(Boolean).join(' · ') || 'Sin sucursal';
+  const reference = String(expense.reference || '').trim();
+  const description = String(expense.description || '').trim();
+  const details = [
+    { label: 'Descripción', value: expense.description || 'Sin descripción', wide: true },
+    { label: 'Monto', value: `$${toNumber(expense.amount).toFixed(2)}`, amount: true },
+    { label: 'Fecha del gasto', value: formatDate(expense.date) },
+    { label: 'Categoría', value: expense.category_name || 'Sin categoría' },
+    { label: 'Sucursal', value: branchName },
+    { label: 'Método de pago', value: expense.payment_method || 'No informado' },
+    ...(expense.cash_central_box_id
+      ? [{ label: 'Caja central', value: expense.cash_central_box_id }]
+      : []),
+    ...(expense.central_movement_id
+      ? [{ label: 'Movimiento de Tesorería', value: expense.central_movement_id, wide: true }]
+      : []),
+    ...(reference && reference !== '-' && reference !== description
+      ? [{ label: 'Referencia', value: reference }]
+      : []),
+    { label: 'Registrado por', value: expense.created_by_name || 'Usuario no disponible' },
+    { label: 'Autorizado por', value: expense.authorized_by || 'Sin autorización registrada' },
+    {
+      label: expense.authorized_at ? 'Hora de autorización' : 'Hora de registro',
+      value: formatTime(expense.authorized_at || expense.created_at),
+    },
+  ];
+
+  return (
+    <Modal
+      isOpen={true}
+      onClose={onClose}
+      title="Detalle del gasto"
+      size="md"
+      className="purchase-expense-detail-modal"
+      footer={
+        <ButtonGroup className="purchase-expense-modal-actions">
+          <IconTextButton
+            variant="secondary"
+            outline
+            size="sm"
+            icon={<FiX size={14} />}
+            onClick={onClose}
+          >
+            Cerrar
+          </IconTextButton>
+        </ButtonGroup>
+      }
+    >
+      <dl className="purchase-expense-details">
+        {details.map((detail) => (
+          <div
+            key={detail.label}
+            className={[
+              'purchase-expense-detail-item',
+              detail.wide ? 'is-wide' : '',
+              detail.amount ? 'is-amount' : '',
+            ].filter(Boolean).join(' ')}
+          >
+            <dt>{detail.label}</dt>
+            <dd>{detail.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </Modal>
+  );
+}
+
 // ─── Página principal ─────────────────────────────────────────────────────────
 export default function AccountingExpensesPage() {
-  const { user } = useSession(); // ✅ Obtenemos usuario y su businessId
+  const { user, branches = [], activeBranchId } = useSession();
   const [expenses, setExpenses] = useState([]);
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -284,33 +517,39 @@ export default function AccountingExpensesPage() {
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [dateRange, setDateRange] = useState('all');
-  const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('');
+  const [selectedBranch, setSelectedBranch] = useState('all');
+  const [selectedEmissionPoint, setSelectedEmissionPoint] = useState('all');
+  const [emissionPoints, setEmissionPoints] = useState([]);
+  const [emissionPointsLoading, setEmissionPointsLoading] = useState(false);
+  const [emissionPointsError, setEmissionPointsError] = useState('');
+  const [viewingExpense, setViewingExpense] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [editingExpense, setEditingExpense] = useState(null);
   const [saving, setSaving] = useState(false);
   const [exporting, setExporting] = useState(false);
 
-  // ─── Obtener businessId (desde user o sessionStorage) ──────────────────
   const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) return fromSession;
-      if (user?.businessId) return user.businessId;
-      return null;
-    } catch {
-      return null;
-    }
+    return user?.businessId || null;
   }, [user]);
 
   const businessId = getBusinessId();
+  const businessWideBranchAccess = Boolean([
+    user?.roleCode,
+    user?.role,
+    user?.userType
+  ].some(role => typeof role === 'string' &&
+    ['owner', 'admin', 'administrator', 'administrador', 'business_admin',
+      'business-administrator', 'admin_business'].includes(role.toLowerCase())) ||
+    user?.isOwner === true ||
+    user?.is_owner === true);
 
   // ─── Opciones de período ───────────────────────────────────────────────────
   const dateOptions = useMemo(() => ([
-    { value: 'all', label: 'Todo' },
+    { value: 'all', label: 'Todas las fechas' },
     { value: 'day', label: 'Hoy' },
     { value: 'week', label: 'Esta semana' },
     { value: 'month', label: 'Este mes' },
@@ -324,6 +563,28 @@ export default function AccountingExpensesPage() {
     { value: '', label: 'Todas las categorías' },
     ...categories.map(cat => ({ value: cat.id, label: cat.name }))
   ], [categories]);
+  const branchFilterOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`
+    })),
+    ...(businessWideBranchAccess
+      ? [{ value: 'unassigned', label: 'Sin sucursal (histórico)' }]
+      : [])
+  ], [branches, businessWideBranchAccess]);
+  const emissionPointFilterOptions = useMemo(() => [
+    { value: 'all', label: 'Todos los puntos de emisión' },
+    ...emissionPoints.map(point => ({
+      value: String(point.id),
+      label: `${point.code ? `${point.code} · ` : ''}${point.name || `Punto ${point.id}`}`
+    }))
+  ], [emissionPoints]);
+  const defaultExpenseBranchId = selectedBranch !== 'all' &&
+    selectedBranch !== 'unassigned'
+    ? String(selectedBranch)
+    : String(activeBranchId || user?.branchId ||
+      (branches.length === 1 ? branches[0].id : ''));
 
   // ─── Calcular rango de fechas según selección ──────────────────────────────
   const getDateRange = useCallback(() => {
@@ -373,7 +634,7 @@ export default function AccountingExpensesPage() {
       return;
     }
     try {
-      const res = await fetchWithAuth(`/expense-categories?businessId=${businessId}`);
+      const res = await fetchWithAuth('/expense-categories');
       if (!res.ok) throw new Error('Error al cargar categorías');
       const data = await res.json();
       setCategories(Array.isArray(data) ? data : []);
@@ -383,18 +644,17 @@ export default function AccountingExpensesPage() {
   }, [businessId]);
 
   // ─── Cargar gastos con filtro de fechas ──────────────────────────────────
-  const loadExpenses = useCallback(async () => {
+  const loadExpenses = useCallback(async ({ silent = false } = {}) => {
     if (!businessId) {
-      setLoading(false);
+      if (!silent) setLoading(false);
       return;
     }
-    setLoading(true);
+    if (!silent) setLoading(true);
     setError('');
     
     try {
       const params = new URLSearchParams();
-      params.append('businessId', businessId); // ✅ Añadimos businessId
-
+      params.append('branch_id', selectedBranch);
       const { startDate, endDate } = getDateRange();
       
       if (startDate) {
@@ -407,6 +667,9 @@ export default function AccountingExpensesPage() {
       if (selectedCategory) {
         params.append('category_id', selectedCategory);
       }
+      if (selectedEmissionPoint !== 'all') {
+        params.append('emission_point_id', selectedEmissionPoint);
+      }
       params.append('order_by', 'date');
       params.append('order_dir', 'DESC');
       params.append('limit', '9999');
@@ -416,7 +679,8 @@ export default function AccountingExpensesPage() {
       const res = await fetchWithAuth(url);
       
       if (!res.ok) {
-        throw new Error(`Error HTTP: ${res.status}`);
+        const responseError = await res.json().catch(() => ({}));
+        throw new Error(responseError.error || responseError.detail || `Error HTTP: ${res.status}`);
       }
       
       const data = await res.json();
@@ -435,9 +699,17 @@ export default function AccountingExpensesPage() {
         date: item.date,
         description: item.description || 'Sin descripción',
         category_id: item.category_id,
+        branch_id: item.branch_id,
+        branch_name: item.branch_name || 'Sin sucursal',
+        branch_code: item.branch_code || '',
         category_name: item.category_name || categories.find(c => c.id === item.category_id)?.name || 'Sin categoría',
         reference: item.reference || '-',
-        amount: Number(item.amount) || 0
+        amount: Number(item.amount) || 0,
+        created_by: item.created_by,
+        created_by_name: item.created_by_name,
+        authorized_by: item.authorized_by,
+        authorized_at: item.authorized_at,
+        created_at: item.created_at,
       }));
       
       setExpenses(formatted);
@@ -446,9 +718,16 @@ export default function AccountingExpensesPage() {
       setError('Error al cargar los gastos: ' + (err.message || 'Error desconocido'));
       setExpenses([]);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
-  }, [businessId, selectedCategory, categories, getDateRange]);
+  }, [
+    businessId,
+    selectedCategory,
+    selectedBranch,
+    selectedEmissionPoint,
+    categories,
+    getDateRange
+  ]);
 
   // ─── Efectos ──────────────────────────────────────────────────────────────
   useEffect(() => {
@@ -458,12 +737,81 @@ export default function AccountingExpensesPage() {
   }, [businessId, loadCategories]);
 
   useEffect(() => {
+    let cancelled = false;
+    setSelectedEmissionPoint('all');
+
+    if (!businessId || selectedBranch === 'unassigned') {
+      setEmissionPoints([]);
+      setEmissionPointsError('');
+      setEmissionPointsLoading(false);
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const params = new URLSearchParams({
+      businessId,
+      branch_id: selectedBranch
+    });
+    setEmissionPoints([]);
+    setEmissionPointsError('');
+    setEmissionPointsLoading(true);
+
+    const loadEmissionPoints = async () => {
+      try {
+        const response = await fetchWithAuth(`/expenses/filter-options?${params.toString()}`);
+        if (!response.ok) {
+          const responseError = await response.json().catch(() => ({}));
+          throw new Error(
+            responseError.error || responseError.detail || `Error HTTP: ${response.status}`
+          );
+        }
+        const data = await response.json();
+        if (!Array.isArray(data.emissionPoints)) {
+          throw new Error('Respuesta inválida al cargar puntos de emisión');
+        }
+        if (!cancelled) setEmissionPoints(data.emissionPoints);
+      } catch (loadError) {
+        if (!cancelled) {
+          setEmissionPoints([]);
+          setEmissionPointsError(
+            `No se pudieron cargar los puntos de emisión: ${loadError.message}`
+          );
+        }
+      } finally {
+        if (!cancelled) setEmissionPointsLoading(false);
+      }
+    };
+
+    void loadEmissionPoints();
+    return () => {
+      cancelled = true;
+    };
+  }, [businessId, selectedBranch]);
+
+  useEffect(() => {
     if (businessId) {
       loadExpenses();
     }
   }, [loadExpenses]);
 
-  useRealtimeSync('expenses', loadExpenses);
+  useRealtimeSync('expenses', () => { void loadExpenses({ silent: true }); });
+
+  useEffect(() => {
+    if (selectedBranch !== 'all' &&
+        selectedBranch !== 'unassigned' &&
+        !branches.some(branch => String(branch.id) === selectedBranch)) {
+      setSelectedEmissionPoint('all');
+      setSelectedBranch('all');
+    }
+  }, [branches, selectedBranch]);
+
+  useEffect(() => {
+    if (selectedEmissionPoint !== 'all' &&
+        !emissionPoints.some(point => String(point.id) === selectedEmissionPoint)) {
+      setSelectedEmissionPoint('all');
+    }
+  }, [emissionPoints, selectedEmissionPoint]);
 
   // ─── Datos filtrados por búsqueda ──────────────────────────────────────
   const filteredExpenses = useMemo(() => {
@@ -471,7 +819,8 @@ export default function AccountingExpensesPage() {
     const term = search.toLowerCase();
     return expenses.filter(e =>
       e.description?.toLowerCase().includes(term) ||
-      e.reference?.toLowerCase().includes(term)
+      e.reference?.toLowerCase().includes(term) ||
+      e.branch_name?.toLowerCase().includes(term)
     );
   }, [expenses, search]);
 
@@ -501,15 +850,14 @@ export default function AccountingExpensesPage() {
   };
 
   const handleDateRangeChange = (value) => {
-    setDateRange(value);
-    setShowDateDropdown(false);
     if (value === 'custom') {
       setShowCustomDate(true);
-    } else {
-      setShowCustomDate(false);
-      setCustomStartDate('');
-      setCustomEndDate('');
+      return;
     }
+    setDateRange(value);
+    setShowCustomDate(false);
+    setCustomStartDate('');
+    setCustomEndDate('');
   };
 
   const handleApplyCustomDate = (start, end) => {
@@ -517,11 +865,12 @@ export default function AccountingExpensesPage() {
     setCustomEndDate(end);
     setDateRange('custom');
     setShowCustomDate(false);
-    setShowDateDropdown(false);
   };
 
   const handleClearFilters = () => {
     setSelectedCategory('');
+    setSelectedBranch('all');
+    setSelectedEmissionPoint('all');
     setSearch('');
     setDateRange('all');
     setCustomStartDate('');
@@ -540,9 +889,10 @@ export default function AccountingExpensesPage() {
         description: form.description,
         amount: parseFloat(form.amount),
         category_id: form.category_id,
+        branch_id: form.branch_id,
+        payment_method: form.payment_method,
         date: form.date,
         reference: form.reference || null,
-        businessId: businessId, // ✅ Añadimos businessId al payload
         // created_by: user?.id // Opcional, si el backend lo requiere
       };
       
@@ -558,7 +908,6 @@ export default function AccountingExpensesPage() {
       
       setShowModal(false);
       setEditingExpense(null);
-      loadExpenses();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -571,9 +920,8 @@ export default function AccountingExpensesPage() {
     if (!window.confirm(`¿Eliminar el gasto "${expense.description}"?`)) return;
     setSaving(true);
     try {
-      const res = await fetchWithAuth(`/expenses/${expense.id}?businessId=${businessId}`, { method: 'DELETE' });
+      const res = await fetchWithAuth(`/expenses/${expense.id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Error al eliminar');
-      loadExpenses();
     } catch (e) {
       setError(e.message);
     } finally {
@@ -603,6 +951,7 @@ export default function AccountingExpensesPage() {
       ws.columns = [
         { header: 'Fecha', key: 'date', width: 18 },
         { header: 'Descripción', key: 'description', width: 35 },
+        { header: 'Sucursal', key: 'branch', width: 22 },
         { header: 'Categoría', key: 'category', width: 20 },
         { header: 'Referencia', key: 'reference', width: 18 },
         { header: 'Monto', key: 'amount', width: 18 },
@@ -617,6 +966,7 @@ export default function AccountingExpensesPage() {
         ws.addRow({
           date: formatDate(e.date),
           description: e.description,
+          branch: e.branch_name || 'Sin sucursal',
           category: e.category_name || 'Sin categoría',
           reference: e.reference || '-',
           amount: Number(e.amount) || 0
@@ -671,6 +1021,7 @@ export default function AccountingExpensesPage() {
         columns: [
           { label: 'Fecha', key: 'date', width: 18, formatter: (v) => formatDate(v) },
           { label: 'Descripción', key: 'description', width: 35 },
+          { label: 'Sucursal', key: 'branch', width: 22 },
           { label: 'Categoría', key: 'category', width: 20 },
           { label: 'Referencia', key: 'reference', width: 18 },
           { label: 'Monto', key: 'amount', width: 18, formatter: (v) => `$${Number(v).toFixed(2)}` }
@@ -678,6 +1029,7 @@ export default function AccountingExpensesPage() {
         rows: filteredExpenses.map(e => ({
           date: e.date,
           description: e.description,
+          branch: e.branch_name || 'Sin sucursal',
           category: e.category_name || 'Sin categoría',
           reference: e.reference || '-',
           amount: Number(e.amount) || 0
@@ -699,11 +1051,21 @@ export default function AccountingExpensesPage() {
       render: (item) => <span>{item.description}</span>,
     },
     {
+      accessor: 'branch_name',
+      label: 'Sucursal',
+      render: (item) => <span>{item.branch_name || 'Sin sucursal'}</span>,
+    },
+    {
       accessor: 'category_name',
       label: 'Categoría',
       render: (item) => (
         <span className="report-product-category">{item.category_name || 'Sin categoría'}</span>
       ),
+    },
+    {
+      accessor: 'payment_method',
+      label: 'Método de pago',
+      render: item => <span>{item.payment_method || '—'}</span>,
     },
     {
       accessor: 'reference',
@@ -722,6 +1084,16 @@ export default function AccountingExpensesPage() {
       align: 'center',
       render: (item) => (
         <ButtonGroup>
+          <IconTextButton
+            variant="info"
+            size="sm"
+            inline={true}
+            icon={<FiEye size={14} />}
+            onClick={() => setViewingExpense(item)}
+            title="Ver detalle del gasto"
+          >
+            Ver detalle
+          </IconTextButton>
           <IconTextButton
             variant="blue"
             size="sm"
@@ -753,57 +1125,110 @@ export default function AccountingExpensesPage() {
 
   // ─── Toolbar de la tabla ──────────────────────────────────────────────────
   const toolbar = (
-    <div className="products-toolbar">
-      <div className="products-toolbar-left" >
-        <SearchInput
-          value={search}
-          onChange={setSearch}
-          placeholder="Buscar por descripción o referencia..."
-          size="md"
-          onClear={() => setSearch('')}
-          autoFocus={false}
-        />
-      </div>
-      <div className="products-toolbar-right">
-        <div className="report-dropdown">
-          <button onClick={() => setShowDateDropdown(!showDateDropdown)} className="report-date-btn">
-            <FiCalendar size={16} />
-            {dateOptions.find(o => o.value === dateRange)?.label || 'Todo'}
-            <FiChevronDown size={14} />
-          </button>
-          {showDateDropdown && (
-            <div className="report-dropdown-menu">
-              {dateOptions.map(option => (
-                <button
-                  key={option.value}
-                  onClick={() => handleDateRangeChange(option.value)}
-                  className={dateRange === option.value ? 'active' : ''}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
+    <div className="compact-page-toolbar reports-products-style-toolbar purchases-history-toolbar">
+        <div className="filter-toolbar-control reports-products-style-search-control">
+          <span className="filter-toolbar-control-label">Buscar gastos</span>
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            placeholder="Buscar por descripción, referencia o sucursal..."
+            size="sm"
+            className="compact-page-search"
+            onClear={() => setSearch('')}
+            autoFocus={false}
+          />
         </div>
-
-        <div className="products-filter-group">
+        <span className="filter-toolbar-intro">Filtrar por:</span>
+        <label className="filter-toolbar-control reports-products-style-filter-control">
+          <span className="filter-toolbar-control-label">Período</span>
           <CustomCombobox
+            options={dateOptions}
+            value={dateRange}
+            onChange={handleDateRangeChange}
+            placeholder="Todas las fechas"
+            filterable={false}
+            size="sm"
+            className="compact-page-filter"
+          />
+        </label>
+
+        <div className="filter-toolbar-control reports-products-style-filter-control">
+          <span className="filter-toolbar-control-label">Sucursal</span>
+          <CustomCombobox
+            forceDropup={false}
+            options={branchFilterOptions}
+            value={selectedBranch}
+            onChange={handleBranchChange}
+            placeholder="Todas las sucursales"
+            filterable={branches.length > 5}
+            size="sm"
+          />
+        </div>
+        <div className="filter-toolbar-control reports-products-style-filter-control">
+          <span className="filter-toolbar-control-label">Punto de emisión</span>
+          <CustomCombobox
+            forceDropup={false}
+            options={emissionPointFilterOptions}
+            value={selectedEmissionPoint}
+            onChange={setSelectedEmissionPoint}
+            placeholder={emissionPointsLoading
+              ? 'Cargando puntos...'
+              : 'Todos los puntos de emisión'}
+            filterable={emissionPoints.length > 5}
+            disabled={emissionPointsLoading ||
+              selectedBranch === 'unassigned' ||
+              emissionPoints.length === 0}
+            size="sm"
+          />
+        </div>
+        <div className="filter-toolbar-control reports-products-style-filter-control">
+          <span className="filter-toolbar-control-label">Categoría</span>
+          <CustomCombobox forceDropup={false}
             options={categoryOptions}
             value={selectedCategory || ''}
             onChange={setSelectedCategory}
             placeholder="Todas las categorías"
             filterable={true}
+            size="sm"
           />
         </div>
-        <IconTextButton
-          variant=""
-          size="md"
-          icon={<FiX size={14} />}
-          onClick={handleClearFilters}
-        >
-          Limpiar
-        </IconTextButton>
-      </div>
+        {(search || selectedCategory || selectedBranch !== 'all' ||
+          selectedEmissionPoint !== 'all' || dateRange !== 'all' ||
+          customStartDate || customEndDate) && (
+          <IconTextButton
+            variant=""
+            size="sm"
+            icon={<FiX size={14} />}
+            onClick={handleClearFilters}
+          >
+            Limpiar
+          </IconTextButton>
+        )}
+        <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<FiPlus size={14} />}
+            onClick={() => {
+              setEditingExpense(null);
+              setError('');
+              setShowModal(true);
+            }}
+          >
+            Nuevo gasto
+          </IconTextButton>
+          <IconTextButton
+            variant="info"
+            size="sm"
+            icon={<FiDownload size={14} />}
+            onClick={handleExportXLSX}
+            disabled={exporting || !filteredExpenses.length}
+            loading={exporting}
+          >
+            Excel
+          </IconTextButton>
+          <ReportPdfButton customConfig={pdfConfig} />
+        </ButtonGroup>
     </div>
   );
 
@@ -820,38 +1245,6 @@ export default function AccountingExpensesPage() {
     </button>
   );
 
-  // ─── Header Actions ─────────────────────────────────────────────────────
-  const headerActions = (
-    <div className="products-header-actions">
-      <ButtonGroup>
-        <IconTextButton
-          variant="success"
-          size="md"
-          icon={<FiPlus size={14} />}
-          onClick={() => {
-            setEditingExpense(null);
-            setError('');
-            setShowModal(true);
-          }}
-        >
-          Nuevo gasto
-        </IconTextButton>
-        <IconTextButton
-          variant="info"
-          size="md"
-          icon={<FiDownload size={14} />}
-          onClick={handleExportXLSX}
-          disabled={exporting || !filteredExpenses.length}
-          loading={exporting}
-        >
-          Excel
-        </IconTextButton>
-        <ReportPdfButton customConfig={pdfConfig} />
-        {refreshButton}
-      </ButtonGroup>
-    </div>
-  );
-
   const [itemsPerPage, setItemsPerPage] = useState(10);
 
   if (loading) {
@@ -861,7 +1254,8 @@ export default function AccountingExpensesPage() {
         subtitle="Gestión y control de gastos contables"
         theme="business"
         loading={false}
-        headerAction={headerActions}
+        className="compact-page-template"
+        headerAction={refreshButton}
       >
         <section className="rd-kpi-strip" aria-label="Resumen de gastos" aria-hidden="true">
           {[1, 2, 3, 4].map(i => (
@@ -915,17 +1309,23 @@ export default function AccountingExpensesPage() {
       subtitle="Gestión y control de gastos contables"
       theme="business"
       loading={loading}
-      headerAction={headerActions}
+      className="compact-page-template"
+      headerAction={refreshButton}
     >
       {!businessId && !loading && (
         <div className="alert alert-error">
-          <FiAlertCircle size={16} /> No se encontró un negocio activo.
+          <FiAlertCircle size={16} /> No se encontró una empresa activa.
         </div>
       )}
 
       {error && (
         <div className="alert alert-error">
           <FiAlertCircle size={16} /> {error}
+        </div>
+      )}
+      {emissionPointsError && (
+        <div className="alert alert-error" role="alert">
+          <FiAlertCircle size={16} /> {emissionPointsError}
         </div>
       )}
 
@@ -959,20 +1359,22 @@ export default function AccountingExpensesPage() {
           subtitle={`${filteredExpenses.length} ${filteredExpenses.length === 1 ? 'gasto' : 'gastos'} registrados`}
           toolbar={toolbar}
           searchable={false}
+          className="compact-page-table"
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15]}
           onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
           loading={loading}
           emptyMessage={
-            search || selectedCategory || dateRange !== 'all'
+            search || selectedCategory || selectedBranch !== 'all' ||
+              selectedEmissionPoint !== 'all' || dateRange !== 'all'
               ? 'No hay gastos que coincidan con los filtros aplicados'
               : 'No hay gastos registrados. ¡Registra tu primer gasto!'
           }
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
           footer={
             filteredExpenses.length > 0 ? (
               <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '12px 16px', fontWeight: 'bold' }}>
@@ -1008,9 +1410,17 @@ export default function AccountingExpensesPage() {
         <ExpenseModal
           expense={editingExpense}
           categories={categories}
+          branches={branches}
+          defaultBranchId={defaultExpenseBranchId}
           onClose={() => { setShowModal(false); setEditingExpense(null); }}
           onSave={handleSaveExpense}
           saving={saving}
+        />
+      )}
+      {viewingExpense && (
+        <ExpenseDetailsModal
+          expense={viewingExpense}
+          onClose={() => setViewingExpense(null)}
         />
       )}
     </PageTemplate>

@@ -27,6 +27,7 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
         description: cleanDesc,
         days_of_week: parseDays(discount.days_of_week),
         product_id: discount.product_id || '',
+        reward_product_id: discount.reward_product_id || '',
         category_id: discount.category_id || ''
       };
     }
@@ -34,7 +35,9 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
   });
   
   const [categoryMode, setCategoryMode] = useState(() => {
-    if (discount && discount.type === 'buy_x_get_y' && discount.applies_to === 'category') return 'second';
+    if (discount && discount.type === 'buy_x_get_y' && discount.applies_to === 'category') {
+      return discount.reward_product_id ? 'gift' : 'second';
+    }
     if (discount && discount.type === 'fixed' && discount.applies_to === 'category' && discount.description?.startsWith('__FPPU__')) return 'fixed_price';
     return 'all';
   });
@@ -126,8 +129,25 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
-    if (!form.name || !form.value) {
-      return setErr('Nombre y valor requeridos');
+    const isQuantityPromotion = form.type === 'buy_x_get_y'
+      && !(form.applies_to === 'category' && categoryMode === 'second');
+    if (!form.name || (!isQuantityPromotion && !form.value)) {
+      return setErr('Completa el nombre y el valor del descuento');
+    }
+    if (isQuantityPromotion && !form.reward_product_id) {
+      return setErr('Selecciona el producto que se entregará gratis');
+    }
+    if (isQuantityPromotion && (!Number(form.min_quantity) || Number(form.min_quantity) < 1)) {
+      return setErr('La cantidad de compra debe ser al menos 1');
+    }
+    if (isQuantityPromotion && (!Number(form.free_quantity) || Number(form.free_quantity) < 1)) {
+      return setErr('La cantidad de regalo debe ser al menos 1');
+    }
+    if (isQuantityPromotion && form.applies_to === 'product' && !form.product_id) {
+      return setErr('Selecciona el producto que activa la promoción');
+    }
+    if (isQuantityPromotion && form.applies_to === 'category' && !form.category_id) {
+      return setErr('Selecciona la categoría que activa la promoción');
     }
     if (comboMode && comboItems.length < 2) {
       return setErr('El combo necesita al menos 2 productos');
@@ -150,6 +170,8 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
       const isCouponProduct      = form.type === 'coupon' && couponMode === 'product';
       const isCouponCategory     = form.type === 'coupon' && couponMode === 'category';
       const isCouponMultiProduct = form.type === 'coupon' && couponMode === 'multiproduct';
+      const isQuantityPromotion = form.type === 'buy_x_get_y'
+        && !(form.applies_to === 'category' && categoryMode === 'second');
       
       if (comboMode) {
         const comboData = { price: parseFloat(form.value), items: comboItems };
@@ -167,19 +189,22 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
         name: form.name,
         description: finalDesc,
         type: comboMode ? 'fixed' : form.type,
-        value: parseFloat(form.value),
+        value: isQuantityPromotion ? 100 : parseFloat(form.value),
         applies_to: comboMode          ? 'order'
           : isCouponProduct            ? 'product'
           : isCouponCategory           ? 'category'
           : isCouponMultiProduct       ? 'products_list'
           : form.applies_to,
         product_id:  comboMode ? null : (isCouponCategory || isCouponMultiProduct) ? null : (form.product_id || null),
+        reward_product_id: isQuantityPromotion ? (form.reward_product_id || null) : null,
         category_id: comboMode ? null : (isCouponProduct  || isCouponMultiProduct) ? null : (form.category_id || null),
         min_amount: parseFloat(form.min_amount || 0),
         max_discount: form.max_discount ? parseFloat(form.max_discount) : null,
         min_quantity: parseInt(form.min_quantity) || 1,
+        free_quantity: isQuantityPromotion ? parseInt(form.free_quantity) || 1 : 1,
         code: form.code || null,
         usage_limit: form.usage_limit ? parseInt(form.usage_limit) : null,
+        per_user_limit: form.per_user_limit ? parseInt(form.per_user_limit) : null,
         days_of_week: form.days_of_week.length ? form.days_of_week : null,
         start_time: form.start_time || null,
         end_time: form.end_time || null,
@@ -346,6 +371,7 @@ const DiscountModal = ({ onClose, onSaved, discount = null }) => {
           <ConditionsTab
             form={form}
             setField={setField}
+            categoryMode={categoryMode}
           />
         )}
       </form>

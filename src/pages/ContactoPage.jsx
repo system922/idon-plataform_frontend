@@ -52,7 +52,7 @@ Mensaje: ${mensaje || 'Me gustaría recibir más información sobre IDON.'}
           <header className="public-page__intro">
             <h1>Contáctanos</h1>
             <p className="public-page__lead">
-              <strong>Estamos aquí para ayudarte a transformar tu negocio.</strong> Escríbenos y
+              <strong>Estamos aquí para ayudarte a transformar tu empresa.</strong> Escríbenos y
               en breve uno de nuestros asesores se pondrá en contacto contigo.
             </p>
           </header>
@@ -120,7 +120,7 @@ Mensaje: ${mensaje || 'Me gustaría recibir más información sobre IDON.'}
                 />
                 <textarea
                   name="mensaje"
-                  placeholder="¿En qué podemos ayudarte? Cuéntanos sobre tu negocio y tus necesidades."
+                  placeholder="¿En qué podemos ayudarte? Cuéntanos sobre tu empresa y tus necesidades."
                   rows="5"
                   value={formData.mensaje}
                   onChange={handleChange}

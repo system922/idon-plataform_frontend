@@ -1,6 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
-import { fetchWithAuth } from '../config/apiBase_';
+import { fetchWithAuth } from '../config/api';
 import { usePrinterQueue } from '../hooks/usePrinterQueue';
+import {
+  getQzCertificate,
+  getQzCertificateRetryDelay,
+} from '../services/qzCertificate';
 import qz from 'qz-tray';
 
 export function useQzTray() {
@@ -21,26 +25,17 @@ export function useQzTray() {
 
         // 1. Obtener certificado
         console.log('[QZ] 📥 Solicitando certificado a /api/print/cert');
-        const res = await fetchWithAuth('/api/print/cert');
-        const certData = await res.text();
-        console.log('[QZ] 📄 Certificado recibido. Longitud:', certData.length);
-        console.log('[QZ] 📄 Inicio del certificado:', certData.substring(0, 100));
-        console.log('[QZ] 📄 Fin del certificado:', certData.substring(certData.length - 50));
-
-        const cleanCert = certData.trim();
+        await getQzCertificate();
 
         // 2. Configurar certificado usando setCertificatePromise (compatible con versiones antiguas)
         console.log('[QZ] 🔐 Configurando certificado con setCertificatePromise...');
-        qz.security.setCertificatePromise(async () => {
-          console.log('[QZ] 🔐 setCertificatePromise ejecutado, devolviendo certificado');
-          return cleanCert;
-        });
+        qz.security.setCertificatePromise(getQzCertificate);
 
         // 3. Configurar firma
         console.log('[QZ] ✍️ Configurando firma...');
         qz.security.setSignaturePromise(async (toSign) => {
           console.log('[QZ] ✍️ Firmando datos:', toSign);
-          const res = await fetchWithAuth('/api/print/sign', {
+          const res = await fetchWithAuth('/print/sign', {
             method: 'POST',
             body: JSON.stringify({ data: toSign }),
           });
@@ -76,7 +71,7 @@ export function useQzTray() {
         setConnectionAttempts(attempts);
         console.log(`[QZ] 🔄 Reintento ${attempts}/12 en 5 segundos...`);
         if (attempts < 12) {
-          setTimeout(connectPrinter, 5000);
+          setTimeout(connectPrinter, getQzCertificateRetryDelay(e) || 5000);
         }
       } finally {
         setPrinterLoading(false);

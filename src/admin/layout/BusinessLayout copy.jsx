@@ -673,33 +673,6 @@ export default function BusinessLayout({ user, onLogout }) {
     try {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
       
-      // ✅ VERIFICAR SI EL USUARIO YA TIENE CIERRE
-      const closeRes = await fetchWithAuth(`/api/pos/cash-register/full-closing?date=${today}`);
-      
-      if (closeRes.status === 200) {
-        const existingClose = await closeRes.json();
-        if (existingClose && existingClose.id) {
-          console.log('✅ Cierre existente encontrado:', existingClose);
-          
-          const [sumRes, openRes, incomesRes] = await Promise.all([
-            fetchWithAuth(`/api/pos/cash-register/summary?date=${today}`),
-            fetchWithAuth(`/api/pos/cash-register/opening?date=${today}`),
-            fetchWithAuth(`/api/pos/cash-register/income-extra?date=${today}`)
-          ]);
-
-          const datosCierre = {
-            summary: sumRes.ok ? await sumRes.json() : {},
-            opening: openRes.ok ? await openRes.json() : {},
-            incomes: incomesRes.ok ? await incomesRes.json() : [],
-            existingClose: existingClose
-          };
-
-          setDatosCierre(datosCierre);
-          setCargandoCierreInicial(false);
-          setMostrarCierreForm(true);
-          return;
-        }
-      }
       
       // ✅ NO EXISTE CIERRE - Continuar con el flujo normal
       try {
@@ -995,7 +968,7 @@ export default function BusinessLayout({ user, onLogout }) {
               <img src="/IDON_2.svg" alt="IDON" className="mobile-topbar-logo" />
               <span className="mobile-topbar-brand-text">
                 <span className="mobile-topbar-name"><span className="logo-white">ID</span><span className="logo-orange">ON</span></span>
-                <span className="mobile-topbar-subtitle">GESTIÓN MULTINEGOCIOS</span>
+                <span className="mobile-topbar-subtitle">GESTIÓN PARA EMPRESAS</span>
               </span>
             </span>
             <button

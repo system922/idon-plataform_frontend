@@ -1,121 +1,59 @@
-import React, { useState, useEffect, useCallback, useMemo } from "react";
+import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
+import { useSearchParams } from 'react-router-dom';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import { useSession } from '../../context/SessionContext';
 import { useAudit } from '../../Helper/useAudit';
 import {
-  FiSettings, FiShoppingCart, FiBox, FiBarChart2, FiCreditCard,
-  FiDollarSign, FiClipboard, FiThermometer, FiTruck, FiGrid, FiCalendar,
-  FiStar, FiUsers, FiUserCheck, FiMap, FiMapPin, FiList, FiGlobe,
-  FiBell, FiFileText, FiPlus,
+  FiPlus, FiSearch,
   FiEdit2, FiTrash2, FiRefreshCw, FiX, FiAlertCircle
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
-import { fetchWithAuth } from '../../config/api';
+import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
-import Checklist from '../../components/General/Checklist';
 import TableSkeleton from '../../components/General/TableSkeleton';
-
-
-// ─── Iconos por módulo ──────────────────────────────────────────────────
-const MOD_ICON_MAP = {
-  core:          <FiSettings size={16} />,
-  pos:           <FiShoppingCart size={16} />,
-  inventory:     <FiBox size={16} />,
-  reports:       <FiBarChart2 size={16} />,
-  payments:      <FiCreditCard size={16} />,
-  accounting:    <FiDollarSign size={16} />,
-  orders:        <FiClipboard size={16} />,
-  kitchen:       <FiThermometer size={16} />,
-  delivery:      <FiTruck size={16} />,
-  tables:        <FiGrid size={16} />,
-  reservations:  <FiCalendar size={16} />,
-  loyalty:       <FiStar size={16} />,
-  suppliers:     <FiTruck size={16} />,
-  purchases:     <FiShoppingCart size={16} />,
-  appointments:  <FiCalendar size={16} />,
-  employees:     <FiUsers size={16} />,
-  crm:           <FiUserCheck size={16} />,
-  routes:        <FiMap size={16} />,
-  tracking:      <FiMapPin size={16} />,
-  queue:         <FiList size={16} />,
-  ecommerce:     <FiGlobe size={16} />,
-  notifications: <FiBell size={16} />,
-  einvoicing:    <FiFileText size={16} />,
-};
-
-const ModIcon = ({ code }) => (
-  <span className="rol-mod-icon">
-    {MOD_ICON_MAP[code] || <FiBox size={16} />}
-  </span>
-);
+import CustomCombobox from '../../components/General/CustomCombobox';
+import RolePermissionsEditor, {
+  RolePermissionsSummary,
+} from '../../components/General/RolePermissionsEditor';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import '../../styles/General/Pages/AdminRolesPage.css';
+import {
+  normalizePermissionsForModules,
+} from '../../utils/permissions';
 
 // ─── Helper para obtener nombres de módulos y funcionalidades ──────────
 function getPermissionNames(permissions, modules) {
   if (!permissions || !modules) return [];
-  
-  return permissions.map(p => {
-    const mod = modules.find(m => m.id === p.modulo);
-    const moduleName = mod?.name || p.modulo;
-    
-    const featureNames = (p.features || []).map(fId => {
-      const feature = mod?.features?.find(f => f.id === fId);
-      return feature?.name || fId;
-    });
-    
+
+  return normalizePermissionsForModules(permissions, modules).map(permission => {
+    const module = modules.find(item => String(item.id) === permission.modulo);
     return {
-      modulo: moduleName,
-      features: featureNames
+      modulo: module?.name || 'Módulo no disponible',
+      features: permission.features.map(featurePermission =>
+        module?.features?.find(feature => String(feature.id) === featurePermission.id)?.name ||
+        'Funcionalidad no disponible'
+      ),
     };
   });
 }
 
 // ─── Modal de roles ─────────────────────────────────────────────────────
-function RoleModal({ role, onClose, onSave, saving, modules }) {
-  const getInitialPermissions = () =>
-    role?.permissions?.length
-      ? role.permissions.map(p => ({ 
-          modulo: String(p.modulo), 
-          features: Array.isArray(p.features) ? p.features.map(f => String(f)) : [] 
-        }))
-      : [];
-
+function RoleModal({ role, onClose, onSave, saving, modules, compact = false }) {
   const [form, setForm] = useState({
     name:        role?.name        ?? '',
     description: role?.description ?? '',
-    permissions: getInitialPermissions(),
+    permissions: normalizePermissionsForModules(role?.permissions, modules),
   });
   const [error, setError] = useState('');
-
-  const checklistItems = useMemo(() => {
-    return modules.map(m => ({
-      id: String(m.id),
-      label: m.name,
-      icon: <ModIcon code={m.code || m.id} />,
-      children: m.features?.map(f => ({
-        id: String(f.id),
-        label: f.name,
-        isPremium: f.is_premium || false,
-      })) || [],
-    }));
-  }, [modules]);
-
-  const handlePermissionsChange = (newPermissions) => {
-    setForm(f => ({ ...f, permissions: newPermissions }));
-    setError('');
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!form.name.trim()) {
       setError('❌ El nombre del rol es requerido');
-      return;
-    }
-    if (!form.permissions.length) {
-      setError('❌ Debes seleccionar al menos un módulo o permiso');
       return;
     }
     onSave(form);
@@ -127,7 +65,8 @@ function RoleModal({ role, onClose, onSave, saving, modules }) {
       isOpen={true}
       onClose={onClose}
       title={role ? 'Editar rol' : 'Nuevo rol'}
-      size="md"
+      size="lg"
+      className={compact ? 'roles-modal owner-role-modal' : ''}
       footer={
         <>
           {error && (
@@ -150,7 +89,7 @@ function RoleModal({ role, onClose, onSave, saving, modules }) {
               size="md"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
-              disabled={saving || !form.name || !form.permissions.length}
+              disabled={saving || !form.name}
               loading={saving}
             >
               {saving ? 'Guardando...' : role ? 'Guardar cambios' : 'Crear rol'}
@@ -159,9 +98,9 @@ function RoleModal({ role, onClose, onSave, saving, modules }) {
         </>
       }
     >
-      <form onSubmit={handleSubmit}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '0.75fr 1.25fr', gap: '16px' }}>
+      <form onSubmit={handleSubmit} className={compact ? 'roles-form' : ''}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div className="role-modal-basic-fields">
             <div className="form-group">
               <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
                 Nombre del rol *
@@ -190,22 +129,14 @@ function RoleModal({ role, onClose, onSave, saving, modules }) {
             </div>
           </div>
 
-          <div className="checklist-wrapper">
-            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
-              Permisos / Módulos *
-            </label>
-            <Checklist
-              items={checklistItems}
-              value={form.permissions}
-              onChange={handlePermissionsChange}
-              mode="hierarchical"
-              variant="default"
-              maxHeight={320}
-              showIcons
-              selectAll
-              emptyMessage="No hay módulos disponibles"
-            />
-          </div>
+          <RolePermissionsEditor
+            modules={modules}
+            permissions={form.permissions}
+            onChange={permissions => {
+              setForm(current => ({ ...current, permissions }));
+              setError('');
+            }}
+          />
         </div>
       </form>
     </Modal>
@@ -215,14 +146,23 @@ function RoleModal({ role, onClose, onSave, saving, modules }) {
 // ─── Página principal ──────────────────────────────────────────────────────
 
 export default function RolesPage() {
-  const { user } = useSession();
+  const { user, loading: sessionLoading } = useSession();
+  const [searchParams] = useSearchParams();
+  const selectedBusinessId = searchParams.get('businessId') || '';
+  const isOwner = user?.isOwner === true ||
+    user?.is_owner === true ||
+    user?.userType === 'owner' ||
+    user?.roleCode === 'owner';
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   
   const { logInsert, logUpdate, logDelete } = useAudit();
   
   const [roles, setRoles] = useState([]);
+  const [rolesBusinessId, setRolesBusinessId] = useState(null);
   const [modules, setModules] = useState([]);
+  const [modulesBusinessId, setModulesBusinessId] = useState(null);
+  const [modulesLoading, setModulesLoading] = useState(false);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -231,77 +171,148 @@ export default function RolesPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedModule, setSelectedModule] = useState('');
+  const [ownerBusinesses, setOwnerBusinesses] = useState([]);
+  const [ownerBusinessesLoaded, setOwnerBusinessesLoaded] = useState(false);
+  const rolesRequestRef = useRef(0);
+  const moduleFilterOptions = [
+    { value: '', label: 'Todos los módulos' },
+    ...modules.map(module => ({
+      value: String(module.id),
+      label: module.name,
+    })),
+  ];
+  const hasOwnerRoleFilters = Boolean(searchTerm.trim() || selectedModule);
 
   const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+    if (isOwner) return selectedBusinessId || null;
+    return user?.businessId || null;
+  }, [isOwner, selectedBusinessId, user]);
+
+  const activeBusiness = ownerBusinesses.find(
+    business => String(business.id) === String(selectedBusinessId)
+  );
 
   useEffect(() => {
+    setSearchTerm('');
+    setSelectedModule('');
+  }, [selectedBusinessId]);
+
+  useEffect(() => {
+    if (sessionLoading) return undefined;
+    if (!isOwner) {
+      setOwnerBusinessesLoaded(true);
+      return undefined;
+    }
+
+    let active = true;
+    setOwnerBusinessesLoaded(false);
+
+    const loadOwnerBusinesses = async () => {
+      try {
+        const response = await fetchWithAuth('/owner/tree');
+        const data = await response.json();
+        if (!response.ok || !Array.isArray(data.data)) {
+          throw new Error(data.message || data.error || 'No se pudieron cargar tus empresas');
+        }
+        if (active) setOwnerBusinesses(data.data);
+      } catch (loadError) {
+        if (active) setError(loadError.message || 'No se pudieron cargar tus empresas');
+      } finally {
+        if (active) setOwnerBusinessesLoaded(true);
+      }
+    };
+
+    loadOwnerBusinesses();
+    return () => { active = false; };
+  }, [isOwner, sessionLoading]);
+
+  useEffect(() => {
+    if (sessionLoading) return undefined;
     const businessId = getBusinessId();
+    let active = true;
+    setModules([]);
+    setModulesBusinessId(null);
+    setModulesLoading(Boolean(businessId));
     if (!businessId) {
-      setModules([]);
-      return;
+      setModulesBusinessId('');
+      setModulesLoading(false);
+      return undefined;
     }
 
     const loadModules = async () => {
       try {
-        const response = await fetchWithAuth('/business-status/navigation', {
-          headers: {
-            'x-business-id': businessId
-          }
+        const response = await fetchWithAuth('/navigation/business/modules-features', {
+          headers: isOwner
+            ? getOwnerBusinessHeaders(businessId)
+            : { 'x-business-id': businessId }
         });
-        
+
         const data = await response.json();
-        
-        if (data?.ok && data?.data?.modules?.length > 0) {
-          const formattedModules = data.data.modules.map(mod => ({
-            id: mod.id,
-            name: mod.name,
-            code: mod.code,
-            features: mod.pages?.map(page => ({
-              id: page.id || page.code,
-              name: page.name,
-              is_premium: page.is_premium || false
-            })) || []
-          }));
-          setModules(formattedModules);
-        } else {
-          setModules([]);
+        if (!response.ok || data?.success === false) {
+          throw new Error(data.message || data.error || 'No se pudieron cargar los módulos de la empresa');
         }
+
+        const formattedModules = Array.isArray(data?.data)
+          ? data.data.map(module => ({
+            ...module,
+            id: String(module.id),
+            features: (module.features || []).map(feature => ({
+              ...feature,
+              id: String(feature.id),
+            })),
+          }))
+          : [];
+        if (active) setModules(formattedModules);
       } catch (err) {
         console.error('Error cargando módulos:', err);
-        setModules([]);
+        if (active) {
+          setModules([]);
+          setError(err.message || 'No se pudieron cargar los módulos de la empresa');
+        }
+      } finally {
+        if (active) {
+          setModulesBusinessId(String(businessId));
+          setModulesLoading(false);
+        }
       }
     };
 
     loadModules();
-  }, [getBusinessId]);
+    return () => { active = false; };
+  }, [getBusinessId, isOwner, sessionLoading]);
 
   const loadRoles = useCallback(async () => {
+    if (sessionLoading) return;
+    const requestId = ++rolesRequestRef.current;
     setLoading(true);
     setError('');
+    setRoles([]);
+    setRolesBusinessId(null);
     try {
-      const res = await fetchWithAuth('/core/roles');
+      const businessId = getBusinessId();
+      if (isOwner && !businessId) {
+        setRolesBusinessId('');
+        return;
+      }
+      const res = await fetchWithAuth('/core/roles', {
+        headers: isOwner ? getOwnerBusinessHeaders(businessId) : {}
+      });
       const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.message || data.error || 'No se pudieron cargar los roles');
+      }
+      if (requestId !== rolesRequestRef.current) return;
       setRoles(Array.isArray(data.roles) ? data.roles : []);
+      setRolesBusinessId(String(businessId || ''));
     } catch (err) {
-      setError('Error al cargar los roles');
+      if (requestId !== rolesRequestRef.current) return;
+      setError(err.message || 'Error al cargar los roles');
       setRoles([]);
+      setRolesBusinessId(String(getBusinessId() || ''));
     } finally {
-      setLoading(false);
+      if (requestId === rolesRequestRef.current) setLoading(false);
     }
-  }, []);
+  }, [getBusinessId, isOwner, sessionLoading]);
 
   useEffect(() => { loadRoles(); }, [loadRoles]);
 
@@ -318,11 +329,14 @@ export default function RolesPage() {
     try {
       const { name, description, permissions } = form;
       const isEdit = !!editingRole;
+      const requestOptions = {
+        headers: isOwner ? getOwnerBusinessHeaders(getBusinessId()) : {}
+      };
 
       // Si es edición, obtener el rol actual antes de modificar
       let oldRole = null;
       if (isEdit) {
-        const oldRes = await fetchWithAuth(`/core/roles/${editingRole.id}`);
+        const oldRes = await fetchWithAuth(`/core/roles/${editingRole.id}`, requestOptions);
         if (oldRes.ok) {
           oldRole = await oldRes.json();
           // Si la respuesta viene como { role: {...} }, extraer el objeto role
@@ -334,7 +348,11 @@ export default function RolesPage() {
 
       const res = await fetchWithAuth(
         isEdit ? `/core/roles/${editingRole.id}` : '/core/roles',
-        { method: isEdit ? 'PUT' : 'POST', body: JSON.stringify({ name, description, permissions }) }
+        {
+          ...requestOptions,
+          method: isEdit ? 'PUT' : 'POST',
+          body: JSON.stringify({ name, description, permissions })
+        }
       );
       const data = await res.json();
       
@@ -366,9 +384,11 @@ export default function RolesPage() {
           'roles',
           oldData,
           newData,
-          `Rol actualizado: ${newData.name}`
+          `Rol actualizado: ${newData.name}`,
+          requestOptions
         );
 
+        setSaving(false);
         await alert.success(
           `Rol "${name}" actualizado correctamente`,
           'Rol Actualizado'
@@ -386,9 +406,11 @@ export default function RolesPage() {
         await logInsert(
           'roles',
           newData,
-          `Rol creado: ${newData.name}`
+          `Rol creado: ${newData.name}`,
+          requestOptions
         );
 
+        setSaving(false);
         await alert.success(
           `Rol "${name}" creado correctamente`,
           'Rol Creado'
@@ -432,14 +454,19 @@ export default function RolesPage() {
       await logDelete(
         'roles',
         deleteData,
-        `Rol eliminado: ${role.name}`
+        `Rol eliminado: ${role.name}`,
+        { headers: isOwner ? getOwnerBusinessHeaders(getBusinessId()) : {} }
       );
 
-      const res = await fetchWithAuth(`/core/roles/${role.id}`, { method: 'DELETE' });
+      const res = await fetchWithAuth(`/core/roles/${role.id}`, {
+        headers: isOwner ? getOwnerBusinessHeaders(getBusinessId()) : {},
+        method: 'DELETE'
+      });
       const data = await res.json();
       
       if (!res.ok) throw new Error(data.error ?? 'Error al eliminar rol');
 
+      setSaving(false);
       await alert.success(
         `Rol "${role.name}" eliminado correctamente`,
         'Rol Eliminado'
@@ -468,7 +495,9 @@ export default function RolesPage() {
         const nameMatch = r.name?.toLowerCase().includes(term) || false;
         const descMatch = r.description?.toLowerCase().includes(term) || false;
         const moduleMatch = (r.permissions || []).some(p => {
-          const mod = modules.find(m => m.id === p.modulo);
+          const mod = modules.find(m =>
+            String(m.id) === String(p.modulo) || m.code === p.modulo
+          );
           return mod?.name?.toLowerCase().includes(term) || false;
         });
         return nameMatch || descMatch || moduleMatch;
@@ -477,7 +506,9 @@ export default function RolesPage() {
     
     if (selectedModule) {
       result = result.filter(r =>
-        (r.permissions || []).some(p => p.modulo === selectedModule)
+        (r.permissions || []).some(p =>
+          String(p.modulo) === String(selectedModule)
+        )
       );
     }
     
@@ -500,31 +531,9 @@ export default function RolesPage() {
     },
     {
       accessor: 'permissions',
-      label: 'Permisos / Módulos',
-      render: (item) => (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-          {(Array.isArray(item.permissions) ? item.permissions : []).map(perm => {
-            const mod = modules.find(m => m.id === perm.modulo);
-            return (
-              <div key={perm.modulo} style={{
-                background: 'var(--primary-bg)',
-                padding: '4px 10px',
-                borderRadius: 'var(--radius-standard)',
-                fontSize: '10px',
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '4px'
-              }}>
-                <span style={{ fontWeight: 500 }}>{mod?.name ?? perm.modulo}</span>
-                {perm.features?.length > 0 && (
-                  <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                    ({perm.features.length})
-                  </span>
-                )}
-              </div>
-            );
-          })}
-        </div>
+      label: 'PERMISOS / MÓDULOS',
+      render: item => (
+        <RolePermissionsSummary permissions={item.permissions} modules={modules} />
       ),
     },
     {
@@ -560,14 +569,60 @@ export default function RolesPage() {
 
   // ── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <ButtonGroup>
+    <div className={`users-toolbar${isOwner ? ' owner-roles-toolbar' : ''}`}>
+      {isOwner && (
+        <>
+          <div className="filter-toolbar-control owner-roles-search-control">
+            <span className="filter-toolbar-control-label">Buscar roles</span>
+            <Input
+              type="text"
+              value={searchTerm}
+              onChange={setSearchTerm}
+              size="sm"
+              icon={<FiSearch size={16} />}
+              clearable
+              className="owner-roles-search-input"
+              aria-label="Buscar roles por nombre, descripción o módulo"
+              placeholder="Buscar por nombre o descripción"
+            />
+          </div>
+          <span className="filter-toolbar-intro">Filtrar por:</span>
+          <div className="filter-toolbar-control owner-roles-filter-control">
+            <span className="filter-toolbar-control-label">Módulo</span>
+            <CustomCombobox
+              options={moduleFilterOptions}
+              value={selectedModule}
+              onChange={setSelectedModule}
+              placeholder="Todos los módulos"
+              ariaLabel="Filtrar roles por módulo"
+              filterable={moduleFilterOptions.length > 6}
+              size="sm"
+              className="owner-roles-filter-combobox"
+            />
+          </div>
+          {hasOwnerRoleFilters && (
+            <IconTextButton
+              variant=""
+              size="sm"
+              icon={<FiX size={14} />}
+              onClick={() => {
+                setSearchTerm('');
+                setSelectedModule('');
+              }}
+              className="owner-roles-clear-filters"
+            >
+              Limpiar filtros
+            </IconTextButton>
+          )}
+        </>
+      )}
+      <ButtonGroup className={isOwner ? 'owner-roles-toolbar-actions' : undefined}>
         <IconTextButton
           variant="success"
-          size="md"
+          size={isOwner ? 'sm' : 'md'}
           icon={<FiPlus size={13} />}
           onClick={openCreate}
-          disabled={!!saving}
+          disabled={!!saving || (isOwner && !selectedBusinessId)}
           loading={!!saving}
         >
           Nuevo rol
@@ -589,20 +644,36 @@ export default function RolesPage() {
   );
 
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const currentBusinessId = String(getBusinessId() || '');
+  const rolesReady = rolesBusinessId !== null &&
+    String(rolesBusinessId) === currentBusinessId;
+  const modulesReady = modulesBusinessId !== null &&
+    String(modulesBusinessId) === currentBusinessId;
+  const pageLoading = sessionLoading ||
+    loading ||
+    modulesLoading ||
+    (isOwner && !ownerBusinessesLoaded) ||
+    !rolesReady ||
+    !modulesReady;
 
-  if (loading) {
+  if (pageLoading) {
     return (
       <PageTemplate
         title="Roles y permisos"
-        subtitle="Define a qué módulos y funcionalidades puede acceder cada usuario"
+        subtitle={isOwner
+          ? activeBusiness
+            ? `Roles y permisos de ${activeBusiness.name}`
+            : 'Selecciona una empresa para administrar sus roles y permisos'
+          : 'Define a qué módulos y funcionalidades puede acceder cada usuario'}
         theme="business"
+        className="compact-page-template"
         loading={false}
         headerAction={refreshButton}
       >
         <TableSkeleton 
           rows={5}
           columns={3}
-          title="Roles del negocio"
+          title="Roles de la empresa"
           subtitle="Cargando roles..."
           columnWidths={['2fr', '3fr', '1.2fr']}
           toolbarWidth={140}
@@ -615,8 +686,13 @@ export default function RolesPage() {
   return (
     <PageTemplate
       title="Roles y permisos"
-      subtitle="Define a qué módulos y funcionalidades puede acceder cada usuario"
+      subtitle={isOwner
+        ? activeBusiness
+          ? `Roles y permisos de ${activeBusiness.name}`
+          : 'Selecciona una empresa para administrar sus roles y permisos'
+        : 'Define a qué módulos y funcionalidades puede acceder cada usuario'}
       theme="business"
+      className="compact-page-template"
       loading={loading}
       headerAction={refreshButton}
     >
@@ -627,13 +703,16 @@ export default function RolesPage() {
       )}
 
       <Table
+        className={isOwner ? 'owner-roles-table' : ''}
         data={filteredRoles}
         columns={columns}
         keyField="id"
-        title="Roles del negocio"
-        subtitle={`${filteredRoles.length} ${filteredRoles.length === 1 ? 'rol' : 'roles'} registrados`}
+        title={activeBusiness ? `Roles de ${activeBusiness.name}` : 'Roles de la empresa'}
+        subtitle={isOwner && !selectedBusinessId
+          ? 'Selecciona una empresa para ver sus roles'
+          : `${filteredRoles.length} ${filteredRoles.length === 1 ? 'rol' : 'roles'} registrados`}
         toolbar={toolbar}
-        searchable={true}
+        searchable={!isOwner}
         searchPlaceholder="Ej: Cajero/a..."
         searchFields={['name', 'description']}
         pagination={true}
@@ -642,6 +721,9 @@ export default function RolesPage() {
         onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
         loading={loading}
         emptyMessage={
+          isOwner && !selectedBusinessId
+            ? 'Selecciona una empresa para consultar sus roles'
+            :
           searchTerm || selectedModule
             ? 'No hay roles que coincidan con los filtros aplicados'
             : 'No hay roles registrados'
@@ -656,6 +738,7 @@ export default function RolesPage() {
         <RoleModal
           role={editingRole}
           modules={modules}
+          compact={isOwner}
           onClose={closeModal}
           onSave={handleSave}
           saving={saving}

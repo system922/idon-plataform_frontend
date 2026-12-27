@@ -13,10 +13,18 @@ import { FiSave, FiX, FiRefreshCw } from 'react-icons/fi';
 // ─── CONSTANTES ──────────────────────────────────────────────────────────
 const PRODUCT_TYPES = [
   { label: 'Comercial', value: 'COMMERCIAL' },
-  { label: 'Con receta', value: 'MANUFACTURED' },
+  { label: 'Compuesto', value: 'MANUFACTURED' },
 ];
 
-const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) => {
+const ProductModal = ({
+  isOpen,
+  product,
+  initialProduct,
+  onSave,
+  onClose,
+  isSaving = false,
+  canSave = true
+}) => {
   // ── Estado del formulario ──
   const [form, setForm] = useState({
     barcode: '',
@@ -26,7 +34,6 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
     product_type: 'COMMERCIAL',
     pvp: '',
     unit_cost: '',
-    stock: '0',
     min_stock: '0',
     tax_rate: 15,
     is_active: true,
@@ -80,10 +87,24 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
         product_type: product.product_type || 'COMMERCIAL',
         pvp: pvp > 0 ? pvp.toFixed(2) : '',
         unit_cost: toNumber(product.unit_cost).toFixed(2),
-        stock: toNumber(product.stock).toString(),
         min_stock: toNumber(product.min_stock).toString(),
         tax_rate: ivaRate,
         is_active: toBoolean(product.is_active, true),
+      });
+    } else if (initialProduct) {
+      const pvp = calculatePVP(initialProduct);
+      const ivaRate = toNumber(initialProduct.is_taxable) || 0;
+      setForm({
+        barcode: generateUniqueBarcode(),
+        name: `${toSafeString(initialProduct.name)} (Copia)`,
+        description: toSafeString(initialProduct.description),
+        category_id: initialProduct.category_id || '',
+        product_type: initialProduct.product_type || 'COMMERCIAL',
+        pvp: pvp > 0 ? pvp.toFixed(2) : '',
+        unit_cost: toNumber(initialProduct.unit_cost).toFixed(2),
+        min_stock: toNumber(initialProduct.min_stock).toString(),
+        tax_rate: ivaRate,
+        is_active: toBoolean(initialProduct.is_active, true),
       });
     } else {
       // Modo creación
@@ -95,14 +116,13 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
         product_type: 'COMMERCIAL',
         pvp: '',
         unit_cost: '',
-        stock: '0',
         min_stock: '0',
         tax_rate: 15,
         is_active: true,
       });
       setTimeout(() => barcodeRef.current?.focus(), 100);
     }
-  }, [isOpen, product]);
+  }, [isOpen, product, initialProduct]);
 
   const resetForm = () => {
     setForm({
@@ -113,7 +133,6 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
       product_type: 'COMMERCIAL',
       pvp: '',
       unit_cost: '',
-      stock: '0',
       min_stock: '0',
       tax_rate: 15,
       is_active: true,
@@ -175,7 +194,6 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
       selling_price: sellingPrice,
       price: pvpValue,
       unit_cost: toNumber(form.unit_cost),
-      stock: toNumber(form.stock),
       min_stock: toNumber(form.min_stock),
       tax_rate: taxRateValue,
       is_taxable: taxRateValue,
@@ -226,9 +244,9 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
         onClick={handleSubmit}
         type="submit"
         loading={isSaving}
-        disabled={isSaving}
+        disabled={isSaving || !canSave}
       >
-        {product ? 'Modificar' : 'Guardar'}
+        {product ? 'Modificar' : initialProduct ? 'Crear copia' : 'Guardar'}
       </IconTextButton>
     </ButtonGroup>
   );
@@ -239,192 +257,193 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
       closeOnOverlayClick={false}
       isOpen={isOpen}
       onClose={onClose}
-      title={product ? 'Editar Producto' : 'Nuevo Producto'}
-      size="m"
+      title={product ? 'Editar Producto' : initialProduct ? 'Duplicar Producto' : 'Nuevo Producto'}
+      size="md"
+      className="inventory-product-modal"
       footer={footer}
     >
       <form onSubmit={handleSubmit} className="product-modal-form">
         <div className="form-grid">
-          {/* ── Código de Barras ── */}
-          <div className="full-width">
-            <label className="field-label">
-              Código de Barras <span className="required">*</span>
-            </label>
-            <div className="barcode-field-wrap">
+          <div className="modal-grid-2">
+            <div>
+              <label className="field-label">
+                Código de Barras <span className="required">*</span>
+              </label>
+              <div className="barcode-field-wrap">
+                <Input
+                  ref={barcodeRef}
+                  value={form.barcode}
+                  onChange={handleBarcodeChange}
+                  placeholder="EAN-13 (13 dígitos)"
+                  size="sm"
+                  error={errors.barcode}
+                  maxLength={13}
+                  className="barcode-input"
+                  containerClassName="flex-1"
+                  disabled={isSaving}
+                />
+                <IconTextButton
+                  variant="success"
+                  size="sm"
+                  icon={<FiRefreshCw size={14} />}
+                  onClick={handleGenerateBarcode}
+                  title="Generar código de barras"
+                  className="btn-generate-barcode"
+                  disabled={isSaving}
+                >
+                  Generar
+                </IconTextButton>
+              </div>
+              {!form.barcode && <small className="hint">EAN-13 · 13 dígitos</small>}
+            </div>
+            <div>
+              <label className="field-label">
+                Nombre <span className="required">*</span>
+              </label>
               <Input
-                ref={barcodeRef}
-                value={form.barcode}
-                onChange={handleBarcodeChange}
-                placeholder="EAN-13 (13 dígitos)"
-                size="md"
-                error={errors.barcode}
-                maxLength={13}
-                className="barcode-input"
-                containerClassName="flex-1"
+                value={form.name}
+                onChange={(val) => handleChange('name', val)}
+                placeholder="Ej: Producto A"
+                size="sm"
+                error={errors.name}
                 disabled={isSaving}
               />
-              <IconTextButton
-                variant="success"
-                size="md"
-                icon={<FiRefreshCw size={14} />}
-                onClick={handleGenerateBarcode}
-                title="Generar código de barras"
-                className="btn-generate-barcode"
+            </div>
+          </div>
+
+          <div className="modal-grid-2">
+            <div>
+              <label className="field-label">Descripción</label>
+              <Input
+                type="textarea"
+                value={form.description}
+                onChange={(val) => handleChange('description', val)}
+                placeholder="Descripción adicional del producto"
+                rows={2}
+                size="sm"
+                className="product-description-input"
                 disabled={isSaving}
-              >
-                Generar
-              </IconTextButton>
+              />
             </div>
-            {!form.barcode && <small className="hint">EAN-13 · 13 dígitos</small>}
-          </div>
-
-          {/* ── Nombre + Categoría ── */}
-          <div className="full-width">
-            <div className="modal-grid-2">
-              <div>
-                <label className="field-label">
-                  Nombre <span className="required">*</span>
-                </label>
-                <Input
-                  value={form.name}
-                  onChange={(val) => handleChange('name', val)}
-                  placeholder="Ej: Producto A"
-                  size="md"
-                  error={errors.name}
-                  disabled={isSaving}
-                />
-              </div>
-              <div>
-                <label className="field-label">
-                  Categoría <span className="required">*</span>
-                </label>
-                <CustomCombobox
-                  options={categoryOptions}
-                  value={String(form.category_id)}
-                  onChange={(val) => handleChange('category_id', val)}
-                  placeholder={loadingCategories ? 'Cargando...' : 'Seleccionar categoría'}
-                  filterable
-                  disabled={loadingCategories || isSaving}
-                  forceDropup={false}
-                />
-                {errors.category_id && <span className="error-text">{errors.category_id}</span>}
-              </div>
+            <div>
+              <label className="field-label">
+                Categoría <span className="required">*</span>
+              </label>
+              <CustomCombobox forceDropup={false}
+                options={categoryOptions}
+                value={String(form.category_id)}
+                onChange={(val) => handleChange('category_id', val)}
+                placeholder={loadingCategories ? 'Cargando...' : 'Seleccionar categoría'}
+                filterable
+                size="sm"
+                disabled={loadingCategories || isSaving}
+              />
+              {errors.category_id && <span className="error-text">{errors.category_id}</span>}
             </div>
           </div>
 
-          {/* ── Descripción + Tipo de Producto ── */}
-          <div className="full-width">
-            <div className="modal-grid-2">
-              <div>
-                <label className="field-label">Descripción</label>
-                <Input
-                  type="textarea"
-                  value={form.description}
-                  onChange={(val) => handleChange('description', val)}
-                  placeholder="Descripción adicional del producto"
-                  rows={2}
-                  size="md"
-                  disabled={isSaving}
-                />
-              </div>
-              <div>
-                <label className="field-label">
-                  Tipo de Producto <span className="required">*</span>
-                </label>
-                <CustomCombobox
-                  options={PRODUCT_TYPES.map(t => ({ 
-                    label: t.label, 
-                    value: t.value 
-                  }))}
-                  value={form.product_type}
-                  onChange={(val) => handleChange('product_type', val)}
-                  placeholder="Seleccionar tipo"
-                  filterable={false}
-                  disabled={isSaving}
-                  forceDropup={false}
-                />
-                {errors.product_type && <span className="error-text">{errors.product_type}</span>}
-              </div>
+          <div className="product-modal-grid-3">
+            <div>
+              <label className="field-label">
+                Tipo de Producto <span className="required">*</span>
+              </label>
+              <CustomCombobox forceDropup={false}
+                options={PRODUCT_TYPES.map(t => ({
+                  label: t.label,
+                  value: t.value
+                }))}
+                value={form.product_type}
+                onChange={(val) => handleChange('product_type', val)}
+                placeholder="Seleccionar tipo"
+                filterable={false}
+                size="sm"
+                disabled={isSaving}
+              />
+              {errors.product_type && <span className="error-text">{errors.product_type}</span>}
             </div>
-          </div>
-
-          {/* ── PVP · Costo · Stock · Stock Mínimo ── */}
-          <div className="full-width">
-            <div className="modal-grid-4">
-              <div>
-                <label className="field-label">
-                  P.V.P <span className="required">*</span>
-                </label>
-                <div className="currency-input">
-                  <span className="currency-symbol">$</span>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={form.pvp}
-                    onChange={(val) => handleChange('pvp', val)}
-                    placeholder="0.00"
-                    error={errors.pvp}
-                    className="currency-field"
-                    disabled={isSaving}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="field-label">Costo</label>
-                <div className="currency-input">
-                  <span className="currency-symbol">$</span>
-                  <Input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    value={form.unit_cost}
-                    onChange={(val) => handleChange('unit_cost', val)}
-                    placeholder="0.00"
-                    className="currency-field"
-                    disabled={isSaving}
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="field-label">Stock</label>
+            <div>
+              <label className="field-label">
+                P.V.P <span className="required">*</span>
+              </label>
+              <div className="currency-input">
+                <span className="currency-symbol">$</span>
                 <Input
                   type="number"
-                  step="1"
+                  step="0.01"
                   min="0"
-                  value={form.stock}
-                  onChange={(val) => handleChange('stock', val)}
-                  placeholder="0"
+                  value={form.pvp}
+                  onChange={(val) => handleChange('pvp', val)}
+                  placeholder="0.00"
+                  size="sm"
+                  error={errors.pvp}
+                  className="currency-field"
                   disabled={isSaving}
                 />
               </div>
-              <div>
-                <label className="field-label">Stock Mínimo</label>
+            </div>
+            <div>
+              <label className="field-label">Costo</label>
+              <div className="currency-input">
+                <span className="currency-symbol">$</span>
                 <Input
                   type="number"
-                  step="1"
+                  step="0.01"
                   min="0"
-                  value={form.min_stock}
-                  onChange={(val) => handleChange('min_stock', val)}
-                  placeholder="0"
+                  value={form.unit_cost}
+                  onChange={(val) => handleChange('unit_cost', val)}
+                  placeholder="0.00"
+                  size="sm"
+                  className="currency-field"
                   disabled={isSaving}
                 />
               </div>
             </div>
           </div>
 
-          {/* ── Tasa IVA ── */}
-          <div className="full-width">
-            <label className="field-label">Tasa IVA</label>
-            <CustomCombobox
-              options={taxOptions}
-              value={String(form.tax_rate)}
-              onChange={(val) => handleChange('tax_rate', Number(val))}
-              placeholder="Seleccionar tasa"
-              filterable={false}
-              forceDropup={false}
-              disabled={isSaving}
-            />
+          <div className="modal-grid-4">
+            <div>
+              <label className="field-label">Stock total</label>
+              <Input
+                type="number"
+                value={product ? toNumber(product.stock) : 0}
+                size="sm"
+                readOnly
+              />
+            </div>
+            <div>
+              <label className="field-label">Stock Mínimo</label>
+              <Input
+                type="number"
+                step="1"
+                min="0"
+                value={form.min_stock}
+                onChange={(val) => handleChange('min_stock', val)}
+                placeholder="0"
+                size="sm"
+                disabled={isSaving}
+              />
+            </div>
+            <div>
+              <label className="field-label">Tasa IVA</label>
+              <CustomCombobox forceDropup={false}
+                options={taxOptions}
+                value={String(form.tax_rate)}
+                onChange={(val) => handleChange('tax_rate', Number(val))}
+                placeholder="Seleccionar tasa"
+                filterable={false}
+                size="sm"
+                disabled={isSaving}
+              />
+            </div>
+            <label className="product-active-field">
+              <input
+                type="checkbox"
+                checked={form.is_active}
+                onChange={(e) => handleChange('is_active', e.target.checked)}
+                disabled={isSaving}
+              />
+              <span className="field-label">Producto activo</span>
+            </label>
           </div>
 
           {/* ── Desglose de precios ── */}
@@ -452,19 +471,6 @@ const ProductModal = ({ isOpen, product, onSave, onClose, isSaving = false }) =>
               </div>
             </div>
           )}
-
-          {/* ── Activo ── */}
-          <div className="full-width checkbox-group">
-            <label>
-              <input
-                type="checkbox"
-                checked={form.is_active}
-                onChange={(e) => handleChange('is_active', e.target.checked)}
-                disabled={isSaving}
-              />
-              <span>{form.is_active ? 'Activo' : 'Inactivo'}</span>
-            </label>
-          </div>
         </div>
 
         {errors.submit && (

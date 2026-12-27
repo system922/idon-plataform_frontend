@@ -603,7 +603,7 @@ export const PacienteModal = ({
               <div className="odonto-form-group">
                 <label>Género</label>
                 {/* CustomCombobox para Género */}
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={[
                     { label: 'Masculino', value: 'Masculino' },
                     { label: 'Femenino', value: 'Femenino' },
@@ -613,7 +613,6 @@ export const PacienteModal = ({
                   onChange={(val) => setForm({ ...form, gender: val })}
                   placeholder="Seleccionar género"
                   filterable={false}
-                  forceDropup={false}
                   className={searchSuccess ? 'field-found' : ''}
                 />
               </div>
@@ -640,7 +639,7 @@ export const PacienteModal = ({
               <div className="odonto-form-group">
                 <label>T. Sangre</label>
                 {/* CustomCombobox para Tipo de Sangre */}
-                <CustomCombobox style={{ maxWidth: '125px' }}
+                <CustomCombobox forceDropup={false} style={{ maxWidth: '125px' }}
                   options={[
                     { label: '', value: '' },
                     { label: 'A+ ', value: 'A+' },
@@ -656,7 +655,6 @@ export const PacienteModal = ({
                   onChange={(val) => setForm({ ...form, blood_type: val })}
                   placeholder=""
                   filterable={false}
-                  forceDropup={false}
                 />
               </div>
               <div className="odonto-form-group">

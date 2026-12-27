@@ -126,7 +126,7 @@ export default function AddItemModal({
         <div className="add-item-row add-item-row--first">
           <div className="add-item-field add-item-field--category">
             <label>Categoría</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={categoriasFiltradas.map(cat => ({
                 value: cat.name,
                 label: cat.name
@@ -136,13 +136,12 @@ export default function AddItemModal({
               placeholder="Categoría"
               filterable
               size="sm"
-              forceDropup={false} 
             />
           </div>
 
           <div className="add-item-field add-item-field--product">
             <label>Producto</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={productosFiltrados.map(p => ({
                 value: String(p.id),
                 label: p.name
@@ -209,7 +208,7 @@ export default function AddItemModal({
         <div className="add-item-row add-item-row--second">
           <div className="add-item-field add-item-field--extras">
             <label>Extras</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={extrasProductos.map(ex => ({
                 value: String(ex.id),
                 label: `${ex.name} - $${ex.displayPrice.toFixed(2)}`
@@ -220,7 +219,6 @@ export default function AddItemModal({
               filterable
               size="sm"
               className="combobox-wide combobox-sm"
-              forceDropup={false} 
             />
           </div>
 

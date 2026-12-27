@@ -5,13 +5,22 @@ import { FiArrowLeft } from 'react-icons/fi';
 export default function PrivacyPolicy() {
   const navigate = useNavigate();
 
+  const handleBack = () => {
+    if (window.history.state?.idx > 0) {
+      navigate(-1);
+      return;
+    }
+
+    navigate('/login');
+  };
+
   return (
     <div className="legal-page">
       <header className="legal-header">
         <button 
           className="legal-back" 
           type="button" 
-          onClick={() => navigate(-1)}
+          onClick={handleBack}
           title="Volver atrás"
         >
           <FiArrowLeft /> Volver
@@ -26,7 +35,7 @@ export default function PrivacyPolicy() {
           <section className="legal-section">
             <h2>1. Introducción</h2>
             <p>
-              IDON ("nosotros", "nuestro", "la Empresa") se compromete a proteger tu privacidad. Esta Política de Privacidad explica cómo recopilamos, utilizamos, divulgamos y protegemos tu información cuando utilizas nuestro sistema de gestión de negocios.
+              IDON ("nosotros", "nuestro", "la Empresa") se compromete a proteger tu privacidad. Esta Política de Privacidad explica cómo recopilamos, utilizamos, divulgamos y protegemos tu información cuando utilizas nuestro sistema de gestión empresarial.
             </p>
             <p>
               Por favor, lee esta política cuidadosamente. Si no estás de acuerdo con nuestras prácticas, por favor no utilices nuestros servicios.
@@ -39,7 +48,7 @@ export default function PrivacyPolicy() {
             <h3>2.1 Información Proporcionada Directamente</h3>
             <ul>
               <li><strong>Información de Cuenta:</strong> nombre, correo electrónico, número de teléfono, dirección</li>
-              <li><strong>Información de Negocio:</strong> nombre del negocio, tipo de industria, datos financieros asociados</li>
+              <li><strong>Información de Empresa:</strong> nombre de la empresa, tipo de industria, datos financieros asociados</li>
               <li><strong>Información de Pago:</strong> datos de tarjeta de crédito (procesados por terceros seguros)</li>
               <li><strong>Información de Comunicación:</strong> mensajes de soporte, comentarios, retroalimentación</li>
             </ul>

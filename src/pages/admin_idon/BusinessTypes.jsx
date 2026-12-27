@@ -8,9 +8,10 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
   FiBriefcase, FiPlus, FiEdit2, FiTrash2, FiCheck,
-  FiRefreshCw, FiAlertCircle,
+  FiRefreshCw, FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function BusinessTypes() {
   const { showConfirm } = useConfirm();
@@ -49,8 +50,8 @@ export default function BusinessTypes() {
 
   const handleDelete = async (id, name) => {
     if (!await showConfirm({
-      title: 'Eliminar tipo de negocio',
-      message: `¿Eliminar el tipo "${name}"? Los negocios asociados quedarán sin tipo. Esta acción no se puede deshacer.`,
+      title: 'Eliminar tipo de empresa',
+      message: `¿Eliminar el tipo "${name}"? Los empresas asociados quedarán sin tipo. Esta acción no se puede deshacer.`,
       confirmText: 'Eliminar',
       cancelText: 'Cancelar',
       danger: true,
@@ -58,7 +59,7 @@ export default function BusinessTypes() {
     try {
       await adminApi.delete(`/admin/business-types/${id}`);
       await load();
-      await alert.success('Tipo de negocio eliminado correctamente', 'Tipo de Negocio Eliminado');
+      await alert.success('Tipo de empresa eliminado correctamente', 'Tipo de Empresa Eliminado');
     } catch (e) {
       console.error('❌ Error deleting business type:', e);
       alert.error('Error: ' + e.message);
@@ -67,9 +68,9 @@ export default function BusinessTypes() {
 
   const filteredTypes = useMemo(() => {
     let result = types;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(t =>
         t.name?.toLowerCase().includes(term) ||
         t.code?.toLowerCase().includes(term) ||
@@ -160,28 +161,46 @@ export default function BusinessTypes() {
   ];
 
   const toolbar = (
-    <div className="features-toolbar">
-      <div className="features-filters">
+    <div className="compact-page-toolbar reports-products-style-toolbar admin-business-types-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar tipos de empresa</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por nombre, código o descripción"
+          placeholder="Buscar nombre, código o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
         <CustomCombobox
+          forceDropup={false}
           options={statusOptions}
           value={filterStatus}
           onChange={setFilterStatus}
-          placeholder="Filtrar por estado"
+          placeholder="Todos los estados"
+          ariaLabel="Estado del tipo de empresa"
           filterable={false}
           size="sm"
-          className="features-filter"
+          className="compact-page-filter"
         />
-        <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="md"
-            icon={<FiPlus size={13} />}
-            onClick={() => setModal('new')}
-          >
-            Nuevo tipo
-          </IconTextButton>
-        </ButtonGroup>
       </div>
+      <ButtonGroup>
+        <IconTextButton
+          variant="success"
+          size="sm"
+          icon={<FiPlus size={13} />}
+          onClick={() => setModal('new')}
+        >
+          Nuevo tipo
+        </IconTextButton>
+      </ButtonGroup>
     </div>
   );
 
@@ -199,8 +218,8 @@ export default function BusinessTypes() {
 
   return (
     <PageTemplate
-      title="Tipos de negocio"
-      subtitle="Gestiona las categorías de negocio disponibles en la plataforma"
+      title="Tipos de empresa"
+      subtitle="Gestiona las categorías de empresa disponibles en la plataforma"
       theme="admin"
       loading={loading}
       error={error}
@@ -231,25 +250,24 @@ export default function BusinessTypes() {
         data={filteredTypes}
         columns={columns}
         keyField="id"
-        title="Tipos de Negocio"
+        className="compact-page-table admin-business-types-table"
+        title="Tipos de Empresa"
         subtitle={`${filteredTypes.length} ${filteredTypes.length === 1 ? 'tipo' : 'tipos'} encontrados`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por nombre, código o descripción..."
-        searchFields={['name', 'code', 'description']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filterStatus !== 'todos'
-            ? 'No hay tipos de negocio que coincidan con los filtros aplicados'
-            : 'No hay tipos de negocio registrados'
+          searchTerm.trim() || filterStatus !== 'todos'
+            ? 'No hay tipos de empresa que coincidan con los filtros aplicados'
+            : 'No hay tipos de empresa registrados'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {modal && (
@@ -285,10 +303,12 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
     try {
       if (item) {
         await adminApi.put(`/admin/business-types/${item.id}`, form);
-        await alert.success('Tipo de negocio actualizado correctamente', 'Tipo de Negocio Actualizado');
+        setSaving(false);
+        await alert.success('Tipo de empresa actualizado correctamente', 'Tipo de Empresa Actualizado');
       } else {
         await adminApi.post('/admin/business-types', form);
-        await alert.success('Tipo de negocio creado correctamente', 'Tipo de Negocio Creado');
+        setSaving(false);
+        await alert.success('Tipo de empresa creado correctamente', 'Tipo de Empresa Creado');
       }
       onSaved();
       onClose();
@@ -335,7 +355,7 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
       closeOnOverlayClick={false}
       isOpen={true}
       onClose={onClose}
-      title={item ? 'Editar Tipo de Negocio' : 'Nuevo Tipo de Negocio'}
+      title={item ? 'Editar Tipo de Empresa' : 'Nuevo Tipo de Empresa'}
       size="md"
       className="business-types-modal"
       footer={footer}
@@ -350,7 +370,7 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
                 value={form.name}
                 onChange={(value) => setForm(f => ({ ...f, name: value }))}
                 placeholder="Ej: Restaurante, Retail..."
-                size="md"
+                size="sm"
                 autoFocus
                 required
               />
@@ -362,7 +382,7 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
                 value={form.code}
                 onChange={(value) => setForm(f => ({ ...f, code: value }))}
                 placeholder="restaurant, retail..."
-                size="md"
+                size="sm"
                 disabled={!!item}
                 required
               />
@@ -375,9 +395,9 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
               type="textarea"
               value={form.description}
               onChange={(value) => setForm(f => ({ ...f, description: value }))}
-              placeholder="Descripción breve del tipo de negocio"
-              size="md"
-              rows={3}
+              placeholder="Descripción breve del tipo de empresa"
+              size="sm"
+              rows={2}
             />
           </div>
 
@@ -387,7 +407,7 @@ function BusinessTypeModal({ item, onClose, onSaved }) {
               checked={form.is_active}
               onChange={e => setForm(f => ({ ...f, is_active: e.target.checked }))}
             />
-            Tipo de negocio activo (visible en el registro)
+            Tipo de empresa activo (visible en el registro)
           </label>
         </div>
       </form>

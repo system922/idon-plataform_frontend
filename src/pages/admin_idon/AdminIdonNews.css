@@ -2,20 +2,49 @@
 
 .admin-news-toolbar {
   display: flex;
-  gap: 12px;
+  justify-content: flex-start;
+  align-items: flex-end;
   flex-wrap: wrap;
-  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
 }
 
-.admin-news-filter {
-  min-width: 200px;
+.admin-news-search-control {
+  flex: 1 1 250px;
+  min-width: 180px;
+}
+
+.admin-news-filter-control {
+  flex: 0 1 160px;
+  min-width: 135px;
+}
+
+.admin-news-toolbar .filter-toolbar-control > .compact-page-search,
+.admin-news-toolbar .filter-toolbar-control > .compact-page-filter {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-news-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.admin-news-toolbar-count {
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 .news-type-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 3px 8px;
   border-radius: var(--radius-standard);
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   border: 1px solid;
   text-transform: uppercase;
@@ -25,7 +54,7 @@
 .news-title-cell {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
 }
 
 .news-icon {
@@ -41,7 +70,7 @@
 }
 
 .news-title-cell strong {
-  font-size: 14px;
+  font-size: 12px;
   color: var(--text-primary);
 }
 
@@ -58,9 +87,9 @@
 }
 
 .news-content-preview {
-  font-size: 13px;
+  font-size: 11px;
   color: var(--text-muted);
-  max-width: 250px;
+  max-width: 190px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -68,7 +97,7 @@
 }
 
 .news-status-btn {
-  padding: 3px 14px;
+  padding: 3px 9px;
   border-radius: var(--radius-standard);
   font-size: 11px;
   font-weight: 600;
@@ -98,18 +127,18 @@
 }
 
 .news-date {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--text-muted);
   white-space: nowrap;
 }
 
 .news-priority {
   display: inline-block;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text-primary);
   background: var(--bg-tertiary);
-  padding: 2px 12px;
+  padding: 2px 8px;
   border-radius: var(--radius-standard);
 }
 
@@ -117,15 +146,34 @@
    MODAL
    ══════════════════════════════════════════════════════════ */
 
-.admin-news-modal .modal-content {
-  max-width: 760px;
+.admin-news-modal {
+  box-sizing: border-box;
+  max-width: 760px !important;
+  width: min(94vw, 760px) !important;
+  max-height: 86vh !important;
+}
+
+.admin-news-modal > .modal-header {
+  padding: 10px 16px !important;
+}
+
+.admin-news-modal > .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.admin-news-modal > div:nth-child(2) {
+  padding: 12px 16px !important;
+}
+
+.admin-news-modal > .modal-footer {
+  padding: 8px 16px !important;
 }
 
 .admin-news-form {
   display: flex;
   flex-direction: column;
-  gap: 16px;
-  padding: 4px 0;
+  gap: 9px;
+  padding: 0;
 }
 
 .admin-news-form-group-full {
@@ -135,11 +183,11 @@
 .admin-news-form-group {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 3px;
 }
 
 .admin-news-form-group label {
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 600;
   color: var(--text-secondary);
   text-transform: uppercase;
@@ -148,25 +196,26 @@
 
 .admin-news-form-row {
   display: grid;
-  grid-template-columns: 1fr 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .admin-news-form-row-4 {
-  grid-template-columns: 1fr 1fr 1fr 0.8fr;
-  gap: 16px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .admin-news-textarea {
-  padding: 10px 14px;
+  box-sizing: border-box;
+  padding: 7px 9px;
   border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
   font-family: var(--font-family);
-  font-size: 14px;
+  font-size: 12px;
   color: var(--text-primary);
   background: var(--bg-input);
   transition: var(--transition);
-  min-height: 80px;
+  min-height: 68px;
   resize: vertical;
   width: 100%;
   line-height: 1.6;
@@ -180,14 +229,14 @@
 
 .admin-news-form-group-checkbox {
   justify-content: center;
-  padding-top: 20px;
+  padding-top: 15px;
 }
 
 .admin-news-form-group-checkbox label {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-size: 13px;
+  gap: 7px;
+  font-size: 11px;
   font-weight: 500;
   color: var(--text-primary);
   text-transform: none;
@@ -196,8 +245,8 @@
 }
 
 .admin-news-form-group-checkbox input[type="checkbox"] {
-  width: 18px;
-  height: 18px;
+  width: 15px;
+  height: 15px;
   accent-color: var(--primary);
   cursor: pointer;
   flex-shrink: 0;
@@ -248,8 +297,24 @@
     align-items: stretch;
   }
   
-  .admin-news-filter {
-    min-width: 100%;
+  .admin-news-search-control,
+  .admin-news-filter-control {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .admin-news-toolbar-actions {
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .admin-news-modal {
+    width: 94vw !important;
+    max-height: 90vh !important;
+  }
+
+  .admin-news-modal > div:nth-child(2) {
+    padding: 10px 12px !important;
   }
   
   .admin-news-form-group-checkbox {
@@ -262,8 +327,8 @@
 
 /* ─── IMAGEN EN TABLA ─── */
 .news-image-thumb {
-  width: 50px;
-  height: 50px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--radius-standard);
   overflow: hidden;
   background: var(--bg-tertiary);
@@ -285,13 +350,13 @@
 .admin-news-image-section {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
 }
 
 .admin-news-image-preview {
   position: relative;
-  width: 120px;
-  height: 120px;
+  width: 84px;
+  height: 84px;
   border-radius: var(--radius-standard);
   overflow: hidden;
   border: 2px solid var(--border-light);
@@ -309,8 +374,8 @@
   position: absolute;
   top: 6px;
   right: 6px;
-  width: 28px;
-  height: 28px;
+  width: 24px;
+  height: 24px;
   border: none;
   border-radius: 50%;
   background: rgba(239, 68, 68, 0.85);
@@ -333,10 +398,10 @@
   justify-content: center;
   border: 2px dashed var(--border-color);
   border-radius: var(--radius-standard);
-  padding: 20px;
+  padding: 12px;
   transition: var(--transition);
   cursor: pointer;
-  min-height: 80px;
+  min-height: 60px;
 }
 
 .admin-news-image-upload:hover {
@@ -352,10 +417,10 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   cursor: pointer;
   color: var(--text-muted);
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .admin-news-image-label svg {
@@ -375,6 +440,6 @@
 }
 
 .admin-news-image-hint-warning {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--warning);
 }

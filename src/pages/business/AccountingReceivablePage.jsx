@@ -3,24 +3,29 @@ import { useNavigate } from "react-router-dom";
 import { useSession } from '../../context/SessionContext'; 
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
-import ExcelJS from 'exceljs';
 import {
   FiDollarSign, FiEdit2, FiTrash2, FiRefreshCw,
-  FiAlertCircle, FiDownload, FiCheckCircle, FiClock,
+  FiAlertCircle, FiCheckCircle, FiClock,
   FiAlertTriangle
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
-import ReportPdfButton from '../../components/ReportPdfButton';
+import ReportPdfButton from '../../components/ReportPdfGenerator';
+import ReportExcelButton from '../../components/ReportExcelGenerator';
 import Table from '../../components/General/Table';
+import BranchFilter from '../../components/General/BranchFilter';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import SearchInput from '../../components/General/SearchInput';
 import { fetchWithAuth } from '../../config/api'; 
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import { getMetodoPagoLabel } from '../../utils/helpers';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helper para formatear fechas ────────────────────────────────────────────
+const toNumber = (val) => Number(val) || 0;
+
 const formatDate = (dateValue) => {
   if (!dateValue) return '-';
   const dateOnly = typeof dateValue === 'string' && dateValue.match(/^(\d{4})-(\d{2})-(\d{2})$/);
@@ -41,6 +46,60 @@ const normalizeDate = (dateValue) => {
   if (isNaN(date.getTime())) return '';
   return date.toISOString().split('T')[0];
 };
+
+const formatReceivableDueDate = dateValue => {
+  const date = normalizeDate(dateValue);
+  return date ? `${date.slice(8, 10)}/${date.slice(5, 7)}/${date.slice(0, 4)}` : '-';
+};
+
+const SPANISH_MONTHS = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+const fmtCurrency = value => `$${toNumber(value).toFixed(2)}`;
+
+function getDateRangeFromPeriod(period, customStart, customEnd) {
+  if (period === 'custom') {
+    return { from: customStart || null, to: customEnd || null };
+  }
+  if (period === 'all') return { from: null, to: null };
+
+  const today = new Date();
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const to = new Date(from);
+
+  if (period === 'week') {
+    const daysSinceMonday = (from.getDay() + 6) % 7;
+    from.setDate(from.getDate() - daysSinceMonday);
+    to.setTime(from.getTime());
+    to.setDate(from.getDate() + 6);
+  } else if (period === 'month') {
+    from.setDate(1);
+    to.setMonth(to.getMonth() + 1, 0);
+  } else if (period === 'quarter') {
+    from.setMonth(Math.floor(from.getMonth() / 3) * 3, 1);
+    to.setMonth(from.getMonth() + 3, 0);
+  } else if (period === 'year') {
+    from.setMonth(0, 1);
+    to.setMonth(11, 31);
+  }
+
+  const toISODate = date => [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+
+  return { from: toISODate(from), to: toISODate(to) };
+}
+
+function getReceivableStatusLabel(status) {
+  if (status === 'paid') return 'Pagado';
+  if (status === 'overdue') return 'Vencido';
+  if (status === 'partial') return 'Pago parcial';
+  return 'Pendiente';
+}
 
 function DateRangePicker({ startDate, endDate, onApply, onClose }) {
   const [localStart, setLocalStart] = useState(startDate || '');
@@ -78,7 +137,6 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 // ─── Helper para convertir a número seguro ───────────────────────────────────
-const toNumber = (val) => Number(val) || 0;
 const formatPaymentMethod = (method) => {
   const normalizedMethod = String(method || '').trim().toLowerCase();
   return normalizedMethod === 'legacy' ? 'Pago histórico' : getMetodoPagoLabel(normalizedMethod);
@@ -238,7 +296,7 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant={viewOnly ? 'primary' : 'secondary'}
+            variant=""
             size="md"
             onClick={onClose}
             disabled={saving}
@@ -355,39 +413,36 @@ function ReceivableEditModal({ receivable, customers, onClose, onSave, saving, v
 
 // ─── Página principal ─────────────────────────────────────────────────────────
 export default function AccountingReceivablePage() {
-  const { user } = useSession();
+  const { user, branches = [], selectedBusiness, activeCashSession } = useSession();
   const navigate = useNavigate();
   const { accessiblePages, isLoading: navigationLoading } = useBusinessNavigation();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   const canUsePosSales = accessiblePages.some(page => page.moduleCode === 'pos' && page.code === 'pos.sales');
   const canUsePosGeneral = accessiblePages.some(page => page.moduleCode === 'pos' && page.code === 'pos.general');
+  const canUsePosRetail = accessiblePages.some(page => page.moduleCode === 'pos' && page.code === 'pos.retail');
+  const canUsePosWater = accessiblePages.some(
+    page => page.moduleCode === 'activos_retornables' && page.code === 'activos_retornables.rutas'
+  );
 
   // ─── Obtener businessId de forma robusta (igual que en RolesPage) ──────────
-  const getBusinessId = useCallback(() => {
-    try {
-      const fromSession = sessionStorage.getItem('business_id');
-      if (fromSession) {
-        return fromSession;
-      }
-      if (user?.businessId) {
-        return user.businessId;
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  }, [user]);
+  const getBusinessId = useCallback(
+    () => selectedBusiness?.id || user?.businessId || null,
+    [selectedBusiness?.id, user?.businessId]
+  );
 
   const businessId = getBusinessId();
 
   const [receivables, setReceivables] = useState([]);
+  const [receivableSummary, setReceivableSummary] = useState(null);
+  const [receivableTotalCount, setReceivableTotalCount] = useState(0);
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
+  const [branchFilter, setBranchFilter] = useState('all');
   const [dateRange, setDateRange] = useState('all');
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [customStartDate, setCustomStartDate] = useState('');
@@ -396,7 +451,6 @@ export default function AccountingReceivablePage() {
   const [editingReceivable, setEditingReceivable] = useState(null);
   const [receivableModalViewOnly, setReceivableModalViewOnly] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [exporting, setExporting] = useState(false);
   const [pendingReceivablePayment, setPendingReceivablePayment] = useState(null);
 
   // ─── Cargar cuentas por cobrar ──────────────────────────────────────────
@@ -406,23 +460,30 @@ export default function AccountingReceivablePage() {
     try {
       if (!businessId) {
         setReceivables([]);
+        setReceivableSummary(null);
+        setReceivableTotalCount(0);
         return;
       }
 
-      const response = await fetchWithAuth(`/accounting-receivable/receivables?businessId=${businessId}`);
+      const params = new URLSearchParams({ branch_id: branchFilter });
+      const response = await fetchWithAuth(`/accounting-receivable/receivables?${params.toString()}`);
       const data = await response.json();
       const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
+      setReceivableSummary(data?.summary || null);
+      setReceivableTotalCount(Number(data?.pagination?.total) || rows.length);
       setReceivables(rows.map(row => ({
         ...row,
         status: row.receivable_status || row.status,
       })));
     } catch (err) {
       setReceivables([]);
+      setReceivableSummary(null);
+      setReceivableTotalCount(0);
       setError(err.message || 'Error al cargar cuentas por cobrar');
     } finally {
       setLoading(false);
     }
-  }, [businessId]);
+  }, [businessId, branchFilter]);
 
   // ─── Cargar clientes ──────────────────────────────────────────────────────
   const loadCustomers = useCallback(async () => {
@@ -432,7 +493,7 @@ export default function AccountingReceivablePage() {
         return;
       }
 
-      const response = await fetchWithAuth(`/customers?businessId=${businessId}`);
+      const response = await fetchWithAuth('/customers');
       const data = await response.json();
       const rows = Array.isArray(data?.data) ? data.data : (Array.isArray(data) ? data : []);
       setCustomers(rows);
@@ -453,7 +514,7 @@ export default function AccountingReceivablePage() {
 
   // ─── Opciones de fecha y estado ──────────────────────────────────────────
   const dateOptions = useMemo(() => ([
-    { value: 'all', label: 'Todas' },
+    { value: 'all', label: 'Todas las fechas' },
     { value: 'day', label: 'Hoy' },
     { value: 'week', label: 'Esta semana' },
     { value: 'month', label: 'Este mes' },
@@ -470,16 +531,41 @@ export default function AccountingReceivablePage() {
     { value: 'overdue', label: 'Vencido' }
   ]), []);
 
-  const handleDateRangeChange = useCallback((value) => {
-    setDateRange(value);
-    if (value !== 'custom') {
-      setShowCustomDate(false);
-      setCustomStartDate('');
-      setCustomEndDate('');
+  const resolvedRange = useMemo(
+    () => getDateRangeFromPeriod(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate]
+  );
+
+  const periodSpanish = useMemo(() => {
+    const { from, to } = resolvedRange;
+    if (!from || !to) return '';
+
+    const [fromYear, fromMonth] = from.split('-');
+    const [toYear, toMonth] = to.split('-');
+    const formatDateSpanish = value => {
+      const [year, month, day] = value.split('-');
+      return `${day}/${month}/${year}`;
+    };
+
+    if (fromYear === toYear && fromMonth === toMonth) {
+      const monthName = SPANISH_MONTHS[Number(fromMonth) - 1];
+      if (monthName) {
+        return `${monthName.toLocaleLowerCase('es-EC')} ${fromYear} al ${formatDateSpanish(to)}`;
+      }
     }
+
+    return `${formatDateSpanish(from)} al ${formatDateSpanish(to)}`;
+  }, [resolvedRange]);
+
+  const handleDateRangeChange = useCallback((value) => {
     if (value === 'custom') {
       setShowCustomDate(true);
+      return;
     }
+    setDateRange(value);
+    setShowCustomDate(false);
+    setCustomStartDate('');
+    setCustomEndDate('');
   }, []);
 
   const handleApplyCustomDate = useCallback((start, end) => {
@@ -492,10 +578,12 @@ export default function AccountingReceivablePage() {
   const handleClearFilters = useCallback(() => {
     setSearch('');
     setStatusFilter('all');
+    setBranchFilter('all');
     setDateRange('all');
     setCustomStartDate('');
     setCustomEndDate('');
     setShowCustomDate(false);
+    setBranchFilter('all');
   }, []);
 
   // ─── Filtrado de cuentas ──────────────────────────────────────────────────
@@ -584,192 +672,139 @@ export default function AccountingReceivablePage() {
     };
   }, [filteredReceivables]);
 
-  // ─── Exportar a Excel ──────────────────────────────────────────────────────
-  const handleExportXLSX = useCallback(async () => {
-    setExporting(true);
-    setError('');
-    try {
-      const wb = new ExcelJS.Workbook();
-      wb.creator = 'IDON Plataforma';
-      wb.created = new Date();
+  const sortedReceivables = useMemo(() => filteredReceivables
+    .map(receivable => ({
+      ...receivable,
+      customer_name: receivable.customer_name || 'Sin cliente',
+      description: receivable.description || '—',
+      order_number: receivable.order_number || receivable.invoice_number || '—',
+      due_date: receivable.due_date,
+      status: getReceivableStatusLabel(receivable.status),
+      total_amount: toNumber(receivable.total_amount ?? receivable.amount ?? receivable.monto_total),
+      pending_balance: toNumber(
+        receivable.pending_balance
+          ?? receivable.saldo_pendiente
+          ?? receivable.balance
+          ?? (receivable.status === 'paid' ? 0 : receivable.amount)
+      ),
+    }))
+    .sort((a, b) => (
+      normalizeDate(a.due_date).localeCompare(normalizeDate(b.due_date))
+      || a.customer_name.localeCompare(b.customer_name, 'es')
+    )), [filteredReceivables]);
 
-      const applyStyle = (cell, style) => {
-        cell.style = { ...cell.style, ...style };
+  const totals = useMemo(() => {
+    const hasCompleteApiSummary = ['total_paid', 'total_pending', 'total_overdue']
+      .every(key => receivableSummary?.[key] !== undefined && receivableSummary?.[key] !== null);
+    const canUseApiSummary = hasCompleteApiSummary
+      && receivableTotalCount === receivables.length
+      && !search.trim()
+      && statusFilter === 'all'
+      && dateRange === 'all'
+      && !customStartDate
+      && !customEndDate;
+
+    if (canUseApiSummary) {
+      const pending = toNumber(receivableSummary.total_pending)
+        + toNumber(receivableSummary.total_overdue);
+      const overdue = toNumber(receivableSummary.total_overdue);
+      const paid = toNumber(receivableSummary.total_paid);
+      return {
+        total: toNumber(receivableSummary.total_receivable ?? receivableSummary.total_amount)
+          || paid + pending,
+        paid,
+        pending,
+        overdue,
       };
-
-      const styleHeader = (cell, text) => {
-        cell.value = text;
-        applyStyle(cell, {
-          font: { bold: true, color: { argb: 'FFFFFF' }, size: 14 },
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: '1E40AF' } },
-          alignment: { vertical: 'middle', horizontal: 'center' },
-          border: {
-            top: { style: 'thin', color: { argb: '1E40AF' } },
-            bottom: { style: 'thin', color: { argb: '1E40AF' } },
-            left: { style: 'thin', color: { argb: '1E40AF' } },
-            right: { style: 'thin', color: { argb: '1E40AF' } },
-          },
-        });
-      };
-
-      const styleSection = (cell, text) => {
-        cell.value = text;
-        applyStyle(cell, {
-          font: { bold: true, color: { argb: 'FFFFFF' }, size: 11 },
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: '3B82F6' } },
-          alignment: { vertical: 'middle', horizontal: 'left' },
-        });
-      };
-
-      const styleColHeader = (cell, text) => {
-        cell.value = text;
-        applyStyle(cell, {
-          font: { bold: true, color: { argb: 'FFFFFF' } },
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: '2563EB' } },
-          alignment: { horizontal: 'center', vertical: 'middle' },
-          border: {
-            top: { style: 'thin', color: { argb: '3B82F6' } },
-            bottom: { style: 'thin', color: { argb: '3B82F6' } },
-            left: { style: 'thin', color: { argb: '3B82F6' } },
-            right: { style: 'thin', color: { argb: '3B82F6' } },
-          },
-        });
-      };
-
-      const styleData = (cell, value, align = 'left', alt = false, numFmt = null) => {
-        cell.value = value;
-        const style = {
-          alignment: { horizontal: align, vertical: 'middle' },
-          border: {
-            top: { style: 'thin', color: { argb: 'D1D5DB' } },
-            bottom: { style: 'thin', color: { argb: 'D1D5DB' } },
-            left: { style: 'thin', color: { argb: 'D1D5DB' } },
-            right: { style: 'thin', color: { argb: 'D1D5DB' } },
-          },
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: alt ? 'F8FAFC' : 'FFFFFF' } },
-        };
-        if (numFmt) style.numFmt = numFmt;
-        applyStyle(cell, style);
-      };
-
-      const styleTotals = (cell, value, align = 'left', numFmt = null) => {
-        cell.value = value;
-        const style = {
-          font: { bold: true },
-          alignment: { horizontal: align, vertical: 'middle' },
-          fill: { type: 'pattern', pattern: 'solid', fgColor: { argb: 'DBEAFE' } },
-          border: {
-            top: { style: 'thin', color: { argb: '3B82F6' } },
-            bottom: { style: 'thin', color: { argb: '3B82F6' } },
-            left: { style: 'thin', color: { argb: '3B82F6' } },
-            right: { style: 'thin', color: { argb: '3B82F6' } },
-          },
-        };
-        if (numFmt) style.numFmt = numFmt;
-        applyStyle(cell, style);
-      };
-
-      const ws = wb.addWorksheet('Cuentas por Cobrar', {
-        views: [{ showGridLines: false }],
-        pageSetup: { paperSize: 9, orientation: 'landscape' }
-      });
-
-      ws.columns = [
-        { key: 'cliente', width: 30 },
-        { key: 'descripcion', width: 35 },
-        { key: 'orden', width: 15 },
-        { key: 'vencimiento', width: 15 },
-        { key: 'estado', width: 15 },
-        { key: 'monto', width: 15 },
-        { key: 'saldo', width: 15 },
-      ];
-
-      ws.mergeCells('A1:G1');
-      styleHeader(ws.getCell('A1'), 'CUENTAS POR COBRAR');
-      ws.getRow(1).height = 28;
-      ws.getRow(2).height = 6;
-      ws.mergeCells('A3:G3');
-      styleSection(ws.getCell('A3'), '  LISTADO DE CUENTAS ACTIVAS');
-      ws.getRow(3).height = 18;
-
-      const headers = ['Cliente', 'Descripción', 'N° Orden', 'Vencimiento', 'Estado', 'Monto Total', 'Saldo Pendiente'];
-      headers.forEach((h, i) => styleColHeader(ws.getCell(4, i + 1), h));
-      ws.getRow(4).height = 16;
-
-      let sumMonto = 0;
-      let sumSaldo = 0;
-      filteredReceivables.forEach((r, idx) => {
-        const alt = idx % 2 === 1;
-        const monto = toNumber(r.amount);
-        const saldo = toNumber(r.balance !== undefined ? r.balance : r.amount);
-        sumMonto += monto;
-        sumSaldo += saldo;
-        const rowNum = 5 + idx;
-        ws.getRow(rowNum).height = 15;
-        styleData(ws.getCell(rowNum, 1), r.customer_name || 'Sin cliente', 'left', alt);
-        styleData(ws.getCell(rowNum, 2), r.description || '-', 'left', alt);
-        styleData(ws.getCell(rowNum, 3), r.order_number || '-', 'center', alt);
-        styleData(ws.getCell(rowNum, 4), formatDate(r.due_date), 'center', alt);
-        const estado = r.status === 'paid' ? 'Pagado' : (r.status === 'overdue' ? 'Vencido' : (r.status === 'partial' ? 'Pago parcial' : 'Pendiente'));
-        styleData(ws.getCell(rowNum, 5), estado, 'center', alt);
-        styleData(ws.getCell(rowNum, 6), monto, 'right', alt, '"$"#,##0.00');
-        styleData(ws.getCell(rowNum, 7), saldo, 'right', alt, '"$"#,##0.00');
-      });
-
-      const lastRow = 5 + filteredReceivables.length;
-      ws.getRow(lastRow).height = 18;
-      styleTotals(ws.getCell(lastRow, 1), 'TOTALES', 'left');
-      [2, 3, 4, 5].forEach(c => styleTotals(ws.getCell(lastRow, c), ''));
-      styleTotals(ws.getCell(lastRow, 6), sumMonto, 'right', '"$"#,##0.00');
-      styleTotals(ws.getCell(lastRow, 7), sumSaldo, 'right', '"$"#,##0.00');
-
-      const buffer = await wb.xlsx.writeBuffer();
-      const blob = new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `cuentas_por_cobrar_${new Date().toISOString().slice(0, 10)}.xlsx`;
-      a.click();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setError('Error al exportar a Excel');
-    } finally {
-      setExporting(false);
     }
-  }, [filteredReceivables]);
 
-  // ─── Configuración para PDF ──────────────────────────────────────────────
-  const pdfConfig = useMemo(() => {
-    if (!filteredReceivables.length) return null;
+    const total = sortedReceivables.reduce((sum, row) => sum + row.total_amount, 0);
+    const pending = sortedReceivables.reduce((sum, row) => sum + row.pending_balance, 0);
+    const overdue = sortedReceivables
+      .filter(row => row.status.toLowerCase().includes('vencid'))
+      .reduce((sum, row) => sum + row.pending_balance, 0);
+    return { total, paid: total - pending, pending, overdue };
+  }, [
+    customEndDate,
+    customStartDate,
+    dateRange,
+    receivableSummary,
+    receivableTotalCount,
+    receivables.length,
+    search,
+    sortedReceivables,
+    statusFilter,
+  ]);
+
+  const receivableColumns = useMemo(() => [
+    { label: 'Cliente', key: 'customer_name', align: 'left', width: 28 },
+    { label: 'Descripción', key: 'description', align: 'left', width: 24 },
+    { label: 'N° Orden', key: 'order_number', align: 'left', width: 14 },
+    { label: 'Vencimiento', key: 'due_date', align: 'center', width: 14, formatter: formatReceivableDueDate },
+    { label: 'Estado', key: 'status', align: 'center', width: 12 },
+    { label: 'Monto Total', key: 'total_amount', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+    { label: 'Saldo Pendiente', key: 'pending_balance', align: 'right', width: 14, numFmt: '"$"#,##0.00', total: true },
+  ], []);
+
+  const getFilename = useCallback(
+    () => `cuentas_por_cobrar_${new Date().toISOString().slice(0, 10)}`,
+    []
+  );
+
+  const excelConfig = useMemo(() => {
+    const period = periodSpanish
+      ? `Período: ${periodSpanish}`
+      : `Generado: ${new Date().toLocaleString('es-EC')}`;
+    const signatures = [
+      { name: user?.firstName || user?.nombre || 'Usuario', role: 'Responsable del Reporte', date: new Date().toISOString() },
+      { name: 'Gerencia', role: 'Aprobación', date: new Date().toISOString() },
+    ];
+
     return {
-      title: 'Cuentas por Cobrar',
+      title: 'CUENTAS POR COBRAR',
+      subtitle: 'Resumen ejecutivo y listado de cuentas por cobrar',
+      period,
+      filename: getFilename(),
+      confidential: true,
+      sheetName: 'Cuentas por Cobrar',
       kpis: [
-        { label: 'Total por cobrar', value: stats.total_receivable, formatter: (v) => `$${toNumber(v).toFixed(2)}` },
-        { label: 'Pagado', value: stats.total_paid, formatter: (v) => `$${toNumber(v).toFixed(2)}` },
-        { label: 'Pendiente', value: stats.total_pending, formatter: (v) => `$${toNumber(v).toFixed(2)}` },
-        { label: 'Vencido', value: stats.total_overdue, formatter: (v) => `$${toNumber(v).toFixed(2)}` }
+        { label: 'Total por cobrar', value: totals.total, formatter: fmtCurrency, bold: true },
+        { label: 'Pagado', value: totals.paid, formatter: fmtCurrency },
+        { label: 'Pendiente', value: totals.pending, formatter: fmtCurrency, bold: true },
+        { label: 'Vencido', value: totals.overdue, formatter: fmtCurrency, bold: true },
       ],
+      columns: receivableColumns,
       sections: [{
-        title: 'Listado de Cuentas por Cobrar',
-        columns: [
-          { label: 'Cliente', key: 'cliente', width: 30 },
-          { label: 'Descripción', key: 'descripcion', width: 35 },
-          { label: 'N° Orden', key: 'orden', width: 15 },
-          { label: 'Vencimiento', key: 'vencimiento', width: 15, formatter: (v) => formatDate(v) },
-          { label: 'Monto Total', key: 'monto', width: 15, formatter: (v) => `$${toNumber(v).toFixed(2)}` },
-          { label: 'Saldo Pendiente', key: 'saldo', width: 15, formatter: (v) => `$${toNumber(v).toFixed(2)}` }
-        ],
-        rows: filteredReceivables.map(r => ({
-          cliente: r.customer_name || 'Sin cliente',
-          descripcion: r.description || '-',
-          orden: r.order_number || '-',
-          vencimiento: r.due_date,
-          monto: toNumber(r.amount),
-          saldo: toNumber(r.balance !== undefined ? r.balance : r.amount)
-        }))
-      }]
+        title: 'LISTADO DE CUENTAS POR COBRAR',
+        columns: receivableColumns,
+        rows: sortedReceivables,
+        showTotals: true,
+      }],
+      observations: [
+        `Reporte generado para el período ${periodSpanish || 'todas las fechas'}.`,
+        `Total de cuentas: ${sortedReceivables.length}.`,
+        'Las cifras están expresadas en dólares americanos (USD).',
+      ],
+      signatures,
     };
-  }, [filteredReceivables, stats]);
+  }, [getFilename, periodSpanish, receivableColumns, sortedReceivables, totals, user]);
+
+  const pdfConfig = useMemo(() => ({
+    ...excelConfig,
+    landscape: false,
+    sections: excelConfig.sections.map(section => ({
+      ...section,
+      columns: section.columns.map(column => ({
+        label: column.label,
+        key: column.key,
+        align: column.align,
+        formatter: column.formatter
+          || (column.numFmt?.includes('"$"') ? fmtCurrency : undefined),
+        total: column.total,
+      })),
+    })),
+    chartRefs: [],
+  }), [excelConfig]);
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
   const handleRefresh = useCallback(async () => {
@@ -791,6 +826,7 @@ export default function AccountingReceivablePage() {
       setShowEditModal(false);
       setEditingReceivable(null);
       loadReceivables();
+      setSaving(false);
       await alert.success('Cuenta por cobrar actualizada correctamente');
     } catch (e) {
       setError(e.message);
@@ -881,6 +917,7 @@ export default function AccountingReceivablePage() {
       
       loadReceivables();
       
+      setSaving(false);
       await alert.success(
         `Cuenta por cobrar eliminada: ${descriptionText}`,
         'Cuenta Eliminada'
@@ -915,10 +952,12 @@ export default function AccountingReceivablePage() {
         customerEmail: email,
         customerPhone: telefono,
         customerAddress: direccion,
-        fromReceivable: true
+        fromReceivable: true,
+        centralPostingMode: activeCashSession ? 'journey_close' : 'immediate',
+        cashSessionId: activeCashSession?.session_id || activeCashSession?.id || null,
       } 
     });
-  }, [navigate]);
+  }, [activeCashSession, navigate]);
 
   const handleNavigateToPayment = useCallback((receivable) => {
     if (navigationLoading) {
@@ -926,16 +965,21 @@ export default function AccountingReceivablePage() {
       return;
     }
 
-    if (canUsePosSales && canUsePosGeneral) {
+    const availablePoses = [
+      canUsePosGeneral && '/app/pos/pos.general',
+      canUsePosRetail && '/app/pos/pos.retail',
+      canUsePosSales && '/app/pos/pos.sales',
+      canUsePosWater && '/app/pos/pos.water_pos'
+    ].filter(Boolean);
+
+    if (availablePoses.length > 1) {
       setPendingReceivablePayment(receivable);
-    } else if (canUsePosGeneral) {
-      navigateToPos(receivable, '/app/pos/pos.general');
-    } else if (canUsePosSales) {
-      navigateToPos(receivable, '/app/pos/pos.sales');
+    } else if (availablePoses.length === 1) {
+      navigateToPos(receivable, availablePoses[0]);
     } else {
-      alert.error('No tiene acceso a POS General ni a POS Ventas para cobrar esta cuenta.');
+      alert.error('No tiene acceso a POS Retail, POS General, POS Ventas ni POS de Rutas para cobrar esta cuenta.');
     }
-  }, [alert, canUsePosGeneral, canUsePosSales, navigationLoading, navigateToPos]);
+  }, [alert, canUsePosGeneral, canUsePosRetail, canUsePosSales, canUsePosWater, navigationLoading, navigateToPos]);
 
   const choosePaymentPos = useCallback((path) => {
     if (!pendingReceivablePayment) return;
@@ -985,11 +1029,6 @@ export default function AccountingReceivablePage() {
           {item.customer_phone && <small>{item.customer_phone}</small>}
         </div>
       )
-    },
-    {
-      accessor: 'description',
-      label: 'Descripción',
-      render: (item) => <span>{item.description}</span>
     },
     {
       accessor: 'order_number',
@@ -1078,45 +1117,103 @@ export default function AccountingReceivablePage() {
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (
-    <div className="products-toolbar-right">
-      <div className="products-filter-actions">
-        <CustomCombobox
+    <div
+      className={`compact-page-toolbar accounting-toolbar accounting-toolbar-v5 accounting-toolbar-receivable${branches.length > 1 ? ' accounting-toolbar-has-branch' : ''}`}
+      style={{
+        display: 'flex',
+        flexDirection: 'row',
+        flexWrap: 'nowrap',
+        gridTemplate: 'none',
+        alignItems: 'flex-end',
+        justifyContent: 'flex-start',
+        gap: '8px',
+        width: '100%',
+      }}
+    >
+      <div
+        className="compact-page-search-control filter-toolbar-control accounting-toolbar-search"
+        style={{ flex: '0 1 590px', width: '590px', maxWidth: '590px', minWidth: '180px' }}
+      >
+        <span className="filter-toolbar-control-label">Buscar cuentas por cobrar</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar por cliente, descripción o factura..."
+          size="sm"
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span
+        className="filter-toolbar-intro accounting-toolbar-intro"
+        style={{ flex: '0 0 auto', alignSelf: 'flex-end', marginBottom: '7px' }}
+      >
+        Filtrar por:
+      </span>
+      {branches.length > 1 && (
+        <div
+          className="filter-toolbar-control accounting-toolbar-control accounting-toolbar-branch"
+          style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
+        >
+          <span className="filter-toolbar-control-label">Sucursal</span>
+          <BranchFilter
+            value={branchFilter}
+            onChange={setBranchFilter}
+            className="combobox-compact compact-page-filter"
+          />
+        </div>
+      )}
+      <label
+        className="compact-page-period filter-toolbar-control accounting-toolbar-control accounting-toolbar-period"
+        style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
+      >
+        <span>Período</span>
+        <CustomCombobox forceDropup={false}
           options={dateOptions}
           value={dateRange}
           onChange={handleDateRangeChange}
           placeholder="Todas las fechas"
           filterable={false}
-          forceDropup={false}
-          className="combobox-compact"
+          size="sm"
+          className="combobox-compact compact-page-filter"
         />
-        <CustomCombobox
+      </label>
+      <div
+        className="filter-toolbar-control accounting-toolbar-control accounting-toolbar-status"
+        style={{ display: 'flex', flex: '0 1 150px', width: 'auto', minWidth: '140px' }}
+      >
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox forceDropup={false}
           options={statusOptions}
           value={statusFilter}
           onChange={setStatusFilter}
           placeholder="Todos los estados"
           filterable={false}
-          forceDropup={false}
-          className="combobox-compact"
+          size="sm"
+          className="combobox-compact compact-page-filter"
         />
-        <button onClick={handleClearFilters} className="report-btn-cancel-sm">
-          <FiRefreshCw size={14} /> Limpiar
-        </button>
       </div>
-      <ButtonGroup>
-        <IconTextButton
-          variant="success"
-          size="md"
-          icon={<FiDownload size={14} />}
-          onClick={handleExportXLSX}
-          disabled={exporting || !filteredReceivables.length}
-          loading={exporting}
-        >
-          Excel
-        </IconTextButton>
-        <ReportPdfButton customConfig={pdfConfig} />
-      </ButtonGroup>
+      <div
+        className="accounting-toolbar-actions"
+        style={{ display: 'flex', flex: '0 0 auto', alignItems: 'flex-end', gap: '8px', marginLeft: 'auto', width: 'auto' }}
+      >
+        {(search || statusFilter !== 'all' || branchFilter !== 'all' || dateRange !== 'all' || customStartDate || customEndDate) && (
+          <IconTextButton variant="" size="sm" icon={<FiRefreshCw size={14} />} onClick={handleClearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <ButtonGroup>
+          <ReportExcelButton config={excelConfig} />
+          <ReportPdfButton
+            customConfig={pdfConfig}
+            dateRange={{ from: resolvedRange.from, to: resolvedRange.to }}
+            groupBy={null}
+          />
+        </ButtonGroup>
+      </div>
     </div>
-  ), [search, statusFilter, filteredReceivables, exporting, pdfConfig, handleExportXLSX, dateRange, dateOptions, statusOptions, handleClearFilters, handleDateRangeChange]);
+  ), [search, statusFilter, branchFilter, excelConfig, pdfConfig, resolvedRange, dateRange, customStartDate, customEndDate, dateOptions, statusOptions, handleClearFilters, handleDateRangeChange, branches]);
 
   // ─── Botón de refrescar ──────────────────────────────────────────────────
   const refreshButton = useMemo(() => (
@@ -1157,6 +1254,7 @@ export default function AccountingReceivablePage() {
       theme="business"
       loading={loading}
       loadingContent={<ReportLoadingSkeleton variant="table" />}
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       {error && (
@@ -1185,31 +1283,34 @@ export default function AccountingReceivablePage() {
       </section>
 
       {/* Tabla */}
-      <Table
-        data={filteredReceivables}
-        columns={columns}
-        keyField="id"
-        title="Cuentas por Cobrar"
-        subtitle={`${filteredReceivables.length} ${filteredReceivables.length === 1 ? 'cuenta' : 'cuentas'}`}
-        toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por cliente, descripción o factura..."
-        pagination={true}
-        itemsPerPage={itemsPerPage}
-        itemsPerPageOptions={[10, 15]}
-        onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
-        loading={loading}
-        emptyMessage={
-          search || statusFilter !== 'all' || dateRange !== 'all' || customStartDate || customEndDate
-            ? 'No hay cuentas que coincidan con los filtros aplicados'
-            : 'No hay cuentas por cobrar registradas'
-        }
-        striped={true}
-        hoverable={true}
-        bordered={false}
-        compact={false}
-        footer={tableFooter}
-      />
+      <div className="report-table-container">
+        <Table
+          data={filteredReceivables}
+          columns={columns}
+          keyField="id"
+          title="Cuentas por Cobrar"
+          subtitle={`${filteredReceivables.length} ${filteredReceivables.length === 1 ? 'cuenta' : 'cuentas'}`}
+          toolbar={toolbar}
+          searchable={false}
+          className="accounting-receivable-table"
+          searchPlaceholder="Buscar por cliente, descripción o factura..."
+          pagination={true}
+          itemsPerPage={itemsPerPage}
+          itemsPerPageOptions={[10, 15]}
+          onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
+          loading={loading}
+          emptyMessage={
+            search || statusFilter !== 'all' || branchFilter !== 'all' || dateRange !== 'all' || customStartDate || customEndDate
+              ? 'No hay cuentas que coincidan con los filtros aplicados'
+              : 'No hay cuentas por cobrar registradas'
+          }
+          striped={true}
+          hoverable={true}
+          bordered={false}
+          compact={true}
+          footer={tableFooter}
+        />
+      </div>
 
       {/* Modales */}
       {showEditModal && (
@@ -1261,9 +1362,19 @@ export default function AccountingReceivablePage() {
                   POS General
                 </IconTextButton>
               )}
+              {canUsePosRetail && (
+                <IconTextButton variant="primary" size="md" onClick={() => choosePaymentPos('/app/pos/pos.retail')}>
+                  POS Retail
+                </IconTextButton>
+              )}
               {canUsePosSales && (
                 <IconTextButton variant="primary" size="md" onClick={() => choosePaymentPos('/app/pos/pos.sales')}>
                   POS Ventas
+                </IconTextButton>
+              )}
+              {canUsePosWater && (
+                <IconTextButton variant="primary" size="md" onClick={() => choosePaymentPos('/app/pos/pos.water_pos')}>
+                  POS Water
                 </IconTextButton>
               )}
             </ButtonGroup>

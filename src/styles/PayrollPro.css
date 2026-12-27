@@ -249,70 +249,11 @@
 }
 
 /* ============================================================================
-   TARJETAS DE ESTADÍSTICAS
+   RESUMEN DE NÓMINA
    ============================================================================ */
 
-.pay-stats {
-  display: flex;
-  gap: var(--space-4);
+.payroll-summary-kpis {
   margin-bottom: var(--space-6);
-  flex-wrap: wrap;
-}
-
-.pay-card {
-  flex: 1;
-  min-width: 160px;
-  background: var(--bg-card);
-  color: var(--text-primary);
-  font-weight: var(--font-weight-bold);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  padding: var(--space-4) var(--space-5);
-  display: flex;
-  align-items: center;
-  gap: var(--space-4);
-  transition: var(--transition);
-}
-
-.pay-card:hover {
-  transform: translateY(-2px);
-  border-color: var(--border-hover);
-  background: var(--bg-hover);
-}
-
-.pay-card .pay-icon {
-  color: var(--primary);
-  opacity: 0.8;
-  width: 28px;
-  height: 28px;
-  flex-shrink: 0;
-}
-
-.pay-card.extra .pay-icon {
-  color: var(--warning);
-}
-
-.pay-card .pay-content {
-  flex: 1;
-}
-
-.pay-card .pay-amount {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-bold);
-  color: var(--text-primary);
-  display: block;
-  line-height: 1.2;
-}
-
-.pay-card .pay-label {
-  color: var(--text-muted);
-  font-size: var(--font-size-xs);
-  margin-top: var(--space-1);
-  margin-bottom: 0;
-}
-
-.pay-card.extra .pay-amount {
-  color: var(--warning);
 }
 
 /* ============================================================================
@@ -801,14 +742,6 @@
 }
 
 @media (max-width: 900px) {
-  .pay-stats {
-    flex-direction: column;
-  }
-  
-  .pay-card {
-    min-width: auto;
-  }
-  
   .pay-filters {
     flex-direction: column;
     align-items: stretch;
@@ -903,14 +836,6 @@
     font-size: var(--font-size-xs);
   }
   
-  .pay-card {
-    padding: var(--space-3);
-  }
-  
-  .pay-card .pay-amount {
-    font-size: var(--font-size-lg);
-  }
-  
   .pay-btn-small {
     padding: var(--space-1) var(--space-2);
     font-size: var(--font-size-xs);
@@ -974,7 +899,7 @@
   .pay-toolbar-custom,
   .pay-filters,
   .employee-selection-section,
-  .pay-stats,
+  .payroll-summary-kpis,
   .pay-legend,
   .pay-modal-backdrop {
     display: none !important;

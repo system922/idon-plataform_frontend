@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
-import { useSession } from '../../context/SessionContext';
 import { 
   FiRefreshCw, FiPlus, FiAlertCircle, FiEdit2, FiTrash2, 
   FiCopy, FiPackage, FiGrid, FiList,
   FiPercent, FiDollarSign, FiShoppingBag, FiUsers, FiAward,
-  FiTag, FiClock, FiCalendar, FiRepeat
+  FiTag, FiClock, FiCalendar, FiRepeat, FiSearch
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Table from '../../components/General/Table';
+import Input from '../../components/General/Input';
 import DiscountModal from '../../components/General/DiscountModal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import { 
@@ -21,10 +21,30 @@ import {
   scheduleLabel
 } from '../../components/General/DiscountHelpers';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
+const getQuantityPromotionSummary = item => {
+  const buyQuantity = Number(item.min_quantity) || 1;
+  const freeQuantity = Number(item.free_quantity) || 1;
+  if (item.applies_to === 'category' && !item.reward_product_id) {
+    return `2do producto con ${Number(item.value) || 0}% de descuento`;
+  }
+  if (!item.reward_product_id) {
+    return `Compra ${buyQuantity}, lleva ${freeQuantity} · falta configurar el producto de regalo`;
+  }
+  return `Compra ${buyQuantity}, recibe ${freeQuantity} gratis${item.reward_product_name ? ` · ${item.reward_product_name}` : ''}`;
+};
+
+const getValueLabel = (item, comboData = null) => {
+  if (comboData) return formatMoney(Number(comboData.price) || 0);
+  if (item.type === 'percentage') return `${Number(item.value) || 0}%`;
+  if (item.type === 'fixed' || item.type === 'coupon') return formatMoney(Number(item.value) || 0);
+  if (item.type === 'buy_x_get_y') return getQuantityPromotionSummary(item);
+  if (item.type === 'bulk') return `${Number(item.value) || 0}% por volumen`;
+  return String(item.value ?? '—');
+};
 
 export default function PosDiscounts() {
-  const { user } = useSession();
   const { showConfirm } = useConfirm();
   const [discounts, setDiscounts] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -34,6 +54,7 @@ export default function PosDiscounts() {
   const [editingDiscount, setEditingDiscount] = useState(null);
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState('all');
+  const [typeFilter, setTypeFilter] = useState('all');
   const [viewMode, setViewMode] = useState('table');
 
   const load = async () => {
@@ -82,7 +103,10 @@ export default function PosDiscounts() {
         method: 'DELETE',
       });
 
-      if (!res.ok) throw new Error('Error al eliminar');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Error al eliminar');
+      }
 
       await load();
       
@@ -130,8 +154,11 @@ export default function PosDiscounts() {
         min_amount: discount.min_amount,
         max_discount: discount.max_discount,
         min_quantity: discount.min_quantity || 1,
+        free_quantity: discount.free_quantity || null,
+        reward_product_id: discount.reward_product_id || null,
         code: discount.code,
         usage_limit: discount.usage_limit,
+        per_user_limit: discount.per_user_limit,
         days_of_week: discount.days_of_week,
         start_time: discount.start_time,
         end_time: discount.end_time,
@@ -148,7 +175,10 @@ export default function PosDiscounts() {
         body: JSON.stringify(duplicateData),
       });
 
-      if (!res.ok) throw new Error('Error al duplicar');
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Error al duplicar');
+      }
 
       await load();
     } catch (e) {
@@ -170,15 +200,17 @@ export default function PosDiscounts() {
   };
 
   const filteredDiscounts = discounts.filter(d => {
-    const searchMatch = search === '' || 
-      d.name.toLowerCase().includes(search.toLowerCase()) ||
-      (d.description && d.description.toLowerCase().includes(search.toLowerCase()));
-    
-    if (!searchMatch) return false;
-    
-    if (filter === 'active') return isDiscountActive(d);
-    if (filter === 'inactive') return !isDiscountActive(d);
-    return true;
+    const searchTerm = search.trim().toLowerCase();
+    const searchMatch = !searchTerm ||
+      String(d.name || '').toLowerCase().includes(searchTerm) ||
+      String(d.description || '').toLowerCase().includes(searchTerm) ||
+      String(d.product_name || '').toLowerCase().includes(searchTerm) ||
+      String(d.reward_product_name || '').toLowerCase().includes(searchTerm) ||
+      String(d.category_name || '').toLowerCase().includes(searchTerm);
+    const active = isDiscountActive(d);
+    const statusMatch = filter === 'all' || (filter === 'active' ? active : !active);
+    const typeMatch = typeFilter === 'all' || d.type === typeFilter;
+    return searchMatch && statusMatch && typeMatch;
   });
 
   const stats = {
@@ -192,6 +224,15 @@ export default function PosDiscounts() {
     { label: `Todos (${stats.total})`, value: 'all' },
     { label: `Activos (${stats.active})`, value: 'active' },
     { label: `Inactivos (${stats.inactive})`, value: 'inactive' },
+  ];
+
+  const typeFilterOptions = [
+    { label: 'Todos los tipos', value: 'all' },
+    { label: 'Porcentaje', value: 'percentage' },
+    { label: 'Monto fijo', value: 'fixed' },
+    { label: 'Compra X, lleva Y', value: 'buy_x_get_y' },
+    { label: 'Volumen / Mayoreo', value: 'bulk' },
+    { label: 'Cupón', value: 'coupon' }
   ];
 
   const getTypeColor = (item) => {
@@ -261,11 +302,7 @@ export default function PosDiscounts() {
       render: (item) => {
         const comboData = parseComboCard(item);
         const color = getTypeColor(item);
-        if (comboData) return <strong className="discount-value" style={{ color }}>${comboData.price?.toFixed(2)}</strong>;
-        if (item.type === 'percentage') return <strong className="discount-value" style={{ color }}>{item.value}%</strong>;
-        if (item.type === 'fixed') return <strong className="discount-value" style={{ color }}>${parseFloat(item.value).toFixed(2)}</strong>;
-        if (item.type === 'coupon') return <strong className="discount-value" style={{ color }}>${parseFloat(item.value).toFixed(2)}</strong>;
-        return <strong className="discount-value" style={{ color }}>{item.value}</strong>;
+        return <strong className="discount-value" style={{ color }}>{getValueLabel(item, comboData)}</strong>;
       }
     },
     {
@@ -351,18 +388,51 @@ export default function PosDiscounts() {
 
   // ─── TOOLBAR CON COMBOBOX ──────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <div className="discounts-toolbar-filters">
-        <CustomCombobox
-          options={filterOptions}
-          value={filter}
-          onChange={setFilter}
-          placeholder="Filtrar por estado..."
-          size="md"
-          filterable={true}
-          className="discount-filter-combobox"
-          forceDropup={false}
-        />
+    <div className="users-toolbar discounts-page-toolbar">
+      <div className="discounts-filter-toolbar">
+        <div className="discounts-filter-control filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Buscar promociones</span>
+          <Input
+            type="text"
+            value={search}
+            onChange={setSearch}
+            size="sm"
+            icon={<FiSearch size={16} />}
+            clearable
+            className="discounts-search-input"
+            aria-label="Buscar promociones"
+            placeholder="ej: desc. 50%"
+          />
+        </div>
+        <span className="filter-toolbar-intro">Filtrar por:</span>
+        <div className="discounts-filter-control filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Estado</span>
+          <CustomCombobox forceDropup={false}
+            options={filterOptions}
+            value={filter}
+            onChange={setFilter}
+            placeholder="Filtrar por estado..."
+            ariaLabel="Estado"
+            size="sm"
+            filterable={true}
+            className="discount-filter-combobox"
+          />
+        </div>
+
+        <div className="discounts-filter-control filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Tipo</span>
+          <CustomCombobox forceDropup={false}
+            options={typeFilterOptions}
+            value={typeFilter}
+            onChange={setTypeFilter}
+            placeholder="Filtrar por tipo..."
+            ariaLabel="Tipo"
+            size="sm"
+            filterable
+            className="discount-filter-combobox"
+          />
+        </div>
+
       </div>
 
       <div className="discounts-toolbar-view">
@@ -418,8 +488,7 @@ export default function PosDiscounts() {
         <div className="discounts-empty">
           <FiPackage size={48} />
           <p>
-            {search ? 'No hay resultados para esa búsqueda' 
-              : filter !== 'all' ? `No hay descuentos ${filter === 'active' ? 'activos' : 'inactivos'}`
+            {search || typeFilter !== 'all' || filter !== 'all' ? 'No hay promociones que coincidan con los filtros'
               : 'No hay descuentos registrados'}
           </p>
           <button
@@ -465,11 +534,9 @@ export default function PosDiscounts() {
               </div>
 
               <div className="discount-card-value" style={{ color }}>
-                {comboData ? `$${comboData.price?.toFixed(2)}` :
-                  item.type === 'percentage' ? `${item.value}%` :
-                  item.type === 'fixed' ? `$${parseFloat(item.value).toFixed(2)}` :
-                  item.type === 'coupon' ? `$${parseFloat(item.value).toFixed(2)}` :
-                  item.value}
+                {item.type === 'buy_x_get_y' && item.reward_product_id
+                  ? `Compra ${Number(item.min_quantity) || 1}, recibe ${Number(item.free_quantity) || 1} gratis`
+                  : getValueLabel(item, comboData)}
               </div>
 
               <div className="discount-card-details">
@@ -494,7 +561,13 @@ export default function PosDiscounts() {
                 {item.min_amount > 0 && (
                   <div className="discount-card-detail">
                     <FiDollarSign size={12} />
-                    <span>Mín. {formatMoney(item.min_amount)}</span>
+                    <span>Mín. {formatMoney(Number(item.min_amount) || 0)}</span>
+                  </div>
+                )}
+                {item.type === 'buy_x_get_y' && (
+                  <div className="discount-card-detail">
+                    <FiShoppingBag size={12} />
+                    <span>{getQuantityPromotionSummary(item)}</span>
                   </div>
                 )}
                 {item.usage_limit && (
@@ -551,6 +624,7 @@ export default function PosDiscounts() {
         title="Descuentos y promociones"
         subtitle="Gestiona descuentos automáticos y promociones especiales para tus productos"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -572,6 +646,7 @@ export default function PosDiscounts() {
         title="Descuentos y promociones"
         subtitle="Gestiona descuentos automáticos y promociones especiales para tus productos"
         loading={loading}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         {err && (
@@ -589,17 +664,14 @@ export default function PosDiscounts() {
               title="Lista de descuentos"
               subtitle={`${filteredDiscounts.length} ${filteredDiscounts.length === 1 ? 'descuento' : 'descuentos'} registrados`}
               toolbar={toolbar}
-              searchable={true}
-              searchPlaceholder="Buscar descuentos..."
-              searchFields={['name', 'description']}
+              searchable={false}
               pagination={true}
               itemsPerPage={itemsPerPage}
               itemsPerPageOptions={[10, 15]}
               onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
               loading={loading}
               emptyMessage={
-                search ? 'No hay resultados para esa búsqueda' 
-                  : filter !== 'all' ? `No hay descuentos ${filter === 'active' ? 'activos' : 'inactivos'}`
+                search || typeFilter !== 'all' || filter !== 'all' ? 'No hay promociones que coincidan con los filtros'
                   : 'No hay descuentos registrados'
               }
               striped={true}

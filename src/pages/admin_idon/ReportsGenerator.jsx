@@ -1,12 +1,17 @@
 // src/admin/pages/global/ReportsGenerator.jsx
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   FiFileText, FiFile, FiDownload, FiTrash2, FiRefreshCw,
   FiUsers, FiDollarSign, FiPackage, FiTrendingUp, FiPieChart, FiClock,
-  FiCheckCircle, FiAlertCircle
+  FiCheckCircle, FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
+import Table from '../../components/General/Table';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import { IconTextButton } from '../../components/General/Button';
 import { adminApi, api } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 import '../../styles/General/Pages/ReportsGenerator.css';
 
 export default function ReportsGenerator() {
@@ -17,6 +22,9 @@ export default function ReportsGenerator() {
   const [reports, setReports] = useState([]);
   const [generatedReport, setGeneratedReport] = useState(null);
   const [selectedType, setSelectedType] = useState('revenue');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterType, setFilterType] = useState('all');
+  const [filterStatus, setFilterStatus] = useState('all');
   const [reportConfig, setReportConfig] = useState({
     date_from: '',
     date_to: '',
@@ -28,7 +36,7 @@ export default function ReportsGenerator() {
     { id: 'revenue', name: 'Ingresos', icon: FiDollarSign, color: '#10b981' },
     { id: 'users', name: 'Usuarios', icon: FiUsers, color: '#3b82f6' },
     { id: 'modules', name: 'Módulos', icon: FiPackage, color: '#8b5cf6' },
-    { id: 'businesses', name: 'Negocios', icon: FiTrendingUp, color: '#f59e0b' },
+    { id: 'businesses', name: 'Empresas', icon: FiTrendingUp, color: '#f59e0b' },
     { id: 'payments', name: 'Pagos', icon: FiFileText, color: '#ec4899' },
     { id: 'general', name: 'General', icon: FiPieChart, color: '#06b6d4' },
   ];
@@ -139,6 +147,165 @@ export default function ReportsGenerator() {
       </span>
     );
   };
+
+  const filteredReports = useMemo(() => {
+    let result = reports;
+    const term = searchTerm.trim().toLowerCase();
+
+    if (filterType !== 'all') {
+      result = result.filter(report => report.type === filterType);
+    }
+    if (filterStatus !== 'all') {
+      result = result.filter(report => report.status === filterStatus);
+    }
+    if (term) {
+      result = result.filter(report => [
+        report.name,
+        report.type,
+        report.format,
+        report.status,
+        ({ completed: 'completado', processing: 'procesando', failed: 'fallido' })[report.status],
+      ].some(value => value?.toLowerCase().includes(term)));
+    }
+    return result;
+  }, [reports, searchTerm, filterType, filterStatus]);
+
+  const typeFilterOptions = [
+    { value: 'all', label: `Todos (${reports.length})` },
+    ...reportTypes.map(type => ({
+      value: type.id,
+      label: `${type.name} (${reports.filter(report => report.type === type.id).length})`,
+    })),
+  ];
+  const statusFilterOptions = [
+    { value: 'all', label: `Todos (${reports.length})` },
+    ...[
+      ['completed', 'Completados'],
+      ['processing', 'Procesando'],
+      ['failed', 'Fallidos'],
+    ].map(([status, label]) => ({
+      value: status,
+      label: `${label} (${reports.filter(report => report.status === status).length})`,
+    })),
+  ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterType !== 'all' || filterStatus !== 'all';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterType('all');
+    setFilterStatus('all');
+  };
+
+  const reportColumns = [
+    {
+      accessor: 'name',
+      label: 'Nombre',
+      render: (report) => (
+        <div className="reports-history-name">
+          <FiFile size={14} color="#888" />
+          <span>{report.name || `Reporte ${report.id}`}</span>
+        </div>
+      ),
+    },
+    {
+      accessor: 'type',
+      label: 'Tipo',
+      render: (report) => reportTypes.find(type => type.id === report.type)?.name || report.type,
+    },
+    { accessor: 'format', label: 'Formato', render: (report) => getFormatBadge(report.format) },
+    {
+      accessor: 'created_at',
+      label: 'Fecha',
+      render: (report) => report.created_at ? new Date(report.created_at).toLocaleString('es-EC') : '—',
+    },
+    { accessor: 'status', label: 'Estado', render: (report) => getStatusBadge(report.status) },
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      render: (report) => (
+        <div className="admin-actions-cell">
+          {report.status === 'completed' && (
+            <button
+              type="button"
+              className="report-action-icon download"
+              onClick={() => handleDownload(report.id)}
+              title="Descargar"
+              aria-label={`Descargar ${report.name || `reporte ${report.id}`}`}
+            >
+              <FiDownload size={15} />
+            </button>
+          )}
+          <button
+            type="button"
+            className="report-action-icon delete"
+            onClick={() => handleDelete(report.id)}
+            title="Eliminar"
+            aria-label={`Eliminar ${report.name || `reporte ${report.id}`}`}
+          >
+            <FiTrash2 size={15} />
+          </button>
+        </div>
+      ),
+    },
+  ];
+
+  const historyToolbar = (
+    <div className="compact-page-toolbar reports-products-style-toolbar reports-history-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control reports-history-search-control">
+        <span className="filter-toolbar-control-label">Buscar reportes</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Nombre, tipo, formato o estado..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por nombre, tipo, formato o estado"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control reports-history-filter-control">
+        <span className="filter-toolbar-control-label">Tipo</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={typeFilterOptions}
+          value={filterType}
+          onChange={setFilterType}
+          placeholder="Todos los tipos"
+          ariaLabel="Filtrar reportes por tipo"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control reports-history-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusFilterOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar reportes por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="reports-history-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="reports-history-toolbar-count">
+          {filteredReports.length} {filteredReports.length === 1 ? 'reporte' : 'reportes'}
+        </span>
+      </div>
+    </div>
+  );
 
   if (loading) {
     return (
@@ -294,72 +461,28 @@ export default function ReportsGenerator() {
           </section>
         )}
 
-        {/* Historial de reportes */}
-        <div className="reports-history">
-          <div className="reports-history-header">
-            <h3>Historial de reportes</h3>
-            <span className="report-count">{reports.length} reportes</span>
-          </div>
-          {reports.length === 0 ? (
-            <div className="reports-empty-state">
-              <FiFile size={48} color="#444" />
-              <p>No hay reportes generados</p>
-            </div>
-          ) : (
-            <div className="reports-history-table">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Nombre</th>
-                    <th>Tipo</th>
-                    <th>Formato</th>
-                    <th>Fecha</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reports.map((report) => (
-                    <tr key={report.id}>
-                      <td>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                          <FiFile size={16} color="#888" />
-                          <span>{report.name || `Reporte ${report.id}`}</span>
-                        </div>
-                      </td>
-                      <td>
-                        {reportTypes.find(t => t.id === report.type)?.name || report.type}
-                      </td>
-                      <td>{getFormatBadge(report.format)}</td>
-                      <td>{new Date(report.created_at).toLocaleString()}</td>
-                      <td>{getStatusBadge(report.status)}</td>
-                      <td>
-                        <div className="admin-actions-cell">
-                          {report.status === 'completed' && (
-                            <button 
-                              className="report-action-icon download"
-                              onClick={() => handleDownload(report.id)}
-                              title="Descargar"
-                            >
-                              <FiDownload size={16} />
-                            </button>
-                          )}
-                          <button 
-                            className="report-action-icon delete"
-                            onClick={() => handleDelete(report.id)}
-                            title="Eliminar"
-                          >
-                            <FiTrash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
+        <Table
+          data={filteredReports}
+          columns={reportColumns}
+          keyField="id"
+          className="compact-page-table reports-history-table"
+          title="Historial de reportes"
+          subtitle={`${filteredReports.length} ${filteredReports.length === 1 ? 'reporte' : 'reportes'}`}
+          toolbar={historyToolbar}
+          searchable={false}
+          pagination
+          itemsPerPage={10}
+          itemsPerPageOptions={[10, 25, 50, 100]}
+          emptyMessage={
+            hasActiveFilters
+              ? 'No hay reportes que coincidan con los filtros aplicados'
+              : 'No hay reportes generados'
+          }
+          striped
+          hoverable
+          bordered={false}
+          compact
+        />
       </div>
     </PageTemplate>
   );

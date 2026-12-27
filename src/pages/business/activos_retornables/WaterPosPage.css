@@ -1,0 +1,627 @@
+.water-route-pos {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.water-route-pos--checkout {
+  min-width: 0;
+  box-sizing: border-box;
+  gap: 8px;
+}
+
+.business-content-area .business-content-inner:has(.water-route-pos--checkout) {
+  flex: 1 0 auto;
+  min-height: auto;
+  padding-bottom: 16px;
+}
+
+.business-content-area .business-content-inner:has(.water-route-pos--checkout) > .page-template.pos-retail-template,
+.business-content-area .business-content-inner:has(.water-route-pos--checkout) .page-template-content {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+.water-route-pos--checkout .retail-pos-wrapper,
+.water-route-pos--checkout .retail-pos-layout,
+.water-route-pos--checkout .retail-cart-panel,
+.water-route-pos--checkout .pos-general-cart-content {
+  min-width: 0;
+  width: 100%;
+}
+
+.water-route-pos--checkout .retail-pos-layout {
+  height: auto;
+  min-height: 0;
+  overflow: visible;
+  gap: 0;
+}
+
+.water-route-pos--checkout .pos-general-cart-content {
+  flex: 0 0 auto;
+}
+
+.water-route-pos--checkout .rcp-header {
+  padding: 6px 12px;
+}
+
+.water-route-pos--checkout .rcp-customer {
+  padding: 4px 12px;
+}
+
+.pos-retail-template .water-route-pos--checkout .rcp-cx-doc {
+  flex: 0 0 260px;
+  width: 260px;
+}
+
+.pos-retail-template .water-route-pos--checkout .rcp-cx-doc .rcp-input {
+  width: 100%;
+}
+
+.pos-retail-template .water-route-pos--checkout .rcp-cx-row-single > .rcp-input-flex {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.water-route-pos--checkout .rcp-customer input {
+  min-height: 32px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+}
+
+.water-route-pos--checkout .water-route-pos__sale-mode {
+  gap: 6px;
+  margin: 0 12px 2px;
+}
+
+.water-route-pos--checkout .water-route-pos__sale-mode .btn {
+  min-height: 30px;
+  padding: 4px 8px;
+}
+
+.water-route-pos--checkout .pos-general-discounts-toggle {
+  min-height: 30px;
+  padding: 4px 12px;
+}
+
+.water-route-pos--checkout .water-route-pos__products .retornables-table th,
+.water-route-pos--checkout .water-route-pos__products .retornables-table td {
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+.water-route-pos--checkout .rcp-bottom-section .rcp-totals {
+  gap: 1px;
+  padding: 4px 12px;
+}
+
+.water-route-pos--checkout .rcp-bottom-section .rcp-total-row {
+  line-height: 1.2;
+}
+
+.water-route-pos--checkout .rcp-bottom-section .rcp-total-grand {
+  margin-top: 1px;
+  padding-top: 3px;
+  font-size: 20px;
+}
+
+.water-route-pos--checkout .rcp-payment {
+  gap: 5px;
+  padding: 6px 12px;
+}
+
+.water-route-pos--checkout .rcp-payment .rcp-methods .rcp-method-btn {
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 8px;
+}
+
+.water-route-pos--checkout .rcp-payment .rcp-methods .rcp-method-btn.active,
+.water-route-pos--checkout .rcp-payment .rcp-methods .rcp-method-btn.active:hover:not(:disabled) {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-bg);
+  box-shadow: none;
+  transform: none;
+}
+
+.water-route-pos--checkout .rcp-payment.water-route-pos__payment-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  align-items: end;
+  column-gap: 10px;
+  row-gap: 5px;
+}
+
+.water-route-pos--checkout .water-route-pos__payment-layout > .rcp-methods {
+  grid-column: 1 / -1;
+}
+
+.water-route-pos--checkout .water-route-pos__payment-layout > .rcp-cash-actions-row,
+.water-route-pos--checkout .water-route-pos__payment-layout > .water-route-pos__mixed,
+.water-route-pos--checkout .water-route-pos__payment-layout > .water-route-pos__reference,
+.water-route-pos--checkout .water-route-pos__payment-layout > .rcp-total-row {
+  grid-column: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.water-route-pos--checkout .water-route-pos__payment-layout > .btn-group {
+  grid-column: 2;
+  justify-self: end;
+  align-self: end;
+  margin: 0;
+}
+
+.water-route-pos--checkout .rcp-payment > .btn-group {
+  gap: 6px;
+}
+
+.water-route-pos--checkout .rcp-payment > .btn-group .btn {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+
+.water-route-pos--loading {
+  width: 100%;
+}
+
+.water-route-pos__skeleton-card {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.water-route-pos__skeleton {
+  display: block;
+  min-width: 0;
+  border-radius: 6px;
+  background: linear-gradient(
+    90deg,
+    var(--bg-tertiary, #e2e8f0) 25%,
+    var(--bg-hover, #f1f5f9) 50%,
+    var(--bg-tertiary, #e2e8f0) 75%
+  );
+  background-size: 200% 100%;
+  animation: water-route-pos-shimmer 1.4s ease-in-out infinite;
+}
+
+.water-route-pos__skeleton--back {
+  width: 150px;
+  height: 36px;
+}
+
+.water-route-pos__skeleton-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 56px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.water-route-pos__skeleton--title {
+  width: min(320px, 45%);
+  height: 16px;
+}
+
+.water-route-pos__skeleton--drawer {
+  width: 132px;
+  height: 36px;
+}
+
+.water-route-pos__skeleton-customer {
+  display: grid;
+  grid-template-columns: 260px repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px;
+}
+
+.water-route-pos__skeleton-customer .water-route-pos__skeleton {
+  height: 36px;
+}
+
+.water-route-pos__skeleton-modes {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px 4px;
+}
+
+.water-route-pos__skeleton-modes .water-route-pos__skeleton {
+  width: 120px;
+  height: 30px;
+}
+
+.water-route-pos__skeleton-discounts {
+  display: flex;
+  align-items: center;
+  height: 34px;
+  margin: 0 12px 4px;
+}
+
+.water-route-pos__skeleton-discounts .water-route-pos__skeleton {
+  width: 220px;
+  height: 12px;
+}
+
+.water-route-pos__skeleton-table {
+  padding: 0 12px;
+}
+
+.water-route-pos__skeleton-table-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) repeat(5, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.water-route-pos__skeleton-table-row--head {
+  min-height: 40px;
+  background: var(--bg-primary);
+}
+
+.water-route-pos__skeleton-table-row .water-route-pos__skeleton {
+  width: 68%;
+  height: 11px;
+}
+
+.water-route-pos__skeleton-table-row .water-route-pos__skeleton:first-child {
+  width: 82%;
+}
+
+.water-route-pos__skeleton-totals {
+  display: grid;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.water-route-pos__skeleton-totals > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.water-route-pos__skeleton-totals .water-route-pos__skeleton:first-child {
+  width: 72px;
+  height: 11px;
+}
+
+.water-route-pos__skeleton-totals .water-route-pos__skeleton:last-child {
+  width: 54px;
+  height: 11px;
+}
+
+.water-route-pos__skeleton-totals .water-route-pos__skeleton-total {
+  padding-top: 5px;
+  border-top: 1px solid var(--border-color);
+}
+
+.water-route-pos__skeleton-totals .water-route-pos__skeleton-total .water-route-pos__skeleton {
+  height: 20px;
+}
+
+.water-route-pos__skeleton-methods {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  padding: 6px 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.water-route-pos__skeleton-methods .water-route-pos__skeleton {
+  height: 36px;
+}
+
+.water-route-pos__skeleton-cash {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 120px;
+  align-items: end;
+  gap: 8px;
+  padding: 4px 12px 8px;
+}
+
+.water-route-pos__skeleton-cash .water-route-pos__skeleton:first-child {
+  height: 36px;
+}
+
+.water-route-pos__skeleton-cash .water-route-pos__skeleton:last-child {
+  height: 28px;
+}
+
+.water-route-pos__skeleton-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.water-route-pos__skeleton-actions .water-route-pos__skeleton {
+  width: 138px;
+  height: 34px;
+}
+
+.water-route-pos__skeleton-actions .water-route-pos__skeleton:last-child {
+  width: 104px;
+}
+
+@keyframes water-route-pos-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.water-route-pos__back {
+  justify-self: start;
+  width: fit-content;
+  max-width: max-content;
+}
+
+.water-route-pos__empty {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 48px 24px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  text-align: center;
+}
+
+.water-route-pos__empty > svg {
+  color: var(--text-muted);
+}
+
+.water-route-pos__empty h2,
+.water-route-pos__empty p {
+  margin: 0;
+}
+
+.water-route-pos__empty h2 {
+  color: var(--text-primary);
+  font-size: 18px;
+}
+
+.water-route-pos__empty p {
+  max-width: 520px;
+  line-height: 1.5;
+}
+
+.water-route-pos__sale-mode {
+  justify-content: flex-end;
+  margin: 0 12px 6px;
+}
+
+.water-route-pos .pos-general-discount-amount {
+  margin-left: auto;
+  color: var(--success, #10b981);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.water-route-pos .pos-general-discount-chevron {
+  margin-left: 0;
+  color: var(--text-muted, #94a3b8);
+  font-size: 12px;
+}
+
+.water-route-pos__discount-content {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-top: 1px solid var(--border, var(--border-color));
+}
+
+.water-route-pos__discount-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+}
+
+.water-route-pos__discount-option {
+  display: grid;
+  gap: 3px;
+  min-height: 58px;
+  padding: 8px 10px;
+  border: 1px solid var(--border, var(--border-color));
+  border-radius: var(--radius-standard);
+  color: var(--text-secondary);
+  background: var(--bg-card);
+  cursor: pointer;
+  text-align: left;
+}
+
+.water-route-pos__discount-option strong {
+  color: var(--text-primary);
+}
+
+.water-route-pos__discount-option span,
+.water-route-pos__discount-empty {
+  font-size: 12px;
+}
+
+.water-route-pos__discount-option.is-selected {
+  border-color: var(--success);
+  color: var(--success);
+  background: var(--success-bg, rgba(16, 185, 129, 0.12));
+}
+
+.water-route-pos__discount-option.is-selected strong {
+  color: var(--success);
+}
+
+.water-route-pos__discount-applied {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--success);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.water-route-pos__discount-applied button {
+  padding: 4px 8px;
+  border: 0;
+  color: var(--danger);
+  background: transparent;
+  cursor: pointer;
+}
+
+.water-route-pos__coupon {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.water-route-pos__coupon .input-container {
+  flex: 1 1 180px;
+  min-width: 0;
+}
+
+.water-route-pos__discount-error {
+  flex: 1 0 100%;
+  margin: 0;
+  color: var(--danger);
+  font-size: 12px;
+}
+
+.water-route-pos__products {
+  flex: 0 0 auto;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.water-route-pos__products .retornables-table-wrap {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.water-route-pos__products .retornables-table {
+  width: 100%;
+  min-width: 650px;
+}
+
+.water-route-pos__mixed {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+}
+
+.water-route-pos__mixed.has-reference {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.water-route-pos__mixed-total {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.water-route-pos__mixed-total strong {
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.water-route-pos__mixed label,
+.water-route-pos__reference {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.water-route-pos__mixed .input-container,
+.water-route-pos__reference .input-container {
+  min-width: 0;
+}
+
+.water-route-pos__reference {
+  margin: 8px 0;
+}
+
+.water-route-pos__paid {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border, var(--border-color));
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.water-route-pos .rcp-payment > .btn-group {
+  justify-content: flex-end;
+}
+
+@media (max-width: 720px) {
+  .water-route-pos .rcp-cx-row-single {
+    flex-wrap: wrap;
+  }
+
+  .pos-retail-template .water-route-pos--checkout .rcp-cx-doc {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .pos-retail-template .water-route-pos--checkout .rcp-cx-doc .rcp-input {
+    width: 100%;
+  }
+
+  .pos-retail-template .water-route-pos--checkout .rcp-cx-row-single > .rcp-input-flex {
+    flex: 1 1 100%;
+  }
+
+  .water-route-pos--checkout .rcp-payment.water-route-pos__payment-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .water-route-pos--checkout .water-route-pos__payment-layout > .btn-group {
+    grid-column: 1;
+  }
+
+  .water-route-pos .rcp-cx-doc,
+  .water-route-pos .rcp-input-flex {
+    flex: 1 1 100%;
+  }
+
+  .water-route-pos__mixed,
+  .water-route-pos__mixed.has-reference {
+    grid-template-columns: 1fr;
+  }
+
+  .water-route-pos__skeleton-customer {
+    grid-template-columns: 1fr;
+  }
+
+  .water-route-pos__skeleton-methods {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .water-route-pos__skeleton {
+    animation: none;
+  }
+}

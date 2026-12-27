@@ -8,7 +8,7 @@ import CustomCombobox from '../../components/General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
-  FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiCheck,
+  FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiCheck, FiSearch,
   FiAlertCircle, FiClock, FiZap,
   FiGift, FiTrendingUp, FiAward, FiBell, 
   FiInfo, FiLayers,
@@ -23,6 +23,7 @@ import { HiOutlineSparkles } from "react-icons/hi2";
 import { ImFire } from "react-icons/im";
 import { BiSolidCrown } from "react-icons/bi";
 import { adminApi, api } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 import './AdminIdonNews.css';
 
 const NEWS_TYPES = [
@@ -106,6 +107,7 @@ export default function AdminIdonNews() {
   const [deleting, setDeleting] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('todos');
+  const [filterStatus, setFilterStatus] = useState('todos');
 
   const load = useCallback(async () => {
     try {
@@ -164,9 +166,9 @@ export default function AdminIdonNews() {
 
   const filteredNews = useMemo(() => {
     let result = news;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(n =>
         n.title?.toLowerCase().includes(term) ||
         n.content?.toLowerCase().includes(term) ||
@@ -178,8 +180,14 @@ export default function AdminIdonNews() {
       result = result.filter(n => n.type === filterType);
     }
 
+    if (filterStatus === 'active') {
+      result = result.filter(n => Boolean(n.is_active));
+    } else if (filterStatus === 'inactive') {
+      result = result.filter(n => !n.is_active);
+    }
+
     return result;
-  }, [news, searchTerm, filterType]);
+  }, [news, searchTerm, filterType, filterStatus]);
 
   const typeOptions = [
     { value: 'todos', label: `Todos (${news.length})` },
@@ -188,6 +196,17 @@ export default function AdminIdonNews() {
       label: `${t.label} (${news.filter(n => n.type === t.value).length})`
     }))
   ];
+  const statusOptions = [
+    { value: 'todos', label: `Todos (${news.length})` },
+    { value: 'active', label: `Activas (${news.filter(n => Boolean(n.is_active)).length})` },
+    { value: 'inactive', label: `Inactivas (${news.filter(n => !n.is_active).length})` },
+  ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterType !== 'todos' || filterStatus !== 'todos';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterType('todos');
+    setFilterStatus('todos');
+  };
 
   const columns = [
     {
@@ -307,26 +326,68 @@ export default function AdminIdonNews() {
   ];
 
   const toolbar = (
-    <div className="admin-news-toolbar">
-      <CustomCombobox
-        options={typeOptions}
-        value={filterType}
-        onChange={setFilterType}
-        placeholder="Filtrar por tipo"
-        filterable={false}
-        size="sm"
-        className="admin-news-filter"
-      />
-      <ButtonGroup>
+    <div className="compact-page-toolbar reports-products-style-toolbar admin-news-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control admin-news-search-control">
+        <span className="filter-toolbar-control-label">Buscar novedades</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Título, contenido o tipo..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por título, contenido o tipo"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control admin-news-filter-control">
+        <span className="filter-toolbar-control-label">Tipo</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={typeOptions}
+          value={filterType}
+          onChange={setFilterType}
+          placeholder="Todos los tipos"
+          ariaLabel="Filtrar novedades por tipo"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control admin-news-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar novedades por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="admin-news-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="admin-news-toolbar-count">
+          {filteredNews.length} {filteredNews.length === 1 ? 'novedad' : 'novedades'}
+        </span>
         <IconTextButton
-          variant="primary"
-          size="md"
+          variant="success"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => setEditModal('new')}
         >
           Nueva Novedad
         </IconTextButton>
-      </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -361,21 +422,24 @@ export default function AdminIdonNews() {
         data={filteredNews}
         columns={columns}
         keyField="id"
+        className="compact-page-table admin-news-table"
         title="Novedades de la Plataforma"
         subtitle={`${filteredNews.length} ${filteredNews.length === 1 ? 'novedad' : 'novedades'}`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por título, contenido o tipo..."
-        searchFields={['title', 'content', 'type']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
-        emptyMessage="No hay novedades registradas"
+        emptyMessage={
+          hasActiveFilters
+            ? 'No hay novedades que coincidan con los filtros aplicados'
+            : 'No hay novedades registradas'
+        }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {editModal && (
@@ -516,9 +580,11 @@ function EditModal({ item, onClose, onSaved }) {
       let result;
       if (isNew) {
         result = await adminApi.post(ADMIN_NEWS_API, payload);
+        setSaving(false);
         await alert.success('Novedad creada correctamente', 'Novedad Creada');
       } else {
         result = await adminApi.put(`${ADMIN_NEWS_API}/${item.id}`, payload);
+        setSaving(false);
         await alert.success('Novedad actualizada correctamente', 'Novedad Actualizada');
       }
       
@@ -550,7 +616,7 @@ function EditModal({ item, onClose, onSaved }) {
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           onClick={onClose}
           disabled={saving}
         >
@@ -558,7 +624,7 @@ function EditModal({ item, onClose, onSaved }) {
         </IconTextButton>
         <IconTextButton
           variant="primary"
-          size="md"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={handleSave}
           disabled={saving || !form.title || !form.content}
@@ -589,7 +655,7 @@ function EditModal({ item, onClose, onSaved }) {
             value={form.title}
             onChange={(value) => setFormField('title', value)}
             placeholder="Título de la novedad"
-            size="md"
+            size="sm"
             required
           />
         </div>
@@ -598,32 +664,32 @@ function EditModal({ item, onClose, onSaved }) {
         <div className="admin-news-form-row">
           <div className="admin-news-form-group">
             <label>Tipo *</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={NEWS_TYPES.map(t => ({ value: t.value, label: t.label }))}
               value={form.type}
               onChange={(value) => setFormField('type', value)}
               placeholder="Selecciona un tipo"
-              size="md"
+              size="sm"
             />
           </div>
           <div className="admin-news-form-group">
             <label>Icono</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={ICON_OPTIONS.map(opt => ({ value: opt.value, label: opt.label }))}
               value={form.icon}
               onChange={(value) => setFormField('icon', value)}
               placeholder="Selecciona un icono"
-              size="md"
+              size="sm"
             />
           </div>
           <div className="admin-news-form-group">
             <label>Prioridad</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={PRIORITY_OPTIONS}
               value={form.priority}
               onChange={(value) => setFormField('priority', value)}
               placeholder="Selecciona prioridad"
-              size="md"
+              size="sm"
             />
           </div>
         </div>
@@ -636,7 +702,7 @@ function EditModal({ item, onClose, onSaved }) {
             value={form.content}
             onChange={(e) => setFormField('content', e.target.value)}
             placeholder="Contenido de la novedad..."
-            rows={4}
+            rows={3}
           />
         </div>
 
@@ -667,7 +733,7 @@ function EditModal({ item, onClose, onSaved }) {
                   id="news-image-input"
                 />
                 <label htmlFor="news-image-input" className="admin-news-image-label">
-                  <FiImage size={24} />
+                  <FiImage size={18} />
                   <span>Seleccionar imagen</span>
                   <span className="admin-news-image-hint">PNG, JPG, WEBP (máx 5MB)</span>
                 </label>
@@ -703,7 +769,7 @@ function EditModal({ item, onClose, onSaved }) {
               type="datetime-local"
               value={form.starts_at}
               onChange={(value) => setFormField('starts_at', value)}
-              size="md"
+              size="sm"
             />
           </div>
           <div className="admin-news-form-group">
@@ -712,17 +778,17 @@ function EditModal({ item, onClose, onSaved }) {
               type="datetime-local"
               value={form.ends_at}
               onChange={(value) => setFormField('ends_at', value)}
-              size="md"
+              size="sm"
             />
           </div>
           <div className="admin-news-form-group">
             <label>Estado</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={STATUS_OPTIONS}
               value={form.is_active ? 'active' : 'inactive'}
               onChange={(value) => setFormField('is_active', value === 'active')}
               placeholder="Estado"
-              size="md"
+              size="sm"
             />
           </div>
           <div className="admin-news-form-group admin-news-form-group-checkbox">

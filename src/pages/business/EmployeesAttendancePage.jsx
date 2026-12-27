@@ -12,6 +12,8 @@ import Modal from '../../components/General/Modal';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import SearchInput from '../../components/General/SearchInput';
+import TableSkeleton from '../../components/General/TableSkeleton';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 // ─── Helper para formatear hora ─────────────────────────────────────────────
 const formatTime = (val) => {
@@ -69,7 +71,7 @@ function ClockDisplay() {
 }
 
 // ─── Modal de Registro de Asistencia por Cédula ──────────────────────────────
-function AttendanceModal({ employees, attendanceData, onClose, onSave, saving }) {
+function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, canCreate }) {
   const [cedula, setCedula] = useState('');
   const [employee, setEmployee] = useState(null);
   const [type, setType] = useState('');
@@ -216,7 +218,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving })
           )}
           <ButtonGroup>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiXCircle size={14} />}
               onClick={onClose}
@@ -229,7 +231,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving })
               size="md"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
-              disabled={!employee || availableTypes.length === 0 || saving || loadingEmployee}
+              disabled={!canCreate || !employee || availableTypes.length === 0 || saving || loadingEmployee}
               loading={saving}
             >
               {saving ? 'Guardando...' : 'Registrar'}
@@ -358,6 +360,8 @@ function AttendanceCard({ data }) {
 // ─── Página principal ────────────────────────────────────────────────────────
 export default function AttendancePage() {
   const { user } = useSession(); // ✅ AGREGADO
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('employees', 'employees.attendance');
   const [attendance, setAttendance] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -460,6 +464,7 @@ export default function AttendancePage() {
 
       setShowModal(false);
       await fetchAttendance();
+      setSaving(false);
       await alert.success(
         `${data.employee_name} Su asistencia fue registrada correctamente`,
         'Asistencia Registrada'
@@ -499,14 +504,14 @@ export default function AttendancePage() {
       <div className="att-toolbar-right">
         <ButtonGroup>
           {/* Botón de actualizar personalizado */}
-          <IconTextButton
+          {permissions.canCreate && <IconTextButton
             variant="success"
             size="md"
             icon={<FiPlus size={14} />}
             onClick={() => setShowModal(true)}
           >
             Registrar
-          </IconTextButton>
+          </IconTextButton>}
           <button
             onClick={handleRefresh}
             className="dashboard-refresh-btn-header"
@@ -528,27 +533,37 @@ export default function AttendancePage() {
       subtitle="Registro de entrada y salida"
       theme="business"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={5}
+          title="Registro de asistencia"
+          subtitle="Cargando asistencia..."
+          toolbarWidth={150}
+          columnWidths={['1.5fr', '1.2fr', '1fr', '1fr', '1fr']}
+        />
+      }
       headerAction={toolbar}
     >
       {/* Tarjetas de resumen */}
-      <div className="att-stats-grid">
-        <div className="att-stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="att-stat-value">{stats.total}</div>
-          <div className="att-stat-label">Total empleados</div>
+      <section className="rd-kpi-strip att-summary-kpis" aria-label="Resumen de asistencia">
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total empleados</div>
+          <div className="rd-kpi-value">{stats.total}</div>
         </div>
-        <div className="att-stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="att-stat-value">{stats.complete}</div>
-          <div className="att-stat-label">Completos</div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Completos</div>
+          <div className="rd-kpi-value">{stats.complete}</div>
         </div>
-        <div className="att-stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="att-stat-value">{stats.inProgress}</div>
-          <div className="att-stat-label">En progreso</div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">En progreso</div>
+          <div className="rd-kpi-value">{stats.inProgress}</div>
         </div>
-        <div className="att-stat-card" style={{ borderLeft: '4px solid var(--primary)' }}>
-          <div className="att-stat-value">{stats.noRegister}</div>
-          <div className="att-stat-label">Sin registro</div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Sin registro</div>
+          <div className="rd-kpi-value">{stats.noRegister}</div>
         </div>
-      </div>
+      </section>
 
       {/* Grid de tarjetas */}
       <div className="att-grid">
@@ -568,6 +583,7 @@ export default function AttendancePage() {
           onClose={() => setShowModal(false)}
           onSave={handleSave}
           saving={saving}
+          canCreate={permissions.canCreate}
         />
       )}
     </PageTemplate>

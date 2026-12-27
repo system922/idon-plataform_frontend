@@ -3,10 +3,10 @@ import { usePrinterService } from '../services/usePrinterService';
 
 const QUEUE_STORAGE_KEY = 'printer_queue';
 
-export function usePrinterQueue() {
+export function usePrinterQueue({ enabled = false } = {}) {
   const [queue, setQueue] = useState([]);
   const [printing, setPrinting] = useState(false);
-  const { print } = usePrinterService();
+  const { print } = usePrinterService({ enabled });
   const processingRef = useRef(false);
 
   // ── Cargar cola desde localStorage ─────────────────────────────────────────
@@ -74,7 +74,7 @@ export function usePrinterQueue() {
   // ── Procesar cola ─────────────────────────────────────────────────────────
 
   const processQueue = useCallback(async (printerConnected) => {
-    if (!printerConnected) {
+    if (!enabled || !printerConnected) {
 
       return;
     }
@@ -158,7 +158,7 @@ export function usePrinterQueue() {
       setPrinting(false);
       processingRef.current = false;
     }
-  }, [print]);
+  }, [enabled, print]);
 
   // ── Limpiar trabajos completados ───────────────────────────────────────────
 

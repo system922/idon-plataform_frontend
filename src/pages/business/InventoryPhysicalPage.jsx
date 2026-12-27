@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
-import { usePermissions } from '../../utils/usePermissions';
 import TableSkeleton from '../../components/General/TableSkeleton';
 
 
@@ -21,7 +20,9 @@ import {
   FiRefreshCw as FiRefreshCwIcon, 
   FiCalendar, 
   FiFileText,  
-  FiUser
+  FiUser,
+  FiSearch,
+  FiEdit2
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api'; 
 import { useConfirm } from '../../context/ConfirmContext';
@@ -33,6 +34,8 @@ import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
 import Checklist from '../../components/General/Checklist';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Componente de selector de fechas personalizadas ─────────────────────────
 function DateRangePicker({ startDate, endDate, onApply, onClose }) {
@@ -73,22 +76,34 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 export default function InventoryPhysicalPage() {
-  const { user } = useSession();
-  const { can } = usePermissions();
+  const { user, activeBranchId } = useSession();
+  const { getPagePermissions } = useBusinessNavigation();
+  const pagePermissions = getPagePermissions('inventory', 'inventory.physical');
+  const canOpenInventory = pagePermissions.canView || pagePermissions.canEdit;
   const navigate = useNavigate();
   const { showConfirm } = useConfirm();
   const alert = useAlert();
 
   const [inventories, setInventories] = useState([]);
   const [categories, setCategories] = useState([]);
+  const [rawMaterials, setRawMaterials] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [selectedWarehouse, setSelectedWarehouse] = useState('');
   const [active, setActive] = useState(null);
   const [items, setItems] = useState([]);
+  const [countDrafts, setCountDrafts] = useState({});
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedCategories, setSelectedCategories] = useState([]);
+  const [selectedRawMaterials, setSelectedRawMaterials] = useState([]);
+  const [inventoryType, setInventoryType] = useState('product');
+  const [editingInventory, setEditingInventory] = useState(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryStatusFilter, setInventoryStatusFilter] = useState('');
+  const [inventoryTypeFilter, setInventoryTypeFilter] = useState('');
   const [searchItem, setSearchItem] = useState('');
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
@@ -145,21 +160,53 @@ export default function InventoryPhysicalPage() {
     setLoading(true);
     setError(null);
     try {
-      const [invRes, catRes] = await Promise.all([
+      const [invRes, catRes, warehouseRes, rawMaterialsRes] = await Promise.all([
         fetchWithAuth('/inventory/physical'),
         fetchWithAuth('/categories'),
+        fetchWithAuth('/inventory/warehouses?scope=physical'),
+        fetchWithAuth('/raw-materials'),
       ]);
-      if (!invRes.ok) throw new Error(`HTTP ${invRes.status}`);
-      const [inv, cat] = await Promise.all([invRes.json(), catRes.json()]);
-      setInventories(Array.isArray(inv) ? inv : []);
+      if (!invRes.ok || !catRes.ok || !warehouseRes.ok || !rawMaterialsRes.ok) {
+        throw new Error('Error cargando inventarios, categorías, materias primas o bodegas');
+      }
+      const [inv, cat, warehouseData, rawMaterialsData] = await Promise.all([
+        invRes.json(),
+        catRes.json(),
+        warehouseRes.json(),
+        rawMaterialsRes.json(),
+      ]);
+      const inventoryList = Array.isArray(inv) ? inv : [];
+      setInventories(inventoryList);
+      if (!inventoryList.some(inventory => inventory.inventory_type === 'raw_material')) {
+        setInventoryTypeFilter('');
+      }
       setCategories(Array.isArray(cat) ? cat : []);
+      setRawMaterials(Array.isArray(rawMaterialsData) ? rawMaterialsData : []);
+      const branchId = activeBranchId ?? user?.branchId;
+      const accessibleWarehouses = (Array.isArray(warehouseData) ? warehouseData : []).filter(
+        warehouse =>
+          warehouse.active !== false &&
+          ['CENTRAL', 'SUCURSAL', 'ADICIONAL'].includes(String(warehouse.type).toUpperCase())
+      );
+      setWarehouses(accessibleWarehouses);
+      const preferredWarehouse = accessibleWarehouses.find(
+        warehouse => branchId != null &&
+          String(warehouse.branch_id ?? warehouse.branchId) === String(branchId)
+      ) || accessibleWarehouses.find(
+        warehouse => String(warehouse.type).toUpperCase() === 'CENTRAL'
+      ) || accessibleWarehouses[0];
+      setSelectedWarehouse(current => (
+        accessibleWarehouses.some(warehouse => String(warehouse.id) === current)
+          ? current
+          : String(preferredWarehouse?.id || '')
+      ));
     } catch (err) {
       setError('Error cargando inventarios');
       console.error(err);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [activeBranchId, user?.branchId]);
 
   useEffect(() => {
     loadData();
@@ -171,35 +218,95 @@ export default function InventoryPhysicalPage() {
     setRefreshing(false);
   };
 
-  // ── Crear inventario ──────────────────────────────────────────────
-  const createInventory = async () => {
-    if (!selectedCategories.length) {
+  const resetInventoryForm = () => {
+    setModalOpen(false);
+    setSelectedCategories([]);
+    setSelectedRawMaterials([]);
+    setInventoryType('product');
+    setSelectedWarehouse(String(warehouses[0]?.id || ''));
+    setInventoryName('');
+    setEditingInventory(null);
+  };
+
+  // ── Crear o editar inventario ─────────────────────────────────────
+  const saveInventory = async () => {
+    if (editingInventory ? !pagePermissions.canEdit : !pagePermissions.canCreate) return;
+    if (!editingInventory && !selectedWarehouse) {
+      alert.warning('Selecciona una bodega para el conteo');
+      return;
+    }
+    if (inventoryType === 'product' && !selectedCategories.length) {
       alert.warning('Selecciona al menos una categoría');
+      return;
+    }
+    if (inventoryType === 'raw_material' && !selectedRawMaterials.length) {
+      alert.warning('Selecciona al menos una materia prima');
       return;
     }
     try {
       const payload = {
-        categories: selectedCategories,
-        name: inventoryName || `Inventario ${new Date().toLocaleDateString()}`
+        inventory_type: editingInventory?.inventory_type || inventoryType,
+        ...(inventoryType === 'raw_material'
+          ? { raw_material_ids: selectedRawMaterials }
+          : { categories: selectedCategories }),
+        name: inventoryName.trim()
+          || editingInventory?.name
+          || `Inventario ${new Date().toLocaleDateString()}`,
+        ...(!editingInventory ? { warehouse_id: Number(selectedWarehouse) } : {}),
       };
       
-      const res = await fetchWithAuth('/inventory/physical', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      const res = await fetchWithAuth(
+        editingInventory ? `/inventory/physical/${editingInventory.id}` : '/inventory/physical',
+        {
+          method: editingInventory ? 'PUT' : 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }
+      );
       if (!res.ok) {
         const errorData = await res.json();
-        throw new Error(errorData.error || 'Error al crear');
+        throw new Error(errorData.error || 'Error al guardar el inventario');
       }
-      setModalOpen(false);
-      setSelectedCategories([]);
-      setInventoryName('');
+      const wasEditing = Boolean(editingInventory);
+      resetInventoryForm();
       await alert.success(
-        `Inventario creado correctamente`,
-        'Creación de Inventario Exitosa'
+        wasEditing ? 'Inventario actualizado correctamente' : 'Inventario creado correctamente',
+        wasEditing ? 'Inventario actualizado' : 'Creación de Inventario Exitosa'
       );
-      loadData();
+      await loadData();
+    } catch (e) {
+      alert.error(e.message);
+    }
+  };
+
+  const openEditInventory = async (inventory) => {
+    if (
+      !pagePermissions.canEdit ||
+      inventory.status !== 'open' ||
+      Number(inventory.counted_items || 0) > 0
+    ) return;
+
+    try {
+      const res = await fetchWithAuth(`/inventory/physical/${inventory.id}`);
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(errorData.error || 'Error al cargar el inventario');
+      }
+      const data = await res.json();
+      const inventoryData = data.inventory || inventory;
+      if ((data.items || []).some(item => item.status !== 'pending')) {
+        await loadData();
+        alert.warning('No se puede editar un inventario que ya tiene elementos contados');
+        return;
+      }
+
+      setEditingInventory(inventoryData);
+      setInventoryType(inventoryData.inventory_type || 'product');
+      setInventoryName(inventoryData.name || '');
+      setSelectedWarehouse(String(inventoryData.warehouse_id || ''));
+      setSelectedCategories(Array.isArray(data.categories) ? data.categories.map(Number) : []);
+      setSelectedRawMaterials(Array.isArray(data.raw_material_ids) ? data.raw_material_ids : []);
+      setModalOpen(true);
     } catch (e) {
       alert.error(e.message);
     }
@@ -207,13 +314,15 @@ export default function InventoryPhysicalPage() {
 
   // ── Abrir inventario ──────────────────────────────────────────────
   const openInventory = async (inv) => {
+    if (!canOpenInventory) return;
     setLoading(true);
     try {
       const res = await fetchWithAuth(`/inventory/physical/${inv.id}`);
       if (!res.ok) throw new Error('Error al abrir inventario');
       const data = await res.json();
-      setActive(inv);
+      setActive(data.inventory || inv);
       setItems(data.items || []);
+      setCountDrafts({});
       setSearchItem('');
       setSelectedCategoryFilter('');
     } catch (e) {
@@ -228,7 +337,14 @@ export default function InventoryPhysicalPage() {
     try {
       setLoading(true);
       const res = await fetchWithAuth(`/inventory/physical/${inv.id}`);
-      if (!res.ok) throw new Error('Error al cargar detalle');
+      if (!res.ok) {
+        const errorData = await res.json();
+        throw new Error(
+          errorData.error ||
+          errorData.message ||
+          `Error al cargar detalle (HTTP ${res.status})`
+        );
+      }
       const data = await res.json();
       setDetailInventory(data.inventory || inv);
       setDetailItems(data.items || []);
@@ -242,12 +358,14 @@ export default function InventoryPhysicalPage() {
 
   // ── Abrir modal de reconteo ──────────────────────────────────────
   const handleOpenRecount = () => {
+    if (!pagePermissions.canEdit) return;
     setRecountReason('');
     setShowRecountModal(true);
   };
 
   // ── Guardar reconteo y reabrir inventario ──────────────────────────
   const handleSaveRecount = async () => {
+    if (!pagePermissions.canEdit) return;
     if (!recountReason.trim()) {
       alert.warning('Debes escribir el motivo del reconteo');
       return;
@@ -298,7 +416,15 @@ export default function InventoryPhysicalPage() {
 
   // ── Actualizar conteo ─────────────────────────────────────────────
   const updateItem = async (id, value) => {
-    if (value < 0) return;
+    if (!pagePermissions.canEdit || active?.status === 'closed') return false;
+    const isRawMaterialInventory = active?.inventory_type === 'raw_material';
+    if (
+      !Number.isFinite(value) ||
+      value < 0 ||
+      (isRawMaterialInventory
+        ? Math.abs(value * 1000 - Math.round(value * 1000)) > 1e-7
+        : !Number.isSafeInteger(value))
+    ) return false;
     try {
       const res = await fetchWithAuth(`/inventory/physical/${active.id}/items/${id}`, {
         method: 'PUT',
@@ -315,21 +441,51 @@ export default function InventoryPhysicalPage() {
             ? {
                 ...i,
                 counted_stock: value,
-                difference: value - i.system_stock,
+                difference: isRawMaterialInventory
+                  ? Math.round((value - Number(i.system_stock)) * 1000) / 1000
+                  : value - Number(i.system_stock),
                 status: 'counted',
               }
             : i
         )
       );
+      return true;
     } catch (e) {
       alert.error(e.message);
+      return false;
+    }
+  };
+
+  const clearCountDraft = (id) => {
+    setCountDrafts((prev) => {
+      const next = { ...prev };
+      delete next[id];
+      return next;
+    });
+  };
+
+  const handleCountBlur = async (item) => {
+    const draft = countDrafts[item.id];
+    if (draft === undefined) return;
+    const isRawMaterialInventory = active?.inventory_type === 'raw_material';
+    const validDraft = isRawMaterialInventory
+      ? /^\d+(?:\.\d{1,3})?$/.test(draft)
+      : /^\d+$/.test(draft);
+    if (!draft || !validDraft) {
+      clearCountDraft(item.id);
+      return;
+    }
+
+    if (await updateItem(item.id, Number(draft))) {
+      clearCountDraft(item.id);
     }
   };
 
   // ── Cerrar inventario ─────────────────────────────────────────────
   const closeInventory = async () => {
+    if (!pagePermissions.canEdit) return;
     if (items.some((i) => i.status === 'pending')) {
-      alert.warning('Debes completar todos los productos antes de cerrar');
+      alert.warning(`Debes completar todas las ${active?.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} antes de cerrar`);
       return;
     }
 
@@ -359,6 +515,7 @@ export default function InventoryPhysicalPage() {
 
       const result = await res.json();
       
+      setSaving(false);
       await alert.success(
         result.message || 'Inventario guardado correctamente.',
         'Inventario Guardado'
@@ -426,26 +583,51 @@ export default function InventoryPhysicalPage() {
   // ── Filtrar items ──────────────────────────────────────────────────
   const filteredItems = useMemo(() => {
     let result = items;
-    
-    if (searchItem) {
-      const term = searchItem.toLowerCase();
-      result = result.filter(i =>
-        i.product_name?.toLowerCase().includes(term) ||
-        i.product_code?.toLowerCase().includes(term) ||
-        i.product_barcode?.toLowerCase().includes(term)
+
+    const query = searchItem.trim().toLowerCase();
+    if (query) {
+      result = result.filter((item) =>
+        [item.product_name, item.product_code, item.product_barcode, item.product_description, item.unit]
+          .some((value) => String(value || '').toLowerCase().includes(query))
       );
     }
     
-    if (selectedCategoryFilter) {
+    if (selectedCategoryFilter && active?.inventory_type !== 'raw_material') {
       result = result.filter(i => String(i.category_id) === selectedCategoryFilter);
     }
     
     return result;
-  }, [items, searchItem, selectedCategoryFilter]);
+  }, [items, searchItem, selectedCategoryFilter, active?.inventory_type]);
 
-  // ── Filtrar inventarios por fecha ──────────────────────────────────
+  // ── Filtrar inventarios ────────────────────────────────────────────
+  const hasRawMaterialInventories = inventories.some(
+    inventory => inventory.inventory_type === 'raw_material'
+  );
   const filteredInventories = useMemo(() => {
     let result = inventories;
+
+    const query = inventorySearch.trim().toLowerCase();
+    if (query) {
+      result = result.filter((inventory) =>
+        [
+          inventory.name,
+          inventory.id,
+          inventory.warehouse_name,
+          inventory.created_by_name,
+          inventory.closed_by_name,
+        ].some((value) => String(value || '').toLowerCase().includes(query))
+      );
+    }
+
+    if (inventoryStatusFilter) {
+      result = result.filter((inventory) => inventory.status === inventoryStatusFilter);
+    }
+
+    if (hasRawMaterialInventories && inventoryTypeFilter) {
+      result = result.filter(inventory =>
+        (inventory.inventory_type || 'product') === inventoryTypeFilter
+      );
+    }
     
     if (dateRange === 'today') {
       const today = new Date().toISOString().split('T')[0];
@@ -476,7 +658,16 @@ export default function InventoryPhysicalPage() {
     }
     
     return result;
-  }, [inventories, dateRange, customStartDate, customEndDate]);
+  }, [
+    inventories,
+    inventorySearch,
+    inventoryStatusFilter,
+    inventoryTypeFilter,
+    hasRawMaterialInventories,
+    dateRange,
+    customStartDate,
+    customEndDate
+  ]);
 
   // ── Opciones para categorías ──────────────────────────────────────
   const categoryFilterOptions = useMemo(() => {
@@ -503,6 +694,20 @@ export default function InventoryPhysicalPage() {
       render: (item) => (
         <span>{item.name || `Inventario #${String(item.id).slice(0, 8)}`}</span>
       ),
+    },
+    {
+      accessor: 'inventory_type',
+      label: 'Tipo',
+      render: (item) => (
+        <small className={`physical-inventory-type-badge ${item.inventory_type === 'raw_material' ? 'raw-material' : ''}`}>
+          {item.inventory_type === 'raw_material' ? 'Materias primas' : 'Productos'}
+        </small>
+      ),
+    },
+    {
+      accessor: 'warehouse_name',
+      label: 'Bodega',
+      render: (item) => <span>{item.warehouse_name || 'Inventario histórico'}</span>,
     },
     {
       accessor: 'status',
@@ -545,7 +750,7 @@ export default function InventoryPhysicalPage() {
     },
     {
       accessor: 'total_items',
-      label: 'Productos',
+      label: 'Contados / total',
       align: 'center',
       render: (item) => (
         <span>
@@ -560,7 +765,7 @@ export default function InventoryPhysicalPage() {
       render: (item) => {
         return (
           <div className="inventory-actions-cell">
-            {can('viewInventoryDetail') && (   // solo el botón de detalle a admin
+            {pagePermissions.canView && (
               <IconTextButton
                 variant="info"
                 size="sm"
@@ -575,7 +780,24 @@ export default function InventoryPhysicalPage() {
                 Ver
               </IconTextButton>
             )}
-            {item.status === 'open' && (
+            {item.status === 'open' &&
+              pagePermissions.canEdit &&
+              Number(item.counted_items || 0) === 0 && (
+                <IconTextButton
+                  variant="blue"
+                  size="sm"
+                  inline={true}
+                  icon={<FiEdit2 size={14} />}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    openEditInventory(item);
+                  }}
+                  title="Editar nombre y categorías"
+                >
+                  Editar
+                </IconTextButton>
+              )}
+            {item.status === 'open' && canOpenInventory && (
               <IconTextButton
                 variant="purple"
                 size="sm"
@@ -605,8 +827,15 @@ export default function InventoryPhysicalPage() {
     },
     {
       accessor: 'product_name',
-      label: 'Producto',
+      label: detailInventory?.inventory_type === 'raw_material' ? 'Materia prima' : 'Producto',
       render: (item) => <span>{item.product_name}</span>,
+    },
+    {
+      accessor: detailInventory?.inventory_type === 'raw_material' ? 'unit' : 'category_name',
+      label: detailInventory?.inventory_type === 'raw_material' ? 'Unidad' : 'Categoría',
+      render: (item) => (
+        <span>{detailInventory?.inventory_type === 'raw_material' ? item.unit || '—' : item.category_name || 'Sin categoría'}</span>
+      ),
     },
     {
       accessor: 'system_stock',
@@ -638,7 +867,7 @@ export default function InventoryPhysicalPage() {
       align: 'center',
       render: (item) => (
         <span className={`item-status-badge item-status-${item.status}`}>
-          {item.status === 'counted' ? 'Contado' : 'Pendiente'}
+          {item.status === 'adjusted' ? 'Ajustado' : item.status === 'counted' ? 'Contado' : 'Pendiente'}
         </span>
       ),
     },
@@ -662,7 +891,7 @@ export default function InventoryPhysicalPage() {
     },
     {
       accessor: 'name',
-      label: 'Producto',
+      label: active?.inventory_type === 'raw_material' ? 'Materia prima' : 'Producto',
       render: (item) => (
         <div className="product-cell">
           <div className="product-info">
@@ -680,9 +909,9 @@ export default function InventoryPhysicalPage() {
     },
     {
       accessor: 'category_name',
-      label: 'Categoría',
+      label: active?.inventory_type === 'raw_material' ? 'Unidad' : 'Categoría',
       render: (item) => (
-        <span>{item.category_name || 'Sin categoría'}</span>
+        <span>{active?.inventory_type === 'raw_material' ? item.unit || '—' : item.category_name || 'Sin categoría'}</span>
       ),
     },
     {
@@ -691,11 +920,29 @@ export default function InventoryPhysicalPage() {
       align: 'center',
       render: (item) => (
         <Input
+          type="number"
           min="0"
-          value={item.counted_stock ?? ''}
-          onChange={(val) => updateItem(item.id, Number(val))}
-          placeholder="0"
+          step={active?.inventory_type === 'raw_material' ? '0.001' : '1'}
+          value={
+            countDrafts[item.id]
+            ?? (
+              item.status === 'pending' || item.counted_stock == null
+                ? ''
+                : Number(item.counted_stock)
+            )
+          }
+          onChange={(val) => {
+            const validDraft = active?.inventory_type === 'raw_material'
+              ? /^\d*(?:\.\d{0,3})?$/.test(val)
+              : /^\d*$/.test(val);
+            if (validDraft) {
+              setCountDrafts((prev) => ({ ...prev, [item.id]: val }));
+            }
+          }}
+          onBlur={() => handleCountBlur(item)}
           size="sm"
+          disabled={!pagePermissions.canEdit || active?.status === 'closed'}
+          aria-label={`Cantidad contada de ${item.product_name || (active?.inventory_type === 'raw_material' ? 'materia prima' : 'producto')}`}
         />
       ),
     },
@@ -711,13 +958,29 @@ export default function InventoryPhysicalPage() {
     },
   ];
 
+  const hasInventoryFilters = Boolean(
+    inventorySearch.trim() ||
+    inventoryStatusFilter ||
+    inventoryTypeFilter ||
+    dateRange !== 'all'
+  );
+  const hasItemFilters = Boolean(searchItem.trim() || selectedCategoryFilter);
+
   // ── Limpiar filtros ──────────────────────────────────────────────────
-  const clearFilters = () => {
-    setSearchItem('');
-    setSelectedCategoryFilter('');
+  const clearInventoryFilters = () => {
+    setInventorySearch('');
+    setInventoryStatusFilter('');
+    setInventoryTypeFilter('');
     setDateRange('all');
     setCustomStartDate('');
     setCustomEndDate('');
+    setShowCustomDate(false);
+    setShowDateDropdown(false);
+  };
+
+  const clearItemFilters = () => {
+    setSearchItem('');
+    setSelectedCategoryFilter('');
   };
 
   // ── Manejar cambio de rango de fecha ──────────────────────────────
@@ -742,68 +1005,167 @@ export default function InventoryPhysicalPage() {
 
   // ── Toolbar de la tabla de inventarios ──────────────────────────
   const inventoryToolbar = (
-    <div className="users-toolbar">
-      <ButtonGroup>
-        <div className="report-dropdown">
+    <div className={`physical-inventory-toolbar${hasRawMaterialInventories ? ' physical-inventory-toolbar--with-type' : ''}`}>
+      <div className="physical-inventory-filter-control physical-inventory-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar inventarios</span>
+        <Input
+          type="text"
+          value={inventorySearch}
+          onChange={setInventorySearch}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="physical-inventory-search"
+          aria-label="Buscar inventarios por nombre, bodega o usuario"
+          placeholder="Buscar inventario, bodega o usuario"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      {hasRawMaterialInventories && (
+        <div className="physical-inventory-filter-control filter-toolbar-control">
+          <span className="filter-toolbar-control-label">Tipo</span>
           <CustomCombobox
-            options={dateOptions}
-            value={dateRange}
-            onChange={handleDateRangeChange}
-            placeholder="Seleccionar período"
-            filterable={false}
-            size="md"
-            className="date-filter-combobox"
             forceDropup={false}
+            options={[
+              { value: '', label: 'Todos los tipos' },
+              { value: 'product', label: 'Productos' },
+              { value: 'raw_material', label: 'Materias primas' },
+            ]}
+            value={inventoryTypeFilter}
+            onChange={setInventoryTypeFilter}
+            placeholder="Todos los tipos"
+            ariaLabel="Tipo de inventario"
+            filterable={false}
+            size="sm"
+            className="physical-inventory-filter-combobox"
           />
         </div>
+      )}
+      <div className="physical-inventory-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={dateOptions}
+          value={dateRange}
+          onChange={handleDateRangeChange}
+          placeholder="Seleccionar período"
+          ariaLabel="Período"
+          filterable={false}
+          size="sm"
+          className="physical-inventory-filter-combobox"
+        />
+      </div>
+      <div className="physical-inventory-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={[
+            { value: '', label: 'Todos los estados' },
+            { value: 'open', label: 'Abiertos' },
+            { value: 'closed', label: 'Cerrados' },
+          ]}
+          value={inventoryStatusFilter}
+          onChange={setInventoryStatusFilter}
+          placeholder="Todos los estados"
+          ariaLabel="Estado"
+          filterable={false}
+          size="sm"
+          className="physical-inventory-filter-combobox"
+        />
+      </div>
+      {hasInventoryFilters && (
         <IconTextButton
           variant=""
           size="sm"
           icon={<FiX size={14} />}
-          onClick={clearFilters}
+          onClick={clearInventoryFilters}
+          className="physical-inventory-clear-filters"
         >
           Limpiar
         </IconTextButton>
-        {can('createInventory') && (   // solo con permisos se crea
-          <IconTextButton
-            variant="success"
-            size="md"
-            icon={<Plus size={14} />}
-            onClick={() => setModalOpen(true)}
-          >
-            Nuevo Inventario
-          </IconTextButton>
-        )}
-      </ButtonGroup>
+      )}
+      {pagePermissions.canCreate && (
+        <div className="physical-inventory-toolbar-actions">
+          <ButtonGroup>
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Plus size={14} />}
+              onClick={() => setModalOpen(true)}
+            >
+              Nuevo Inventario
+            </IconTextButton>
+          </ButtonGroup>
+        </div>
+      )}
     </div>
   );
 
   // ── Toolbar para conteo de items ────────────────────────────────
   const itemsToolbar = (
-    <div className="users-toolbar">
-      <ButtonGroup>
-        <div className="report-dropdown">
-          <CustomCombobox
-            options={categoryFilterOptions}
-            value={selectedCategoryFilter || ''}
-            onChange={setSelectedCategoryFilter}
-            placeholder="Todas las categorías"
-            filterable={true}
-            size="md"
-            forceDropup={false}
-          />
-        </div> 
+    <div className={`physical-items-toolbar${active?.inventory_type === 'raw_material' ? ' physical-items-toolbar--raw-materials' : ''}`}>
+      <div className="physical-items-filter-control physical-items-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">
+          Buscar {active?.inventory_type === 'raw_material' ? 'materias primas' : 'productos'}
+        </span>
+        <Input
+          type="text"
+          value={searchItem}
+          onChange={setSearchItem}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="physical-items-search"
+          aria-label={`Buscar ${active?.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} por nombre o código`}
+          placeholder={`Buscar por ${active?.inventory_type === 'raw_material' ? 'materia prima' : 'producto'}, código o descripción`}
+        />
+      </div>
+      {active?.inventory_type !== 'raw_material' && (
+        <>
+          <span className="filter-toolbar-intro">Filtrar por:</span>
+          <div className="physical-items-filter-control filter-toolbar-control">
+            <span className="filter-toolbar-control-label">Categoría</span>
+            <CustomCombobox
+              forceDropup={false}
+              options={categoryFilterOptions}
+              value={selectedCategoryFilter || ''}
+              onChange={setSelectedCategoryFilter}
+              placeholder="Todas las categorías"
+              ariaLabel="Categoría"
+              filterable={true}
+              size="sm"
+              className="physical-items-filter-combobox"
+            />
+          </div>
+        </>
+      )}
+      {hasItemFilters && (
         <IconTextButton
-          variant="success"
-          size="md"
-          icon={<Check size={14} />}
-          onClick={closeInventory}
-          disabled={pending > 0 || saving}
-          loading={saving}
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={clearItemFilters}
+          className="physical-items-clear-filters"
         >
-          {saving ? 'Cerrando...' : 'Cerrar Inventario'}
+          Limpiar
         </IconTextButton>
-      </ButtonGroup>
+      )}
+      {pagePermissions.canEdit && (
+        <div className="physical-items-toolbar-actions">
+          <ButtonGroup>
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Check size={14} />}
+              onClick={closeInventory}
+              disabled={items.length === 0 || pending > 0 || saving}
+              loading={saving}
+            >
+              {saving ? 'Guardando...' : 'Guardar y cerrar'}
+            </IconTextButton>
+          </ButtonGroup>
+        </div>
+      )}
     </div>
   );
 
@@ -837,6 +1199,7 @@ export default function InventoryPhysicalPage() {
         error={error}
         onRetry={handleRefresh}
         theme="business"
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <TableSkeleton 
@@ -845,8 +1208,8 @@ export default function InventoryPhysicalPage() {
           title="Inventarios Registrados"
           subtitle="Cargando inventarios..."
           columnWidths={['2fr', '0.8fr', '1.2fr', '1.5fr', '1.2fr', '1.5fr', '0.8fr', '1fr']}
-          toolbarWidth={180}
-          showSearch={true}
+          toolbarWidth={460}
+          showSearch={false}
         />
       </PageTemplate>
     );
@@ -861,6 +1224,7 @@ export default function InventoryPhysicalPage() {
       error={error}
       onRetry={handleRefresh}
       theme="business"
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="inventory-page">
@@ -868,21 +1232,26 @@ export default function InventoryPhysicalPage() {
         {!active && (
           <div className="inventory-list-container">
             <Table
+              className="physical-inventory-table"
               data={filteredInventories}
               columns={inventoryColumns}
               keyField="id"
               title="Inventarios Registrados"
               subtitle={`${filteredInventories.length} ${filteredInventories.length === 1 ? 'Inventario' : 'Inventarios'} registrados`}
               toolbar={inventoryToolbar}
-              searchable={true}
+              searchable={false}
               pagination={true}
               itemsPerPage={itemsPerPage}
               itemsPerPageOptions={[10, 15]}
               onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
-              emptyMessage="No hay inventarios registrados"
+              emptyMessage={hasInventoryFilters
+                ? 'No hay inventarios que coincidan con los filtros'
+                : 'No hay inventarios registrados'}
               striped={false}
               hoverable={true}
-              onRowClick={(row) => row.status !== 'closed' && openInventory(row)}
+              onRowClick={(row) => (
+                canOpenInventory && row.status !== 'closed' && openInventory(row)
+              )}
             />
           </div>
         )}
@@ -913,7 +1282,9 @@ export default function InventoryPhysicalPage() {
                 <div className="progress-stats">
                   <FiCheckCircle size={14} className="progress-icon" />
                   <span className="progress-count">{counted}</span>
-                  <span className="progress-total">/ {items.length} contados</span>
+                  <span className="progress-total">
+                    / {items.length} {active.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} contados
+                  </span>
                 </div>
                 <div className="progress-bar-wrapper">
                   <div
@@ -935,20 +1306,22 @@ export default function InventoryPhysicalPage() {
 
             {/* ── TABLA DE CONTEO CON COMPONENTE TABLE ── */}
             <Table
+              className="physical-items-table"
               data={filteredItems}
               columns={itemsColumns}
               keyField="id"
-              title="Contar productos"
-              subtitle={`${filteredItems.length} ${filteredItems.length === 1 ? 'producto' : 'productos'}`}
+              title={`Contar ${active.inventory_type === 'raw_material' ? 'materias primas' : 'productos'}`}
+              subtitle={`${filteredItems.length} ${filteredItems.length === 1
+                ? (active.inventory_type === 'raw_material' ? 'materia prima' : 'producto')
+                : (active.inventory_type === 'raw_material' ? 'materias primas' : 'productos')}`}
               toolbar={itemsToolbar}
               pagination={true}
               itemsPerPage={15}
-              searchable={true}
-              searchPlaceholder="Ej: Producto A..."
+              searchable={false}
               emptyMessage={
-                searchItem || selectedCategoryFilter
-                  ? 'No hay productos que coincidan con los filtros'
-                  : 'No hay productos en este inventario'
+                hasItemFilters
+                  ? `No hay ${active.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} que coincidan con los filtros`
+                  : `No hay ${active.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} en este inventario`
               }
               striped={true}
               hoverable={true}
@@ -974,6 +1347,7 @@ export default function InventoryPhysicalPage() {
             <ButtonGroup>
               <IconTextButton
                 variant=""
+                size="sm"
                 onClick={() => {
                 setShowDetailModal(false);
                 setDetailInventory(null);
@@ -982,18 +1356,20 @@ export default function InventoryPhysicalPage() {
               >
                 Cerrar
               </IconTextButton>
-              {detailInventory?.status === 'closed' && (
+              {detailInventory?.status === 'closed' && pagePermissions.canEdit && (
                 <IconTextButton
                   variant="warning"
+                  size="sm"
                   onClick={handleOpenRecount}
                   icon={<RotateCcw size={14} />}
                 >
                   Reconteo
                 </IconTextButton>
               )}
-              {detailInventory?.status === 'open' && (
+              {detailInventory?.status === 'open' && canOpenInventory && pagePermissions.canEdit && (
                 <IconTextButton
                   variant="success"
+                  size="sm"
                   onClick={() => {
                     setShowDetailModal(false);
                     if (detailInventory) {
@@ -1067,13 +1443,23 @@ export default function InventoryPhysicalPage() {
                     <span>Conteo</span>
                   </div>
                   <span className="detail-modal-value" style={{ color: '#1a2332', fontWeight: 500 }}>
-                    {detailItems.filter(i => i.status === 'counted').length} / {detailItems.length} productos contados
+                    {detailItems.filter(i => i.status === 'counted' || i.status === 'adjusted').length} / {detailItems.length}
+                  </span>
+                </div>
+
+                <div className="detail-modal-field">
+                  <div className="detail-modal-label">
+                    <FiBox size={14} />
+                    <span>Bodega</span>
+                  </div>
+                  <span className="detail-modal-value" style={{ color: '#1a2332', fontWeight: 500 }}>
+                    {detailInventory?.warehouse_name || '—'}
                   </span>
                 </div>
                 
                 {/* Notas (si existen) */}
                 {detailInventory?.notes && (
-                  <div className="detail-modal-field">
+                  <div className="detail-modal-field detail-modal-field--wide">
                     <div className="detail-modal-label">
                       <FiFileText size={14} />
                       <span>Notas</span>
@@ -1089,17 +1475,28 @@ export default function InventoryPhysicalPage() {
               data={detailItems}
               columns={detailColumns}
               keyField="id"
-              title="Productos"
-              subtitle={`${detailItems.length} productos`}
+              title={detailInventory?.inventory_type === 'raw_material' ? 'Materias primas' : 'Productos'}
+              subtitle={`${detailItems.length} ${detailInventory?.inventory_type === 'raw_material' ? 'materias primas' : 'productos'}`}
               pagination={true}
               itemsPerPage={10}
               searchable={true}
-              searchPlaceholder="Ej: producto A..."
-              emptyMessage="No hay productos en este inventario"
+              searchPlaceholder={detailInventory?.inventory_type === 'raw_material'
+                ? 'Buscar materia prima...'
+                : 'Buscar producto...'}
+              emptyMessage={`No hay ${detailInventory?.inventory_type === 'raw_material' ? 'materias primas' : 'productos'} en este inventario`}
               striped={true}
               hoverable={true}
               bordered={false}
-              compact={false}
+              rowClassName={item => {
+                if (item.status !== 'counted' && item.status !== 'adjusted') return '';
+                const difference = Number(item.difference);
+                if (!Number.isFinite(difference)) return '';
+                return difference === 0
+                  ? 'inventory-detail-row--correct'
+                  : 'inventory-detail-row--difference';
+              }}
+              className="detail-modal-table"
+              compact={true}
             />
             
           </div>
@@ -1120,6 +1517,7 @@ export default function InventoryPhysicalPage() {
             <ButtonGroup>
               <IconTextButton
                 variant=""
+                size="sm"
                 onClick={() => {
                 setShowRecountModal(false);
                 setRecountReason('');
@@ -1185,71 +1583,137 @@ export default function InventoryPhysicalPage() {
         )}
 
         {/* ── MODAL NUEVO INVENTARIO ── */}
-        <Modal
-          isOpen={modalOpen}
-          onClose={() => {
-            setModalOpen(false);
-            setSelectedCategories([]);
-            setInventoryName('');
-          }}
-          title="Nuevo inventario físico"
-          size="md"
-          className="inventory-modal"
-          footer={
-            <ButtonGroup>
-              <IconTextButton
-                variant=""
-                onClick={() => {
-                  setModalOpen(false);
-                  setSelectedCategories([]);
-                  setInventoryName('');
-                }}
-              >
-                Cancelar
-              </IconTextButton>
-              <IconTextButton
-                variant="primary"
-                onClick={createInventory}
-                disabled={selectedCategories.length === 0}
-              >
-                <Plus size={14} /> Crear inventario
-              </IconTextButton>
-            </ButtonGroup>
-          }
-        >
-          <div className="inventory-modal-body">
-            <div className="inventory-modal-field">
-              <label>Descripción del inventario</label>
-              <Input
-                type="text"
-                value={inventoryName}
-                onChange={setInventoryName}
-                placeholder="Ej: Inventario de agosto 2026"
-                size="md"
-              />
-            </div>
-            
-            <p className="modal-subtitle">
-              Selecciona las categorías que deseas incluir en el conteo físico.
-            </p>
-            {categories.length === 0 ? (
-              <div className="modal-empty">
-                <AlertCircle size={32} className="modal-empty-icon" />
-                <p>No hay categorías registradas</p>
+        {(pagePermissions.canCreate || pagePermissions.canEdit) && (
+          <Modal
+            isOpen={modalOpen}
+            onClose={resetInventoryForm}
+            title={editingInventory ? 'Editar inventario físico' : 'Nuevo inventario físico'}
+            size="md"
+            className="inventory-modal"
+            footer={
+              <ButtonGroup>
+                <IconTextButton
+                  variant=""
+                  size="sm"
+                  onClick={resetInventoryForm}
+                >
+                  Cancelar
+                </IconTextButton>
+                <IconTextButton
+                  variant="primary"
+                  size="sm"
+                  onClick={saveInventory}
+                  disabled={
+                    (inventoryType === 'raw_material'
+                      ? selectedRawMaterials.length === 0
+                      : selectedCategories.length === 0) ||
+                    (!editingInventory && (!selectedWarehouse || warehouses.length === 0))
+                  }
+                >
+                  {editingInventory ? 'Modificar inventario' : <><Plus size={14} /> Crear inventario</>}
+                </IconTextButton>
+              </ButtonGroup>
+            }
+          >
+            <div className="inventory-modal-body">
+              <div className={`inventory-modal-location-row${rawMaterials.length > 0 || inventoryType === 'raw_material' ? '' : ' inventory-modal-location-row--single'}`}>
+                {(rawMaterials.length > 0 || inventoryType === 'raw_material') && (
+                  <div className="inventory-modal-field">
+                    <label>Tipo de inventario *</label>
+                    <CustomCombobox
+                      forceDropup={false}
+                      options={[
+                        { value: 'product', label: 'Productos' },
+                        ...(rawMaterials.length > 0 || inventoryType === 'raw_material'
+                          ? [{ value: 'raw_material', label: 'Materias primas' }]
+                          : [])
+                      ]}
+                      value={inventoryType}
+                      onChange={value => {
+                        setInventoryType(value);
+                        if (value === 'raw_material' && selectedRawMaterials.length === 0) {
+                          setSelectedRawMaterials(rawMaterials.map(material => String(material.id)));
+                        }
+                      }}
+                      placeholder="Seleccionar tipo"
+                      filterable={false}
+                      size="sm"
+                      disabled={Boolean(editingInventory)}
+                    />
+                  </div>
+                )}
+                <div className="inventory-modal-field">
+                  <label>Bodega del conteo *</label>
+                  <CustomCombobox forceDropup={false}
+                    options={warehouses.map(warehouse => ({
+                      value: String(warehouse.id),
+                      label: `${warehouse.type === 'CENTRAL' ? 'Bodega del negocio' : warehouse.type === 'SUCURSAL' ? 'Sucursal' : 'Adicional'}${warehouse.branch_name ? ` · ${warehouse.branch_name}` : ''} · ${warehouse.name}`
+                    }))}
+                    value={selectedWarehouse}
+                    onChange={setSelectedWarehouse}
+                    placeholder="Seleccionar bodega"
+                    filterable
+                    size="sm"
+                    disabled={Boolean(editingInventory)}
+                  />
+                </div>
               </div>
-            ) : (
-              <Checklist
-                items={categories.map((c) => ({ id: c.id, label: c.name }))}
-                value={selectedCategories}
-                onChange={setSelectedCategories}
-                mode="simple"
-                variant="default"
-                showIcons={true}
-                selectAll={true}
-              />
-            )}
-          </div>
-        </Modal>
+              <div className="inventory-modal-field">
+                <label>Descripción del inventario</label>
+                <Input
+                  type="text"
+                  value={inventoryName}
+                  onChange={setInventoryName}
+                  placeholder="Ej: Inventario de agosto 2026"
+                  maxLength={150}
+                  size="sm"
+                />
+              </div>
+
+              <p className="modal-subtitle">
+                {inventoryType === 'raw_material'
+                  ? 'Selecciona las materias primas que deseas incluir en el conteo físico.'
+                  : 'Selecciona las categorías que deseas incluir en el conteo físico.'}
+              </p>
+              {inventoryType === 'raw_material' ? (
+                rawMaterials.length === 0 ? (
+                  <div className="modal-empty">
+                    <AlertCircle size={32} className="modal-empty-icon" />
+                    <p>No hay materias primas activas para inventariar</p>
+                  </div>
+                ) : (
+                  <Checklist
+                    items={rawMaterials.map(material => ({
+                      id: String(material.id),
+                      label: `${material.name}${material.code ? ` · ${material.code}` : ''} · ${material.unit}`
+                    }))}
+                    value={selectedRawMaterials}
+                    onChange={setSelectedRawMaterials}
+                    mode="simple"
+                    variant="compact"
+                    showIcons={true}
+                    selectAll={true}
+                  />
+                )
+              ) : categories.length === 0 ? (
+                <div className="modal-empty">
+                  <AlertCircle size={32} className="modal-empty-icon" />
+                  <p>No hay categorías registradas</p>
+                </div>
+              ) : (
+                <Checklist
+                  items={categories.map((c) => ({ id: c.id, label: c.name }))}
+                  value={selectedCategories}
+                  onChange={setSelectedCategories}
+                  mode="simple"
+                  variant="compact"
+                  showIcons={true}
+                  selectAll={true}
+                />
+              )}
+            </div>
+          </Modal>
+        )}
       </div>
     </PageTemplate>
   );

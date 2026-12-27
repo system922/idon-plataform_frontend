@@ -10,6 +10,10 @@ class ErrorBoundary extends React.Component {
     return { hasError: true };
   }
 
+  componentDidCatch(error, info) {
+    console.error('Application render error:', error, info?.componentStack);
+  }
+
   render() {
     if (this.state.hasError) {
       return (

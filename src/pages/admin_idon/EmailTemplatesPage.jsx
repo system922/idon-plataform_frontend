@@ -8,9 +8,10 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import {
   FiPlus, FiEdit2, FiTrash2, FiRefreshCw, FiEye, FiCode,
-  FiCheck, FiAlertCircle, 
+  FiCheck, FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const TYPE_COLORS = {
   bienvenida:        '#22c55e',
@@ -91,9 +92,9 @@ export default function EmailTemplatesPage() {
 
   const filteredTemplates = useMemo(() => {
     let result = templates;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(t =>
         t.type?.toLowerCase().includes(term) ||
         t.label?.toLowerCase().includes(term) ||
@@ -116,6 +117,11 @@ export default function EmailTemplatesPage() {
     { value: 'active', label: `Activos (${templates.filter(t => t.is_active !== false).length})` },
     { value: 'inactive', label: `Inactivos (${templates.filter(t => t.is_active === false).length})` },
   ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterStatus !== 'todos';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterStatus('todos');
+  };
 
   const columns = [
     {
@@ -212,26 +218,54 @@ export default function EmailTemplatesPage() {
   ];
 
   const toolbar = (
-    <div className="email-templates-toolbar">
-      <CustomCombobox
-        options={statusOptions}
-        value={filterStatus}
-        onChange={setFilterStatus}
-        placeholder="Filtrar por estado"
-        filterable={false}
-        size="sm"
-        className="email-templates-filter"
-      />
-      <ButtonGroup>
+    <div className="compact-page-toolbar reports-products-style-toolbar email-templates-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control email-templates-search-control">
+        <span className="filter-toolbar-control-label">Buscar plantillas</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Tipo, nombre, asunto o descripción..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por tipo, nombre, asunto o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control email-templates-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={filterStatus}
+          onChange={setFilterStatus}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar plantillas por estado"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="email-templates-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="email-templates-toolbar-count">
+          {filteredTemplates.length} {filteredTemplates.length === 1 ? 'plantilla' : 'plantillas'}
+        </span>
         <IconTextButton
-          variant="primary"
-          size="md"
+          variant="success"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => setEditModal('new')}
         >
           Nueva plantilla
         </IconTextButton>
-      </ButtonGroup>
+      </div>
     </div>
   );
 
@@ -250,7 +284,7 @@ export default function EmailTemplatesPage() {
   return (
     <PageTemplate
       title="Plantillas de email"
-      subtitle="Edita y gestiona los correos enviados a dueños de negocios sobre pagos y suscripciones"
+      subtitle="Edita y gestiona los correos enviados a dueños de empresas sobre pagos y suscripciones"
       theme="admin"
       loading={loading}
       error={error}
@@ -267,25 +301,24 @@ export default function EmailTemplatesPage() {
         data={filteredTemplates}
         columns={columns}
         keyField="type"
+        className="compact-page-table email-templates-table"
         title="Plantillas de Email"
         subtitle={`${filteredTemplates.length} ${filteredTemplates.length === 1 ? 'plantilla' : 'plantillas'} encontradas`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por tipo, nombre, asunto o descripción..."
-        searchFields={['type', 'label', 'subject', 'description']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filterStatus !== 'todos'
+          searchTerm.trim() || filterStatus !== 'todos'
             ? 'No hay plantillas que coincidan con los filtros aplicados'
             : 'No hay plantillas registradas'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {editModal && (
@@ -335,9 +368,11 @@ function EditModal({ tpl, onClose, onSaved }) {
       const payload = { ...form, variables: detectedVars };
       if (isNew) {
         await adminApi.post('/admin/email-templates', payload);
+        setSaving(false);
         await alert.success('Plantilla creada correctamente', 'Plantilla Creada');
       } else {
         await adminApi.put(`/admin/email-templates/${tpl.type}`, payload);
+        setSaving(false);
         await alert.success('Plantilla actualizada correctamente', 'Plantilla Actualizada');
       }
       onSaved();
@@ -358,7 +393,7 @@ function EditModal({ tpl, onClose, onSaved }) {
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           onClick={onClose}
           disabled={saving}
         >
@@ -366,7 +401,7 @@ function EditModal({ tpl, onClose, onSaved }) {
         </IconTextButton>
         <IconTextButton
           variant="primary"
-          size="md"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={handleSave}
           disabled={saving || !form.label || !form.subject || !form.body || (isNew && !form.type)}
@@ -398,7 +433,7 @@ function EditModal({ tpl, onClose, onSaved }) {
                 value={form.type}
                 onChange={(value) => setFormField('type', value.toLowerCase().replace(/[^a-z0-9_]/g, '_'))}
                 placeholder="ej: recordatorio_pago"
-                size="md"
+                size="sm"
                 required
               />
             </div>
@@ -410,7 +445,7 @@ function EditModal({ tpl, onClose, onSaved }) {
               value={form.label}
               onChange={(value) => setFormField('label', value)}
               placeholder="ej: Recordatorio de pago"
-              size="md"
+              size="sm"
               required
             />
           </div>
@@ -433,7 +468,7 @@ function EditModal({ tpl, onClose, onSaved }) {
             value={form.description}
             onChange={(value) => setFormField('description', value)}
             placeholder="¿Cuándo se usa esta plantilla?"
-            size="md"
+            size="sm"
           />
         </div>
 
@@ -444,7 +479,7 @@ function EditModal({ tpl, onClose, onSaved }) {
             value={form.subject}
             onChange={(value) => setFormField('subject', value)}
             placeholder="ej: Recordatorio de pago — {{business_name}}"
-            size="md"
+            size="sm"
             required
           />
         </div>

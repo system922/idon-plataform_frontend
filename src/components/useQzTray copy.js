@@ -1,6 +1,10 @@
 import { useEffect, useState, useCallback } from 'react';
-import { fetchWithAuth } from '../config/apiBase';
+import { fetchWithAuth } from '../config/api';
 import { usePrinterQueue } from '../hooks/usePrinterQueue';
+import {
+  getQzCertificate,
+  getQzCertificateRetryDelay,
+} from '../services/qzCertificate';
 import qz from 'qz-tray';
 
 export function useQzTray() {
@@ -21,13 +25,12 @@ export function useQzTray() {
 
 
         // Obtener certificado
-        const res = await fetchWithAuth('/api/print/cert');
-        const certData = await res.text();
-        qz.security.setCertificatePromise(async () => certData);
+        await getQzCertificate();
+        qz.security.setCertificatePromise(getQzCertificate);
 
         // Configurar firma
         qz.security.setSignaturePromise(async (toSign) => {
-          const res = await fetchWithAuth('/api/print/sign', {
+          const res = await fetchWithAuth('/print/sign', {
             method: 'POST',
             body: JSON.stringify({ data: toSign }),
           });
@@ -54,7 +57,7 @@ export function useQzTray() {
         const attempts = connectionAttempts + 1;
         setConnectionAttempts(attempts);
         if (attempts < 12) {
-          setTimeout(connectPrinter, 5000);
+          setTimeout(connectPrinter, getQzCertificateRetryDelay(e) || 5000);
         }
       } finally {
         setPrinterLoading(false);

@@ -4,8 +4,8 @@
 
 /* ─── Modal ─────────────────────────────────────────────────────────────── */
 .solicitud-modal-detail {
-  max-width: 720px !important;
-  width: min(720px, calc(100vw - 32px)) !important;
+  max-width: 560px !important;
+  width: min(560px, calc(100vw - 32px)) !important;
   max-height: 92vh;
   display: flex;
   flex-direction: column;
@@ -17,7 +17,7 @@
 .solicitud-modal-body {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 12px;
   padding: 0;
   overflow-y: auto;
   flex: 1;
@@ -31,7 +31,7 @@
 }
 
 .solicitud-detail-section + .solicitud-detail-section {
-  padding-top: 14px;
+  padding-top: 10px;
   border-top: 1px solid var(--border-color);
 }
 
@@ -52,7 +52,7 @@
 .solicitud-detail-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px 28px;
+  gap: 8px 20px;
 }
 
 .solicitud-detail-item {
@@ -92,7 +92,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: 20px;
-  padding: 12px 0 0;
+  padding: 8px 0 0;
   border-top: 1px solid var(--border-color);
 }
 

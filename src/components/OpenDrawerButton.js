@@ -14,18 +14,20 @@ import {
    X, Save
 } from 'react-feather';
 
-function getOperatorUser() {
-  try {
-    return JSON.parse(localStorage.getItem('idonUser') || '{}');
-  } catch {
-    return {};
-  }
-}
-
 const METODO_LABEL = { cash: 'Efectivo', card: 'Tarjeta', transfer: 'Transferencia' };
 
 // ── Modal de selección de motivo ──────────────────────────────────────────────
-function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
+function OpenDrawerReasonModal({
+  open,
+  onSubmit,
+  onClose,
+  submitting,
+  error,
+  cashSession,
+  branchName,
+  emissionPointName,
+  hasActiveSession,
+}) {
   const [reasonType, setReasonType] = useState('');
   const [amount, setAmount] = useState('');
   const [paymentMethod, setPaymentMethod] = useState('cash');
@@ -47,7 +49,10 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
     { value: 'ingreso_extra', label: 'Ingresos extras' },
   ];
 
-  const reasonOptions = reasonsList.map(r => ({
+  const availableReasons = hasActiveSession
+    ? reasonsList
+    : reasonsList.filter(reason => reason.value === '' || reason.value === 'cierre_error');
+  const reasonOptions = availableReasons.map(r => ({
     value: r.value,
     label: r.label
   }));
@@ -84,14 +89,21 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
     >
       <form onSubmit={handleSubmit}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          <CustomCombobox
+          <div style={{
+            color: 'var(--text-secondary, #4A5568)',
+            fontSize: 'var(--font-size-sm, 12px)',
+          }}>
+            {cashSession
+              ? `Caja: ${emissionPointName || '—'} · Sucursal: ${branchName || '—'}`
+              : 'No hay caja abierta. Solo puedes registrar una reapertura por cierre accidental.'}
+          </div>
+          <CustomCombobox forceDropup={false}
             options={reasonOptions}
             value={reasonType}
             onChange={setReasonType}
             placeholder="Elige motivo..."
             filterable={false}
             disabled={submitting}
-            forceDropup={false}
           />
 
           {reasonType === 'egreso_compra' && (
@@ -119,7 +131,7 @@ function OpenDrawerReasonModal({ open, onSubmit, onClose, submitting, error }) {
                 }}>
                   Método de pago
                 </label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={paymentOptions}
                   value={paymentMethod}
                   onChange={setPaymentMethod}
@@ -232,10 +244,10 @@ function renderJefeData(jefeCaja, jefeName) {
 }
 
 // ── Componente principal ──────────────────────────────────────────────────────
-function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, className = "primary" }) {
-  const { openCashDrawer } = usePrinterService();
+function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, className = "primary", enabled = false }) {
+  const { openCashDrawer } = usePrinterService({ enabled });
   const { startExpense } = useDrawer();
-  const { selectedBusiness, user } = useSession(); // ✅ Obtener del contexto
+  const { user, activeCashSession, activeBranchId, activeEmissionPointId } = useSession();
 
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
@@ -247,30 +259,30 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
   const [jefeName, setJefeName] = useState('');
   const [jefeCaja, setJefeCaja] = useState(null);
   const [password, setPassword] = useState('');
+  const [drawerAuthorizationToken, setDrawerAuthorizationToken] = useState('');
+  const activeSessionId = activeCashSession?.session_id ??
+    activeCashSession?.id ??
+    activeCashSession?.cash_session_id ??
+    null;
+  const branchName = activeCashSession?.branch_name ||
+    activeCashSession?.branchName ||
+    activeBranchId ||
+    user?.branchId;
+  const emissionPointName = activeCashSession?.emission_point_description ||
+    activeCashSession?.emission_point_code ||
+    activeCashSession?.emission_point_id ||
+    activeEmissionPointId ||
+    user?.emissionPointId;
 
   // ── Validar clave del jefe de caja ─────────────────────────────────────────
   async function handleValidate(password) {
     setSubmitting(true);
     setModalErr('');
     
-    // Obtener schema desde el contexto (TODO EN MEMORIA)
-    const schemaLocal = selectedBusiness?.schemaName || 
-                        selectedBusiness?.schema || 
-                        user?.schemaName || 
-                        user?.schema;
-    
-    console.log('🔍 Validando clave - schemaLocal:', schemaLocal);
-    console.log('🔍 selectedBusiness:', selectedBusiness);
-    console.log('🔍 user:', user);
-
     try {
-      if (!schemaLocal) {
-        throw new Error('No se pudo determinar el schema del negocio. Por favor, selecciona un negocio primero.');
-      }
-
       const res = await fetchWithAuth('/auth/validate-jefe-caja', {
         method: 'POST',
-        body: JSON.stringify({ password, schema: schemaLocal }),
+        body: JSON.stringify({ password }),
       });
 
       if (!res.ok) {
@@ -285,8 +297,12 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
 
       const data = await res.json();
       const nombreCompleto = data?.jefe?.nombre || 'Jefe de Caja';
+      if (!data?.authorizationToken) {
+        throw new Error('No se recibió la autorización para abrir el cajón. Intenta de nuevo.');
+      }
       setJefeName(nombreCompleto);
       setJefeCaja({ nombre: nombreCompleto });
+      setDrawerAuthorizationToken(data.authorizationToken);
       setPwOpen(false);
       setPassword('');
       setReasonOpen(true);
@@ -302,25 +318,22 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
     setLoading(true);
     setReasonModalErr('');
 
-    const operador = getOperatorUser();
-    if (!operador?.id) {
+    const operatorId = user?.id || user?.userId;
+    if (!operatorId) {
       setReasonModalErr('No se encontró información del usuario. Inicia sesión nuevamente.');
       setLoading(false);
       return;
     }
 
     const jefeCompleto = renderJefeData(jefeCaja, jefeName);
-    let action, description;
+    let description;
 
     if (reasonType === 'cierre_error') {
-      action = 'caja_abierta';
       description = `Caja abierta por autorización de ${jefeCompleto}. Motivo: Reabrir por cierre accidental.`;
     } else if (reasonType === 'egreso_compra') {
-      action = 'drawer_expense';
       description = `Caja abierta por autorización de ${jefeCompleto}. Motivo: Retiro para compras (monto pendiente de registrar).`;
     } else if (reasonType === 'ingreso_extra') {
-      action = 'income_extra';
-      description = `Ingreso extra registrado por ${jefeCompleto}. Método: ${METODO_LABEL[paymentMethod] || paymentMethod}, Monto: $${Number(amount).toFixed(2)}${concept ? `, Concepto: ${concept}` : ''}.`;
+      description = `Ingreso extra registrado por ${jefeCompleto}. Método: ${METODO_LABEL[paymentMethod] || paymentMethod}, Monto: $${Number(amount).toFixed(2)}.`;
     } else {
       setReasonModalErr('Motivo no válido');
       setLoading(false);
@@ -328,62 +341,46 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
     }
 
     try {
-      // 1. Guardar auditoría
-      const resp = await fetchWithAuth('/audit-log', {
+      const resp = await fetchWithAuth('/pos/cash-register/drawer-action', {
         method: 'POST',
         body: JSON.stringify({
-          user_id: operador.id,
-          table_name: 'cash_drawer',
-          action,
-          description,
-          new_values: reasonType === 'ingreso_extra' ? { amount, payment_method: paymentMethod, concept } : null,
-          reason: '',
+          action: reasonType,
+          amount,
+          payment_method: paymentMethod,
+          description: `${description}${concept ? ` Concepto: ${concept}` : ''}`,
+          session_id: activeSessionId,
+          authorization_token: drawerAuthorizationToken,
         }),
       });
-
+      const result = await resp.json().catch(() => ({}));
       if (!resp.ok) {
-        const data = await resp.json().catch(() => ({}));
-        setReasonModalErr(data?.error || 'Error registrando auditoría');
-        setLoading(false);
+        setReasonModalErr(result?.error || 'Error registrando el movimiento de caja');
         return;
       }
+      setDrawerAuthorizationToken('');
 
-      // 2. Si es ingreso extra → guardar en tabla incomes_extras
-      if (reasonType === 'ingreso_extra') {
-        const ingresoRes = await fetchWithAuth('/pos/cash-register/income-extra', {
-          method: 'POST',
-          body: JSON.stringify({
-            amount,
-            payment_method: paymentMethod,
-            description: concept || null,
-          }),
-        });
-        if (!ingresoRes.ok) {
-          const data = await ingresoRes.json().catch(() => ({}));
-          setReasonModalErr(data?.error || 'Error guardando ingreso extra');
-          setLoading(false);
-          return;
-        }
-      }
-
-      // 3. Abrir cajón según reglas
+      // Reabrir el cajón físico solo cuando el método requiere efectivo.
       const debeAbrirCajon =
         reasonType === 'cierre_error' ||
         reasonType === 'egreso_compra' ||
         (reasonType === 'ingreso_extra' && paymentMethod === 'cash');
 
+      setReasonOpen(false);
       if (debeAbrirCajon) {
-        await openCashDrawer().catch(() => {});
+        try {
+          await openCashDrawer();
+        } catch {
+          setErr('El movimiento quedó registrado, pero no se pudo abrir el cajón físico.');
+        }
       }
 
-      setReasonOpen(false);
-
-      // 4. Si es egreso → guardar pendiente en contexto global
       if (reasonType === 'egreso_compra') {
         startExpense({
-          userId: operador.id,
+          userId: operatorId,
           jefeName: jefeCompleto,
           reasonType: 'egreso_compra',
+          cashSessionId: result.session_id,
+          authorizationMovementId: result.movement?.id,
           onDoneCallback: () => { if (typeof onDone === 'function') onDone(); }
         });
       } else {
@@ -397,6 +394,8 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
   }
 
   // ── Render ─────────────────────────────────────────────────────────────────
+  if (!enabled) return null;
+
   return (
     <div className={`open-drawer-btn ${className}`}>
       <ButtonGroup>
@@ -408,6 +407,7 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
             setModalErr(''); 
             setErr(''); 
             setReasonModalErr('');
+            setDrawerAuthorizationToken('');
             setPassword('');
           }}
           disabled={disabled || loading}
@@ -525,6 +525,10 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
         onSubmit={handleReasonSubmit}
         submitting={loading}
         error={reasonModalErr}
+        cashSession={activeCashSession}
+        branchName={branchName}
+        emissionPointName={emissionPointName}
+        hasActiveSession={Boolean(activeSessionId)}
       />
     </div>
   );

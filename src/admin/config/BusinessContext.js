@@ -61,7 +61,7 @@ export function BusinessContextProvider({ children }) {
             try { /* keep business logo in memory only */ } catch {}
           }
         } catch (e) {
-          console.error('Error cargando negocio por subdominio:', e);
+          console.error('Error cargando empresa por subdominio:', e);
         } finally {
           setBusinessLoading(false);
         }

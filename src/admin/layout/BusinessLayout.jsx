@@ -1,27 +1,21 @@
 // BusinessLayout.jsx - Modificado (MEJORADO PARA CIERRE + ICONOS POR PÁGINA)
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
-import { io } from 'socket.io-client';
 import { useSession } from '../../context/SessionContext';
 import { useSoundAlert } from '../../hooks/useSoundAlert';
-import { api, fetchWithAuth } from '../../config/api';
+import { api, fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
 import Logo from '../../components/Logo';
-import SidebarModern from '../../components/SidebarModern';
+import SidebarModern, {
+  resolveMappedSidebarIcon,
+} from '../../components/SidebarModern';
 import {
-  FiSettings, FiShoppingCart, FiBox, FiBarChart2, FiCreditCard,
-  FiDollarSign, FiClipboard, FiThermometer, FiTruck, FiGrid,
-  FiCalendar, FiStar, FiShoppingBag, FiClock, FiUsers,
-  FiUserCheck, FiMap, FiMapPin, FiList, FiGlobe, FiBell,
-  FiFileText, FiAlertCircle, FiZap, FiMenu,
-  FiLock, FiPrinter, FiRefreshCw, FiPercent,
-  FiBook, FiPackage, FiTrendingUp, FiPlus, FiCheckCircle,
-  FiMonitor, FiActivity, FiTag, FiShare2, FiSearch,
-  FiMail, FiGift, FiX, FiUser, FiLayers, FiShield
+  FiAlertCircle, FiMenu, FiRefreshCw, FiX,
 } from 'react-icons/fi';
 import Footer from '../../components/common/Footer';
 
 import AperturaCajaPage from '../../pages/business/PosAperturaCajaPage';
 import CierreDeCajaPage from '../../pages/business/PosCashRegisterPage';
+import CashCloseSummaryModal from '../../pages/business/CashCloseSummaryModal';
 import { usePrinterService } from '../../services/usePrinterService';
 import { useQzTray } from '../../components/useQzTray';
 import { useAutoPrint } from '../../hooks/useAutoPrint';
@@ -30,218 +24,105 @@ import Modal from '../../components/General/Modal';
 import { ButtonGroup, IconTextButton } from '../../components/General/Button';
 // BusinessLayout.jsx - Agregar al inicio del archivo
 import LoadingOverlay from '../../components/General/LoadingOverlay';
+import RouteContentFallback from '../../components/General/RouteContentFallback';
 import '../../styles/General/Components/AppUpdateNotice.css';
+import { subscribeToSocketEvent } from '../../services/socketManager';
+import { PageMetaProvider } from '../../context/PageMetaContext';
+import { InboxProvider } from '../../hooks/useInbox';
+import { applyInboxAccessToNavigation } from '../../utils/inboxFeatureAccess';
+import TopHeader from '../../components/TopHeader';
+import '../../styles/Inbox.css';
 
-/* ── Iconos por código de módulo ── */
-const MOD_ICONS = {
-  core:          <FiSettings    size={17}/>,
-  pos:           <FiShoppingCart size={17}/>,
-  inventory:     <FiBox         size={17}/>,
-  reports:       <FiBarChart2   size={17}/>,
-  payments:      <FiCreditCard  size={17}/>,
-  accounting:    <FiDollarSign  size={17}/>,
-  orders:        <FiClipboard   size={17}/>,
-  kitchen:       <FiThermometer size={17}/>,
-  delivery:      <FiTruck       size={17}/>,
-  tables:        <FiGrid        size={17}/>,
-  reservations:  <FiCalendar    size={17}/>,
-  loyalty:       <FiStar        size={17}/>,
-  suppliers:     <FiTruck       size={17}/>,
-  purchases:     <FiShoppingBag size={17}/>,
-  appointments:  <FiClock       size={17}/>,
-  employees:     <FiUsers       size={17}/>,
-  crm:           <FiUserCheck   size={17}/>,
-  routes:        <FiMap         size={17}/>,
-  tracking:      <FiMapPin      size={17}/>,
-  queue:         <FiList        size={17}/>,
-  ecommerce:     <FiGlobe       size={17}/>,
-  notifications: <FiBell        size={17}/>,
-  einvoicing:    <FiFileText    size={17}/>,
-  odontologia:   <FiBook        size={17}/>,
+const PRINT_PERMISSION_CONTEXTS = [
+  { path: '/app/pos/pos.cash_register', moduleCode: 'pos', pageCode: 'pos.cash_register', action: 'update' },
+  { path: '/app/pos/pos.einvoicing', moduleCode: 'pos', pageCode: 'pos.einvoicing', action: 'create' },
+  { path: '/app/pos/pos.receipt_print', moduleCode: 'pos', pageCode: 'pos.receipt_print', action: 'create' },
+  { path: '/app/pos/pos.returns', moduleCode: 'pos', pageCode: 'pos.returns', action: 'create' },
+  { path: '/app/pos/pos.sales', moduleCode: 'pos', pageCode: 'pos.sales', action: 'create' },
+  { path: '/app/pos/pos.retail', moduleCode: 'pos', pageCode: 'pos.retail', action: 'create' },
+  { path: '/app/pos/pos.general', moduleCode: 'pos', pageCode: 'pos.general', action: 'create' },
+  { path: '/app/pos/pos.water_pos', moduleCode: 'activos_retornables', pageCode: 'activos_retornables.rutas', action: 'create' },
+  { path: '/app/pos/water-pos', moduleCode: 'activos_retornables', pageCode: 'activos_retornables.rutas', action: 'create' },
+  { path: '/app/orders/orders.create', moduleCode: 'orders', pageCode: 'orders.create', action: 'create', autoPrint: true },
+  { path: '/app/orders/orders.table', moduleCode: 'orders', pageCode: 'orders.table', action: 'create', autoPrint: true },
+  { path: '/app/orders/orders.tables', moduleCode: 'orders', pageCode: 'orders.tables', action: 'create', autoPrint: true },
+  { path: '/app/orders/orders.history', moduleCode: 'orders', pageCode: 'orders.history', action: 'create', autoPrint: true },
+  { path: '/app/orders/orders.kitchen_screen', moduleCode: 'orders', pageCode: 'orders.kitchen_screen', action: 'create', autoPrint: true },
+  { path: '/app/kitchen/kitchen.kds', moduleCode: 'kitchen', pageCode: 'kitchen.kds', action: 'create', autoPrint: true },
+  { path: '/app/suppliers/suppliers.receiving', moduleCode: 'suppliers', pageCode: 'suppliers.receiving', action: 'create' },
+  { path: '/app/employees/employees.payroll', moduleCode: 'employees', pageCode: 'employees.payroll', action: 'create' },
+  { path: '/app/einvoicing/einvoicing.credit_notes', moduleCode: 'einvoicing', pageCode: 'einvoicing.credit_notes', action: 'create' },
+  { path: '/app/odontologia/atencion', moduleCode: 'odontologia', pageCode: 'odontologia.pacientes', action: 'create' },
+  { path: '/app/odontologia/odontologia.pacientes', moduleCode: 'odontologia', pageCode: 'odontologia.pacientes', action: 'create' },
+  { path: '/app/odontologia/odontologia.reportes', moduleCode: 'odontologia', pageCode: 'odontologia.reportes', action: 'create' },
+];
+
+const ACTION_PERMISSION_KEYS = {
+  read: 'canView',
+  create: 'canCreate',
+  update: 'canEdit',
+  delete: 'canDelete',
 };
 
-/* ── Iconos por código de página ── */
-const PAGE_ICONS = {
-  'core.dashboard': <FiGrid size={15}/>,
-  'core.settings': <FiSettings size={15}/>,
-  'core.users': <FiUsers size={15}/>,
-  'core.audit_log': <FiFileText size={15}/>,
-  'core.roles': <FiShield size={15}/>,
-  'core.retail_dashboard': <FiBarChart2 size={15}/>,
-  'pos.sales': <FiShoppingCart size={15}/>,
-  'pos.retail': <FiShoppingBag size={15}/>,
-  'pos.general': <FiShoppingCart size={15}/>,
-  'pos.cash_register': <FiDollarSign size={15}/>,
-  'pos.discounts': <FiPercent size={15}/>,
-  'pos.quotes': <FiFileText size={15}/>,
-  'pos.receipt_print': <FiPrinter size={15}/>,
-  'pos.returns': <FiRefreshCw size={15}/>,
-  'inventory.products': <FiBox size={15}/>,
-  'inventory.categories': <FiGrid size={15}/>,
-  'inventory.adjustments': <FiAlertCircle size={15}/>,
-  'inventory.recipes': <FiBook size={15}/>,
-  'inventory.physical': <FiClipboard size={15}/>,
-  'inventory.suppliers': <FiTruck size={15}/>,
-  'reports.sales': <FiBarChart2 size={15}/>,
-  'ventas.colaborador': <FiUser size={15}/>,
-  'reports.inventory': <FiBox size={15}/>,
-  'reports.shifts': <FiClock size={15}/>,
-  'reports.products': <FiPackage size={15}/>,
-  'reports.cashiers': <FiUser size={15}/>,
-  'reports.profit': <FiDollarSign size={15}/>,
-  'reports.customers': <FiUsers size={15}/>,
-  'reports.advanced': <FiTrendingUp size={15}/>,
-  'accounting.close': <FiLock size={15}/>,
-  'accounting.sri': <FiFileText size={15}/>,
-  'accounting.tax': <FiPercent size={15}/>,
-  'accounting.payable': <FiDollarSign size={15}/>,
-  'accounting.receivable': <FiCreditCard size={15}/>,
-  'accounting.balance': <FiBarChart2 size={15}/>,
-  'orders.create': <FiPlus size={15}/>,
-  'orders.history': <FiClock size={15}/>,
-  'orders.status': <FiCheckCircle size={15}/>,
-  'orders.qr': <FiGrid size={15}/>,
-  'orders.scheduled': <FiCalendar size={15}/>,
-  'kitchen.kds': <FiMonitor size={15}/>,
-  'kitchen.alerts': <FiBell size={15}/>,
-  'kitchen.times': <FiClock size={15}/>,
-  'kitchen.history': <FiFileText size={15}/>,
-  'kitchen.priority': <FiStar size={15}/>,
-  'kitchen.recipes': <FiBook size={15}/>,
-  'kitchen.stations': <FiGrid size={15}/>,
-  'delivery.tracking': <FiMapPin size={15}/>,
-  'delivery.zones': <FiMap size={15}/>,
-  'delivery.history': <FiClock size={15}/>,
-  'delivery.orders': <FiTruck size={15}/>,
-  'delivery.integrations': <FiGlobe size={15}/>,
-  'delivery.drivers': <FiUser size={15}/>,
-  'delivery.rates': <FiDollarSign size={15}/>,
-  'delivery.notifications': <FiBell size={15}/>,
-  'tracking.gps': <FiMapPin size={15}/>,
-  'tracking.alerts': <FiBell size={15}/>,
-  'tracking.eta': <FiClock size={15}/>,
-  'tracking.history': <FiFileText size={15}/>,
-  'tracking.live_status': <FiActivity size={15}/>,
-  'tracking.notify': <FiBell size={15}/>,
-  'ecommerce.multi': <FiGlobe size={15}/>,
-  'ecommerce.coupons': <FiTag size={15}/>,
-  'ecommerce.abandoned': <FiShoppingBag size={15}/>,
-  'ecommerce.cart': <FiShoppingCart size={15}/>,
-  'ecommerce.catalog': <FiGrid size={15}/>,
-  'ecommerce.orders': <FiClipboard size={15}/>,
-  'ecommerce.social': <FiShare2 size={15}/>,
-  'ecommerce.seo': <FiSearch size={15}/>,
-  'ecommerce.payments': <FiCreditCard size={15}/>,
-  'employees.manage': <FiUsers size={15}/>,
-  'employees.performance': <FiBarChart2 size={15}/>,
-  'employees.attendance': <FiClock size={15}/>,
-  'employees.documents': <FiFileText size={15}/>,
-  'employees.schedules': <FiCalendar size={15}/>,
-  'employees.leaves': <FiCalendar size={15}/>,
-  'employees.payroll': <FiDollarSign size={15}/>,
-  'reservations.reminders': <FiBell size={15}/>,
-  'reservations.calendar': <FiCalendar size={15}/>,
-  'reservations.online': <FiGlobe size={15}/>,
-  'reservations.recurring': <FiRefreshCw size={15}/>,
-  'reservations.deposit': <FiDollarSign size={15}/>,
-  'reservations.waitlist': <FiList size={15}/>,
-  'reservations.email': <FiMail size={15}/>,
-  'crm.segments': <FiLayers size={15}/>,
-  'crm.email': <FiMail size={15}/>,
-  'crm.analytics': <FiBarChart2 size={15}/>,
-  'crm.customers': <FiUsers size={15}/>,
-  'crm.history': <FiClock size={15}/>,
-  'loyalty.coupons': <FiTag size={15}/>,
-  'loyalty.membership': <FiStar size={15}/>,
-  'loyalty.redeem': <FiGift size={15}/>,
-  'loyalty.referrals': <FiShare2 size={15}/>,
-  'loyalty.cashback': <FiDollarSign size={15}/>,
-  'loyalty.points': <FiStar size={15}/>,
-  'loyalty.card': <FiCreditCard size={15}/>,
-  'queue.manage': <FiList size={15}/>,
-  'queue.wait_time': <FiClock size={15}/>,
-  'queue.priority': <FiStar size={15}/>,
-  'queue.digital': <FiMonitor size={15}/>,
-  'queue.stats': <FiBarChart2 size={15}/>,
-  'queue.screen': <FiMonitor size={15}/>,
-  'suppliers.manage': <FiTruck size={15}/>,
-  'suppliers.evaluation': <FiStar size={15}/>,
-  'suppliers.prices': <FiDollarSign size={15}/>,
-  'suppliers.receiving': <FiPackage size={15}/>,
-  'suppliers.orders': <FiClipboard size={15}/>,
-  'purchases.budget': <FiDollarSign size={15}/>,
-  'purchases.categories': <FiGrid size={15}/>,
-  'purchases.approval': <FiCheckCircle size={15}/>,
-  'purchases.orders': <FiClipboard size={15}/>,
-  'purchases.history': <FiClock size={15}/>,
-  'purchases.returns': <FiRefreshCw size={15}/>,
-  'tables.map': <FiMap size={15}/>,
-  'tables.merge': <FiGrid size={15}/>,
-  'tables.rotation': <FiRefreshCw size={15}/>,
-  'tables.status': <FiCheckCircle size={15}/>,
-  'tables.waiter': <FiUser size={15}/>,
-  'tables.timer': <FiClock size={15}/>,
-  'appointments.online': <FiGlobe size={15}/>,
-  'appointments.reminders': <FiBell size={15}/>,
-  'appointments.prepay': <FiDollarSign size={15}/>,
-  'appointments.recurring': <FiRefreshCw size={15}/>,
-  'appointments.agenda': <FiCalendar size={15}/>,
-  'appointments.history': <FiClock size={15}/>,
-  'appointments.block': <FiLock size={15}/>,
-  'appointments.services': <FiGrid size={15}/>,
-  'routes.map': <FiMap size={15}/>,
-  'routes.zones': <FiGrid size={15}/>,
-  'routes.optimization': <FiTrendingUp size={15}/>,
-  'routes.cost': <FiDollarSign size={15}/>,
-  'routes.history': <FiClock size={15}/>,
-  'einvoicing.debit_notes': <FiFileText size={15}/>,
-  'einvoicing.credit_notes': <FiFileText size={15}/>,
-  'einvoicing.remissions': <FiFileText size={15}/>,
-  'einvoicing.void': <FiX size={15}/>,
-  'einvoicing.reports': <FiBarChart2 size={15}/>,
-  'einvoicing.status': <FiCheckCircle size={15}/>,
-  'einvoicing.retentions': <FiLock size={15}/>,
-  'notifications.email': <FiMail size={15}/>,
-  'notifications.scheduled': <FiClock size={15}/>,
-  'notifications.push': <FiBell size={15}/>,
-  'odontologia.reportes': <FiBarChart2 size={15}/>,
-  'odontologia.planes': <FiGrid size={15}/>,
-  'odontologia.tratamientos': <FiBook size={15}/>,
-  'odontologia.historias': <FiFileText size={15}/>,
-  'odontologia.pacientes': <FiUsers size={15}/>,
-  'odontologia.agenda': <FiCalendar size={15}/>,
-  'odontologia.configuracion': <FiSettings size={15}/>,
-  'odontologia.plantilla.recetas': <FiFileText size={15}/>,
-  'payments.methods': <FiCreditCard size={15}/>,
-};
+function getPrintPermissionContext(pathname) {
+  return PRINT_PERMISSION_CONTEXTS.find(context =>
+    pathname === context.path || pathname.startsWith(`${context.path}/`)
+  ) || null;
+}
 
-/* ── Resolver icono por código de página ── */
-const resolvePageIcon = (pageCode, modCode) => {
-  if (pageCode && PAGE_ICONS[pageCode]) {
-    return PAGE_ICONS[pageCode];
-  }
-  if (modCode && MOD_ICONS[modCode]) {
-    return MOD_ICONS[modCode];
-  }
-  return <FiZap size={15}/>;
-};
+function hasNavigationAction(navigation, { moduleCode, pageCode, action }) {
+  const actionKey = ACTION_PERMISSION_KEYS[action];
+  const page = navigation?.modules
+    ?.find(module => module.code === moduleCode)
+    ?.pages?.find(candidate => candidate.code === pageCode);
+  return Boolean(actionKey && page?.permissions?.[actionKey] === true);
+}
+
+const resolvePageIcon = (pageIconCode, moduleIconCode, size = 15) =>
+  resolveMappedSidebarIcon(pageIconCode) ||
+  resolveMappedSidebarIcon(moduleIconCode) ||
+  resolveMappedSidebarIcon('circle', size);
 
 const toSlug = (str = '') =>
   str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .replace(/\s+/g, '-').replace(/[^a-z0-9-]/g, '');
 
-function buildSidebarMenu(navData) {
+const TREASURY_MENU_PATHS = {
+  'treasury.boxes': '/app/treasury/boxes',
+  'treasury.movements': '/app/treasury/movements',
+  'treasury.reconcile_branch': '/app/treasury/reconciliation/business?tab=branches',
+  'treasury.reconcile_business': '/app/treasury/reconciliation/business',
+};
+
+export function buildSidebarMenu(navData, { isCashier = false } = {}) {
   if (!navData?.modules?.length) return [];
 
-  return navData.modules
+  const menu = navData.modules
     .map(mod => {
-      const modIcon = MOD_ICONS[mod.code] || <FiZap size={17}/>;
+      const modIcon = resolvePageIcon(null, mod.icon_code, 17);
       
-      const pages = (mod.pages || []).filter(page => page && page.name);
+      const pages = (mod.pages || []).filter(page =>
+        page &&
+        page.name &&
+        (!page.code?.startsWith('treasury.') || page.permissions?.canView === true) &&
+        (mod.code !== 'notifications' ||
+          (page.code === 'notifications.push' && page.permissions?.canView === true)) &&
+        (mod.code !== 'einvoicing' || page.permissions?.canView === true)
+      );
 
       // Si no tiene páginas, no mostrar el módulo
       if (pages.length === 0) {
         return null;
+      }
+
+      if (mod.code === 'notifications') {
+        const pushFeature = pages.find(page => page.code === 'notifications.push');
+        return {
+          label: 'Notificaciones',
+          icon: resolvePageIcon(pushFeature?.icon_code, mod.icon_code, 17),
+          path: '/app/alertas-notificaciones',
+          items: [],
+        };
       }
 
       const resolvePath = (rawPath, fallback) => {
@@ -250,13 +131,41 @@ function buildSidebarMenu(navData) {
       };
 
       // Si tiene una sola página
-      if (pages.length === 1) {
+      if (pages.length === 1 &&
+          mod.code !== 'inventory' &&
+          mod.code !== 'notifications') {
         const single = pages[0];
+        const singlePath = TREASURY_MENU_PATHS[single.code] ||
+          resolvePath(single.path, `/app/${mod.code}`);
+        if (['treasury.reconcile_branch', 'treasury.reconcile_business'].includes(single.code)) {
+          return {
+            label: 'Conciliación',
+            icon: resolvePageIcon(single.icon_code, mod.icon_code, 17),
+            path: singlePath,
+            items: [],
+          };
+        }
+        if (mod.code === 'einvoicing') {
+          const path = TREASURY_MENU_PATHS[single.code] ||
+            resolvePath(single.path, `/app/einvoicing/${single.code}`);
+          return {
+            section: mod.name,
+            icon: modIcon,
+            path,
+            items: [{
+              label: single.name,
+              path,
+              icon: resolvePageIcon(single.icon_code, mod.icon_code),
+            }],
+          };
+        }
         return {
-          label: single.name || mod.name,
-          icon: modIcon,
-          path: resolvePath(single.path, `/app/${mod.code}`),
-          items: []
+          label: single.code === 'treasury.movements'
+            ? 'Movimientos y transferencias'
+            : single.name || mod.name,
+          icon: resolvePageIcon(single.icon_code, mod.icon_code, 17),
+          path: singlePath,
+          items: [],
         };
       }
 
@@ -266,14 +175,39 @@ function buildSidebarMenu(navData) {
       const mainPath = resolvePath(mainPage?.path, `/app/${mod.code}`);
       
       // TODAS las páginas van como subitems (incluyendo la primera)
-      const allPages = pages.map(page => ({
-        label: page.name || 'Sin nombre',
-        path: resolvePath(page.path, page.code
+      const reconciliationPages = pages.filter(page =>
+        ['treasury.reconcile_branch', 'treasury.reconcile_business'].includes(page.code)
+      );
+      const allPages = pages.filter(page =>
+        !['treasury.reconcile_branch', 'treasury.reconcile_business'].includes(page.code)
+      ).flatMap(page => {
+        const path = TREASURY_MENU_PATHS[page.code] || resolvePath(page.path, page.code
           ? `/app/${mod.code}/${page.code}`
-          : `/app/${mod.code}/${toSlug(page.name || '')}`),
-        icon: resolvePageIcon(page.code, mod.code),
-      }));
-
+          : `/app/${mod.code}/${toSlug(page.name || '')}`);
+        const pageItem = {
+          label: page.code === 'inventory.composite_products'
+            ? 'Productos compuestos'
+            : page.code === 'treasury.movements'
+              ? 'Movimientos y transferencias'
+              : page.name || 'Sin nombre',
+          path,
+          icon: resolvePageIcon(page.icon_code, mod.icon_code),
+        };
+        return [pageItem];
+      });
+      if (reconciliationPages.length) {
+        const businessReconciliation = reconciliationPages.find(page =>
+          page.code === 'treasury.reconcile_business'
+        );
+        const page = businessReconciliation || reconciliationPages[0];
+        allPages.push({
+          label: 'Conciliación',
+          path: businessReconciliation
+            ? '/app/treasury/reconciliation/business'
+            : '/app/treasury/reconciliation/business?tab=branches',
+          icon: resolvePageIcon(page.icon_code, mod.icon_code),
+        });
+      }
       return {
         section: mod.name,
         icon: modIcon,
@@ -282,21 +216,10 @@ function buildSidebarMenu(navData) {
       };
     })
     .filter(Boolean);
+
+  return menu;
 }
 
-
-const getStoredBiz = () => {
-  try {
-    // Leer de sessionStorage 
-    const fromSession = sessionStorage.getItem('business_id');
-    if (fromSession) {
-      return { id: fromSession };
-    }
-    return null;
-  } catch {
-    return null;
-  }
-};
 
 const CASHIER_ROLES = ['cashier', 'cajero', 'cajera'];
 const isCashierRole = (user) => {
@@ -304,13 +227,15 @@ const isCashierRole = (user) => {
   return CASHIER_ROLES.some(r => role.includes(r));
 };
 
-function getOperatorUser() {
-  try {
-    return JSON.parse(localStorage.getItem('idonUser') || '{}');
-  } catch {
-    return {};
-  }
-}
+const isOwnerRole = (user) => {
+  if (typeof user?.isOwner === 'boolean') return user.isOwner;
+  if (typeof user?.is_owner === 'boolean') return user.is_owner;
+  if (typeof user?.business?.isOwner === 'boolean') return user.business.isOwner;
+  if (typeof user?.business?.is_owner === 'boolean') return user.business.is_owner;
+
+  const role = user?.roleCode || user?.role_code || user?.role || user?.userType;
+  return typeof role === 'string' && role.toLowerCase() === 'owner';
+};
 
 /* ══════════════════════════════════════════════════════════
    MODAL DE ALERTA DE APERTURA
@@ -450,9 +375,23 @@ function ConfirmarCierreModal({ onConfirm, onCancel, cargando }) {
 export default function BusinessLayout() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, logout } = useSession();
-
-  const { openCashDrawer, printerError } = usePrinterService();
+  const isClosedCashSummaryRoute =
+    location.pathname === '/app/pos/pos.cash_register' &&
+    new URLSearchParams(location.search).get('mode') === 'summary';
+  const {
+    user,
+    logout,
+    branches,
+    activeBranchId,
+    activeEmissionPointId,
+    selectedBusiness,
+    selectBusiness,
+    activeCashSession,
+    setCashContext
+  } = useSession();
+  const cashSessionCheckRef = useRef(0);
+  const activeBusinessIdRef = useRef(selectedBusiness?.id || user?.businessId);
+  activeBusinessIdRef.current = selectedBusiness?.id || user?.businessId;
 
   useEffect(() => {
     const mq = window.matchMedia('(max-width: 768px)');
@@ -480,40 +419,232 @@ export default function BusinessLayout() {
   const [error, setError] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [ownerTree, setOwnerTree] = useState([]);
+  const [ownerTreeLoading, setOwnerTreeLoading] = useState(true);
+  const [ownerTreeError, setOwnerTreeError] = useState('');
+  const [ownerBusinessNavigation, setOwnerBusinessNavigation] = useState({});
+  const [ownerBusinessNavigationError, setOwnerBusinessNavigationError] = useState('');
 
   useEffect(() => {
     if (mobileOpen) setCollapsed(false);
   }, [mobileOpen]);
 
-  
-  const [selectedBiz, setSelectedBiz] = useState(getStoredBiz);
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape') setMobileOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
 
-  useQzTray();
-  const businessId = user?.businessId || selectedBiz?.id;
- 
-  useAutoPrint({ businessId, enabled: true });
+  
+  const seenSocketEventIdsRef = useRef(new Set());
+
+  const businessId = selectedBusiness?.id || user?.businessId;
+  const socketBusinessId = businessId;
+  const isOwner = isOwnerRole(user);
+  const isCashier = isCashierRole(user);
+  const activeBranch = branches.find(
+    branch => String(branch.id) === String(activeBranchId)
+  );
+  const isTreasuryCashier = isCashierRole(user) ||
+    isCashierRole({ role: user?.roleName || user?.role_name });
+  const sidebarMenu = navData
+    ? buildSidebarMenu(navData, { isCashier: isTreasuryCashier })
+    : [];
+  const activePrintBusinessId = businessId;
+  const activePrintNavigation = isOwner
+    ? ownerBusinessNavigation[String(activePrintBusinessId || '')]
+    : navData;
+  const printContext = getPrintPermissionContext(location.pathname);
+  const canPrintInContext = Boolean(
+    printContext && hasNavigationAction(activePrintNavigation, printContext)
+  );
+  const { openCashDrawer } = usePrinterService({
+    enabled: canPrintInContext,
+  });
+  const { printerConnected, printerError, reportPrinterError } = useQzTray({
+    enabled: canPrintInContext,
+  });
+  const canAutoPrint = canPrintInContext &&
+    printContext?.autoPrint === true &&
+    Boolean(activeCashSession);
+
+  const refreshOwnerTree = useCallback(async () => {
+    if (!isOwner) {
+      setOwnerTree([]);
+      setOwnerTreeError('');
+      setOwnerBusinessNavigation({});
+      setOwnerBusinessNavigationError('');
+      setOwnerTreeLoading(false);
+      return false;
+    }
+
+    setOwnerTreeLoading(true);
+    setOwnerTreeError('');
+    setOwnerBusinessNavigation({});
+    setOwnerBusinessNavigationError('');
+
+    try {
+      const response = await api.get('/owner/tree');
+      if (response.data?.success !== true || !Array.isArray(response.data?.data)) {
+        throw new Error('El servidor devolvió un árbol de empresas inválido');
+      }
+      const businesses = response.data.data;
+      setOwnerTree(businesses);
+
+      const navigableBusinesses = businesses.filter(business =>
+        !business.isAccessBlocked &&
+        !business.isSuspended &&
+        business.businessStatus !== 'suspended'
+      );
+      const navigationResults = await Promise.all(navigableBusinesses.map(async business => {
+        try {
+          const navigationResponse = await api.get('/business-status/navigation', {
+            headers: getOwnerBusinessHeaders(business.id),
+          });
+          if (
+            navigationResponse.data?.ok !== true ||
+            !Array.isArray(navigationResponse.data?.data?.modules)
+          ) {
+            throw new Error('El servidor devolvió una navegación de empresa inválida');
+          }
+          let canViewInbox = false;
+          try {
+            const inboxAccessResponse = await api.get('/inbox/access', {
+              headers: getOwnerBusinessHeaders(business.id),
+              suppressPermissionDeniedToast: true,
+            });
+            const access = inboxAccessResponse.data?.data || inboxAccessResponse.data;
+            canViewInbox = access?.canView === true;
+          } catch {
+            canViewInbox = false;
+          }
+          return {
+            businessId: String(business.id),
+            navigation: applyInboxAccessToNavigation(
+              navigationResponse.data.data,
+              { canView: canViewInbox }
+            ),
+          };
+        } catch (navigationError) {
+          return {
+            businessId: String(business.id),
+            error: navigationError.response?.data?.message ||
+              navigationError.response?.data?.error ||
+              navigationError.message ||
+              'No se pudo cargar la navegación de la empresa',
+          };
+        }
+      }));
+
+      const navigationByBusiness = {};
+      const failedBusinesses = [];
+      navigationResults.forEach(result => {
+        if (result.navigation) {
+          navigationByBusiness[result.businessId] = result.navigation;
+        } else {
+          const businessName = businesses.find(
+            business => String(business.id) === result.businessId
+          )?.name || result.businessId;
+          failedBusinesses.push(`${businessName}: ${result.error}`);
+        }
+      });
+      setOwnerBusinessNavigation(navigationByBusiness);
+      if (failedBusinesses.length > 0) {
+        setOwnerBusinessNavigationError(
+          `No se pudieron cargar los módulos asignados. ${failedBusinesses.join(' ')}`
+        );
+      }
+      return true;
+    } catch (error) {
+      setOwnerTreeError(
+        error.response?.data?.message ||
+        error.response?.data?.error ||
+        error.message ||
+        'No se pudo cargar la estructura de empresas'
+      );
+      return false;
+    } finally {
+      setOwnerTreeLoading(false);
+    }
+  }, [isOwner]);
+
+  useEffect(() => {
+    refreshOwnerTree();
+  }, [refreshOwnerTree]);
+
+  useEffect(() => {
+    if (!isOwner) return undefined;
+
+    const refreshOwnerBusinessStatuses = async () => {
+      try {
+        const response = await api.get('/owner/tree');
+        if (response.data?.success !== true || !Array.isArray(response.data?.data)) {
+          throw new Error('El servidor devolvió un árbol de empresas inválido');
+        }
+        setOwnerTree(response.data.data);
+        setOwnerTreeError('');
+      } catch (refreshError) {
+        setOwnerTreeError(
+          refreshError.response?.data?.message ||
+          refreshError.response?.data?.error ||
+          refreshError.message ||
+          'No se pudo actualizar el estado de las empresas'
+        );
+      }
+    };
+
+    const intervalId = window.setInterval(refreshOwnerBusinessStatuses, 60_000);
+    return () => window.clearInterval(intervalId);
+  }, [isOwner]);
+
+  useAutoPrint({
+    businessId: socketBusinessId,
+    enabled: canAutoPrint,
+    qzReady: printerConnected,
+    onPrinterError: reportPrinterError,
+  });
 
   const { updateReady, countdown } = useAppVersion();
 
   const { playOrderReady } = useSoundAlert();
 
   useEffect(() => {
-    if (!selectedBiz?.id) return;
-    const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-    const socket = io(process.env.REACT_APP_API_BASE, {
-      auth: { token, businessId: selectedBiz.id },
-      transports: ['websocket', 'polling'],
-      reconnectionAttempts: 10,
-      reconnectionDelay: 3000,
-    });
-    socket.on('order_ready', () => { playOrderReady(); });
-    return () => socket.disconnect();
-  }, [selectedBiz?.id, playOrderReady]);
+    if (!socketBusinessId) return;
+    return subscribeToSocketEvent(
+      'order_ready',
+      ({ eventId }) => {
+        if (eventId) {
+          if (seenSocketEventIdsRef.current.has(eventId)) return;
+          seenSocketEventIdsRef.current.add(eventId);
+          if (seenSocketEventIdsRef.current.size > 256) {
+            const oldestEventId = seenSocketEventIdsRef.current.values().next().value;
+            seenSocketEventIdsRef.current.delete(oldestEventId);
+          }
+        }
+        playOrderReady();
+      },
+      {
+        businessId: socketBusinessId,
+        branchId: activeBranchId,
+        emissionPointId: activeEmissionPointId,
+      }
+    );
+  }, [
+    socketBusinessId,
+    activeBranchId,
+    activeEmissionPointId,
+    playOrderReady,
+  ]);
 
   // Apertura de caja
   const [aperturaChecked, setAperturaChecked] = useState(false);
   const [aperturaHecha, setAperturaHecha] = useState(true);
   const [mostrarAlerta, setMostrarAlerta] = useState(false);
+  const [closedToday, setClosedToday] = useState(null);
+  const [mostrarResumenCierre, setMostrarResumenCierre] = useState(false);
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [abriendoCaja, setAbriendoCaja] = useState(false);
   const [aperturaIniciada, setAperturaIniciada] = useState(false);
@@ -527,50 +658,79 @@ export default function BusinessLayout() {
   const [cargandoCierreInicial, setCargandoCierreInicial] = useState(false);
 
   const abrirCajon = useCallback(async () => {
+    if (!canPrintInContext) return false;
     try {
       await openCashDrawer();
       return true;
     } catch (err) {
       return false;
     }
-  }, [openCashDrawer]);
+  }, [canPrintInContext, openCashDrawer]);
 
   const checkApertura = useCallback(async () => {
-    if (!isCashierRole(user)) { 
+    const requestId = ++cashSessionCheckRef.current;
+    const requestBusinessId = selectedBusiness?.id;
+    if (!isCashier) {
       setAperturaChecked(true); 
       setAperturaHecha(true); 
       return; 
     }
-    
     try {
-      const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
-      const res = await fetchWithAuth(`/pos/cash-register/opening?date=${today}`);
-      
-      if (res.status === 200) {
+      const res = await fetchWithAuth('/pos/cash-register/session/active');
+      if (!res.ok) throw new Error('No se pudo consultar la sesión de caja activa');
+      const response = await res.json();
+      if (
+        requestId !== cashSessionCheckRef.current ||
+        String(requestBusinessId || '') !== String(activeBusinessIdRef.current || '')
+      ) return;
+      const cashSession = response?.data || null;
+      setClosedToday(response?.closed_today || null);
+      setCashContext(cashSession);
+
+      if (cashSession) {
         setAperturaHecha(true);
         setMostrarAlerta(false);
-      } else if (res.status === 404) {
+      } else if (response?.closed_today) {
+        setAperturaHecha(false);
+        setMostrarAlerta(false);
+        setCashContext(null);
+      } else {
         setAperturaHecha(false);
         setMostrarAlerta(true);
-      } else {
-        setAperturaHecha(true);
       }
     } catch (err) {
-      setAperturaHecha(true);
+      if (
+        requestId === cashSessionCheckRef.current &&
+        String(requestBusinessId || '') === String(activeBusinessIdRef.current || '')
+      ) {
+        console.error('Error consultando sesión activa de caja:', err);
+        setAperturaHecha(true);
+      }
     } finally {
-      setAperturaChecked(true);
+      if (
+        requestId === cashSessionCheckRef.current &&
+        String(requestBusinessId || '') === String(activeBusinessIdRef.current || '')
+      ) setAperturaChecked(true);
     }
-  }, [user]);
+  }, [isCashier, selectedBusiness?.id, setCashContext]);
 
   useEffect(() => { checkApertura(); }, [checkApertura]);
 
   const cargarDatosCierre = async () => {
     try {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
-            
+      const sessionRes = await fetchWithAuth('/pos/cash-register/session/active');
+      const sessionData = sessionRes.ok ? await sessionRes.json() : {};
+      const cashSession = sessionData?.data || null;
+      const activeSessionId = cashSession?.session_id ??
+        cashSession?.id ??
+        cashSession?.cash_session_id;
+      const sessionQuery = activeSessionId
+        ? `&session_id=${encodeURIComponent(activeSessionId)}`
+        : '';
       const [sumRes, openRes, incomesRes] = await Promise.all([
-        fetchWithAuth(`/pos/cash-register/summary?date=${today}`),
-        fetchWithAuth(`/pos/cash-register/opening?date=${today}`),
+        fetchWithAuth(`/pos/cash-register/summary?date=${today}${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/opening?date=${today}${sessionQuery}`),
         fetchWithAuth(`/pos/cash-register/income-extra?date=${today}`)
       ]);
 
@@ -593,7 +753,8 @@ export default function BusinessLayout() {
       return {
         summary: summary,
         opening: opening,
-        incomes: incomes
+        incomes: incomes,
+        cashSession
       };
     } catch (err) {
       return null;
@@ -622,31 +783,15 @@ export default function BusinessLayout() {
     try {
       const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
       
-      const closeRes = await fetchWithAuth(`/pos/cash-register/full-closing?date=${today}`);
-      
-      if (closeRes.status === 200) {
-        const existingClose = await closeRes.json();
-        if (existingClose && existingClose.id) {
-          
-          const [sumRes, openRes, incomesRes] = await Promise.all([
-            fetchWithAuth(`/pos/cash-register/summary?date=${today}`),
-            fetchWithAuth(`/pos/cash-register/opening?date=${today}`),
-            fetchWithAuth(`/pos/cash-register/income-extra?date=${today}`)
-          ]);
-
-          const datosCierre = {
-            summary: sumRes.ok ? await sumRes.json() : {},
-            opening: openRes.ok ? await openRes.json() : {},
-            incomes: incomesRes.ok ? await incomesRes.json() : [],
-            existingClose: existingClose
-          };
-
-          setDatosCierre(datosCierre);
-          setCargandoCierreInicial(false);
-          setMostrarCierreForm(true);
-          return;
-        }
-      }
+      const sessionRes = await fetchWithAuth('/pos/cash-register/session/active');
+      const sessionData = sessionRes.ok ? await sessionRes.json() : {};
+      const cashSession = sessionData?.data || null;
+      const activeSessionId = cashSession?.session_id ??
+        cashSession?.id ??
+        cashSession?.cash_session_id;
+      const sessionQuery = activeSessionId
+        ? `&session_id=${encodeURIComponent(activeSessionId)}`
+        : '';
       
       try {
         const res = await fetchWithAuth('/ordenes?status=pending');
@@ -697,37 +842,7 @@ export default function BusinessLayout() {
   };
 
   // CIERRE COMPLETO
-  const handleCierreCompleto = async (cierreData) => {
-    const operador = getOperatorUser();
-    const userName = operador?.nombre || operador?.name || operador?.username || operador?.email || 'Usuario';
-    
-    if (operador?.id && cierreData) {
-      await fetchWithAuth('/audit-log', {
-        method: 'POST',
-        body: JSON.stringify({
-          user_id: operador.id,
-          user_name: userName,
-          user_email: operador?.email || '',
-          table_name: "cash_drawer",
-          action: "c_business",
-          description: `Cierre de caja completado por ${userName}. Total sistema: $${cierreData?.total_system || 0}, Total contado: $${cierreData?.total_counted || 0}, Diferencia: $${cierreData?.diff_total || 0}`,
-          new_values: {
-            total_system: cierreData?.total_system || 0,
-            total_counted: cierreData?.total_counted || 0,
-            diff_total: cierreData?.diff_total || 0,
-            orders_system: cierreData?.orders_system || 0,
-            cash_counted: cierreData?.cash_counted || 0,
-            transfer_counted: cierreData?.transfer_counted || 0,
-            card_counted: cierreData?.card_counted || 0,
-            tip_counted: cierreData?.tip_counted || 0,
-            date: cierreData?.date || new Date().toISOString().split('T')[0],
-            remarks: cierreData?.remarks || '',
-          },
-          reason: "Cierre de caja completado"
-        })
-      }).catch(() => {});
-    }
-
+  const handleCierreCompleto = async () => {
     setAperturaHecha(false);
     await checkApertura();
     setMostrarCierreForm(false);
@@ -751,6 +866,10 @@ export default function BusinessLayout() {
   };
 
   const handleClickAbrirCaja = async () => {
+    if (closedToday) {
+      alert('Ya registraste el cierre de caja de hoy. No puedes abrir nuevamente hasta mañana.');
+      return;
+    }
     if (aperturaHecha) {
       if (window.alert) {
         alert('Ya hay una apertura de caja activa para hoy');
@@ -765,31 +884,50 @@ export default function BusinessLayout() {
     setMostrarFormulario(true);
   };
 
-  const handleAperturaCompleta = async (data) => {
-    const operador = getOperatorUser();
-    const userName = operador?.nombre || operador?.name || operador?.username || operador?.email || 'Usuario';
+  const handleAperturaCompleta = async (opening) => {
+    if (closedToday) {
+      setCashContext(null);
+      setAperturaHecha(false);
+      setMostrarFormulario(false);
+      setMostrarAlerta(false);
+      setError('Ya registraste el cierre de caja de hoy. No puedes abrir nuevamente hasta mañana.');
+      setTimeout(() => setError(null), 5000);
+      return;
+    }
+    const requestId = ++cashSessionCheckRef.current;
+    const requestBusinessId = selectedBusiness?.id;
+    let activeSession = null;
+    try {
+      const response = await fetchWithAuth('/pos/cash-register/session/active');
+      if (response.ok) {
+        const result = await response.json();
+        activeSession = result?.data || null;
+      }
+    } catch (err) {
+      console.error('Error recuperando la caja aperturada:', err);
+    }
+    if (
+      requestId !== cashSessionCheckRef.current ||
+      String(requestBusinessId || '') !== String(activeBusinessIdRef.current || '')
+    ) return;
 
-    if (operador?.id && data) {
-      const totalEfectivo = Number(data.total_efectivo) || 0;
-      const montoBanca = Number(data.monto_banca) || 0;
-      const totalInicial = totalEfectivo + montoBanca;
-
-      await fetchWithAuth('/audit-log', {
-        method: 'POST',
-        body: JSON.stringify({
-          user_id: operador.id,
-          table_name: "cash_drawer",
-          action: "a_caja",
-          description: `Apertura de caja completada por ${userName}. Efectivo: $${totalEfectivo.toFixed(2)}, Banca: $${montoBanca.toFixed(2)}, Total: $${totalInicial.toFixed(2)}`,
-          new_values: {
-            total_efectivo: totalEfectivo,
-            monto_banca: montoBanca,
-            total_inicial: totalInicial,
-            observaciones: data.observaciones || null
-          },
-          reason: "Registro de Apertura"
-        })
-      }).catch(() => {});
+    if (activeSession) {
+      setCashContext(activeSession);
+    } else if (
+      opening?.id &&
+      opening?.branch_id &&
+      opening?.emission_point_id
+    ) {
+      setCashContext({
+        branch_id: opening.branch_id,
+        emission_point_id: opening.emission_point_id
+      });
+    } else {
+      setCashContext(null);
+      setAperturaHecha(false);
+      setMostrarAlerta(true);
+      setMostrarFormulario(false);
+      return;
     }
 
     setAperturaHecha(true);
@@ -801,40 +939,58 @@ export default function BusinessLayout() {
   // CARGA INICIAL
   // ═══════════════════════════════════════════════════════
   useEffect(() => {
+    let active = true;
+    if (isOwner) {
+      setNavData({ modules: [] });
+      setLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
     const load = async () => {
+      setLoading(true);
       try {
-        const storedBiz = getStoredBiz();
-        
-        // Intentar cargar del backend
-        try {
-          const response = await api.get('/business-status/navigation', {
-            headers: {
-              ...(storedBiz?.id ? { 'x-business-id': storedBiz.id } : {}),
-            },
-          });
-          
-          if (response.data?.ok && response.data?.data?.modules?.length > 0) {
-            setNavData(response.data.data);
-          } else {
-            setNavData({ modules: null });
+        const response = await api.get('/business-status/navigation');
+
+        if (!active) return;
+        if (response.data?.ok && response.data?.data?.modules?.length > 0) {
+          let canViewInbox = false;
+          try {
+            const inboxAccessResponse = await api.get('/inbox/access', {
+              headers,
+              suppressPermissionDeniedToast: true,
+            });
+            const access = inboxAccessResponse.data?.data || inboxAccessResponse.data;
+            canViewInbox = access?.canView === true || access?.enabledInbox === true;
+          } catch {
+            canViewInbox = false;
           }
-        } catch (e) {
+          setNavData(applyInboxAccessToNavigation(
+            response.data.data,
+            { canView: canViewInbox }
+          ));
+        } else {
           setNavData({ modules: null });
         }
-        
-      } catch (e) {
-        // Menú por defecto en caso de error
-        setNavData({ 
-          modules: [
-            { id: 1, name: 'Dashboard', code: 'core', path: '/home', pages: [] }
-          ] 
-        });
+      } catch {
+        if (active) setNavData({ modules: null });
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     };
     load();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [
+    isOwner,
+    selectedBusiness?.id,
+    user?.userType,
+    user?.roleCode,
+    user?.role_code,
+    user?.role
+  ]);
 
 
   const handleLogout = async () => {
@@ -853,7 +1009,11 @@ export default function BusinessLayout() {
   }
 
   return (
-    <>
+    <PageMetaProvider>
+      <InboxProvider
+        businessId={new URLSearchParams(location.search).get('businessId')}
+      >
+        <>
       {updateReady && (
         <div className="app-update-notice" role="status" aria-live="polite">
           <span className="app-update-notice__icon" aria-hidden="true">
@@ -870,7 +1030,68 @@ export default function BusinessLayout() {
         </div>
       )}
 
-      {aperturaChecked && mostrarAlerta && !mostrarFormulario && !mostrarCierreForm && (
+      {aperturaChecked && closedToday && !mostrarCierreForm && !isClosedCashSummaryRoute && !mostrarResumenCierre && (
+        <Modal
+          isOpen={true}
+          onClose={() => {}}
+          size="md"
+          title="Caja cerrada"
+          closeOnOverlayClick={false}
+          closeOnEscape={false}
+          footer={
+            <ButtonGroup>
+              <IconTextButton
+                variant="primary"
+                size="md"
+                onClick={() => {
+                  const sessionId = closedToday?.session_id;
+                  const closingDate = String(closedToday?.closing_date || '');
+                  const date = /^\d{4}-\d{2}-\d{2}/.test(closingDate)
+                    ? closingDate.slice(0, 10)
+                    : new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+                  const params = new URLSearchParams({
+                    date,
+                    status: 'closed',
+                    mode: 'summary',
+                  });
+                  if (sessionId) params.set('session_id', sessionId);
+                  navigate(`/app/pos/pos.cash_register?${params.toString()}`);
+                }}
+              >
+                Ver resumen de caja
+              </IconTextButton>
+              {canPrintInContext && (
+                <IconTextButton
+                  variant="success"
+                  size="md"
+                  onClick={() => setMostrarResumenCierre(true)}
+                >
+                  Imprimir cuadre de caja
+                </IconTextButton>
+              )}
+            </ButtonGroup>
+          }
+        >
+          <div className="alerta-apertura-content">
+            <p className="alerta-apertura-message">
+              Ya registraste el cierre de caja de hoy.
+              <br />
+              No puedes abrir nuevamente hasta mañana.
+            </p>
+          </div>
+        </Modal>
+      )}
+
+      {mostrarResumenCierre && closedToday && (
+        <CashCloseSummaryModal
+          closedToday={closedToday}
+          businessId={selectedBusiness?.id || user?.businessId}
+          user={user}
+          onClose={() => setMostrarResumenCierre(false)}
+        />
+      )}
+
+      {aperturaChecked && mostrarAlerta && !closedToday && !mostrarFormulario && !mostrarCierreForm && (
         <AlertaAperturaModal 
           onAceptar={handleAceptarAlerta}
           abriendo={abriendoCaja}
@@ -920,20 +1141,34 @@ export default function BusinessLayout() {
 
       <div className="business-layout">
         {mobileOpen && (
-          <div
+          <button
+            type="button"
             className="sidebar-mobile-overlay"
             onClick={() => setMobileOpen(false)}
+            aria-label="Cerrar menú"
           />
         )}
 
-        <div className={`business-sidebar-wrapper ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}>
+        <div
+          id="business-sidebar"
+          className={`business-sidebar-wrapper ${collapsed ? 'collapsed' : ''} ${mobileOpen ? 'mobile-open' : ''}`}
+        >
           <SidebarModern
             user={user}
-            menu={navData ? buildSidebarMenu(navData) : []}
+            activeBranch={isOwner ? null : activeBranch}
+            menu={sidebarMenu}
             onLogout={handleLogout}
-            onCerrarCaja={handleClickCerrarCaja}
-            onAbrirCaja={handleClickAbrirCaja}
+            onAbrirCaja={isCashier ? handleClickAbrirCaja : undefined}
             aperturaHecha={aperturaHecha}
+            cashClosedToday={Boolean(closedToday)}
+            isOwner={isOwner}
+            ownerBusinesses={ownerTree}
+            ownerTreeLoading={ownerTreeLoading}
+            ownerTreeError={ownerTreeError}
+            ownerBusinessNavigation={ownerBusinessNavigation}
+            ownerBusinessNavigationError={ownerBusinessNavigationError}
+            selectedBusinessId={selectedBusiness?.id || user?.businessId}
+            onSelectBusiness={selectBusiness}
             collapsed={collapsed}
             setCollapsed={setCollapsed}
             onMobileClose={() => setMobileOpen(false)}
@@ -957,13 +1192,29 @@ export default function BusinessLayout() {
               />
             </div>
             <button
+              type="button"
               className="mobile-hamburger"
               onClick={() => setMobileOpen(v => !v)}
-              aria-label="Abrir menú"
+              aria-label={mobileOpen ? 'Cerrar menú' : 'Abrir menú'}
+              aria-expanded={mobileOpen}
+              aria-controls="business-sidebar"
             >
               <FiMenu size={20} />
             </button>
           </div>
+
+          <TopHeader
+            activeCashSession={activeCashSession}
+            onCloseCash={
+              isCashier &&
+              aperturaChecked &&
+              aperturaHecha &&
+              !closedToday &&
+              activeCashSession
+                ? handleClickCerrarCaja
+                : undefined
+            }
+          />
 
           <div className="business-content-inner">
             {error && (
@@ -978,11 +1229,22 @@ export default function BusinessLayout() {
                 Error de impresora: {printerError}
               </div>
             )}
-            <Outlet />
+            <Suspense fallback={<RouteContentFallback />}>
+              <Outlet context={{
+                refreshOwnerTree,
+                ownerBusinesses: ownerTree,
+                ownerTreeLoading,
+                ownerTreeError,
+                ownerBusinessNavigation,
+                ownerBusinessNavigationError,
+              }} />
+            </Suspense>
           </div>
           <Footer />
         </div>
       </div>
-    </>
+        </>
+      </InboxProvider>
+    </PageMetaProvider>
   );
 }

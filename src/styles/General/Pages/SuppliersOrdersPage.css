@@ -38,6 +38,25 @@
   margin-bottom: 4px;
 }
 
+.modal-standard-theme.purchase-order-modal .purchase-order-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]),
+.modal-standard-theme.purchase-order-modal .purchase-order-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus,
+.modal-standard-theme.purchase-order-modal .purchase-order-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):read-only {
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-text-fill-color: var(--text-primary, #1a2332) !important;
+}
+
+.modal-standard-theme.purchase-order-modal .purchase-order-combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus {
+  outline: none !important;
+}
+
+.modal-standard-theme.purchase-order-modal .table-quick-filter-input,
+.modal-standard-theme.order-detail-modal .table-quick-filter-input {
+  padding: var(--space-2) 36px var(--space-2) calc(var(--space-3) + 20px) !important;
+}
+
 /* ─── SELECTOR DE PRODUCTOS ──────────────────────────────────── */
 
 .purchase-order-products {
@@ -358,4 +377,87 @@
   .purchase-order-item-header .form-group {
     width: 100% !important;
   }
+}
+
+.purchase-order-modal {
+  width: calc(100vw - 32px) !important;
+  max-width: 880px !important;
+  max-height: 82vh !important;
+}
+
+.purchase-order-modal-content {
+  gap: 14px;
+}
+
+@media (max-width: 768px) {
+  .purchase-order-modal {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px) !important;
+    max-height: calc(100vh - 24px) !important;
+  }
+}
+
+.modal-standard-theme.purchase-order-modal > .modal-header + div,
+.modal-standard-theme.order-detail-modal > .modal-header + div {
+  padding: 12px !important;
+}
+
+.modal-standard-theme.purchase-order-modal .modal-header,
+.modal-standard-theme.order-detail-modal .modal-header {
+  padding: 10px 14px !important;
+}
+
+.modal-standard-theme.purchase-order-modal .modal-header h2,
+.modal-standard-theme.order-detail-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.modal-standard-theme.purchase-order-modal .modal-footer,
+.modal-standard-theme.order-detail-modal .modal-footer {
+  padding: 8px 12px !important;
+}
+
+.purchase-order-modal-content {
+  gap: 10px;
+}
+
+.purchase-order-header {
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.purchase-order-header-row {
+  gap: 8px;
+}
+
+.purchase-order-modal-content .form-group label {
+  font-size: 11px;
+  margin-bottom: 3px;
+}
+
+.order-detail-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-detail-modal .detail-modal-header {
+  padding: 8px 10px !important;
+}
+
+.order-detail-modal .detail-modal-info-grid {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px 12px;
+}
+
+.order-detail-modal .detail-modal-label {
+  font-size: 10px;
+}
+
+.order-detail-modal .detail-modal-value {
+  font-size: 12px;
+}
+
+.order-detail-modal .order-detail-items {
+  margin-top: 0 !important;
 }

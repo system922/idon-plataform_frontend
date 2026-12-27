@@ -48,7 +48,7 @@ const PreciosPage = () => {
         <header className="public-page__intro">
           <h1>Planes para todos los bolsillos</h1>
           <p className="public-page__lead">
-            <strong>Tu negocio merece herramientas profesionales.</strong> Elige el plan que
+            <strong>Tu empresa merece herramientas profesionales.</strong> Elige el plan que
             mejor se adapta a tu forma de trabajar.
           </p>
         </header>

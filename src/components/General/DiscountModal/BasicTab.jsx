@@ -213,7 +213,7 @@ const ComboSection = ({ form, setField, comboItems, setComboItems, comboNewItem,
 
         <div className="combo-section__add-row">
           <div className="combo-section__product-select">
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={products
                 .filter(p => !comboItems.some(ci => String(ci.id) === String(p.id)))
                 .map(p => ({ label: `${p.name} ($${p.selling_price})`, value: p.id }))}
@@ -221,7 +221,6 @@ const ComboSection = ({ form, setField, comboItems, setComboItems, comboNewItem,
               onChange={(value) => setComboNewItem(p => ({ ...p, product_id: value }))}
               placeholder="Seleccionar producto..."
               filterable
-              forceDropup={false}
             />
           </div>
           <div className="combo-section__qty-input">
@@ -259,9 +258,11 @@ const StandardSection = ({
   multiProductIds, toggleMultiProduct, productSearch, setProductSearch,
   categories, products, ivaRate, pvpCalc, setPvpCalc 
 }) => {
+  const isQuantityPromotion = form.type === 'buy_x_get_y'
+    && !(form.applies_to === 'category' && categoryMode === 'second');
+
   return (
     <div className="standard-section">
-      {/* Fila 1: Tipo + Valor */}
       <div className="standard-section__row">
         <div className="form-group">
           <label className="basic-tab-label">
@@ -276,50 +277,75 @@ const StandardSection = ({
               <FiTag size={14} /> Precio fijo por unidad
             </div>
           ) : (
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={[
                 { label: 'Porcentaje (%)', value: 'percentage' },
                 { label: 'Monto fijo ($)', value: 'fixed' },
-                ...(form.applies_to !== 'category' ? [{ label: 'Compra X, lleva Y', value: 'buy_x_get_y' }] : []),
+                { label: 'Compra X, lleva Y', value: 'buy_x_get_y' },
                 { label: 'Volumen/Mayoreo', value: 'bulk' },
                 { label: 'Cupón', value: 'coupon' },
               ]}
               value={form.type}
-              onChange={(value) => { setField('type', value); setPvpCalc(''); }}
+              onChange={(value) => {
+                if (form.type === 'buy_x_get_y'
+                  && !(form.applies_to === 'category' && categoryMode === 'second')
+                  && value !== 'buy_x_get_y') {
+                  setField('value', '');
+                }
+                if (form.type === 'coupon' && value !== 'coupon') {
+                  setField('applies_to', 'order');
+                  setField('product_id', '');
+                  setField('category_id', '');
+                }
+                if (value === 'coupon' && form.type !== 'coupon') {
+                  setCouponMode('fixed');
+                  setField('applies_to', 'order');
+                  setField('product_id', '');
+                  setField('category_id', '');
+                }
+                setField('type', value);
+                setCategoryMode(value === 'buy_x_get_y' ? 'gift' : 'all');
+                if (value === 'buy_x_get_y') {
+                  setField('free_quantity', form.free_quantity || 1);
+                }
+                setPvpCalc('');
+              }}
               placeholder="Seleccionar tipo..."
               filterable
-              forceDropup={false}
             />
           )}
         </div>
 
-        <div className="form-group">
-          <label className="basic-tab-label">
-            {categoryMode === 'fixed_price'
-              ? 'Precio fijo por unidad ($) *'
-              : <>Valor * {form.type === 'fixed' && pvpCalc && (
-                  <span style={{ 
-                    color: 'var(--success, #10b981)', 
-                    fontWeight: 'var(--font-weight-normal, 400)', 
-                    textTransform: 'none', 
-                    fontSize: 'var(--font-size-xs, 11px)' 
-                  }}>
-                    — calculado desde precio objetivo
-                  </span>
-                )}</>
-            }
-          </label>
-          <Input
-            type="number"
-            min="0"
-            step="0.01"
-            value={form.value}
-            onChange={(value) => { setField('value', value); setPvpCalc(''); }}
-            placeholder={categoryMode === 'fixed_price' ? 'ej: 2.00' : form.type === 'percentage' ? '10' : '5.00'}
-            size="md"
-            required
-          />
-        </div>
+        {!isQuantityPromotion && form.type !== 'coupon' && (
+          <div className="form-group">
+            <label className="basic-tab-label">
+              {categoryMode === 'fixed_price'
+                ? 'Precio fijo por unidad ($) *'
+                : <>{form.type === 'percentage' || form.type === 'bulk' ? 'Porcentaje de descuento (%) *' : 'Valor del descuento ($) *'} {form.type === 'fixed' && pvpCalc && (
+                    <span style={{
+                      color: 'var(--success, #10b981)',
+                      fontWeight: 'var(--font-weight-normal, 400)',
+                      textTransform: 'none',
+                      fontSize: 'var(--font-size-xs, 11px)'
+                    }}>
+                      — calculado desde precio objetivo
+                    </span>
+                  )}</>
+              }
+            </label>
+            <Input
+              type="number"
+              min="0"
+              max={form.type === 'percentage' || form.type === 'bulk' ? '100' : undefined}
+              step="0.01"
+              value={form.value}
+              onChange={(value) => { setField('value', value); setPvpCalc(''); }}
+              placeholder={categoryMode === 'fixed_price' ? 'ej: 2.00' : form.type === 'percentage' || form.type === 'bulk' ? '10' : '5.00'}
+              size="md"
+              required
+            />
+          </div>
+        )}
       </div>
 
       {/* Aplicar a */}
@@ -331,7 +357,7 @@ const StandardSection = ({
                 Aplicar a
               </label>
               <div className="standard-section__applies-to">
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={[
                     { label: 'Toda la orden', value: 'order' },
                     { label: 'Producto específico', value: 'product' },
@@ -340,14 +366,10 @@ const StandardSection = ({
                   value={form.applies_to}
                   onChange={(value) => {
                     setField('applies_to', value);
-                    if (value !== 'category') {
-                      setCategoryMode('all');
-                      if (form.type === 'buy_x_get_y') setField('type', 'percentage');
-                    }
+                    setCategoryMode(value === 'category' && form.type === 'buy_x_get_y' ? 'gift' : 'all');
                   }}
                   placeholder="Seleccionar..."
                   filterable
-                  forceDropup={false}
                 />
               </div>
             </div>
@@ -357,7 +379,7 @@ const StandardSection = ({
                 <label className="basic-tab-label">
                   Aplicar a
                 </label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={[
                     { label: 'Toda la orden', value: 'order' },
                     { label: 'Producto específico', value: 'product' },
@@ -366,27 +388,22 @@ const StandardSection = ({
                   value={form.applies_to}
                   onChange={(value) => {
                     setField('applies_to', value);
-                    if (value !== 'category') {
-                      setCategoryMode('all');
-                      if (form.type === 'buy_x_get_y') setField('type', 'percentage');
-                    }
+                    setCategoryMode(value === 'category' && form.type === 'buy_x_get_y' ? 'gift' : 'all');
                   }}
                   placeholder="Seleccionar..."
                   filterable
-                  forceDropup={false}
                 />
               </div>
               <div className="form-group">
                 <label className="basic-tab-label">
-                  Producto
+                  {form.type === 'buy_x_get_y' ? 'Producto que activa la promoción (X)' : 'Producto'}
                 </label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={products.map(p => ({ label: p.name, value: p.id }))}
                   value={form.product_id || ''}
                   onChange={(value) => setField('product_id', value)}
                   placeholder="Seleccionar producto..."
                   filterable
-                  forceDropup={false}
                 />
               </div>
             </div>
@@ -396,7 +413,7 @@ const StandardSection = ({
                 <label className="basic-tab-label">
                   Aplicar a
                 </label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={[
                     { label: 'Toda la orden', value: 'order' },
                     { label: 'Producto específico', value: 'product' },
@@ -405,27 +422,22 @@ const StandardSection = ({
                   value={form.applies_to}
                   onChange={(value) => {
                     setField('applies_to', value);
-                    if (value !== 'category') {
-                      setCategoryMode('all');
-                      if (form.type === 'buy_x_get_y') setField('type', 'percentage');
-                    }
+                    setCategoryMode(value === 'category' && form.type === 'buy_x_get_y' ? 'gift' : 'all');
                   }}
                   placeholder="Seleccionar..."
                   filterable
-                  forceDropup={false}
                 />
               </div>
               <div className="form-group">
                 <label className="basic-tab-label">
                   Categoría
                 </label>
-                <CustomCombobox
+                <CustomCombobox forceDropup={false}
                   options={categories.map(c => ({ label: c.name, value: c.id }))}
                   value={form.category_id || ''}
                   onChange={(value) => setField('category_id', value)}
                   placeholder="Seleccionar categoría..."
                   filterable
-                  forceDropup={false}
                 />
               </div>
             </div>
@@ -433,8 +445,24 @@ const StandardSection = ({
         </>
       )}
 
+      {isQuantityPromotion && (
+        <div className="form-group">
+          <label className="basic-tab-label">Producto que recibe gratis (Y) *</label>
+          <CustomCombobox forceDropup={false}
+            options={products.map(product => ({ label: product.name, value: product.id }))}
+            value={form.reward_product_id || ''}
+            onChange={(value) => setField('reward_product_id', value)}
+            placeholder="Seleccionar producto de regalo..."
+            filterable
+          />
+          <small className="help-text">
+            Puede ser el mismo producto comprado o uno diferente. La cantidad se configura en Condiciones.
+          </small>
+        </div>
+      )}
+
       {/* Modos de categoría */}
-      {form.applies_to === 'category' && form.type !== 'coupon' && (
+      {form.applies_to === 'category' && form.type !== 'coupon' && (!isQuantityPromotion || categoryMode === 'second') && (
         <div className="category-modes">
           <label className="category-modes__label">
             Modo de descuento en categoría
@@ -800,7 +828,7 @@ const CouponSection = ({
             <label className="basic-tab-label">
               Producto que se regala *
             </label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={products.map(p => ({
                 label: `${p.name} — base $${parseFloat(p.selling_price || 0).toFixed(2)} · PVP $${(parseFloat(p.selling_price || 0) * (1 + ivaRate / 100)).toFixed(2)}`,
                 value: p.id
@@ -816,7 +844,6 @@ const CouponSection = ({
               }}
               placeholder="Seleccionar producto..."
               filterable
-              forceDropup={false}
             />
           </div>
 

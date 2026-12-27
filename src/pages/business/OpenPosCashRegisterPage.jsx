@@ -1,20 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import PageTemplate from '../../components/PageTemplate';
 import { RefreshCw, AlertCircle, DollarSign, Briefcase, Gift } from 'react-feather';
-import API_BASE, { fetchWithAuth } from '../../config/apiBase';
+import { fetchWithAuth } from '../../config/api';
 import '../../styles/OpenCash.css';
 
-function getHeaders(schema) {
-  const token = localStorage.getItem('idonToken') || localStorage.getItem('token');
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-    'X-DB-Name': schema,
-  };
-}
-
 export default function CashRegisterClosePage() {
-  const schema = localStorage.getItem('idonSchema') || localStorage.getItem('schemaName') || '';
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
 
   const [close, setClose] = useState(null);
@@ -76,7 +66,7 @@ export default function CashRegisterClosePage() {
       
       setDatos(datosRes || null);
     }).finally(() => setLoading(false));
-  }, [schema, today]);
+  }, [today]);
 
   useEffect(() => { load(); }, [load]);
 

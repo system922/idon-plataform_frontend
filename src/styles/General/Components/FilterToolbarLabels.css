@@ -1,0 +1,700 @@
+.filter-toolbar-intro {
+  align-self: center;
+  flex: 0 0 auto;
+  color: var(--text-secondary, #4a5568);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+
+.filter-toolbar-control {
+  display: flex;
+  flex: 1 1 150px;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.filter-toolbar-control-label {
+  color: var(--text-secondary, #4a5568);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.admin-modules-toolbar-meta,
+.admin-features-toolbar-meta,
+.admin-payments-toolbar-meta {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.compact-page-toolbar > .filter-toolbar-control {
+  flex: 0 1 190px;
+  width: auto;
+}
+
+.compact-page-toolbar > .compact-page-search-control {
+  flex: 1 1 280px;
+  min-width: 180px;
+}
+
+.compact-page-toolbar > .compact-page-period.filter-toolbar-control {
+  display: grid;
+}
+
+.compact-page-toolbar .filter-toolbar-control > .compact-page-search,
+.compact-page-toolbar .filter-toolbar-control > .compact-page-filter {
+  flex: 0 1 auto;
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .compact-page-toolbar > .filter-toolbar-control,
+  .compact-page-toolbar > .compact-page-search-control {
+    flex: 1 1 100%;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .compact-page-toolbar > .compact-page-period.filter-toolbar-control {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .admin-modules-toolbar-meta,
+  .admin-features-toolbar-meta,
+  .admin-payments-toolbar-meta {
+    margin-left: 0;
+  }
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 {
+  display: flex !important;
+  flex-flow: row nowrap !important;
+  align-items: flex-end !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+  grid-template: none !important;
+  width: 100% !important;
+  min-width: 0 !important;
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 > .accounting-toolbar-search {
+  flex: 0 1 590px !important;
+  width: 590px !important;
+  max-width: 590px !important;
+  min-width: 180px !important;
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 > .accounting-toolbar-intro {
+  flex: 0 0 auto !important;
+  align-self: flex-end !important;
+  margin-bottom: 7px;
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 > .accounting-toolbar-control {
+  flex: 0 1 150px !important;
+  width: auto !important;
+  min-width: 140px !important;
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 > .accounting-toolbar-control > .compact-page-filter {
+  flex: 0 0 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+.compact-page-toolbar.accounting-toolbar-v5 > .accounting-toolbar-actions {
+  flex: 0 0 auto !important;
+  align-items: flex-end !important;
+  display: flex !important;
+  gap: 8px !important;
+  margin-left: auto !important;
+  width: auto !important;
+  white-space: nowrap !important;
+}
+
+.accounting-receivable-table .table-controls-left {
+  display: none;
+}
+
+.accounting-receivable-table .table-controls-right {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+  justify-content: flex-end;
+}
+
+.accounting-receivable-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.suppliers-manage-toolbar {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr) max-content minmax(0, 1fr)
+    max-content max-content;
+  align-items: end;
+  justify-content: end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.suppliers-manage-filter-control,
+.suppliers-manage-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.suppliers-manage-search .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.suppliers-manage-search .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.suppliers-manage-filter-intro {
+  align-self: flex-end;
+  margin-bottom: 7px;
+}
+
+.suppliers-manage-filter-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.suppliers-manage-toolbar-actions,
+.suppliers-manage-toolbar .btn-group,
+.suppliers-manage-clear-filters {
+  white-space: nowrap;
+}
+
+.suppliers-manage-table .table-controls-left {
+  display: none;
+}
+
+.suppliers-manage-table .table-controls-right,
+.suppliers-manage-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.suppliers-manage-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+.supplier-prices-toolbar,
+.supplier-receiving-toolbar,
+.supplier-orders-toolbar {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr) max-content minmax(0, 1fr)
+    max-content max-content;
+  align-items: end;
+  justify-content: end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.supplier-orders-toolbar {
+  grid-template-columns:
+    minmax(180px, 1.4fr) max-content
+    repeat(2, minmax(140px, 1fr)) max-content;
+}
+
+.supplier-prices-filter-control,
+.supplier-prices-search,
+.supplier-receiving-filter-control,
+.supplier-receiving-search,
+.supplier-orders-filter-control,
+.supplier-orders-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.supplier-prices-search .input-wrapper,
+.supplier-receiving-search .input-wrapper,
+.supplier-orders-search .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.supplier-prices-search .input-field,
+.supplier-receiving-search .input-field,
+.supplier-orders-search .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.supplier-prices-filter-intro,
+.supplier-receiving-filter-intro,
+.supplier-orders-filter-intro {
+  align-self: flex-end;
+  margin-bottom: 7px;
+}
+
+.supplier-prices-filter-combobox,
+.supplier-receiving-filter-combobox,
+.supplier-orders-filter-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.supplier-prices-toolbar-actions,
+.supplier-receiving-toolbar-actions,
+.supplier-orders-toolbar-actions,
+.supplier-prices-toolbar .btn-group,
+.supplier-receiving-toolbar .btn-group,
+.supplier-orders-toolbar .btn-group,
+.supplier-prices-clear-filters {
+  white-space: nowrap;
+}
+
+.supplier-prices-table .table-controls-left,
+.supplier-receiving-table .table-controls-left,
+.supplier-orders-table .table-controls-left {
+  display: none;
+}
+
+.supplier-prices-table .table-controls-right,
+.supplier-prices-table .table-toolbar-inline,
+.supplier-receiving-table .table-controls-right,
+.supplier-receiving-table .table-toolbar-inline,
+.supplier-orders-table .table-controls-right,
+.supplier-orders-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.supplier-prices-table .table-controls-right,
+.supplier-receiving-table .table-controls-right,
+.supplier-orders-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+@media (max-width: 900px) {
+  .supplier-prices-toolbar,
+  .supplier-receiving-toolbar,
+  .supplier-orders-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .supplier-orders-toolbar {
+    grid-template-columns: repeat(2, minmax(125px, 1fr)) max-content max-content;
+  }
+
+  .supplier-prices-toolbar > .supplier-prices-search-control,
+  .supplier-receiving-toolbar > .supplier-receiving-search-control,
+  .supplier-orders-toolbar > .supplier-orders-search-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .supplier-prices-toolbar,
+  .supplier-receiving-toolbar,
+  .supplier-orders-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .supplier-prices-toolbar > .supplier-prices-search-control,
+  .supplier-receiving-toolbar > .supplier-receiving-search-control,
+  .supplier-orders-toolbar > .supplier-orders-search-control {
+    grid-column: auto;
+  }
+
+  .supplier-orders-toolbar > .supplier-orders-filter-intro {
+    display: none;
+  }
+
+  .supplier-prices-clear-filters,
+  .supplier-prices-toolbar-actions,
+  .supplier-receiving-toolbar-actions,
+  .supplier-orders-toolbar-actions {
+    justify-self: end;
+  }
+}
+
+@media (max-width: 900px) {
+  .suppliers-manage-toolbar {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .suppliers-manage-toolbar > .suppliers-manage-search-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .suppliers-manage-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .suppliers-manage-toolbar > .suppliers-manage-search-control {
+    grid-column: auto;
+  }
+
+  .suppliers-manage-clear-filters,
+  .suppliers-manage-toolbar-actions {
+    justify-self: end;
+  }
+}
+
+.orders-history-toolbar {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.35fr) max-content minmax(0, 1fr)
+    minmax(0, 0.8fr) max-content;
+  align-items: end;
+  justify-content: end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.orders-history-filter-control,
+.orders-history-search {
+  width: 100%;
+  min-width: 0;
+}
+
+.orders-history-search .input-wrapper {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 32px;
+  min-height: 32px;
+}
+
+.orders-history-search .input-field {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 12px;
+}
+
+.orders-history-filter-intro {
+  align-self: flex-end;
+  margin-bottom: 7px;
+}
+
+.orders-history-filter-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.orders-history-clear-filters {
+  white-space: nowrap;
+}
+
+.orders-history-table .table-controls-left {
+  display: none;
+}
+
+.orders-history-table .table-controls-right,
+.orders-history-table .table-toolbar-inline {
+  flex: 1 1 100%;
+  width: 100%;
+  min-width: 0;
+}
+
+.orders-history-table .table-controls-right {
+  justify-content: flex-end;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar,
+.users-toolbar.reports-products-style-toolbar,
+.reports-sales-toolbar.reports-products-style-toolbar,
+.einvoicing-remissions-toolbar.reports-products-style-toolbar,
+.einv-filter-bar.reports-products-style-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+
+.reports-products-style-toolbar > .reports-products-style-search-control {
+  flex: 1 1 210px;
+}
+
+.reports-products-style-toolbar > .reports-products-style-filter-control {
+  flex: 1 1 150px;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar {
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar > .reports-products-style-search-control,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar > .reports-products-style-search-control,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar > .reports-products-style-search-control {
+  flex: 1 1 150px !important;
+  min-width: 150px !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar > .reports-products-style-filter-control,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar > .reports-products-style-filter-control,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar > .reports-products-style-filter-control {
+  flex: 0 1 110px !important;
+  min-width: 110px !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar > .btn-group,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar > .btn-group,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar > .btn-group {
+  margin-left: auto;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar .compact-page-search,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar .compact-page-search,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar .compact-page-search {
+  flex: 1 1 100% !important;
+  width: 100% !important;
+  max-width: none !important;
+  min-width: 0 !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar
+  > .reports-products-style-filter-control > .compact-page-filter,
+.compact-page-toolbar.reports-products-style-toolbar.credit-notes-toolbar
+  > .reports-products-style-filter-control > .compact-page-filter,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+  > .reports-products-style-filter-control > .compact-page-filter {
+  flex: 0 0 32px !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  height: 32px !important;
+  min-height: 32px !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+  > .reports-products-style-search-control,
+.compact-page-toolbar.reports-products-style-toolbar.debit-notes-toolbar
+  > .reports-products-style-search-control {
+  flex: 0 1 280px !important;
+  min-width: 280px !important;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+  > .filter-toolbar-intro {
+  margin-left: auto;
+}
+
+.compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+  > .reports-products-style-filter-control {
+  flex: 0 1 150px !important;
+  min-width: 150px !important;
+}
+
+.reports-products-style-toolbar > .filter-toolbar-intro {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  margin-bottom: 7px;
+}
+
+.reports-products-style-toolbar > .filter-toolbar-control,
+.reports-products-style-toolbar > .filter-toolbar-control > .compact-page-search,
+.reports-products-style-toolbar > .filter-toolbar-control > .compact-page-filter,
+.reports-products-style-toolbar > .filter-toolbar-control > .custom-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (max-width: 1200px) {
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar {
+    flex-wrap: wrap !important;
+    justify-content: flex-start !important;
+  }
+
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    > .reports-products-style-search-control {
+    flex: 1 1 100% !important;
+    min-width: 0 !important;
+  }
+
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    > .filter-toolbar-intro {
+    flex: 0 0 100%;
+    margin: 0;
+  }
+
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    > .reports-products-style-filter-control {
+    flex: 1 1 calc(50% - 8px) !important;
+    min-width: 0 !important;
+  }
+
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    .einv-date-range {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    > .reports-products-style-filter-control,
+  .compact-page-toolbar.reports-products-style-toolbar.einv-invoices-toolbar.einvoicing-void-toolbar
+    .einv-date-range {
+    flex: 1 1 100% !important;
+    width: 100%;
+  }
+}
+
+.employees-payroll-table .table-controls-right {
+  display: grid !important;
+  grid-template-columns: minmax(180px, 1fr) max-content;
+  align-items: center;
+  flex-wrap: nowrap !important;
+  width: 100%;
+  min-width: 0;
+}
+
+.employees-payroll-table .table-controls-right > .table-quick-filter {
+  grid-column: 1;
+  width: 100%;
+  min-width: 0;
+}
+
+.employees-payroll-table .table-controls-right > .table-toolbar-inline {
+  grid-column: 2;
+  width: auto;
+  min-width: 0;
+  flex-wrap: nowrap !important;
+}
+
+.users-toolbar.reports-products-style-toolbar.employees-payroll-toolbar {
+  flex-wrap: nowrap !important;
+  justify-content: flex-start !important;
+}
+
+.users-toolbar.reports-products-style-toolbar.employees-payroll-toolbar
+  > .reports-products-style-filter-control {
+  flex: 0 1 130px !important;
+  min-width: 110px !important;
+}
+
+.users-toolbar.reports-products-style-toolbar.employees-payroll-toolbar
+  > .btn-group {
+  flex: 0 0 auto !important;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.reports-products-style-toolbar > .btn-group,
+.reports-products-style-toolbar > .table-action-group,
+.reports-products-style-toolbar > .reports-products-style-actions {
+  white-space: nowrap;
+}
+
+.remission-detail-grid,
+.remission-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.remission-item-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+  gap: 10px;
+}
+
+.remission-additional-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .remission-detail-grid,
+  .remission-form-grid,
+  .remission-item-grid,
+  .remission-additional-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 900px) {
+  .reports-products-style-toolbar > .reports-products-style-search-control {
+    flex-basis: 100%;
+  }
+}
+
+@media (max-width: 640px) {
+  .reports-products-style-toolbar > .reports-products-style-filter-control {
+    flex: 1 1 100%;
+  }
+
+  .reports-products-style-toolbar > .btn-group,
+  .reports-products-style-toolbar > .reports-products-style-actions {
+    margin-left: auto;
+  }
+}
+
+@media (max-width: 900px) {
+  .orders-history-toolbar {
+    grid-template-columns:
+      repeat(3, minmax(0, 1fr)) max-content max-content;
+  }
+
+  .orders-history-toolbar > .orders-history-search-control {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .orders-history-toolbar {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orders-history-toolbar > .orders-history-search-control {
+    grid-column: auto;
+  }
+
+  .orders-history-clear-filters {
+    justify-self: end;
+  }
+}
+

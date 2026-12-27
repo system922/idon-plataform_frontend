@@ -3,11 +3,13 @@ import PageTemplate from '../../components/PageTemplate';
 import Table from '../../components/General/Table';
 import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import { ButtonGroup, IconTextButton } from '../../components/General/Button';
 import { useAlert } from '../../context/ConfirmContext';
 import { adminApi, api } from '../../config/api';
 import { FiDownload, FiMail, FiRefreshCw, FiSearch } from 'react-icons/fi';
 import '../../styles/PlatformEinvoicesPage.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const STATUS_LABELS = {
   autorizada: 'Autorizada',
@@ -64,6 +66,21 @@ export default function PlatformInvoicesPage() {
       return matchesStatus && (!term || searchable.includes(term));
     });
   }, [invoices, search, statusFilter]);
+
+  const statusOptions = [
+    { value: 'all', label: `Todos (${invoices.length})` },
+    ...Object.entries(STATUS_LABELS).map(([status, label]) => ({
+      value: status,
+      label: `${label} (${invoices.filter((invoice) => (
+        (invoice.sri_status || invoice.invoice_status || 'pendiente') === status
+      )).length})`,
+    })),
+  ];
+  const hasActiveFilters = Boolean(search.trim()) || statusFilter !== 'all';
+  const clearFilters = () => {
+    setSearch('');
+    setStatusFilter('all');
+  };
 
   const downloadFile = async (invoice, format) => {
     try {
@@ -132,7 +149,7 @@ export default function PlatformInvoicesPage() {
     },
     {
       accessor: 'business_name',
-      label: 'Negocio / Cliente',
+      label: 'Empresa / Cliente',
       render: (invoice) => (
         <div>
           <strong>{invoice.business_name}</strong>
@@ -221,22 +238,44 @@ export default function PlatformInvoicesPage() {
   ];
 
   const toolbar = (
-    <div className="platform-invoices-toolbar">
-      <label className="platform-invoices-search">
-        <FiSearch size={16} />
-        <input
+    <div className="compact-page-toolbar reports-products-style-toolbar platform-invoices-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+        <span className="filter-toolbar-control-label">Buscar comprobantes</span>
+        <Input
+          type="text"
           value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Buscar negocio, cliente, RUC o comprobante..."
+          onChange={setSearch}
+          placeholder="Buscar empresa, cliente, RUC o comprobante..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar por empresa, cliente, RUC o número de comprobante"
         />
-      </label>
-      <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-        <option value="all">Todos los estados</option>
-        <option value="autorizada">Autorizadas</option>
-        <option value="pendiente">Pendientes</option>
-        <option value="rechazada">Rechazadas</option>
-        <option value="error">Error de emisión</option>
-      </select>
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado SRI</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={statusOptions}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          ariaLabel="Filtrar por estado SRI"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="platform-invoices-toolbar-meta">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span>{filteredInvoices.length} {filteredInvoices.length === 1 ? 'comprobante' : 'comprobantes'}</span>
+      </div>
     </div>
   );
 
@@ -279,6 +318,7 @@ export default function PlatformInvoicesPage() {
         data={filteredInvoices}
         columns={columns}
         keyField="billing_history_id"
+        className="compact-page-table platform-invoices-table"
         title="Facturas de suscripción"
         subtitle={`${filteredInvoices.length} comprobante${filteredInvoices.length === 1 ? '' : 's'}`}
         toolbar={toolbar}
@@ -286,10 +326,11 @@ export default function PlatformInvoicesPage() {
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
-        emptyMessage={search || statusFilter !== 'all' ? 'No hay comprobantes que coincidan con los filtros.' : 'Todavía no hay pagos registrados.'}
+        emptyMessage={search.trim() || statusFilter !== 'all' ? 'No hay comprobantes que coincidan con los filtros.' : 'Todavía no hay pagos registrados.'}
         striped={true}
         hoverable={true}
         bordered={false}
+        compact
       />
       <p className="platform-invoices-note">
         Las facturas se envían automáticamente al correo del cliente cuando el SRI las autoriza.

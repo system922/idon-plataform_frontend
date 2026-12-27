@@ -1,11 +1,17 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import PageTemplate from '../../components/PageTemplate';
-import { 
-  RefreshCw, Users, DollarSign, ShoppingBag, Calendar,
-  Plus, X, ChevronLeft, ChevronRight, Filter, Target
-} from 'react-feather';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import SearchInput from '../../components/General/SearchInput';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import Modal from '../../components/General/Modal';
+import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
+import { RefreshCw, Users, Plus, X } from 'react-feather';
 import { fetchWithAuth } from '../../config/apiBase_';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import '../../styles/CrmSegments.css';
+import { useSession } from '../../context/SessionContext';
 
 // Modal para crear segmento personalizado
 function CustomSegmentModal({ onClose, onSave, saving }) {
@@ -31,19 +37,40 @@ function CustomSegmentModal({ onClose, onSave, saving }) {
   const canSave = form.name.trim();
 
   return (
-    <div className="segments-modal-overlay" onClick={onClose}>
-      <div className="segments-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="segments-modal-header">
-          <div>
-            <h3>Crear Segmento Personalizado</h3>
-            <p>Define tus propios criterios de segmentación</p>
-          </div>
-          <button className="btn-modal-close" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="segments-modal-body">
+    <Modal
+      closeOnOverlayClick={false}
+      isOpen={true}
+      onClose={onClose}
+      title="Crear segmento personalizado"
+      size="md"
+      footer={
+        <ButtonGroup>
+          <IconTextButton
+            variant=""
+            size="md"
+            icon={<X size={14} />}
+            onClick={onClose}
+            disabled={saving}
+          >
+            Cancelar
+          </IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="md"
+            icon={<Plus size={14} />}
+            onClick={() => onSave(form)}
+            disabled={saving || !canSave}
+            loading={saving}
+          >
+            {saving ? 'Guardando...' : 'Crear segmento'}
+          </IconTextButton>
+        </ButtonGroup>
+      }
+    >
+      <div className="crm-segment-form">
+        <p className="crm-segment-form-description">
+          Define tus propios criterios de segmentación.
+        </p>
           <div className="form-group">
             <label>Nombre del segmento *</label>
             <input
@@ -161,35 +188,30 @@ function CustomSegmentModal({ onClose, onSave, saving }) {
               </div>
             </div>
           </div>
-        </div>
-
-        <div className="segments-modal-footer">
-          <button className="btn-secondary" onClick={onClose}>Cancelar</button>
-          <button className="btn-primary" onClick={() => onSave(form)} disabled={saving || !canSave}>
-            {saving ? 'Guardando...' : 'Crear Segmento'}
-          </button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 // Modal para ver clientes del segmento
-function SegmentCustomersModal({ segment, onClose }) {
+function SegmentCustomersModal({ segment, branchId, onClose }) {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const limit = 10;
 
-  useEffect(() => {
-    loadCustomers();
-  }, [currentPage]);
-
-  const loadCustomers = async () => {
+  const loadCustomers = useCallback(async () => {
     setLoading(true);
     try {
-      const response = await fetchWithAuth(`/api/crm/segments/${segment.id}/customers?page=${currentPage}&limit=${limit}`);
+      const params = new URLSearchParams({
+        page: String(currentPage),
+        limit: String(limit),
+        branch_id: branchId
+      });
+      if (search.trim()) params.set('search', search.trim());
+      const response = await fetchWithAuth(`/crm/segments/${segment.id}/customers?${params}`);
       const data = await response.json();
       if (data.success) {
         setCustomers(data.data);
@@ -200,28 +222,75 @@ function SegmentCustomersModal({ segment, onClose }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [currentPage, search, segment.id, branchId]);
+
+  useEffect(() => {
+    const timer = setTimeout(loadCustomers, search ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [loadCustomers, search]);
 
   const formatCurrency = (value) => `$${parseFloat(value || 0).toFixed(2)}`;
 
   return (
-    <div className="segments-modal-overlay" onClick={onClose}>
-      <div className="segments-modal large" onClick={(e) => e.stopPropagation()}>
-        <div className="segments-modal-header">
-          <div>
-            <h3>{segment.name}</h3>
-            <p>{segment.description} • {segment.count} clientes</p>
+    <Modal
+      closeOnOverlayClick={false}
+      isOpen={true}
+      onClose={onClose}
+      title={segment.name}
+      size="xl"
+      footer={
+        <ButtonGroup>
+          <IconTextButton
+            variant=""
+            size="md"
+            icon={<X size={14} />}
+            onClick={onClose}
+          >
+            Cerrar
+          </IconTextButton>
+        </ButtonGroup>
+      }
+    >
+      <div className="segment-customers-modal-content">
+        <p className="segment-customers-modal-summary">
+          {segment.description} · {segment.count} clientes
+        </p>
+          <div className="compact-page-toolbar segments-modal-toolbar">
+            <SearchInput
+              value={search}
+              onChange={value => {
+                setSearch(value);
+                setCurrentPage(1);
+              }}
+              placeholder="Buscar cliente, email o documento..."
+              size="sm"
+              className="compact-page-search"
+              onClear={() => {
+                setSearch('');
+                setCurrentPage(1);
+              }}
+              autoFocus={false}
+            />
+            {search && (
+              <IconTextButton
+                variant="secondary"
+                size="sm"
+                icon={<X size={14} />}
+                onClick={() => {
+                  setSearch('');
+                  setCurrentPage(1);
+                }}
+              >
+                Limpiar
+              </IconTextButton>
+            )}
           </div>
-          <button className="btn-modal-close" onClick={onClose}>
-            <X size={20} />
-          </button>
-        </div>
-
-        <div className="segments-modal-body">
           {loading ? (
             <div className="loading-state">Cargando clientes...</div>
           ) : customers.length === 0 ? (
-            <div className="empty-state">No hay clientes en este segmento</div>
+            <div className="empty-state">
+              {search ? 'No hay clientes que coincidan con la búsqueda' : 'No hay clientes en este segmento'}
+            </div>
           ) : (
             <table className="customers-table">
               <thead>
@@ -274,19 +343,20 @@ function SegmentCustomersModal({ segment, onClose }) {
               </button>
             </div>
           )}
-        </div>
-
-        <div className="segments-modal-footer">
-          <button className="btn-secondary" onClick={onClose}>Cerrar</button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
 
 // Componente principal
 export default function CrmSegments() {
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('crm', 'crm.segments');
+  const { branches = [] } = useSession();
   const [segments, setSegments] = useState([]);
+  const [search, setSearch] = useState('');
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
@@ -294,6 +364,14 @@ export default function CrmSegments() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notification, setNotification] = useState(null);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
 
   const showNotification = (msg, type = 'info') => {
     setNotification({ msg, type });
@@ -304,7 +382,9 @@ export default function CrmSegments() {
     try {
       setLoading(true);
       setError('');
-      const response = await fetchWithAuth('/api/crm/segments');
+      const response = await fetchWithAuth(
+        `/crm/segments?branch_id=${encodeURIComponent(branchFilter)}`
+      );
       const data = await response.json();
       if (data.success) {
         setSegments(data.data);
@@ -318,7 +398,7 @@ export default function CrmSegments() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [branchFilter]);
 
   useEffect(() => {
     loadSegments();
@@ -334,7 +414,7 @@ export default function CrmSegments() {
     if (saving) return; // Prevention of double submit
     try {
       setSaving(true);
-      const response = await fetchWithAuth('/api/crm/segments/custom', {
+      const response = await fetchWithAuth('/crm/segments/custom', {
         method: 'POST',
         body: JSON.stringify(form)
       });
@@ -354,23 +434,160 @@ export default function CrmSegments() {
   };
 
   const formatCurrency = (value) => `$${parseFloat(value || 0).toFixed(2)}`;
+  const searchTerm = search.trim().toLowerCase();
+  const filteredSegments = segments.filter(segment =>
+    !searchTerm ||
+    `${segment.name || ''} ${segment.description || ''}`.toLowerCase().includes(searchTerm)
+  );
+
+  const columns = [
+    {
+      accessor: 'name',
+      label: 'Segmento',
+      render: (segment) => (
+        <div className="crm-segment-name-cell">
+          <span
+            className="crm-segment-icon"
+            style={{ backgroundColor: `${segment.color || '#6842fe'}20`, color: segment.color || '#6842fe' }}
+            aria-hidden="true"
+          >
+            {segment.icon || '🎯'}
+          </span>
+          <span className="crm-segment-copy">
+            <strong className="crm-segment-title">{segment.name}</strong>
+            <span className="crm-segment-description">
+              {segment.description || 'Sin descripción'}
+            </span>
+          </span>
+        </div>
+      )
+    },
+    {
+      accessor: 'is_custom',
+      label: 'Tipo',
+      render: (segment) => segment.is_custom ? 'Personalizado' : 'Automático'
+    },
+    {
+      accessor: 'count',
+      label: 'Clientes',
+      align: 'center',
+      render: (segment) => Number(segment.count || 0).toLocaleString('es-EC')
+    },
+    {
+      accessor: 'avg_spent',
+      label: 'Gasto promedio',
+      align: 'center',
+      render: (segment) => formatCurrency(segment.avg_spent)
+    },
+    {
+      accessor: 'actions',
+      label: 'Acciones',
+      align: 'center',
+      render: (segment) => (
+        <ButtonGroup>
+          <IconTextButton
+            variant="info"
+            size="sm"
+            inline
+            icon={<Users size={14} />}
+            onClick={() => setSelectedSegment(segment)}
+          >
+            Ver clientes
+          </IconTextButton>
+        </ButtonGroup>
+      )
+    }
+  ];
+
+  const toolbar = (
+    <div className="compact-page-toolbar reports-products-style-toolbar crm-segments-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar segmentos</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder="Buscar segmento..."
+          size="sm"
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          filterable={branches.length > 5}
+          size="sm"
+          className="compact-page-search"
+          ariaLabel="Sucursal"
+        />
+      </div>
+      {(search || branchFilter !== 'all') && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<X size={14} />}
+          onClick={() => {
+            setSearch('');
+            setBranchFilter('all');
+          }}
+        >
+          Limpiar
+        </IconTextButton>
+      )}
+      {permissions.canCreate && (
+        <ButtonGroup>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            icon={<Plus size={14} />}
+            onClick={() => setShowModal(true)}
+          >
+            Nuevo segmento
+          </IconTextButton>
+        </ButtonGroup>
+      )}
+    </div>
+  );
+
+  const refreshButton = (
+    <button
+      onClick={handleRefresh}
+      className="dashboard-refresh-btn-header"
+      disabled={refreshing}
+      title="Actualizar datos"
+    >
+      <RefreshCw size={18} className={refreshing ? 'spinning' : ''} />
+      <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
+    </button>
+  );
 
   return (
     <PageTemplate
       title="Segmentación de Clientes"
       subtitle="Grupos de clientes según su comportamiento"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={5}
+          title="Segmentos de clientes"
+          subtitle="Cargando segmentos..."
+          toolbarWidth={180}
+        />
+      }
       error={error}
       onRetry={loadSegments}
+      className="compact-page-template"
       headerAction={
         <div className="header-actions">
-          <button className="btn-refresh-segments" onClick={handleRefresh} disabled={refreshing}>
-            <RefreshCw size={16} className={refreshing ? 'spin' : ''} />
-            Actualizar
-          </button>
-          <button className="btn-create-segment" onClick={() => setShowModal(true)}>
-            <Plus size={16} /> Nuevo Segmento
-          </button>
+          {refreshButton}
         </div>
       }
     >
@@ -380,43 +597,28 @@ export default function CrmSegments() {
         </div>
       )}
 
-      <div className="segments-grid">
-        {segments.map(segment => (
-          <div 
-            key={segment.id} 
-            className="segment-card"
-            style={{ borderTopColor: segment.color }}
-            onClick={() => setSelectedSegment(segment)}
-          >
-            <div className="segment-header">
-              <div className="segment-icon" style={{ background: `${segment.color}20`, color: segment.color }}>
-                {segment.icon}
-              </div>
-              <div className="segment-info">
-                <h3>{segment.name}</h3>
-                <p>{segment.description}</p>
-              </div>
-            </div>
-            <div className="segment-stats">
-              <div className="stat">
-                <Users size={16} />
-                <span className="stat-value">{segment.count}</span>
-                <span className="stat-label">clientes</span>
-              </div>
-              <div className="stat">
-                <DollarSign size={16} />
-                <span className="stat-value">{formatCurrency(segment.avg_spent)}</span>
-                <span className="stat-label">gasto promedio</span>
-              </div>
-            </div>
-            <div className="segment-footer">
-              <button className="btn-view" onClick={(e) => { e.stopPropagation(); setSelectedSegment(segment); }}>
-                Ver clientes <ChevronRight size={14} />
-              </button>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Table
+        data={filteredSegments}
+        columns={columns}
+        keyField="id"
+        title="Segmentos de clientes"
+        subtitle={`${filteredSegments.length} ${filteredSegments.length === 1 ? 'segmento' : 'segmentos'}`}
+        toolbar={toolbar}
+        searchable={false}
+        className="compact-page-table"
+        pagination
+        itemsPerPage={itemsPerPage}
+        itemsPerPageOptions={[10, 15, 25]}
+        onItemsPerPageChange={setItemsPerPage}
+        loading={loading}
+        emptyMessage={search
+          ? 'No hay segmentos que coincidan con la búsqueda'
+          : 'No hay segmentos registrados'}
+        striped
+        hoverable
+        bordered={false}
+        compact
+      />
 
       {showModal && (
         <CustomSegmentModal
@@ -429,6 +631,7 @@ export default function CrmSegments() {
       {selectedSegment && (
         <SegmentCustomersModal
           segment={selectedSegment}
+          branchId={branchFilter}
           onClose={() => setSelectedSegment(null)}
         />
       )}

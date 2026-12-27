@@ -1,20 +1,23 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
 import PayrollPrintModal from '../../components/PayrollPrintModal';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import Modal from '../../components/General/Modal';
 import { useConfirm } from '../../context/ConfirmContext';
 import {
-  RefreshCw, DollarSign, Clock, Archive, List, Users, TrendingUp, Eye, X,
+  RefreshCw, DollarSign, Archive, List, Eye, X,
 } from 'react-feather';
 import '../../styles/PayrollPro.css';
 
 import { fetchWithAuth } from '../../config/api';
 import { usePrinterService } from '../../services/usePrinterService';
 import { useAlert } from '../../components/ConfirmContext';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 function getBusinessInfo() {
   try {
@@ -25,8 +28,12 @@ function getBusinessInfo() {
 }
 
 export default function EmployeesPayRollPage() {
-  const { user } = useSession(); // ✅ AGREGADO
-  const { print, openCashDrawer, getPrinterConfig } = usePrinterService();
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('employees', 'employees.payroll');
+  const { user, branches = [], activeBranchId } = useSession();
+  const { print, openCashDrawer, getPrinterConfig } = usePrinterService({
+    enabled: permissions.canCreate,
+  });
   const alert = useAlert();
   const { showConfirm } = useConfirm();
   
@@ -72,11 +79,22 @@ export default function EmployeesPayRollPage() {
   const [isLoadingPaid, setIsLoadingPaid] = useState(false);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [paymentMethod, setPaymentMethod] = useState('cash');
+  const [selectedPaymentBranch, setSelectedPaymentBranch] = useState('');
+  const [branchFilter, setBranchFilter] = useState('all');
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
   
   // Refs para evitar llamadas duplicadas
   const lastGenerateTime = useRef(0);
   const lastSaveTime = useRef(0);
   const lastPayTime = useRef({});
+  const employeeLoadSequence = useRef(0);
   const processingIds = useRef(new Set());
 
   // ─── Estados para el filtro de fechas ──────────────────────────────────
@@ -148,8 +166,14 @@ export default function EmployeesPayRollPage() {
   }, []);
 
   useEffect(() => {
-    loadAvailableEmployees();
-  }, []);
+    loadAvailableEmployees(true);
+  }, [branchFilter]);
+
+  useEffect(() => {
+    setSelectedEmployees(new Set());
+    setData([]);
+    setIsGenerated(false);
+  }, [branchFilter]);
 
   const getDaysWorked = () => {
     if (!start) return 1;
@@ -306,19 +330,24 @@ export default function EmployeesPayRollPage() {
     return selectedDays.includes(day);
   };
 
-  async function loadAvailableEmployees() {
-    if (loadingEmployees || loading) return;
+  async function loadAvailableEmployees(force = false) {
+    if (!force && (loadingEmployees || loading)) return;
+    const requestSequence = ++employeeLoadSequence.current;
     try {
       setLoadingEmployees(true);
       // ✅ SIN /api
-      const res = await fetchWithAuth('/employees');
+      const res = await fetchWithAuth(`/employees?branch_id=${encodeURIComponent(branchFilter)}`);
       const json = await res.json();
+      if (requestSequence !== employeeLoadSequence.current) return;
       setAvailableEmployees(Array.isArray(json) ? json : []);
     } catch (error) {
+      if (requestSequence !== employeeLoadSequence.current) return;
       setAvailableEmployees([]);
       await alert.error('Error al cargar empleados: ' + error.message);
     } finally {
-      setLoadingEmployees(false);
+      if (requestSequence === employeeLoadSequence.current) {
+        setLoadingEmployees(false);
+      }
     }
   }
 
@@ -368,7 +397,8 @@ export default function EmployeesPayRollPage() {
         body: JSON.stringify({
           start,
           end: endDate,
-          employee_ids: Array.from(selectedEmployees)
+          employee_ids: Array.from(selectedEmployees),
+          branch_id: branchFilter
         })
       });
       const json = await res.json();
@@ -416,20 +446,23 @@ export default function EmployeesPayRollPage() {
         body: JSON.stringify({
           rows: selectedData,
           start,
-          end: endDate
+          end: endDate,
+          branch_id: branchFilter
         })
       });
       const result = await res.json();
 
       if (result.success) {
-        await alert.success(
-          `Nómina guardada correctamente para ${selectedData.length} colaborador(es)`,
-          'Nómina Guardada'
-        );
         const remainingData = data.filter(emp => !selectedEmployees.has(emp.employee_id));
         setData(remainingData);
         setSelectedEmployees(new Set());
         setIsGenerated(false);
+        setLoading(false);
+        setIsSaving(false);
+        await alert.success(
+          `Nómina guardada correctamente para ${selectedData.length} colaborador(es)`,
+          'Nómina Guardada'
+        );
       } else {
         await alert.error(result.message || 'Error al guardar la nómina');
       }
@@ -446,7 +479,7 @@ export default function EmployeesPayRollPage() {
     try {
       setIsLoadingSaved(true);
       // ✅ SIN /api
-      const res = await fetchWithAuth('/payroll/all-saved');
+      const res = await fetchWithAuth(`/payroll/all-saved?branch_id=${encodeURIComponent(branchFilter)}`);
       const json = await res.json();
       const processed = Array.isArray(json) ? json.map(payroll => ({
         ...payroll,
@@ -470,7 +503,7 @@ export default function EmployeesPayRollPage() {
     try {
       setIsLoadingPaid(true);
       // ✅ SIN /api
-      const res = await fetchWithAuth('/payroll/all-paid');
+      const res = await fetchWithAuth(`/payroll/all-paid?branch_id=${encodeURIComponent(branchFilter)}`);
       const json = await res.json();
       const processed = Array.isArray(json) ? json.map(p => ({
         ...p,
@@ -495,7 +528,9 @@ export default function EmployeesPayRollPage() {
     try {
       setIsLoadingDetails(true);
       // ✅ SIN /api
-      const res = await fetchWithAuth(`/payroll/saved-by-date?start_date=${payrollGroup.start_date}&end_date=${payrollGroup.end_date}`);
+      const res = await fetchWithAuth(
+        `/payroll/saved-by-date?start_date=${encodeURIComponent(payrollGroup.start_date)}&end_date=${encodeURIComponent(payrollGroup.end_date)}&branch_id=${encodeURIComponent(branchFilter)}`
+      );
       const details = await res.json();
       setSelectedPayrollDetails({
         ...payrollGroup,
@@ -510,6 +545,7 @@ export default function EmployeesPayRollPage() {
   }
 
   async function handleShowPrintModal(emp) {
+    if (!permissions.canCreate) return;
     try {
       const employeeData = {
         payroll_id: emp.payroll_id,
@@ -524,7 +560,9 @@ export default function EmployeesPayRollPage() {
       };
 
       // ✅ SIN /api
-      const res = await fetchWithAuth(`/payroll/details/${emp.payroll_id}`);
+      const res = await fetchWithAuth(
+        `/payroll/details/${emp.payroll_id}?branch_id=${encodeURIComponent(branchFilter)}`
+      );
       const details = await res.json();
       setToPrintPayroll(employeeData);
       setToPrintDetails(Array.isArray(details) ? details : []);
@@ -537,11 +575,21 @@ export default function EmployeesPayRollPage() {
   const handlePayClick = (emp) => {
     setSelectedEmployee(emp);
     setPaymentMethod('cash');
+    setSelectedPaymentBranch(String(
+      (branchFilter !== 'all' && branchFilter) ||
+      activeBranchId ||
+      user?.branchId ||
+      (branches.length === 1 ? branches[0].id : '')
+    ));
     setShowPaymentMethodModal(true);
   };
 
   const confirmPay = async () => {
     if (!selectedEmployee) return;
+    if (!selectedPaymentBranch) {
+      await alert.error('Selecciona la sucursal del pago de nómina.');
+      return;
+    }
 
     const emp = selectedEmployee;
 
@@ -601,6 +649,7 @@ export default function EmployeesPayRollPage() {
           employee_name: emp.full_name,
           amount: n(emp.total_pay),
           payment_method: paymentMethod,
+          branch_id: selectedPaymentBranch,
           user_id: operador.id
         })
       });
@@ -715,7 +764,7 @@ export default function EmployeesPayRollPage() {
       ))}
       <td className="table-cell table-actions-cell">
         <ButtonGroup>
-          <IconTextButton
+          {permissions.canCreate && <IconTextButton
             variant="blue"
             size="sm"
             inline={true}
@@ -724,7 +773,7 @@ export default function EmployeesPayRollPage() {
             title="Ver/Imprimir recibo"
           >
             Ver
-          </IconTextButton>
+          </IconTextButton>}
         </ButtonGroup>
       </td>
     </tr>
@@ -732,9 +781,10 @@ export default function EmployeesPayRollPage() {
 
   // ─── Toolbar de la tabla ──────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <div style={{ minWidth: '130px', maxWidth: '150px'  }}>
-        <CustomCombobox
+    <div className="users-toolbar reports-products-style-toolbar employees-payroll-toolbar">
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Período</span>
+        <CustomCombobox forceDropup={false}
           options={dateOptions}
           value={dateRange}
           onChange={handleDateRangeChange}
@@ -776,8 +826,23 @@ export default function EmployeesPayRollPage() {
           </button>
         )}
       </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          filterable={branches.length > 5}
+          size="sm"
+          className="users-search-input"
+          ariaLabel="Sucursal"
+        />
+      </div>
       <ButtonGroup>
-        {!isGenerated ? (
+        {!isGenerated && permissions.canCreate ? (
           <IconTextButton
             variant="primary"
             size="md"
@@ -788,7 +853,7 @@ export default function EmployeesPayRollPage() {
           >
             {isGenerating ? 'Generando...' : 'Generar'}
           </IconTextButton>
-        ) : (
+        ) : isGenerated && permissions.canCreate ? (
           <IconTextButton
             variant="success"
             size="md"
@@ -799,7 +864,7 @@ export default function EmployeesPayRollPage() {
           >
             {isSaving ? 'Guardando...' : 'Guardar'}
           </IconTextButton>
-        )}
+        ) : null}
         <IconTextButton
           variant="warning"
           size="md"
@@ -817,7 +882,7 @@ export default function EmployeesPayRollPage() {
   // ─── Header Actions ─────────────────────────────────────────────────────
   const refreshButton = (
     <button
-      onClick={loadAvailableEmployees}
+      onClick={() => loadAvailableEmployees()}
       className="dashboard-refresh-btn-header"
       disabled={loadingEmployees || isAnyActionInProgress}
       title="Actualizar empleados"
@@ -842,6 +907,17 @@ export default function EmployeesPayRollPage() {
       title="Nómina de colaboradores/as"
       subtitle={periodText}
       loading={loading || isAnyActionInProgress}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={6}
+          title="Resultado de nómina"
+          subtitle="Cargando información..."
+          toolbarWidth={170}
+          columnWidths={['1.5fr', '1fr', '1fr', '1fr', '1fr', '1fr']}
+        />
+      }
+      className="compact-page-template"
       headerAction={headerActions}
     >
       {/* ─── MODAL SELECTOR DE DÍAS ─── */}
@@ -929,6 +1005,21 @@ export default function EmployeesPayRollPage() {
                 Monto: <strong className="text-success">${n(selectedEmployee.total_pay).toFixed(2)}</strong>
               </p>
             </div>
+            <div className="form-group" style={{ marginBottom: 'var(--space-4)', textAlign: 'left' }}>
+              <label>Sucursal del gasto *</label>
+              <CustomCombobox
+                forceDropup={false}
+                options={branches.map(branch => ({
+                  value: String(branch.id),
+                  label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`
+                }))}
+                value={selectedPaymentBranch}
+                onChange={setSelectedPaymentBranch}
+                placeholder="Seleccionar sucursal"
+                filterable={branches.length > 5}
+                size="sm"
+              />
+            </div>
             <div className="payment-method-options">
               <button onClick={() => setPaymentMethod('cash')} className={`payment-method-btn ${paymentMethod === 'cash' ? 'active-cash' : ''}`}>
                 Efectivo
@@ -951,7 +1042,8 @@ export default function EmployeesPayRollPage() {
 
       {/* Modal de impresión */}
       <PayrollPrintModal
-        open={showPrint}
+        open={permissions.canCreate && showPrint}
+        canPrint={permissions.canCreate}
         onClose={() => setShowPrint(false)}
         payroll={toPrintPayroll}
         details={toPrintDetails}
@@ -991,39 +1083,28 @@ export default function EmployeesPayRollPage() {
       </div>
 
       {/* Tarjetas de estadísticas */}
-      <div className="pay-stats">
-        <div className="pay-card">
-          <DollarSign size={20}/>
-          <div>
-            <span>${totalPayroll.toFixed(2)}</span>
-            <p>Total Nómina</p>
-          </div>
+      <section className="rd-kpi-strip payroll-summary-kpis" aria-label="Resumen de nómina">
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Total nómina</div>
+          <div className="rd-kpi-value">${totalPayroll.toFixed(2)}</div>
         </div>
-        <div className="pay-card">
-          <Clock size={20}/>
-          <div>
-            <span>{totalHours.toFixed(1)} h</span>
-            <p>Horas Totales</p>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Horas totales</div>
+          <div className="rd-kpi-value">{totalHours.toFixed(1)} h</div>
         </div>
-        <div className="pay-card extra">
-          <TrendingUp size={20}/>
-          <div>
-            <span>{totalExtraHours.toFixed(1)} h</span>
-            <p>Horas Extras</p>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Horas extras</div>
+          <div className="rd-kpi-value">{totalExtraHours.toFixed(1)} h</div>
         </div>
-        <div className="pay-card">
-          <Users size={20}/>
-          <div>
-            <span>{totalEmployees}</span>
-            <p>Colaboradores/as</p>
-          </div>
+        <div className="rd-kpi">
+          <div className="rd-kpi-label">Colaboradores/as</div>
+          <div className="rd-kpi-value">{totalEmployees}</div>
         </div>
-      </div>
+      </section>
 
       {/* Tabla principal usando el componente Table */}
       <Table
+        className="employees-payroll-table"
         data={data}
         columns={columns}
         keyField="employee_id"
@@ -1195,7 +1276,7 @@ export default function EmployeesPayRollPage() {
                   )}
                   <th>Total a Pagar</th>
                   <th>Pagar</th>
-                  <th>Imprimir</th>
+                  {permissions.canCreate && <th>Imprimir</th>}
                 </tr>
               </thead>
               <tbody>
@@ -1229,13 +1310,15 @@ export default function EmployeesPayRollPage() {
                     )}
                     <td className="text-right text-success font-bold">${n(emp.total_pay).toFixed(2)}</td>
                     <td className="text-center">
-                      <button className="pay-btn-small" onClick={() => handlePayClick(emp)} disabled={isPaying}>💰 Pagar</button>
+                      {permissions.canEdit && (
+                        <button className="pay-btn-small" onClick={() => handlePayClick(emp)} disabled={isPaying}>💰 Pagar</button>
+                      )}
                     </td>
-                    <td className="text-center">
+                    {permissions.canCreate && <td className="text-center">
                       <button className="pay-btn-small" onClick={() => handleShowPrintModal(emp)}>
                         <List size={14}/> Imprimir
                       </button>
-                    </td>
+                    </td>}
                   </tr>
                 ))}
               </tbody>

@@ -1,0 +1,79 @@
+.treasury-payment-source-selector {
+  margin-top: 8px;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-fields-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.treasury-payment-source-selector .form-group {
+  min-width: 0;
+  gap: 0;
+}
+
+.treasury-payment-source-selector .form-group > label {
+  color: var(--text-primary, #1e293b);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: normal;
+  line-height: normal;
+  margin-bottom: 3px;
+  text-transform: none;
+}
+
+.treasury-payment-source-selector > .form-group {
+  margin-top: 8px;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message {
+  margin: 8px 0;
+  padding: 8px 10px;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message--info {
+  color: #1e3a8a;
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  border-left-color: #2563eb;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message--info strong {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message--success {
+  color: #065f46;
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  border-left-color: #059669;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message--warning {
+  color: #92400e;
+  background: #fffbeb;
+  border-color: #fde68a;
+  border-left-color: #d97706;
+}
+
+.treasury-payment-source-selector .treasury-payment-source-message--error {
+  color: #991b1b;
+  background: #fef2f2;
+  border-color: #fecaca;
+  border-left-color: #dc2626;
+}
+
+@media (max-width: 600px) {
+  .treasury-payment-source-selector .treasury-payment-source-fields-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

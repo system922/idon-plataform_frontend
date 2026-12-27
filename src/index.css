@@ -1,6 +1,17 @@
 
 @import './styles/public.css';
 
+button[title^="Actualizar"],
+button.dashboard-refresh-btn-header,
+button.expense-refresh-btn,
+button.btn-refresh-analytics,
+button.btn-refresh-segments,
+button.btn-refresh,
+button.email-refresh-btn,
+button.cash-refresh-btn {
+  display: none !important;
+}
+
 html, body {
   width: 100%;
   min-height: 100vh;

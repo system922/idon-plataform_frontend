@@ -34,7 +34,7 @@ export default function TermsAndConditions() {
           <section className="legal-section">
             <h2>2. Descripción del Servicio</h2>
             <p>
-              IDON es un Sistema Integral de Gestión de Negocios ("IDON") que proporciona herramientas para:
+              IDON es un Sistema Integral de Gestión Empresarial ("IDON") que proporciona herramientas para:
             </p>
             <ul>
               <li>Gestión de múltiples sucursales empresariales</li>

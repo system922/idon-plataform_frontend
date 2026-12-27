@@ -1,0 +1,2196 @@
+.retornables-page {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  color: var(--text-primary);
+}
+
+.retornables-routes-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.business-content-area:has(.retornables-routes-page) > .business-content-inner {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+.business-content-area:has(.retornables-routes-page) > .business-content-inner > .page-template,
+.business-content-area:has(.retornables-routes-page) .page-template-content {
+  flex: 1 0 auto;
+  min-height: auto;
+}
+
+.retornables-clients-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.retornables-custody-detail {
+  display: grid;
+  gap: 10px;
+}
+
+.retornables-custody-detail-modal {
+  max-width: 860px !important;
+  width: min(860px, calc(100vw - 32px)) !important;
+}
+
+.retornables-custody-detail-modal .modal-header {
+  padding: 10px 14px !important;
+}
+
+.retornables-custody-detail-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.retornables-custody-detail-modal > div:nth-child(2) {
+  padding: 12px 14px !important;
+}
+
+.retornables-custody-detail-modal .modal-footer {
+  padding: 8px 12px !important;
+}
+
+.retornables-custody-detail-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.retornables-custody-detail-summary > div {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px;
+  border-right: 1px solid var(--border-color);
+  background: transparent;
+}
+
+.retornables-custody-detail-summary > div:last-child {
+  border-right: 0;
+}
+
+.retornables-custody-detail-summary span {
+  color: var(--text-secondary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.retornables-custody-detail-summary strong {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 1.25;
+}
+
+.retornables-custody-detail > h3 {
+  margin: 2px 0 0;
+  font-size: 14px;
+}
+
+.retornables-custody-detail-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.retornables-custody-detail-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.retornables-custody-detail-table th,
+.retornables-custody-detail-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: center;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+.retornables-custody-detail-table th:first-child,
+.retornables-custody-detail-table td:first-child {
+  text-align: center;
+}
+
+.retornables-custody-detail-table th {
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  font-weight: 700;
+}
+
+.retornables-custody-detail-table td strong {
+  color: var(--primary);
+}
+
+.retornables-custody-detail-empty,
+.retornables-custody-detail-error {
+  margin: 0;
+  padding: 12px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.retornables-custody-detail-error {
+  color: var(--danger);
+}
+
+.retornables-custody-detail-actions {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+}
+
+.retornables-routes-table .table-controls-left,
+.retornables-clients-table .table-controls-left {
+  display: none;
+}
+
+.retornables-routes-table .table-controls-right,
+.retornables-routes-table .table-toolbar-inline,
+.retornables-clients-table .table-controls-right,
+.retornables-clients-table .table-toolbar-inline {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.retornables-routes-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.retornables-clients-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.retornables-routes-toolbar__search {
+  flex: 1 1 280px;
+  width: auto;
+  max-width: none;
+  min-width: 200px;
+}
+
+.retornables-clients-toolbar__search {
+  flex: 1 1 280px;
+  width: auto;
+  max-width: none;
+  min-width: 200px;
+}
+
+.retornables-routes-toolbar__filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.retornables-clients-toolbar__filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.retornables-routes-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 190px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.retornables-clients-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 190px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.retornables-routes-date-filter .custom-combobox {
+  flex: 1;
+  width: 0 !important;
+  min-width: 0;
+}
+
+.retornables-clients-date-filter .custom-combobox {
+  flex: 1;
+  width: 0 !important;
+  min-width: 0;
+}
+
+.retornables-routes-custom-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.retornables-clients-custom-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.retornables-routes-custom-dates label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.retornables-clients-custom-dates label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.retornables-routes-custom-dates input {
+  width: 145px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.retornables-clients-custom-dates input {
+  width: 145px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.retornables-routes-table__actions {
+  justify-content: center;
+}
+
+.retornables-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+
+.retornables-skeleton {
+  display: grid;
+  gap: 16px;
+}
+
+.retornables-skeleton__line {
+  display: block;
+  width: 58%;
+  height: 12px;
+  border-radius: var(--radius-standard);
+  background: linear-gradient(
+    90deg,
+    var(--bg-tertiary) 0%,
+    var(--bg-primary) 50%,
+    var(--bg-tertiary) 100%
+  );
+  background-size: 200% 100%;
+  animation: retornables-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.retornables-skeleton__line--label {
+  width: 48%;
+  height: 11px;
+}
+
+.retornables-skeleton__line--value {
+  width: 62%;
+  height: 24px;
+}
+
+.retornables-skeleton__line--title {
+  width: 180px;
+  height: 18px;
+}
+
+.retornables-skeleton__line--description {
+  width: min(320px, 80%);
+  height: 13px;
+}
+
+.retornables-skeleton__line--long {
+  width: 82%;
+}
+
+.retornables-skeleton__line--cell {
+  width: 65%;
+}
+
+.retornables-skeleton__line--search {
+  width: min(360px, 100%);
+  height: 40px;
+}
+
+.retornables-skeleton__line--filter,
+.retornables-skeleton__line--control {
+  width: 190px;
+  height: 40px;
+}
+
+.retornables-skeleton__line--button {
+  width: 160px;
+  height: 40px;
+}
+
+.retornables-skeleton__line--quantity {
+  width: 90px;
+  height: 40px;
+}
+
+.retornables-skeleton__line--price {
+  width: 125px;
+  height: 40px;
+}
+
+.retornables-skeleton__metrics {
+  margin-bottom: 0;
+}
+
+.retornables-skeleton__metrics article {
+  gap: 10px;
+}
+
+.retornables-skeleton__toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.retornables-skeleton__table {
+  overflow: hidden;
+}
+
+.retornables-skeleton__row {
+  display: grid;
+  align-items: center;
+  gap: 16px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.retornables-skeleton__row--head {
+  min-height: 46px;
+  background: var(--bg-primary);
+}
+
+.retornables-skeleton__settings {
+  min-height: 86px;
+}
+
+.retornables-skeleton__settings-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+}
+
+.retornables-skeleton__settings-controls .retornables-skeleton__line--control {
+  flex: 1;
+  min-width: 0;
+}
+
+.retornables-skeleton__route-form {
+  padding-bottom: 8px;
+}
+
+.retornables-skeleton__form-heading {
+  display: grid;
+  gap: 8px;
+}
+
+.retornables-skeleton__form-fields {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  padding: 16px;
+}
+
+.retornables-skeleton__form-field {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+}
+
+.retornables-skeleton__form-field .retornables-skeleton__line--control {
+  width: 100%;
+}
+
+.retornables-skeleton__form-footer {
+  display: flex;
+  align-items: end;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+@keyframes retornables-skeleton-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .retornables-skeleton__line {
+    animation: none;
+  }
+}
+
+.retornables-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+  margin-bottom: 20px;
+  overflow: hidden;
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.retornables-dashboard-filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.retornables-dashboard-filter {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retornables-kpi {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  padding: 16px 18px;
+  border-right: 1px solid var(--border-color);
+}
+
+.retornables-kpi:nth-child(4n),
+.retornables-kpi:last-child {
+  border-right: 0;
+}
+
+.retornables-kpi__title,
+.retornables-kpi__detail {
+  display: block;
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.retornables-kpi__title {
+  margin: 0;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.retornables-kpi__detail {
+  margin-top: 4px;
+  font-size: 12px;
+}
+
+.retornables-kpi__value {
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.retornables-dashboard-skeleton {
+  display: grid;
+  gap: 16px;
+}
+
+.retornables-dashboard-skeleton .retornables-kpi-grid {
+  margin-bottom: 0;
+}
+
+.retornables-dashboard-skeleton__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: 16px;
+}
+
+.retornables-dashboard-skeleton__heading {
+  display: grid;
+  gap: 8px;
+}
+
+.retornables-dashboard-skeleton__icon {
+  width: 20px;
+  height: 20px;
+}
+
+.retornables-dashboard-skeleton__chart {
+  padding: 12px;
+}
+
+.retornables-dashboard-skeleton__chart--wide .rd-chart-skeleton {
+  min-height: 250px;
+}
+
+.retornables-dashboard-skeleton__pie {
+  display: grid;
+  min-height: 230px;
+  place-items: center;
+}
+
+.retornables-dashboard-skeleton__pie span {
+  width: 150px;
+  height: 150px;
+  border: 20px solid var(--border-light);
+  border-right-color: var(--border-color);
+  border-radius: 50%;
+}
+
+.retornables-dashboard-skeleton__legend {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  padding: 2px 12px 16px;
+}
+
+.retornables-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.retornables-card__header h2,
+.retornables-route-form__title h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+}
+
+.retornables-card__header p,
+.retornables-route-form__title p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.retornables-chart-card {
+  padding-bottom: 16px;
+}
+
+.retornables-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 18px 12px;
+}
+
+.retornables-chart__item {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(0, 3fr) 42px auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.retornables-chart__track {
+  height: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-tertiary);
+}
+
+.retornables-chart__bar {
+  height: 100%;
+  border-radius: inherit;
+}
+
+.retornables-chart__bar--success {
+  background: var(--success);
+}
+
+.retornables-chart__bar--warning {
+  background: var(--warning);
+}
+
+.retornables-chart__bar--danger {
+  background: var(--danger);
+}
+
+.retornables-chart__footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 18px 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.retornables-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 16px;
+}
+
+.retornables-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(380px, 100%);
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+}
+
+.retornables-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+
+.retornables-table-wrap {
+  overflow-x: auto;
+}
+
+.retornables-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.retornables-table th,
+.retornables-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.retornables-table th {
+  color: var(--text-secondary);
+  background: var(--bg-primary);
+  font-weight: 600;
+}
+
+.retornables-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.retornables-table code {
+  color: var(--primary);
+}
+
+.retornables-catalog-toolbar {
+  align-items: flex-end;
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+  width: 100%;
+}
+
+.retornables-catalog-toolbar .compact-page-search {
+  flex: 1 1 320px;
+  max-width: none;
+  min-width: 160px;
+  width: 100%;
+}
+
+@media (max-width: 768px) {
+  .retornables-catalog-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .retornables-catalog-toolbar .compact-page-search {
+    max-width: none;
+    min-width: 100%;
+  }
+}
+
+.retornables-date-range-picker {
+  display: grid;
+  gap: 12px;
+}
+
+.retornables-date-range-picker label {
+  color: var(--text-secondary);
+  display: grid;
+  font-size: 12px;
+  gap: 5px;
+}
+
+.retornables-date-range-picker input {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  color: var(--text-primary);
+  height: 36px;
+  padding: 0 9px;
+}
+
+.retornables-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  color: var(--primary);
+  background: var(--primary-bg);
+  font-weight: 700;
+}
+
+.retornables-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 999px;
+  font-weight: 600;
+}
+
+.retornables-bonuses-page {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.retornables-bonuses-page .page-template-content {
+  gap: 10px;
+}
+
+.retornables-bonuses-settings {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+}
+
+.retornables-bonuses-settings h2 {
+  margin: 0 0 5px;
+  font-size: 16px;
+}
+
+.retornables-bonuses-settings p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.retornables-bonuses-settings__controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: min(520px, 100%);
+}
+
+.retornables-bonuses-settings__controls > .custom-combobox {
+  flex: 1;
+  min-width: 180px;
+}
+
+.retornables-bonuses-settings__controls .btn,
+.retornables-bonuses-modal__footer .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding-right: 14px;
+  padding-left: 14px;
+  white-space: nowrap;
+}
+
+.retornables-bonuses-settings__heading {
+  min-width: 210px;
+  max-width: 260px;
+}
+
+.retornables-bonuses-config {
+  display: grid;
+  grid-template-columns: 150px minmax(300px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.retornables-bonuses-config__threshold,
+.retornables-bonuses-config__reward {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.retornables-bonuses-config__threshold input,
+.retornables-bonuses-config__reward input,
+.retornables-bonuses-reward-quantity {
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.retornables-bonuses-rewards {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.retornables-bonuses-rewards__label {
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.retornables-bonuses-reward-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) 72px auto;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.retornables-bonuses-reward-product {
+  min-width: 0;
+  width: 100%;
+}
+
+.retornables-bonuses-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin-bottom: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+}
+
+.retornables-bonuses-metrics article {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 16px 20px;
+  border-right: 1px solid var(--border-color);
+}
+
+.retornables-bonuses-metrics article:last-child {
+  border-right: 0;
+}
+
+.retornables-bonuses-metrics span {
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.retornables-bonuses-metrics strong {
+  color: var(--text-primary);
+  font-size: 23px;
+  line-height: 1.15;
+}
+
+.retornables-bonuses-table .table-controls-left {
+  display: none;
+}
+
+.retornables-bonuses-table .table-controls-right,
+.retornables-bonuses-table .table-toolbar-inline {
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 100%;
+}
+
+.retornables-bonuses-toolbar {
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  flex-wrap: nowrap;
+}
+
+.retornables-bonuses-toolbar__search {
+  flex: 1 1 280px;
+  width: auto;
+  max-width: none;
+  min-width: 200px;
+}
+
+.retornables-bonuses-toolbar__filters,
+.retornables-bonuses-history-filters {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.retornables-bonuses-date-filter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 190px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.retornables-bonuses-date-filter .custom-combobox {
+  flex: 1;
+  width: 0 !important;
+  min-width: 0;
+}
+
+.retornables-bonuses-custom-dates {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.retornables-bonuses-custom-dates label,
+.retornables-bonuses-redemption label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.retornables-bonuses-custom-dates input,
+.retornables-bonuses-redemption input[type="number"] {
+  width: 145px;
+  min-width: 0;
+  height: 40px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.retornables-bonuses-history-filters {
+  justify-content: flex-end;
+  margin: 0 0 14px;
+  flex-wrap: nowrap;
+}
+
+.retornables-bonuses-modal__footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.retornables-bonuses-redemption {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: var(--text-primary);
+}
+
+.retornables-bonuses-redemption p {
+  margin: 0;
+}
+
+.retornables-bonuses-redemption label {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.retornables-bonuses-redemption label .custom-combobox {
+  width: 100%;
+}
+
+.retornables-bonuses-redemption__controls {
+  display: grid;
+  grid-template-columns: minmax(180px, 0.75fr) minmax(220px, 1.25fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.retornables-bonuses-redemption__controls label {
+  min-width: 0;
+}
+
+.retornables-bonuses-redemption__controls input[type="number"] {
+  width: 100%;
+  height: 38px;
+  box-sizing: border-box;
+}
+
+.retornables-bonuses-redemption__controls .custom-combobox {
+  min-height: 38px;
+}
+
+.retornables-bonuses-redemption__summary {
+  padding: 11px 12px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.retornables-bonuses-error {
+  color: var(--danger);
+  font-size: 13px;
+}
+
+@media (max-width: 1100px) {
+  .retornables-bonuses-settings {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .retornables-bonuses-settings__heading {
+    max-width: none;
+  }
+
+  .retornables-bonuses-config {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+
+  .retornables-bonuses-config > .btn {
+    justify-self: end;
+  }
+
+  .retornables-bonuses-settings__controls {
+    width: 100%;
+  }
+
+  .retornables-bonuses-metrics {
+    align-items: stretch;
+  }
+}
+
+@media (max-width: 640px) {
+  .retornables-bonuses-redemption__controls {
+    grid-template-columns: 1fr;
+  }
+
+  .retornables-bonuses-config {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-bonuses-rewards {
+    grid-column: 1 / -1;
+  }
+
+  .retornables-bonuses-config > .btn {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .retornables-bonuses-reward-row {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+
+  .retornables-bonuses-reward-row .btn {
+    grid-column: 1 / -1;
+  }
+
+  .retornables-custody-detail-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-custody-detail-summary > div:nth-child(2) {
+    border-right: 0;
+  }
+
+  .retornables-custody-detail-summary > div:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .retornables-custody-detail-modal {
+    max-width: calc(100vw - 24px) !important;
+    width: calc(100vw - 24px) !important;
+  }
+
+  .retornables-bonuses-settings__controls {
+    align-items: stretch;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .retornables-bonuses-settings__controls > .custom-combobox {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .retornables-bonuses-metrics {
+    gap: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-bonuses-metrics article {
+    padding: 16px;
+  }
+
+  .retornables-bonuses-metrics strong {
+    font-size: 20px;
+  }
+
+  .retornables-bonuses-custom-dates {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .retornables-bonuses-history-filters {
+    align-items: stretch;
+    flex-direction: column;
+    flex-wrap: wrap;
+  }
+}
+
+.retornables-status--success {
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.retornables-status--danger {
+  color: var(--danger);
+  background: var(--danger-bg);
+}
+
+.retornables-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  padding: 32px;
+  text-align: center;
+  color: var(--text-secondary);
+}
+
+.retornables-empty h2 {
+  margin: 14px 0 6px;
+  color: var(--text-primary);
+  font-size: 18px;
+}
+
+.retornables-empty p {
+  margin: 0 0 18px;
+}
+
+.retornables-empty--compact {
+  min-height: 180px;
+}
+
+.retornables-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.retornables-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retornables-form-field select {
+  width: 100%;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.water-distribution-notice {
+  padding: 10px 12px;
+  border-radius: var(--radius-standard);
+  color: var(--success);
+  background: var(--success-bg);
+}
+
+.water-route-start {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.water-route-start label,
+.water-route-stock-row,
+.water-route-settlement__quantities label,
+.water-route-settlement__reasons label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.water-route-start input,
+.water-route-start select,
+.water-route-stock-row input,
+.water-route-settlement input {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 9px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.water-route-settlement .retornables-route-form__combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]) {
+  min-height: 0 !important;
+  padding: 4px 8px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
+.water-route-settlement .retornables-route-form__combobox input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):focus {
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.water-route-stock-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.water-route-stock-row {
+  display: grid;
+  grid-template-columns: 1fr auto minmax(70px, 100px);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.water-route-stock-row small,
+.water-route-settlement__item small {
+  color: var(--text-secondary);
+}
+
+.water-route-settlement {
+  display: grid;
+  gap: 12px;
+}
+
+.water-route-settlement__accordion {
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.water-route-settlement__accordion summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.water-route-settlement__accordion[open] summary {
+  margin-bottom: 6px;
+  color: var(--text-primary);
+}
+
+.water-route-settlement__accordion p {
+  margin: 0;
+  line-height: 1.45;
+}
+
+.water-route-settlement__item {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.water-route-settlement__quantities {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.water-route-settlement__quantities label small {
+  min-height: 30px;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.35;
+}
+
+.water-route-settlement__reasons {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.water-route-settlement__liquid-list {
+  display: grid;
+  gap: 8px;
+}
+
+.water-route-settlement__liquid-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 260px);
+  align-items: end;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-color);
+}
+
+.water-route-settlement__liquid-row > div {
+  display: grid;
+  gap: 4px;
+}
+
+.water-route-settlement__liquid-row > label {
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.water-route-settlement__liquid-row small {
+  color: var(--text-secondary);
+}
+
+.water-route-settlement__observation {
+  grid-column: 1 / -1;
+}
+
+.water-route-deliveries-trigger {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-standard);
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.water-route-deliveries-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.water-route-deliveries-trigger:disabled {
+  color: var(--text-secondary);
+  text-decoration: none;
+  cursor: default;
+}
+
+.water-route-deliveries {
+  display: grid;
+  gap: 12px;
+  max-height: 65vh;
+  overflow: auto;
+}
+
+.water-route-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+  gap: 8px;
+}
+
+.water-route-detail-grid > div {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary);
+}
+
+.water-route-detail-grid span,
+.water-route-detail-note {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.water-route-detail-note {
+  margin: 0;
+}
+
+.water-route-detail-key {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.water-route-detail-table-wrap {
+  overflow-x: auto;
+}
+
+.water-route-detail-table {
+  width: 100%;
+  min-width: 560px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.water-route-detail-table th,
+.water-route-detail-table td {
+  padding: 8px;
+  border-bottom: 1px solid var(--border-color);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.water-route-detail-table th {
+  color: var(--text-secondary);
+  font-weight: 700;
+}
+
+.water-route-detail-list {
+  display: grid;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.water-route-delivery-detail {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.water-route-delivery-detail__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.water-route-delivery-detail__header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.water-route-delivery-detail__header time,
+.water-route-delivery-detail__header > span {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.water-route-delivery-detail__items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+}
+
+.water-route-delivery-detail__item {
+  display: grid;
+  gap: 4px;
+  padding: 10px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary);
+}
+
+.water-route-delivery-detail__item-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.water-route-delivery-detail__item-header strong {
+  min-width: 0;
+}
+
+.water-route-delivery-detail__item span,
+.water-route-delivery-detail__notes {
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.water-route-delivery-detail__notes {
+  margin: 0;
+}
+
+.water-route-delivery-detail__edit-button {
+  flex: 0 0 auto;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.water-route-delivery-edit {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+
+.water-route-delivery-edit--with-price {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+}
+
+.water-route-delivery-edit label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.water-route-delivery-edit p,
+.water-route-delivery-edit .btn-group {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.water-route-delivery-edit .btn-group {
+  justify-self: start;
+  width: fit-content;
+  max-width: 100%;
+}
+
+.water-route-delivery-edit--with-price .btn-group {
+  grid-column: auto;
+}
+
+.water-route-delivery-edit .btn-group .btn {
+  flex: 0 0 auto;
+  width: auto;
+}
+
+.water-route-delivery-edit__cancel {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border-color: var(--border-color);
+}
+
+.water-route-delivery-edit p {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.water-route-deliveries--full-route {
+  gap: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.water-route-detail-controls {
+  display: flex;
+  justify-content: flex-end;
+  padding-bottom: 6px;
+}
+
+.water-route-detail-summary {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.water-route-detail-summary > h3 {
+  margin: 0;
+  font-size: 14px;
+}
+
+.water-route-detail-accordion {
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+}
+
+.water-route-detail-accordion[open] {
+  border-color: var(--primary);
+}
+
+.water-route-detail-accordion > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border-left: 4px solid transparent;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.water-route-detail-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+
+.water-route-detail-accordion > summary:hover {
+  background: var(--bg-hover);
+}
+
+.water-route-detail-accordion > summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+}
+
+.water-route-detail-accordion > summary::after {
+  content: '+';
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+  border: 1px solid var(--border-color);
+  border-radius: 50%;
+  color: var(--text-secondary);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.water-route-detail-accordion[open] > summary::after {
+  content: '−';
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.water-route-detail-accordion[open] > summary {
+  border-left-color: var(--primary);
+  border-bottom: 1px solid var(--border-color);
+  background: var(--primary-bg);
+  color: var(--primary);
+}
+
+.water-route-detail-accordion__content {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+}
+
+.water-route-detail-accordion:not([open]) > .water-route-detail-accordion__content {
+  display: none;
+}
+
+.water-route-detail-accordion__content > p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(125px, 1fr));
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid > div {
+  min-width: 0;
+  gap: 3px;
+  padding: 8px 10px;
+  border-right: 1px solid var(--border-color);
+  border-radius: 0;
+  background: transparent;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid--route-summary {
+  display: flex;
+  flex-wrap: wrap;
+  width: 100%;
+  max-width: 100%;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid--route-summary > div {
+  flex: 0 0 auto;
+  width: max-content;
+  max-width: 100%;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid--route-summary > div:last-child {
+  flex: 1 1 max-content;
+  width: auto;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid span {
+  font-size: 11px;
+}
+
+.water-route-deliveries--full-route .water-route-detail-grid strong {
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail {
+  gap: 6px;
+  padding: 8px 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color);
+  border-radius: 0;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__header {
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__header > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__header time,
+.water-route-deliveries--full-route .water-route-delivery-detail__header > span,
+.water-route-deliveries--full-route .water-route-delivery-detail__item span,
+.water-route-deliveries--full-route .water-route-delivery-detail__notes {
+  font-size: 11px;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__items {
+  grid-template-columns: 1fr;
+  gap: 4px;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 14px;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+.water-route-deliveries--full-route .water-route-delivery-detail__item strong {
+  flex-basis: 100%;
+  font-size: 12px;
+}
+
+.water-route-deliveries--full-route .water-route-detail-table th,
+.water-route-deliveries--full-route .water-route-detail-table td {
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.water-route-deliveries--full-route .water-route-detail-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  font-size: 12px;
+}
+
+.water-route-deliveries--full-route .water-route-detail-list > strong {
+  flex-basis: 100%;
+}
+
+.retornables-route-form {
+  padding: 18px;
+  margin-bottom: 20px;
+}
+
+.retornables-route-form__title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.retornables-route-form__title-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.retornables-route-form__edit-toggle {
+  flex-shrink: 0;
+}
+
+.retornables-route-form__grid {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.40fr)
+    minmax(0, 1.45fr)
+    minmax(0, 1.0fr)
+    minmax(0, 0.85fr)
+    minmax(0, 1.3fr);
+  align-items: start;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.retornables-route-form__grid label,
+.retornables-route-form__field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retornables-route-form__grid input,
+.retornables-route-form__grid select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+.retornables-route-form__quantity {
+  max-width: 90px;
+}
+
+.retornables-route-form__secondary-row {
+  display: grid;
+  grid-template-columns: 90px minmax(180px, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin: 12px 0;
+  width: min(100%, 820px);
+  box-sizing: border-box;
+}
+
+.retornables-route-form__secondary-row.has-price {
+  grid-template-columns: 90px 125px minmax(180px, 1fr) auto;
+}
+
+.retornables-route-form__quantity,
+.retornables-route-form__note,
+.retornables-route-form__price {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retornables-route-form__quantity input,
+.retornables-route-form__note input,
+.retornables-route-form__price input,
+.water-route-delivery-edit input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 0 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  color: var(--text-primary);
+  font-size: var(--font-size-xs);
+}
+
+.retornables-route-form__note {
+  width: 100%;
+}
+
+.retornables-route-form__submit {
+  align-self: end;
+  white-space: nowrap;
+}
+
+.retornables-route-form__combobox {
+  min-width: 0;
+  width: 100%;
+}
+
+@media (max-width: 1200px) {
+  .retornables-route-form__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .retornables-skeleton__form-fields {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .water-route-settlement__quantities {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .retornables-bonuses-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-bonuses-metrics article:nth-child(2) {
+    border-right: 0;
+  }
+
+  .retornables-bonuses-metrics article:nth-child(-n + 2) {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .retornables-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-kpi {
+    border-bottom: 1px solid var(--border-color);
+  }
+
+  .retornables-kpi:nth-child(2n) {
+    border-right: 0;
+  }
+
+  .retornables-kpi:last-child {
+    border-bottom: 0;
+  }
+
+  .retornables-route-form__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .retornables-skeleton__form-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .retornables-kpi-grid,
+  .retornables-route-form__grid,
+  .retornables-skeleton__form-fields,
+  .water-route-start,
+  .water-route-settlement__reasons {
+    grid-template-columns: 1fr;
+  }
+
+  .water-route-delivery-edit--with-price {
+    grid-template-columns: 1fr;
+  }
+
+  .water-route-delivery-edit--with-price .btn-group {
+    grid-column: 1 / -1;
+  }
+
+  .retornables-skeleton__form-footer {
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .retornables-kpi {
+    padding: 16px 18px;
+    border-right: 0;
+  }
+
+  .retornables-kpi:nth-child(4n) {
+    border-right: 0;
+  }
+
+  .retornables-kpi:last-child {
+    border-bottom: 0;
+  }
+
+  .retornables-route-form__secondary-row {
+    grid-template-columns: 90px minmax(0, 1fr);
+    width: 100%;
+  }
+
+  .retornables-route-form__secondary-row.has-price {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+
+  .retornables-route-form__submit {
+    grid-column: 2;
+    justify-self: start;
+  }
+
+  .retornables-chart__item {
+    grid-template-columns: 74px 1fr 36px;
+  }
+
+  .water-route-stock-row {
+    grid-template-columns: 1fr minmax(70px, 90px);
+  }
+
+  .water-route-stock-row small {
+    grid-column: 1;
+  }
+
+  .water-route-settlement__quantities {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .water-route-settlement__liquid-row {
+    grid-template-columns: 1fr;
+  }
+
+  .retornables-routes-toolbar,
+  .retornables-routes-toolbar__filters,
+  .retornables-routes-custom-dates {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .retornables-clients-toolbar,
+  .retornables-clients-toolbar__filters,
+  .retornables-clients-custom-dates {
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .retornables-bonuses-toolbar {
+    flex-wrap: wrap;
+  }
+
+  .retornables-routes-toolbar__search,
+  .retornables-routes-date-filter,
+  .retornables-clients-toolbar__search,
+  .retornables-clients-date-filter {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .retornables-routes-toolbar__filters {
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .retornables-clients-toolbar__filters {
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .retornables-routes-custom-dates label {
+    flex: 1 1 100%;
+  }
+
+  .retornables-clients-custom-dates label {
+    flex: 1 1 100%;
+  }
+
+  .retornables-routes-custom-dates input {
+    flex: 1 1 auto;
+  }
+
+  .retornables-clients-custom-dates input {
+    flex: 1 1 auto;
+  }
+}

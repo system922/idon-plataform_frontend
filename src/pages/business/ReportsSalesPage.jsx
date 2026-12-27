@@ -2,16 +2,20 @@ import React, { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import { useSession } from '../../context/SessionContext';
 import {
   FiCalendar, FiChevronDown, FiRefreshCw, FiAlertCircle,
-  FiShoppingCart, FiX, FiUser, FiFileText, FiEye
+  FiShoppingCart, FiX, FiUser, FiFileText, FiEye, FiSearch
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
+import Input from '../../components/General/Input';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
 import { fetchWithAuth } from '../../config/api';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import Modal from '../../components/General/Modal';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────────
 function SummaryCard({ title, value, loading }) {
@@ -31,9 +35,10 @@ function SummaryCard({ title, value, loading }) {
 function DateRangePicker({ startDate, endDate, onApply, onClose }) {
   const [localStart, setLocalStart] = useState(startDate || '');
   const [localEnd, setLocalEnd] = useState(endDate || '');
+  const isValidRange = localStart && localEnd && localStart <= localEnd;
 
   const handleApply = () => {
-    if (localStart && localEnd) {
+    if (isValidRange) {
       onApply(localStart, localEnd);
     }
   };
@@ -57,7 +62,7 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
       </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
-        <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>
+        <button onClick={handleApply} className="report-btn-apply" disabled={!isValidRange}>
           Aplicar
         </button>
       </div>
@@ -66,7 +71,7 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 // ─── Modal de detalle de factura ─────────────────────────────────────────────
-function SaleDetailModal({ sale, onClose, isOpen }) {
+function SaleDetailModal({ sale, branchFilter, onClose, isOpen }) {
   const { user } = useSession();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -76,14 +81,16 @@ function SaleDetailModal({ sale, onClose, isOpen }) {
     if (sale && isOpen) {
       loadDetail();
     }
-  }, [sale, isOpen]);
+  }, [sale, isOpen, branchFilter]);
 
   const loadDetail = async () => {
     if (!sale) return;
     setLoading(true);
     setError('');
     try {
-      const res = await fetchWithAuth(`/reports/sales/detail/${sale.id}`);
+      const res = await fetchWithAuth(
+        `/reports/sales/detail/${sale.id}?branch_id=${encodeURIComponent(branchFilter)}`
+      );
       const data = await res.json();
       if (data.success) {
         setDetail(data.data);
@@ -317,8 +324,11 @@ const getDateRangeFromPeriod = (period, customStart, customEnd) => {
 };
 
 // ─── Página principal ─────────────────────────────────────────────────────────
-export default function ReportsSalesPage() {
-  const { user, selectedBusiness } = useSession();
+export default function ReportsSalesPage({
+  customerHistory = false,
+  ownerBusinessFilter = null,
+} = {}) {
+  const { user, selectedBusiness, branches = [] } = useSession();
   const [sales, setSales] = useState([]);
   const [filteredSales, setFilteredSales] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -330,6 +340,7 @@ export default function ReportsSalesPage() {
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
+  const [branchFilter, setBranchFilter] = useState('all');
   const [selectedSale, setSelectedSale] = useState(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const [stats, setStats] = useState({
@@ -352,6 +363,13 @@ export default function ReportsSalesPage() {
     { value: 'year', label: 'Este año' },
     { value: 'custom', label: 'Personalizado' }
   ];
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
 
   const toNumber = (val) => Number(val) || 0;
   const formatCurrency = (value) => `$${toNumber(value).toFixed(2)}`;
@@ -374,12 +392,14 @@ export default function ReportsSalesPage() {
       setLoadingStats(true);
       const { from, to } = getEffectiveDateRange();
       let url = `/reports/sales/summary`;
-      const params = [];
+      const params = new URLSearchParams();
+      params.set('branch_id', branchFilter);
       if (from && to) {
-        params.push(`from=${from}`);
-        params.push(`to=${to}`);
+        params.set('startDate', from);
+        params.set('endDate', to);
       }
-      if (params.length) url += `?${params.join('&')}`;
+      const query = params.toString();
+      if (query) url += `?${query}`;
       
       const res = await fetchWithAuth(url);
       
@@ -410,7 +430,7 @@ export default function ReportsSalesPage() {
     } finally {
       setLoadingStats(false);
     }
-  }, [selectedBusiness, getEffectiveDateRange]);
+  }, [selectedBusiness, getEffectiveDateRange, branchFilter]);
 
   // ── Cargar ventas ──────────────────────────────────────────────────────────
   const loadSales = useCallback(async (page = 1) => {
@@ -425,11 +445,12 @@ export default function ReportsSalesPage() {
     try {
       const { from, to } = getEffectiveDateRange();
       const params = new URLSearchParams();
+      params.set('branch_id', branchFilter);
       params.append('page', page);
       params.append('limit', '20');
       if (from && to) {
-        params.append('from', from);
-        params.append('to', to);
+        params.append('startDate', from);
+        params.append('endDate', to);
       }
       
       const url = `/reports/sales?${params.toString()}`;
@@ -466,7 +487,9 @@ export default function ReportsSalesPage() {
           setLoadingInvoices(true);
           try {
             const detailPromises = saleIds.map(id =>
-              fetchWithAuth(`/reports/sales/detail/${id}`)
+              fetchWithAuth(
+                `/reports/sales/detail/${id}?branch_id=${encodeURIComponent(branchFilter)}`
+              )
                 .then(res => res.json())
                 .then(data => ({
                   id,
@@ -502,7 +525,7 @@ export default function ReportsSalesPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedBusiness, getEffectiveDateRange]);
+  }, [selectedBusiness, getEffectiveDateRange, branchFilter]);
 
   useEffect(() => {
     if (selectedBusiness?.id) {
@@ -539,20 +562,21 @@ export default function ReportsSalesPage() {
   };
 
   const handleDateRangeChange = (value) => {
-    setDateRange(value);
     setShowDateDropdown(false);
     if (value === 'custom') {
       setShowCustomDate(true);
-    } else {
-      setShowCustomDate(false);
-      setCustomStartDate('');
-      setCustomEndDate('');
+      return;
     }
+    setDateRange(value);
+    setShowCustomDate(false);
+    setCustomStartDate('');
+    setCustomEndDate('');
   };
 
   const handleApplyCustomDate = (start, end) => {
     setCustomStartDate(start);
     setCustomEndDate(end);
+    setDateRange('custom');
     setShowCustomDate(false);
     setShowDateDropdown(false);
   };
@@ -562,7 +586,15 @@ export default function ReportsSalesPage() {
     setDateRange('month');
     setCustomStartDate('');
     setCustomEndDate('');
+    setBranchFilter('all');
   };
+  const hasActiveFilters = Boolean(
+    searchTerm.trim() ||
+    branchFilter !== 'all' ||
+    dateRange !== 'month' ||
+    customStartDate ||
+    customEndDate
+  );
 
   const getTaxAmount = (sale) => {
     return toNumber(sale.iva || 0);
@@ -782,35 +814,74 @@ export default function ReportsSalesPage() {
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const tableToolbar = (
-    <div className="products-toolbar">
-      <div className="products-toolbar-right">
-        <div className="report-dropdown">
-          <button onClick={() => setShowDateDropdown(!showDateDropdown)} className="report-date-btn">
-            <FiCalendar size={16} />
-            {dateOptions.find(o => o.value === dateRange)?.label || 'Este mes'}
-            <FiChevronDown size={14} />
-          </button>
-          {showDateDropdown && (
-            <div className="report-dropdown-menu">
-              {dateOptions.map(option => (
-                <button
-                  key={option.value}
-                  onClick={() => handleDateRangeChange(option.value)}
-                  className={dateRange === option.value ? 'active' : ''}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <div className="products-filter-actions">
-          <button onClick={handleClearFilters} className="report-btn-cancel-sm">
-            <FiX size={14} /> Limpiar
-          </button>
-        </div>
-        <ButtonGroup>
+    <div className={`reports-sales-toolbar ${customerHistory ? 'reports-products-style-toolbar' : ''}`}>
+      <div className="reports-sales-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">
+          {customerHistory ? 'Buscar compras' : 'Buscar ventas'}
+        </span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="reports-sales-search"
+          aria-label={customerHistory
+            ? 'Buscar compras por número de venta, factura o cliente'
+            : 'Buscar ventas por número de venta, factura o cliente'}
+          placeholder={customerHistory
+            ? 'Buscar compra, factura o cliente...'
+            : 'Buscar venta, factura o cliente...'}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <OwnerBusinessFilter
+        filter={ownerBusinessFilter}
+        className="reports-sales-filter-control"
+        comboboxClassName="reports-sales-filter"
+      />
+      <div className="reports-sales-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          ariaLabel="Sucursal"
+          filterable={branches.length > 5}
+          size="sm"
+          className="reports-sales-filter"
+        />
+      </div>
+      <div className="report-dropdown filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <button onClick={() => setShowDateDropdown(!showDateDropdown)} className="report-date-btn">
+          <FiCalendar size={16} />
+          {dateOptions.find(o => o.value === dateRange)?.label || 'Este mes'}
+          <FiChevronDown size={14} />
+        </button>
+        {showDateDropdown && (
+          <div className="report-dropdown-menu">
+            {dateOptions.map(option => (
+              <button
+                key={option.value}
+                onClick={() => handleDateRangeChange(option.value)}
+                className={dateRange === option.value ? 'active' : ''}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+      {hasActiveFilters && (
+        <button onClick={handleClearFilters} className="report-btn-cancel-sm">
+          <FiX size={14} /> Limpiar
+        </button>
+      )}
+      <ButtonGroup>
         <ReportExcelButton
           config={excelConfig}
           onSuccess={() => {}}
@@ -821,7 +892,7 @@ export default function ReportsSalesPage() {
         />
         <ReportPdfButton
           customConfig={pdfConfig}
-          dateRange={{ from: dateRange, to: new Date().toISOString().split('T')[0] }}
+          dateRange={getEffectiveDateRange()}
           groupBy={null}
           onSuccess={() => {}}
           onError={(err) => {
@@ -830,7 +901,6 @@ export default function ReportsSalesPage() {
           }}
         />
       </ButtonGroup>
-      </div>
     </div>
   );
 
@@ -858,11 +928,15 @@ export default function ReportsSalesPage() {
 
   return (
     <PageTemplate
-      title="Reporte de ventas"
-      subtitle={`${stats.total_facturas || 0} facturas • ${formatCurrency(stats.total_ingresos || 0)} en total`}
+      title={customerHistory ? 'Historial de compras' : 'Reporte de ventas'}
+      subtitle={customerHistory
+        ? `${pagination.total || 0} compras registradas por cliente`
+        : `${stats.total_facturas || 0} facturas • ${formatCurrency(stats.total_ingresos || 0)} en total`}
       theme="business"
       loading={loading}
       loadingContent={<ReportLoadingSkeleton variant="table" />}
+      showLoadingContentOnRefresh={Boolean(ownerBusinessFilter)}
+      className="compact-page-template"
       headerAction={headerActions}
     >
       {error && (
@@ -871,14 +945,17 @@ export default function ReportsSalesPage() {
         </div>
       )}
 
-      <section className="rd-kpi-strip reports-sales-kpis" aria-label="Resumen de ventas">
+      <section
+        className="rd-kpi-strip reports-sales-kpis"
+        aria-label={customerHistory ? 'Resumen de compras' : 'Resumen de ventas'}
+      >
         <SummaryCard
-          title="Total Facturas"
+          title={customerHistory ? 'Total Compras' : 'Total Facturas'}
           value={(stats.total_facturas || 0).toLocaleString()}
           loading={loadingStats}
         />
         <SummaryCard
-          title="Ingresos Totales"
+          title={customerHistory ? 'Total comprado' : 'Ingresos Totales'}
           value={formatCurrency(stats.total_ingresos || 0)}
           loading={loadingStats}
         />
@@ -896,14 +973,14 @@ export default function ReportsSalesPage() {
 
       <div className="report-table-container">
         <Table
+          className="reports-sales-table"
           data={filteredSales}
           columns={columns}
           keyField="id"
-          title="Detalle de Ventas"
-          subtitle={`${filteredSales.length} ${filteredSales.length === 1 ? 'factura' : 'facturas'} registradas`}
+          title={customerHistory ? 'Compras por cliente' : 'Detalle de Ventas'}
+          subtitle={`${filteredSales.length} ${filteredSales.length === 1 ? 'registro' : 'registros'} en esta página`}
           toolbar={tableToolbar}
-          searchable={true}
-          searchPlaceholder="Buscar por #venta, #factura o cliente..."
+          searchable={false}
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15]}
@@ -911,12 +988,14 @@ export default function ReportsSalesPage() {
           loading={loading}
           emptyMessage={
             error ? error : 
-            'No hay facturas registradas en este período. Intenta cambiar el rango de fechas.'
+            customerHistory
+              ? 'No hay compras registradas en este período. Intenta cambiar el rango de fechas.'
+              : 'No hay facturas registradas en este período. Intenta cambiar el rango de fechas.'
           }
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
         />
       </div>
 
@@ -943,6 +1022,7 @@ export default function ReportsSalesPage() {
       {/* Modal de detalle de factura */}
       <SaleDetailModal
         sale={selectedSale}
+        branchFilter={branchFilter}
         isOpen={!!selectedSale}
         onClose={() => setSelectedSale(null)}
       />

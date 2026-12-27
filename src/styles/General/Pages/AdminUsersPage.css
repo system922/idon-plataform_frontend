@@ -3,17 +3,38 @@
    ============================================ */
 
 /* ─── Toolbar ───────────────────────────────────────────────────────────── */
-.users-toolbar {
+.users-toolbar.reports-products-style-toolbar.admin-users-toolbar {
   display: flex;
-  justify-content: flex-end;
-  align-items: center;
+  justify-content: flex-start;
+  align-items: flex-end;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 8px;
   width: 100%;
+  min-width: 0;
 }
 
-.users-filter {
+.admin-users-search-control {
+  flex: 1 1 260px;
   min-width: 180px;
+}
+
+.admin-users-filter-control {
+  flex: 0 1 190px;
+  min-width: 150px;
+}
+
+.admin-users-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.admin-users-toolbar-count {
+  color: var(--text-muted);
+  font-size: 11px;
 }
 
 /* ─── Tabla - Nombre de usuario ───────────────────────────────────────── */
@@ -47,9 +68,17 @@
   color: var(--text-primary);
 }
 
-.user-id {
-  font-size: 10px;
-  color: var(--text-muted);
+.users-page-table .user-avatar {
+  width: 30px;
+  height: 30px;
+}
+
+.users-page-table .user-avatar span {
+  font-size: 12px;
+}
+
+.users-page-table .user-full-name {
+  font-size: 12px;
 }
 
 /* ─── Tabla - Contacto ─────────────────────────────────────────────────── */
@@ -77,32 +106,50 @@
 }
 
 /* ─── MODAL EDITAR USUARIO ─────────────────────────────────────────────── */
-.users-edit-modal .modal-content {
-  max-width: 480px;
-  width: 95vw;
+.users-edit-modal {
+  box-sizing: border-box;
+  max-width: 480px !important;
+  width: min(94vw, 480px) !important;
+  max-height: 84vh !important;
+}
+
+.users-edit-modal > .modal-header {
+  padding: 10px 16px !important;
+}
+
+.users-edit-modal > .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.users-edit-modal > div:nth-child(2) {
+  padding: 12px 16px !important;
+}
+
+.users-edit-modal > .modal-footer {
+  padding: 8px 16px !important;
 }
 
 .users-edit-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px 0;
+  gap: 9px;
+  padding: 0;
 }
 
 .users-edit-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
 }
 
 .users-edit-field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .users-edit-field label {
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.5px;
@@ -113,22 +160,29 @@
   width: 100%;
 }
 
+.users-edit-modal input:not([type="checkbox"]) {
+  min-height: 34px;
+  padding-top: 5px;
+  padding-bottom: 5px;
+  font-size: 12px;
+}
+
 .users-edit-info {
   background: var(--bg-tertiary);
   border-radius: var(--radius-standard);
-  padding: 12px 16px;
+  padding: 8px 10px;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px 16px;
+  gap: 3px 10px;
   border: 1px solid var(--border-color);
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .users-edit-info-item {
   display: flex;
   justify-content: space-between;
-  padding: 2px 0;
-  font-size: 12px;
+  padding: 1px 0;
+  font-size: 11px;
 }
 
 .users-edit-info-label {
@@ -143,15 +197,25 @@
 
 /* ─── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .users-toolbar {
+  .users-toolbar.reports-products-style-toolbar.admin-users-toolbar {
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
   }
 
-  .users-filter {
+  .admin-users-search-control,
+  .admin-users-filter-control {
     width: 100%;
-    min-width: unset;
+    min-width: 0;
+  }
+
+  .admin-users-toolbar-actions {
+    justify-content: flex-end;
+    margin-left: 0;
+  }
+
+  .users-edit-modal > div:nth-child(2) {
+    padding: 10px 12px !important;
   }
 
   .users-edit-row {
@@ -202,10 +266,6 @@
 
   .user-full-name {
     font-size: 11px;
-  }
-
-  .user-id {
-    font-size: 9px;
   }
 
   .user-email {

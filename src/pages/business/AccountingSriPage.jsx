@@ -1,21 +1,25 @@
-import { useState, useEffect, useRef } from 'react';
-import { useSession } from '../../context/SessionContext'; 
+import { useMemo, useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import {
-  FiRefreshCw, FiAlertCircle,
-  FiEdit2, FiSave, FiX, FiCheck,
-  FiImage, FiUploadCloud,
-  FiShield, FiLock, FiHash
+  FiRefreshCw, FiAlertCircle, FiX, FiCheck,
+  FiImage, FiUploadCloud, FiFileText,
+  FiLock
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
-import { fetchWithAuth } from '../../config/api';
+import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import { useSession } from '../../context/SessionContext';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 const SRI_SKELETON_SECTIONS = [
-  { title: 'Logo del negocio', rows: 2 },
+  { title: 'Logo de la empresa', rows: 2 },
   { title: 'Firma Electrónica', rows: 3 },
-  { title: 'Secuenciales SRI', rows: 4 },
-  { title: 'Ambiente SRI', rows: 1 },
 ];
+
+function isAccountingRequired(value) {
+  return value === true ||
+    ['1', 'SI', 'TRUE'].includes(String(value ?? '').trim().toUpperCase());
+}
 
 function AccountingSriSkeleton() {
   const renderSection = ({ title, rows }) => (
@@ -48,7 +52,22 @@ function AccountingSriSkeleton() {
 }
 
 export default function AccountingSriPage() {
-  const { user } = useSession(); 
+  const { user, selectedBusiness } = useSession();
+  const [searchParams] = useSearchParams();
+  const businessId = searchParams.get('businessId') || selectedBusiness?.id;
+  const isOwner = user?.isOwner === true ||
+    user?.is_owner === true ||
+    user?.business?.isOwner === true ||
+    user?.business?.is_owner === true ||
+    String(user?.userType || '').toLowerCase() === 'owner' ||
+    String(user?.roleCode || user?.role || '').toLowerCase() === 'owner';
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('accounting', 'accounting.sri');
+  const canEdit = permissions.canEdit === true;
+  const ownerHeaders = useMemo(
+    () => getOwnerBusinessHeaders(isOwner ? businessId : null),
+    [businessId, isOwner]
+  );
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [msg, setMsg] = useState(null);
@@ -56,9 +75,8 @@ export default function AccountingSriPage() {
   const [warn, setWarn] = useState(null);
 
   const [einvCfg, setEinvCfg] = useState(null);
-  const [ambEditing, setAmbEditing] = useState(false);
-  const [ambValue, setAmbValue] = useState('1');
-  const [ambSaving, setAmbSaving] = useState(false);
+  const [obligadoContabilidad, setObligadoContabilidad] = useState(false);
+  const [savingObligation, setSavingObligation] = useState(false);
 
   const [logoUrl, setLogoUrl] = useState(null);
   const [logoPreview, setLogoPreview] = useState(null);
@@ -70,17 +88,6 @@ export default function AccountingSriPage() {
   const [sigPassword, setSigPassword] = useState('');
   const [sigUploading, setSigUploading] = useState(false);
 
-  const [seqEdit, setSeqEdit] = useState(null);
-  const [seqValue, setSeqValue] = useState('');
-  const [seqSaving, setSeqSaving] = useState(false);
-
-  const SEQ_FIELDS = [
-    { key: 'serie_estab', label: 'Establecimiento', type: 'text', maxLen: 3, hint: 'Ej: 001' },
-    { key: 'serie_pto_emision', label: 'Punto de emisión', type: 'text', maxLen: 3, hint: 'Ej: 001' },
-    { key: 'secuencial_actual', label: 'Secuencial Facturas', type: 'number', maxLen: 9, hint: 'Nro. siguiente a emitir' },
-    { key: 'secuencial_credit_notes', label: 'Secuencial Notas de Crédito', type: 'number', maxLen: 9, hint: 'Nro. siguiente a emitir' },
-  ];
-
   // ── Carga ────────────────────────────────────────────────────────────────
 
   const load = async () => {
@@ -90,20 +97,21 @@ export default function AccountingSriPage() {
     setMsg(null);
     try {
       // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/config');
+      const res = await fetchWithAuth('/einvoicing/config', { headers: ownerHeaders });
       const data = await res.json();
       if (!res.ok) {
         if (res.status === 403) {
           setEinvCfg({});
-          setWarn(data?.error || 'El módulo de facturación electrónica no está activo para este negocio');
+          setObligadoContabilidad(false);
+          setWarn(data?.error || 'El módulo de facturación electrónica no está activo para esta empresa');
         } else {
           throw new Error(data?.error || `Error ${res.status}`);
         }
         return;
       }
       setEinvCfg(data);
+      setObligadoContabilidad(isAccountingRequired(data?.obligado_contabilidad));
       setLogoUrl(data?.logo_url || null);
-      setAmbValue(data?.ambiente || '1');
     } catch (e) {
       setError(e.message || 'Error al cargar');
     } finally {
@@ -111,7 +119,7 @@ export default function AccountingSriPage() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(); }, [businessId]);
 
   // ── Refresh ─────────────────────────────────────────────────────────────
 
@@ -124,27 +132,6 @@ export default function AccountingSriPage() {
   const showMsg = (ok, text) => {
     setMsg({ ok, text });
     if (ok) setTimeout(() => setMsg(null), 3000);
-  };
-
-  // ── Ambiente SRI ─────────────────────────────────────────────────────────
-
-  const saveAmbiente = async () => {
-    setAmbSaving(true);
-    try {
-      // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/config', {
-        method: 'PUT',
-        body: JSON.stringify({ ambiente: ambValue }),
-      });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Error'); }
-      setEinvCfg(c => ({ ...c, ambiente: ambValue }));
-      showMsg(true, 'Ambiente actualizado');
-      setAmbEditing(false);
-    } catch (e) {
-      showMsg(false, e.message || 'Error al guardar');
-    } finally {
-      setAmbSaving(false);
-    }
   };
 
   // ── Logo ─────────────────────────────────────────────────────────────────
@@ -163,7 +150,11 @@ export default function AccountingSriPage() {
       const form = new FormData();
       form.append('file', logoFile);
       // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/config/logo', { method: 'POST', body: form });
+      const res = await fetchWithAuth('/einvoicing/config/logo', {
+        method: 'POST',
+        body: form,
+        headers: ownerHeaders,
+      });
       if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Error al subir'); }
       const { logo_url } = await res.json();
       setLogoUrl(logo_url);
@@ -184,6 +175,26 @@ export default function AccountingSriPage() {
     if (logoInputRef.current) logoInputRef.current.value = '';
   };
 
+  const saveAccountingObligation = async () => {
+    setSavingObligation(true);
+    try {
+      const res = await fetchWithAuth('/einvoicing/config', {
+        method: 'PUT',
+        body: JSON.stringify({ obligado_contabilidad: obligadoContabilidad }),
+        headers: ownerHeaders,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `Error ${res.status}`);
+      setEinvCfg(previous => ({ ...previous, ...data }));
+      setObligadoContabilidad(isAccountingRequired(data?.obligado_contabilidad));
+      showMsg(true, 'Configuración fiscal guardada correctamente');
+    } catch (e) {
+      showMsg(false, e.message || 'No se pudo guardar la configuración fiscal');
+    } finally {
+      setSavingObligation(false);
+    }
+  };
+
   // ── Firma electrónica ─────────────────────────────────────────────────────
 
   const handleSignatureUpload = async () => {
@@ -196,7 +207,11 @@ export default function AccountingSriPage() {
       fd.append('file', file);
       fd.append('password', sigPassword);
       // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/config/signature', { method: 'POST', body: fd });
+      const res = await fetchWithAuth('/einvoicing/config/signature', {
+        method: 'POST',
+        body: fd,
+        headers: ownerHeaders,
+      });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Error al cargar firma');
       setEinvCfg(data);
@@ -207,31 +222,6 @@ export default function AccountingSriPage() {
       showMsg(false, e.message);
     } finally {
       setSigUploading(false);
-    }
-  };
-
-  // ── Secuenciales ─────────────────────────────────────────────────────────
-
-  const startSeqEdit = key => { setSeqEdit(key); setSeqValue(String(einvCfg?.[key] ?? '')); };
-  const cancelSeqEdit = () => { setSeqEdit(null); setSeqValue(''); };
-
-  const saveSeqField = async key => {
-    setSeqSaving(true);
-    try {
-      const payload = { [key]: key === 'secuencial_actual' || key === 'secuencial_credit_notes' ? Number(seqValue) : seqValue };
-      // ✅ SIN /api
-      const res = await fetchWithAuth('/einvoicing/config', {
-        method: 'PUT',
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) { const d = await res.json(); throw new Error(d.error || 'Error'); }
-      setEinvCfg(c => ({ ...c, [key]: payload[key] }));
-      showMsg(true, 'Secuencial actualizado');
-      setSeqEdit(null);
-    } catch (e) {
-      showMsg(false, e.message || 'Error al guardar');
-    } finally {
-      setSeqSaving(false);
     }
   };
 
@@ -254,8 +244,8 @@ export default function AccountingSriPage() {
   return (
     <PageTemplate
       title="Integración SRI"
-      subtitle="Logo, firma electrónica y secuenciales para facturación electrónica"
-      className="cfg-settings-template"
+      subtitle="Logo de la empresa y firma electrónica para facturación electrónica"
+      className="cfg-settings-template compact-page-template"
       loading={loading}
       loadingContent={<AccountingSriSkeleton />}
       error={error}
@@ -284,7 +274,7 @@ export default function AccountingSriPage() {
             <span className="sri-card-header-icon cfg-panel-icon">
               <FiImage size={16} />
             </span>
-            <span className="sri-card-title cfg-panel-title">Logo del negocio</span>
+            <span className="sri-card-title cfg-panel-title">Logo de la empresa</span>
           </div>
         </div>
 
@@ -305,43 +295,45 @@ export default function AccountingSriPage() {
             </div>
           )}
 
-          <div className="sri-logo-actions">
-            <input
-              ref={logoInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/svg+xml,image/webp"
-              onChange={onLogoChange}
-              className="sri-logo-file-input"
-              id="logo-file-input-sri"
-            />
-            <label htmlFor="logo-file-input-sri" className="sri-btn-select">
-              <FiImage size={14} /> Seleccionar imagen
-            </label>
+          {canEdit && (
+            <div className="sri-logo-actions">
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/svg+xml,image/webp"
+                onChange={onLogoChange}
+                className="sri-logo-file-input"
+                id="logo-file-input-sri"
+              />
+              <label htmlFor="logo-file-input-sri" className="sri-btn-select">
+                <FiImage size={14} /> Seleccionar imagen
+              </label>
 
-            {logoFile && (
-              <ButtonGroup>
-                <IconTextButton
-                  variant="success"
-                  size="sm"
-                  icon={<FiUploadCloud size={14} className={logoUploading ? 'sri-spin' : ''} />}
-                  onClick={uploadLogo}
-                  disabled={logoUploading}
-                  loading={logoUploading}
-                >
-                  {logoUploading ? 'Subiendo…' : 'Guardar logo'}
-                </IconTextButton>
-                <IconTextButton
-                  variant="danger"
-                  size="sm"
-                  icon={<FiX size={13} />}
-                  onClick={cancelLogoPreview}
-                  disabled={logoUploading}
-                >
-                  Cancelar
-                </IconTextButton>
-              </ButtonGroup>
-            )}
-          </div>
+              {canEdit && logoFile && (
+                <ButtonGroup>
+                  <IconTextButton
+                    variant="success"
+                    size="sm"
+                    icon={<FiUploadCloud size={14} className={logoUploading ? 'sri-spin' : ''} />}
+                    onClick={uploadLogo}
+                    disabled={logoUploading}
+                    loading={logoUploading}
+                  >
+                    {logoUploading ? 'Subiendo…' : 'Guardar logo'}
+                  </IconTextButton>
+                  <IconTextButton
+                    variant=""
+                    size="sm"
+                    icon={<FiX size={13} />}
+                    onClick={cancelLogoPreview}
+                    disabled={logoUploading}
+                  >
+                    Cancelar
+                  </IconTextButton>
+                </ButtonGroup>
+              )}
+            </div>
+          )}
           {logoFile && (
             <p className="sri-logo-file-info">
               {logoFile.name} · {(logoFile.size / 1024).toFixed(1)} KB
@@ -375,7 +367,11 @@ export default function AccountingSriPage() {
                   {einvCfg?.has_signature ? 'Certificado activo' : 'Sin certificado'}
                 </div>
                 <div className="sri-signature-subtitle">
-                  {einvCfg?.has_signature ? 'Firma electrónica cargada' : 'Carga tu archivo .p12 del SRI'}
+                  {einvCfg?.has_signature
+                    ? 'Firma electrónica cargada'
+                    : canEdit
+                      ? 'Carga tu archivo .p12 del SRI'
+                      : 'Sin certificado cargado'}
                 </div>
               </div>
             </div>
@@ -398,222 +394,83 @@ export default function AccountingSriPage() {
             )}
           </div>
 
-          <div className="sri-signature-upload-section">
-            <div className="sri-signature-form-group">
-              <label className="sri-signature-label">Archivo .p12</label>
-              <input
-                ref={sigFileRef}
-                type="file"
-                accept=".p12"
-                className="sri-signature-file-input"
-              />
-            </div>
-            <div className="sri-signature-form-group">
-              <label className="sri-signature-label">Contraseña del certificado</label>
-              <input
-                type="password"
-                value={sigPassword}
-                onChange={e => setSigPassword(e.target.value)}
-                placeholder="Contraseña del .p12"
-                className="sri-signature-password-input"
-              />
-            </div>
-            <IconTextButton
-              variant={einvCfg?.has_signature ? 'warning' : 'purple'}
-              size="md"
-              icon={<FiUploadCloud size={14} className={sigUploading ? 'sri-spin' : ''} />}
-              onClick={handleSignatureUpload}
-              disabled={sigUploading}
-              loading={sigUploading}
-              fullWidth
-            >
-              {sigUploading ? 'Cargando...' : einvCfg?.has_signature ? 'Reemplazar certificado' : 'Cargar certificado'}
-            </IconTextButton>
-          </div>
-        </div>
-      </div>
-        </div>
-
-      {/* ── Secuenciales ── */}
-      <div className="sri-card cfg-panel">
-        <div className="sri-card-header cfg-panel-header">
-          <div className="cfg-panel-heading">
-            <span className="sri-card-header-icon cfg-panel-icon">
-              <FiHash size={16} />
-            </span>
-            <span className="sri-card-title cfg-panel-title">Secuenciales SRI · Numeración de comprobantes</span>
-          </div>
-        </div>
-
-        <div style={{ padding: 'var(--space-2) 0' }}>
-          <p style={{ color: 'var(--text-primary)', fontSize: 12, margin: 'var(--space-2)' }}>
-            Número de serie y secuencial usado al emitir comprobantes electrónicos.
-            El secuencial se incrementa automáticamente con cada emisión.
-          </p>
-
-          {SEQ_FIELDS.map(({ key, label, type, maxLen, hint }) => {
-            const editing = seqEdit === key;
-            const currentVal = einvCfg?.[key] ?? '—';
-            return (
-              <div className="sri-field-row" key={key}>
-                <div className="sri-field-label">
-                  <span style={{ color: 'var(--text-muted)' }}><FiHash size={14} /></span>
-                  <span className="sri-field-label-text">{label}</span>
-                </div>
-
-                {editing ? (
-                  <input
-                    autoFocus
-                    type={type}
-                    value={seqValue}
-                    maxLength={maxLen}
-                    placeholder={hint}
-                    onChange={e => setSeqValue(e.target.value)}
-                    onKeyDown={e => {
-                      if (e.key === 'Enter') saveSeqField(key);
-                      if (e.key === 'Escape') cancelSeqEdit();
-                    }}
-                    className="sri-field-input"
-                  />
-                ) : (
-                  <span className={`sri-field-value ${currentVal !== '—' ? 'has-value' : 'empty'}`}>
-                    {key === 'secuencial_actual' || key === 'secuencial_credit_notes'
-                      ? String(currentVal).padStart(9, '0')
-                      : currentVal}
-                  </span>
-                )}
-
-                <div className="sri-field-actions">
-                  {editing ? (
-                    <ButtonGroup>
-                      <IconTextButton
-                        variant="success"
-                        size="sm"
-                        icon={<FiSave size={13} />}
-                        onClick={() => saveSeqField(key)}
-                        disabled={seqSaving}
-                        loading={seqSaving}
-                      >
-                        Guardar
-                      </IconTextButton>
-                      <IconTextButton
-                        variant="danger"
-                        size="sm"
-                        icon={<FiX size={13} />}
-                        onClick={cancelSeqEdit}
-                        disabled={seqSaving}
-                      >
-                        Cancelar
-                      </IconTextButton>
-                    </ButtonGroup>
-                  ) : (
-                    <IconTextButton
-                      variant="primary"
-                      size="sm"
-                      icon={<FiEdit2 size={13} />}
-                      onClick={() => startSeqEdit(key)}
-                    >
-                      Editar
-                    </IconTextButton>
-                  )}
-                </div>
+          {canEdit && (
+            <div className="sri-signature-upload-section">
+              <div className="sri-signature-form-group">
+                <label className="sri-signature-label">Archivo .p12</label>
+                <input
+                  ref={sigFileRef}
+                  type="file"
+                  accept=".p12"
+                  className="sri-signature-file-input"
+                />
               </div>
-            );
-          })}
-
-          {einvCfg && (
-            <div style={{ marginTop: 16, padding: '12px 16px', background: 'rgba(104,66,254,0.06)', borderRadius: 'var(--radius-standard)', border: '1px solid rgba(104,66,254,0.12)' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                <div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Factura resultante</div>
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {String(einvCfg.serie_estab ?? '001').padStart(3, '0')}-
-                    {String(einvCfg.serie_pto_emision ?? '001').padStart(3, '0')}-
-                    {String(einvCfg.secuencial_actual ?? 1).padStart(9, '0')}
-                  </div>
-                </div>
-                <div>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Nota de Crédito resultante</div>
-                  <div style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
-                    {String(einvCfg.serie_estab ?? '001').padStart(3, '0')}-
-                    {String(einvCfg.serie_pto_emision ?? '001').padStart(3, '0')}-
-                    {String(einvCfg.secuencial_credit_notes ?? 1).padStart(9, '0')}
-                  </div>
-                </div>
+              <div className="sri-signature-form-group">
+                <label className="sri-signature-label">Contraseña del certificado</label>
+                <input
+                  type="password"
+                  value={sigPassword}
+                  onChange={e => setSigPassword(e.target.value)}
+                  placeholder="Contraseña del .p12"
+                  className="sri-signature-password-input"
+                />
               </div>
+              <IconTextButton
+                variant={einvCfg?.has_signature ? 'warning' : 'purple'}
+                size="md"
+                icon={<FiUploadCloud size={14} className={sigUploading ? 'sri-spin' : ''} />}
+                onClick={handleSignatureUpload}
+                disabled={sigUploading}
+                loading={sigUploading}
+                fullWidth
+              >
+                {sigUploading ? 'Cargando...' : einvCfg?.has_signature ? 'Reemplazar certificado' : 'Cargar certificado'}
+              </IconTextButton>
             </div>
           )}
         </div>
       </div>
-
-      {/* ── Ambiente ── */}
-      <div className="sri-card cfg-panel">
-        <div className="sri-card-header cfg-panel-header">
-          <div className="cfg-panel-heading">
-            <span className="sri-card-header-icon cfg-panel-icon">
-              <FiShield size={16} />
-            </span>
-            <span className="sri-card-title cfg-panel-title">Ambiente SRI</span>
-          </div>
         </div>
 
-        <div className="sri-ambiente-row">
-          <div className="sri-ambiente-label">
-            <span style={{ color: 'var(--text-muted)' }}><FiShield size={14} /></span>
-            <span className="sri-field-label-text">Ambiente</span>
-          </div>
-
-          {ambEditing ? (
-            <select
-              autoFocus
-              value={ambValue}
-              onChange={e => setAmbValue(e.target.value)}
-              className="sri-ambiente-select"
-            >
-              <option value="1">Pruebas (Certificación)</option>
-              <option value="2">Producción</option>
-            </select>
-          ) : (
-            <span className={`sri-ambiente-value ${einvCfg?.ambiente === '2' ? 'production' : 'test'}`}>
-              {einvCfg?.ambiente === '2' ? 'Producción' : 'Pruebas (Certificación)'}
-            </span>
-          )}
-
-          <div className="sri-field-actions">
-            {ambEditing ? (
-              <ButtonGroup>
+        {!warn && einvCfg && (
+          <div className="sri-card cfg-panel">
+            <div className="sri-card-header cfg-panel-header">
+              <div className="cfg-panel-heading">
+                <span className="sri-card-header-icon cfg-panel-icon">
+                  <FiFileText size={16} />
+                </span>
+                <span className="sri-card-title cfg-panel-title">Configuración fiscal</span>
+              </div>
+            </div>
+            <div className="sri-card-body sri-accounting-setting">
+              <label className="sri-accounting-obligation">
+                <input
+                  type="checkbox"
+                  checked={obligadoContabilidad}
+                  disabled={!canEdit || savingObligation}
+                  onChange={event => setObligadoContabilidad(event.target.checked)}
+                />
+                <span>Obligado a llevar contabilidad</span>
+              </label>
+              <p className="sri-logo-description">
+                Este valor se incluirá como SI o NO en el XML de las facturas electrónicas.
+              </p>
+              {canEdit && (
                 <IconTextButton
                   variant="success"
                   size="sm"
-                  icon={<FiSave size={13} />}
-                  onClick={saveAmbiente}
-                  disabled={ambSaving}
-                  loading={ambSaving}
+                  icon={<FiCheck size={14} />}
+                  onClick={saveAccountingObligation}
+                  disabled={savingObligation}
+                  loading={savingObligation}
                 >
-                  Guardar
+                  {savingObligation ? 'Guardando…' : 'Guardar configuración fiscal'}
                 </IconTextButton>
-                <IconTextButton
-                  variant="danger"
-                  size="sm"
-                  icon={<FiX size={13} />}
-                  onClick={() => { setAmbEditing(false); setAmbValue(einvCfg?.ambiente || '1'); }}
-                >
-                  Cancelar
-                </IconTextButton>
-              </ButtonGroup>
-            ) : (
-              <IconTextButton
-                variant="primary"
-                size="sm"
-                icon={<FiEdit2 size={13} />}
-                onClick={() => setAmbEditing(true)}
-              >
-                Editar
-              </IconTextButton>
-            )}
+              )}
+            </div>
           </div>
-        </div>
-      </div>
+        )}
+
       </div>
     </PageTemplate>
   );

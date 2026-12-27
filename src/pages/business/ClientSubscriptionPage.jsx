@@ -31,11 +31,11 @@ export default function ClientModuleSelection({ onLogout }) {
       
       // Obtener negocio del usuario
       const bizRes = await fetchWithAuth('/api/business-status/my-businesses');
-      if (!bizRes.ok) throw new Error('Error al cargar el negocio');
+      if (!bizRes.ok) throw new Error('Error al cargar la empresa');
       
       const bizData = await bizRes.json();
       if (!bizData.ok || !bizData.businesses || bizData.businesses.length === 0) {
-        throw new Error('No se encontró ningún negocio asociado');
+        throw new Error('No se encontró ningún empresa asociado');
       }
       
       const currentBusiness = bizData.businesses[0];
@@ -147,7 +147,7 @@ export default function ClientModuleSelection({ onLogout }) {
         </div>
         
         <p className="client-selection-subtitle">
-          Basado en tu tipo de negocio <strong>{business?.business_type_name}</strong>,
+          Basado en tu tipo de empresa <strong>{business?.business_type_name}</strong>,
           te recomendamos los siguientes módulos:
         </p>
         

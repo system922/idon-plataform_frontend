@@ -102,7 +102,7 @@ export const SessionProvider = ({ children }) => {
         }
       }
     } catch (error) {
-      console.warn('No se pudieron cargar los negocios:', error.message);
+      console.warn('No se pudieron cargar los empresas:', error.message);
     }
   }, []);
 
@@ -462,7 +462,7 @@ export const SessionProvider = ({ children }) => {
 
       return { success: false, error: 'Formato de respuesta inválido' };
     } catch (error) {
-      const message = error.response?.data?.message || error.response?.data?.error || error.message || 'Error seleccionando negocio';
+      const message = error.response?.data?.message || error.response?.data?.error || error.message || 'Error seleccionando empresa';
       return { success: false, error: message };
     }
   }, []);

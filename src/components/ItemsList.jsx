@@ -1,7 +1,13 @@
 import React from 'react';
 import { FiEdit2, FiTrash2, FiShoppingCart } from 'react-icons/fi';
+import { IconTextButton, ButtonGroup } from './General/Button';
 
-export default function ItemsList({ items, eliminarItem, abrirEditarItem }) {
+export default function ItemsList({
+  items,
+  eliminarItem,
+  abrirEditarItem,
+  standardActionButtons = false,
+}) {
   if (!items || items.length === 0) {
     return (
       <div className="items-empty-panel">
@@ -52,14 +58,39 @@ export default function ItemsList({ items, eliminarItem, abrirEditarItem }) {
               <div className="comanda-right">
                 <span className="comanda-unitprice">${unitPVP.toFixed(2)} c/u</span>
                 <span className="comanda-unitprice">---  ${totalItem.toFixed(2)}</span>
-                <div className="item-actions">
-                  <button className="icon-btn edit-btn" onClick={() => abrirEditarItem(item)} title="Editar">
-                    <FiEdit2 size={15} />
-                  </button>
-                  <button className="icon-btn delete-btn" onClick={() => eliminarItem(item.id)} title="Eliminar">
-                    <FiTrash2 size={15} />
-                  </button>
-                </div>
+                {standardActionButtons ? (
+                  <ButtonGroup className="item-actions order-history-item-actions">
+                    <IconTextButton
+                      variant="blue"
+                      size="sm"
+                      inline
+                      icon={<FiEdit2 size={15} />}
+                      onClick={() => abrirEditarItem(item)}
+                      title="Editar"
+                      ariaLabel="Editar producto"
+                      className="order-item-action-button"
+                    />
+                    <IconTextButton
+                      variant="danger"
+                      size="sm"
+                      inline
+                      icon={<FiTrash2 size={15} />}
+                      onClick={() => eliminarItem(item.id)}
+                      title="Eliminar"
+                      ariaLabel="Eliminar producto"
+                      className="order-item-action-button"
+                    />
+                  </ButtonGroup>
+                ) : (
+                  <div className="item-actions">
+                    <button className="icon-btn edit-btn" onClick={() => abrirEditarItem(item)} title="Editar">
+                      <FiEdit2 size={15} />
+                    </button>
+                    <button className="icon-btn delete-btn" onClick={() => eliminarItem(item.id)} title="Eliminar">
+                      <FiTrash2 size={15} />
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
 

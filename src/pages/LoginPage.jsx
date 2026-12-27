@@ -1,6 +1,6 @@
 // ========== src/pages/LoginPage.js ==========
 import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useLocation, useParams } from 'react-router-dom';
+import { Link, useNavigate, useLocation, useParams } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import { useAlert } from '../components/ConfirmContext';
 import { api } from '../config/api';
@@ -12,6 +12,7 @@ import {
 } from 'react-icons/fi';
 import Input from '../components/General/Input';
 import LoadingOverlay from '../components/General/LoadingOverlay';
+import CookieConsentBanner from '../components/General/CookieConsentBanner';
 import CustomCombobox from '../components/General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from '../components/General/Button';
 import Logo from '../components/Logo';
@@ -19,26 +20,49 @@ import Logo from '../components/Logo';
 const SYSTEM_LOGO_URL = process.env.PUBLIC_URL + '/system.svg';
 const WORKER_URL = 'https://proxy-cors.system-design-ec.workers.dev/';
 const REMEMBERED_LOGIN_EMAIL_KEY = 'idon_login_remembered_email';
+const NO_BRANCH_ASSIGNED_CODE = 'NO_BRANCH_ASSIGNED';
+const NO_BRANCH_ASSIGNED_MESSAGE =
+  'Sin sucursal asignada. Contacta con el administrador.';
 const REGISTER_EMAIL_PATTERN = /^[A-Z0-9._%+-]+@[A-Z0-9-]+(?:\.[A-Z0-9-]+)*\.[A-Z]{2,}$/i;
+const formatEmissionPointCode = (code) => {
+  const normalized = String(code ?? '').trim();
+  if (!normalized) return 'C';
+  return /^\d+$/.test(normalized)
+    ? normalized.padStart(3, '0')
+    : normalized;
+};
 
 export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { businessSlug: routeBusinessSlug } = useParams();
-  const { user, login, selectBusiness, isAuthenticated, requiresBusinessSelection } = useSession();
+  const {
+    user,
+    login,
+    selectBusiness,
+    selectBranch,
+    selectEmissionPoint,
+    branches,
+    emissionPoints,
+    isAuthenticated,
+    requiresBusinessSelection,
+    requiresBranchSelection,
+    requiresEmissionPointSelection
+  } = useSession();
 
   const alert = useAlert();
 
   /* ─── Screen state ─── */
   const [isLogin, setIsLogin] = useState(true);
   const [registroStep, setRegistroStep] = useState(1);
-  const [showCookieBanner, setShowCookieBanner] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
 
   /* ─── Business selector state ─── */
   const [showBusinessSelector, setShowBusinessSelector] = useState(false);
   const [availableBusinesses, setAvailableBusinesses] = useState([]);
   const [selectingBusiness, setSelectingBusiness] = useState(false);
+  const [selectingBranch, setSelectingBranch] = useState(false);
+  const [selectingEmissionPoint, setSelectingEmissionPoint] = useState(false);
 
   /* ─── Login fields ─── */
   const [email, setEmail] = useState('');
@@ -185,23 +209,12 @@ export default function LoginPage() {
   }, []);
 
   useEffect(() => {
-    if (localStorage.getItem('idon_cookies_accepted') === null) {
-      setShowCookieBanner(true);
-    }
-  }, []);
-
-  useEffect(() => {
     const rememberedEmail = localStorage.getItem(REMEMBERED_LOGIN_EMAIL_KEY);
     if (rememberedEmail) {
       setEmail(rememberedEmail);
       setRememberMe(true);
     }
   }, []);
-
-  const handleAcceptCookies = () => {
-    localStorage.setItem('idon_cookies_accepted', 'true');
-    setShowCookieBanner(false);
-  };
 
   const showError = (message, type = 'general') => {
     if (errorTimerRef.current) clearTimeout(errorTimerRef.current);
@@ -211,6 +224,22 @@ export default function LoginPage() {
       setError('');
       setErrorType('');
     }, 5000);
+  };
+
+  const showNoBranchAssigned = async (code) => {
+    if (code !== NO_BRANCH_ASSIGNED_CODE) return false;
+    showError(NO_BRANCH_ASSIGNED_MESSAGE);
+    await alert.info(NO_BRANCH_ASSIGNED_MESSAGE, 'Sucursal requerida');
+    return true;
+  };
+
+  const showBusinessStatusAlert = async (code, message) => {
+    if (!['BUSINESS_SUSPENDED', 'BUSINESS_INACTIVE'].includes(code)) return false;
+    await alert.info(
+      message,
+      code === 'BUSINESS_SUSPENDED' ? 'Negocio suspendido' : 'Negocio inactivo'
+    );
+    return true;
   };
 
   useEffect(() => {
@@ -277,11 +306,11 @@ export default function LoginPage() {
             ...f,
             firstName: data.owner.first_name || '',
             lastName: data.owner.last_name || '',
-            email: data.owner.email || '',
-            phone: data.owner.phone || ''
+            email: '',
+            phone: ''
           }));
           setOwnerExists(true);
-          showError('Usuario ya existe en la plataforma. Se cargarán sus datos automáticamente.', 'info');
+          showError('Usuario ya existe en la plataforma. Ingresa un email y completa el teléfono si corresponde.', 'info');
         } else {
           // 2. SI NO ESTÁ EN LA BD, buscar en el Worker
           const civil = await buscarEnWorker(truncated);
@@ -294,7 +323,8 @@ export default function LoginPage() {
             }));
             setFoundByApi(true);
             setOwnerExists(false);
-            showError('Datos obtenidos de datos públicos. Completa el registro.', 'info');
+            setError('');
+            setErrorType('');
           } else {
             setRegForm(f => ({ ...f, firstName: '', lastName: '' }));
             setFoundByApi(false);
@@ -330,11 +360,11 @@ export default function LoginPage() {
             ...f,
             firstName: data.owner.first_name || '',
             lastName: data.owner.last_name || '',
-            email: data.owner.email || '',
-            phone: data.owner.phone || ''
+            email: '',
+            phone: ''
           }));
           setOwnerExists(true);
-          showError('Usuario ya existe en la plataforma. Se cargarán sus datos automáticamente.', 'info');
+          showError('Usuario ya existe en la plataforma. Ingresa un email y completa el teléfono si corresponde.', 'info');
         } else {
           // 2. SI NO ESTÁ EN LA BD, buscar. 
           // Como es RUC, tomamos los primeros 10 dígitos para buscar a la persona natural dueña
@@ -350,7 +380,8 @@ export default function LoginPage() {
             }));
             setFoundByApi(true);
             setOwnerExists(false);
-            showError('Datos obtenidos de datos públicos. Completa el registro.', 'info');
+            setError('');
+            setErrorType('');
           } else {
             setRegForm(f => ({ ...f, firstName: '', lastName: '' }));
             setFoundByApi(false);
@@ -375,7 +406,7 @@ export default function LoginPage() {
   const isStep1Valid = () => {
     if (!regForm.documentType || regForm.documentNumber.trim().length < 6) return false;
     if (!regForm.firstName.trim() || !regForm.lastName.trim()) return false;
-    if (!ownerExists && !regForm.email.includes('@')) return false;
+    if (!REGISTER_EMAIL_PATTERN.test(regForm.email)) return false;
     return true;
   };
   
@@ -408,6 +439,49 @@ export default function LoginPage() {
       if (result.success) {
         const businesses = result.businesses || [];
         const requiresSelection = result.requiresBusinessSelection || false;
+
+        if (result.user?.userType === 'admin_idon') {
+          navigate('/admin/dashboard', { replace: true });
+          return;
+        }
+
+        if (result.user?.isOwner === true || result.user?.userType === 'owner') {
+          const ownerHasNoActiveBusiness = businesses.length === 0;
+          const ownerBusinessStatus = String(result.user?.businessStatus || '').toLowerCase();
+          navigate(
+            ownerHasNoActiveBusiness &&
+            ['suspended', 'payment_pending'].includes(ownerBusinessStatus)
+              ? '/app/payment-pending'
+              : '/owner/idon-news',
+            { replace: true }
+          );
+          return;
+        }
+
+        if (result.user?.userType === 'schema_employee' && result.user?.businessId) {
+          const assignedBranches = Array.isArray(result.branches) ? result.branches : [];
+          if (assignedBranches.length === 0) {
+            await showNoBranchAssigned(NO_BRANCH_ASSIGNED_CODE);
+            return;
+          }
+
+          if (assignedBranches.length > 1) {
+            return;
+          }
+
+          const branchSelection = await selectBranch(assignedBranches[0].id);
+          if (!branchSelection.success) {
+            if (await showNoBranchAssigned(branchSelection.code)) return;
+            showError(branchSelection.error || 'Error al seleccionar sucursal', 'general');
+            return;
+          }
+          if (branchSelection.requiresEmissionPointSelection) {
+            return;
+          }
+
+          navigate('/app/idon-news', { replace: true });
+          return;
+        }
         
         if ((requiresSelection || businesses.length > 1) && businesses.length > 0) {
           setAvailableBusinesses(businesses);
@@ -415,17 +489,47 @@ export default function LoginPage() {
           setLoading(false);
           return;
         }
+
+        if (businesses.length === 1) {
+          const businessSelection = await selectBusiness(businesses[0].id);
+          if (!businessSelection.success) {
+            if (await showNoBranchAssigned(businessSelection.code)) return;
+            showError(businessSelection.error || 'Error al seleccionar empresa', 'general');
+            return;
+          }
+          if (businessSelection.isOwner) {
+            navigate('/owner/idon-news', { replace: true });
+            return;
+          }
+          if (businessSelection.requiresEmissionPointSelection) {
+            return;
+          }
+          if (businessSelection.requiresBranchSelection) {
+            return;
+          }
+        }
         
-        if (result.user?.userType === 'admin_idon') {
-          navigate('/admin/dashboard', { replace: true });
+        if (result.user?.isOwner === true) {
+          navigate('/owner/idon-news', { replace: true });
         } else {
-          navigate('/app', { replace: true });
+          navigate('/app/idon-news', { replace: true });
         }
       } else {
+        if (await showBusinessStatusAlert(result.code, result.error)) return;
+        if (result.code === 'BUSINESS_USER_INACTIVE') {
+          navigate('/app/inactive', { replace: true });
+          return;
+        }
+        if (await showNoBranchAssigned(result.code)) return;
         const mappedError = getLoginErrorState(result.error);
         showError(mappedError.message, mappedError.type);
       }
     } catch (err) {
+      if (await showBusinessStatusAlert(
+        err?.response?.data?.code,
+        err?.response?.data?.message || err?.message
+      )) return;
+      if (await showNoBranchAssigned(err?.response?.data?.code)) return;
       const mappedError = getLoginErrorState(err?.response?.data?.message || err?.message || 'Error al iniciar sesión');
       showError(mappedError.message, mappedError.type);
     } finally {
@@ -442,14 +546,71 @@ export default function LoginPage() {
       
       if (result.success) {
         setShowBusinessSelector(false);
-        navigate('/app', { replace: true });
+        if (result.isOwner || result.user?.isOwner === true) {
+          navigate('/owner/idon-news', { replace: true });
+          return;
+        }
+        if (result.requiresEmissionPointSelection) {
+          return;
+        }
+        if (result.requiresBranchSelection) {
+          setError('');
+          setErrorType('');
+          return;
+        }
+        navigate('/app/idon-news', { replace: true });
       } else {
-        showError(result.error || 'Error al seleccionar negocio', 'general');
+        if (await showNoBranchAssigned(result.code)) return;
+        showError(result.error || 'Error al seleccionar empresa', 'general');
       }
     } catch (err) {
-      showError(err?.message || 'Error al seleccionar negocio', 'general');
+      if (await showNoBranchAssigned(err?.response?.data?.code)) return;
+      showError(err?.message || 'Error al seleccionar empresa', 'general');
     } finally {
       setSelectingBusiness(false);
+    }
+  };
+
+  const handleSelectBranch = async (branchId) => {
+    setSelectingBranch(true);
+    setError('');
+    setErrorType('');
+
+    try {
+      const result = await selectBranch(branchId);
+      if (result.success) {
+        if (result.requiresEmissionPointSelection) {
+          return;
+        }
+        navigate('/app/idon-news', { replace: true });
+      } else {
+        if (await showNoBranchAssigned(result.code)) return;
+        showError(result.error || 'Error al seleccionar sucursal', 'general');
+      }
+    } catch (err) {
+      if (await showNoBranchAssigned(err?.response?.data?.code)) return;
+      showError(err?.message || 'Error al seleccionar sucursal', 'general');
+    } finally {
+      setSelectingBranch(false);
+    }
+  };
+
+  const handleSelectEmissionPoint = async (emissionPointId) => {
+    setSelectingEmissionPoint(true);
+    setError('');
+    setErrorType('');
+
+    try {
+      const result = await selectEmissionPoint(emissionPointId);
+      if (result.success) {
+        navigate('/app/idon-news', { replace: true });
+      } else {
+        showError(result.error || 'Error al seleccionar caja', 'general');
+      }
+    } catch (err) {
+      showError(err?.message || 'Error al seleccionar caja', 'general');
+    } finally {
+      setSelectingEmissionPoint(false);
     }
   };
 
@@ -478,7 +639,7 @@ export default function LoginPage() {
       if (response.data?.ok) {
         await alert.success(
           `¡Solicitud enviada exitosamente! Un administrador la revisará en breve.`,
-          'Registro de Negocio'
+          'Registro de Empresa'
         );
         setTimeout(() => {
           setRegForm({
@@ -595,7 +756,7 @@ export default function LoginPage() {
   };
 
   return (
-    <div className={`login-page ${isLogin ? 'login-mode' : 'register-mode'}${showCookieBanner ? ' has-cookie-banner' : ''}`} style={{ position: 'relative' }}>
+    <div className={`login-page ${isLogin ? 'login-mode' : 'register-mode'}`} style={{ position: 'relative' }}>
       <div className="login-container split-layout">
         <section className="login-left image-panel-left">
           <div
@@ -608,8 +769,8 @@ export default function LoginPage() {
             )}
             <p className="login-visual-description">
               {isLogin
-                ? 'Bienvenido de vuelta. Ingresa tus credenciales para acceder a tu panel de control y gestionar tu negocio.'
-                : 'Únete a IDON Control. Configura tu negocio en minutos y empieza a facturar, vender y controlar tu inventario hoy mismo.'}
+                ? 'Bienvenido de vuelta. Ingresa tus credenciales para acceder a tu panel de control y gestionar tu empresa.'
+                : 'Únete a IDON Control. Configura tu empresa en minutos y empieza a facturar, vender y controlar tu inventario hoy mismo.'}
             </p>
             <button
               type="button"
@@ -636,12 +797,116 @@ export default function LoginPage() {
               <Logo size="lg" />
             </div>
             <div className="form-container">
-              {showBusinessSelector ? (
-                <div className="auth-form" key="biz-selector">
-                  <h3 className="form-title">Selecciona tu negocio</h3>
+              {requiresEmissionPointSelection || selectingEmissionPoint ? (
+                <div className="auth-form emission-point-selector" key="emission-point-selector">
+                  <h3 className="form-title">Selecciona tu caja</h3>
                   <p style={{ color: '#2c2b2b', fontSize: '0.85rem', marginBottom: 16 }}>
-                    Tienes <strong>{availableBusinesses.length}</strong> negocios registrados.
-                    ¿A qué negocio deseas acceder?
+                    Elige una caja disponible para operar en esta sesión.
+                  </p>
+
+                  {error && (
+                    <div className={`alert alert-${errorType === 'info' ? 'info' : 'error'}`}>
+                      {getErrorIcon()} {error}
+                    </div>
+                  )}
+
+                  {selectingEmissionPoint ? (
+                    <div className="spinner-overlay" style={{
+                      position: 'relative',
+                      minHeight: '220px',
+                      background: 'transparent',
+                      zIndex: 'auto'
+                    }}>
+                      <div className="spinner-brand">
+                        <div className="spinner-loader spinner-loader-lg spinner-primary" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="emission-point-selector-list">
+                      {emissionPoints.map((point, index) => (
+                        <button
+                          key={point.id}
+                          type="button"
+                          onClick={() => handleSelectEmissionPoint(point.id)}
+                          disabled={selectingEmissionPoint}
+                          className="business-selector-btn"
+                          style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                          <div className="business-selector-avatar">
+                            {formatEmissionPointCode(point.code)}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="business-selector-name">
+                              {point.description || `Caja ${point.code}`}
+                            </div>
+                            <div className="business-selector-type">
+                              Código: {point.code}
+                            </div>
+                          </div>
+                          <FiArrowRight size={18} className="business-selector-arrow" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : requiresBranchSelection || selectingBranch ? (
+                <div className="auth-form" key="branch-selector">
+                  <h3 className="form-title">Selecciona tu sucursal</h3>
+                  <p style={{ color: '#2c2b2b', fontSize: '0.85rem', marginBottom: 16 }}>
+                    Selecciona la sucursal donde trabajarás en esta jornada.
+                  </p>
+
+                  {error && (
+                    <div className={`alert alert-${errorType === 'info' ? 'info' : 'error'}`}>
+                      {getErrorIcon()} {error}
+                    </div>
+                  )}
+
+                  {selectingBranch ? (
+                    <div className="spinner-overlay" style={{
+                      position: 'relative',
+                      minHeight: '220px',
+                      background: 'transparent',
+                      zIndex: 'auto'
+                    }}>
+                      <div className="spinner-brand">
+                        <div className="spinner-loader spinner-loader-lg spinner-primary" />
+                      </div>
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                      {branches.map((branch, index) => (
+                        <button
+                          key={branch.id}
+                          type="button"
+                          onClick={() => handleSelectBranch(branch.id)}
+                          disabled={selectingBranch}
+                          className="business-selector-btn"
+                          style={{ animationDelay: `${index * 0.05}s` }}
+                        >
+                          <div className="business-selector-avatar">
+                            {branch.name?.charAt(0).toUpperCase() || '?'}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div className="business-selector-name">{branch.name}</div>
+                            {branch.code && (
+                              <div className="business-selector-type">
+                                Código: {branch.code}
+                              </div>
+                            )}
+                          </div>
+                          <FiArrowRight size={18} className="business-selector-arrow" />
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              ) : showBusinessSelector ? (
+                <div className="auth-form" key="biz-selector">
+                  <h3 className="form-title">Selecciona tu empresa</h3>
+                  <p style={{ color: '#2c2b2b', fontSize: '0.85rem', marginBottom: 16 }}>
+                    Tienes <strong>{availableBusinesses.length}</strong> empresas registradas.
+                    ¿A qué empresa deseas acceder?
                   </p>
 
                   {error && (
@@ -678,7 +943,7 @@ export default function LoginPage() {
                           <div style={{ flex: 1, minWidth: 0 }}>
                             <div className="business-selector-name">{biz.name || biz.slug}</div>
                             <div className="business-selector-type">
-                              {biz.business_type || biz.business_type_name || 'Negocio'}
+                              {biz.business_type || biz.business_type_name || 'Empresa'}
                             </div>
                           </div>
                           <FiArrowRight size={18} className="business-selector-arrow" />
@@ -847,7 +1112,7 @@ export default function LoginPage() {
 
                       <h3 className="form-title register-step-title">
                         {registroStep === 1 && 'Tu información'}
-                        {registroStep === 2 && 'Tu negocio'}
+                        {registroStep === 2 && 'Tu empresa'}
                         {registroStep === 3 && 'Seguridad'}
                       </h3>
 
@@ -860,9 +1125,9 @@ export default function LoginPage() {
                       {registroStep === 1 && (
                         <div className="step-content step-content-personal-info">
                           <div className="grid-2 register-document-fields">
-                            <div className="form-group register-document-type-field">
+                            <div className="form-group" style={{ width: 135 }}>
                               <label><FiCreditCard size={14} /> T. Documento *</label>
-                              <CustomCombobox
+                              <CustomCombobox forceDropup={false}
                                 options={[
                                   { value: 'cedula', label: 'Cédula' },
                                   { value: 'passport', label: 'Pasaporte' },
@@ -871,14 +1136,12 @@ export default function LoginPage() {
                                 value={regForm.documentType}
                                 onChange={handleDocTypeChange}
                                 placeholder="Selecciona tipo de documento"
-                                size="md"
-                                className="custom-combobox-full"
+                                size="sm"
                                 disabled={loading}
-                                forceDropup={false} 
                               />
                             </div>
                             
-                            <div className="form-group register-document-number-field">
+                            <div className="form-group" style={{ width: 155 }}>
                               <label><FiCreditCard size={14} /> N. Documento *</label>
                               <Input
                                 type="text"
@@ -932,9 +1195,8 @@ export default function LoginPage() {
                               onBlur={() => setRegisterEmailTouched(true)}
                               placeholder="Email"
                               size="md"
-                              disabled={ownerExists || loading}
-                              readOnly={ownerExists}
-                              required={!ownerExists}
+                              disabled={loading}
+                              required
                               pattern={"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}"}
                               aria-invalid={registerEmailTouched && registerEmailFormatIsInvalid}
                               error={
@@ -958,8 +1220,7 @@ export default function LoginPage() {
                               }
                               placeholder="Teléfono"
                               size="md"
-                              disabled={ownerExists || loading}
-                              readOnly={ownerExists}
+                              disabled={loading}
                               inputMode="numeric"
                               maxLength={10}
                               pattern="[0-9]{0,10}"
@@ -971,26 +1232,13 @@ export default function LoginPage() {
                       {registroStep === 2 && (
                         <div className="step-content">
                           <div className="form-group">
-                            <label><FiBriefcase size={14} /> Nombre del Negocio *</label>
-                            <Input
-                              type="text"
-                              value={regForm.businessName}
-                              onChange={(value) => setRegForm({ ...regForm, businessName: value })}
-                              placeholder="Mi Negocio"
-                              size="md"
-                              disabled={loading}
-                              required
-                            />
-                          </div>
-                          
-                          <div className="form-group">
-                            <label><FiBriefcase size={14} /> Tipo de Negocio *</label>
+                            <label><FiBriefcase size={14} /> Tipo de Empresa *</label>
                             {errorTypes && (
                               <small className="hint-error" style={{ marginBottom: 6, display: 'block' }}>
                                 {errorTypes}
                               </small>
                             )}
-                            <CustomCombobox
+                            <CustomCombobox forceDropup={false}
                               options={businessTypes.filter(bt => bt.is_active !== false).map(bt => ({
                                 value: bt.id ?? bt.slug ?? bt.name,
                                 label: bt.icon ? `${bt.icon} ${bt.name}` : bt.name
@@ -1003,17 +1251,49 @@ export default function LoginPage() {
                               className="custom-combobox-full"
                             />
                           </div>
+
+                          <div className="form-group">
+                            <label><FiBriefcase size={14} /> Nombre de la empresa *</label>
+                            <Input
+                              type="text"
+                              value={regForm.businessName}
+                              onChange={(value) => setRegForm({ ...regForm, businessName: value })}
+                              placeholder="Mi empresa"
+                              size="md"
+                              disabled={loading}
+                              required
+                            />
+                          </div>
                         </div>
                       )}
 
                       {registroStep === 3 && (
                         <div className="step-content">
                           {ownerExists ? (
-                            <div style={{ padding: '12px 0' }}>
-                              <div className="alert alert-info" style={{ background: 'rgba(240,165,0,.12)', borderColor: '#f0a500', color: '#f0a500' }}>
-                                <FiCheckCircle size={16} style={{ marginRight: 8 }} />
-                                El negocio será registrado bajo la cuenta existente de <strong>{regForm.firstName} {regForm.lastName}</strong>.
-                                No necesitas crear una nueva contraseña.
+                            <div style={{ padding: '8px 0', width: '100%', maxWidth: 'none' }}>
+                              <div
+                                className="alert alert-info existing-owner-registration-alert"
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  flexWrap: 'nowrap',
+                                  gap: 8,
+                                  minHeight: 44,
+                                  padding: '8px 12px',
+                                  background: 'rgba(240,165,0,.12)',
+                                  borderColor: '#f0a500',
+                                  color: '#f0a500',
+                                  textAlign: 'left',
+                                  lineHeight: 1.35
+                                }}
+                              >
+                                <FiCheckCircle size={16} style={{ flexShrink: 0 }} />
+                                <span style={{ whiteSpace: 'normal' }}>
+                                  La empresa será registrada bajo la cuenta existente de{' '}
+                                  <strong>{regForm.firstName} {regForm.lastName}</strong>.
+                                  {' '}No necesitas crear una nueva contraseña.
+                                </span>
                               </div>
                             </div>
                           ) : (
@@ -1059,22 +1339,22 @@ export default function LoginPage() {
                             />
                             <label htmlFor="terms" style={{ lineHeight: '1.4' }}>
                               He leído y acepto los{' '}
-                              <a
-                                href="/terms-and-conditions"
+                              <Link
+                                to="/terms-and-conditions"
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 style={{ color: '#ff8c42', textDecoration: 'underline' }}
                                 onClick={e => e.stopPropagation()}
                               >
                                 Términos y Condiciones
-                              </a>
+                              </Link>
                               {' '}de uso de la plataforma
                             </label>
                           </div>
                         </div>
                       )}
 
-                      <ButtonGroup style={{ marginTop: 24, width: '100%', justifyContent: 'center' }}>
+                      <ButtonGroup style={{ marginTop: 16, width: '100%', justifyContent: 'center' }}>
                         {registroStep > 1 && (
                           <IconTextButton
                             variant=""
@@ -1132,25 +1412,7 @@ export default function LoginPage() {
           </div>
         </main>
       </div>
-      {showCookieBanner && (
-        <aside className="cookie-banner" aria-label="Aviso de cookies">
-          <div className="cookie-banner-copy">
-            <h2 id="cookie-banner-title">Aviso de cookies</h2>
-            <p className="cookie-banner-message">
-              Usamos cookies para mejorar tu experiencia.
-            </p>
-          </div>
-          <div className="cookie-banner-actions">
-            <label className="cookie-banner-consent">
-              <input type="checkbox" />
-              <span>Acepto cookies</span>
-            </label>
-            <button className="cookie-banner-accept" type="button" onClick={handleAcceptCookies}>
-              Aceptar
-            </button>
-          </div>
-        </aside>
-      )}
+      <CookieConsentBanner />
     </div>
   );
 }

@@ -54,7 +54,7 @@ export default function AccountingSriPage() {
       if (!res.ok) {
         if (res.status === 403) {
           setEinvCfg({});
-          setWarn(data?.error || 'El módulo de facturación electrónica no está activo para este negocio');
+          setWarn(data?.error || 'El módulo de facturación electrónica no está activo para esta empresa');
         } else {
           throw new Error(data?.error || `Error ${res.status}`);
         }
@@ -234,7 +234,7 @@ export default function AccountingSriPage() {
           <span className="sri-card-header-icon" style={{ color: 'var(--text-primary)' }}>
             <FiImage size={16} />
           </span>
-          <span className="sri-card-title">Logo del negocio</span>
+          <span className="sri-card-title">Logo de la empresa</span>
         </div>
 
         <div className="sri-card-body">
@@ -280,7 +280,7 @@ export default function AccountingSriPage() {
                   {logoUploading ? 'Subiendo…' : 'Guardar logo'}
                 </IconTextButton>
                 <IconTextButton
-                  variant="danger"
+                  variant=""
                   size="sm"
                   icon={<FiX size={13} />}
                   onClick={cancelLogoPreview}
@@ -441,7 +441,7 @@ export default function AccountingSriPage() {
                         Guardar
                       </IconTextButton>
                       <IconTextButton
-                        variant="danger"
+                        variant=""
                         size="sm"
                         icon={<FiX size={13} />}
                         onClick={cancelSeqEdit}
@@ -523,7 +523,7 @@ export default function AccountingSriPage() {
                   Guardar
                 </IconTextButton>
                 <IconTextButton
-                  variant="danger"
+                  variant=""
                   size="sm"
                   icon={<FiX size={13} />}
                   onClick={() => { setAmbEditing(false); setAmbValue(einvCfg?.ambiente || '1'); }}

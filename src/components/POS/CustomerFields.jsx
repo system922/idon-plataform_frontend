@@ -13,6 +13,7 @@ const CustomerFields = ({
   clientApiLoading,
   onBuscarCliente,
   disabled = false,
+  canOpenCashDrawer = false,
 }) => {
   const initialLoadRef = useRef(true);
 
@@ -110,9 +111,11 @@ const CustomerFields = ({
         className="cf-email"
         size="md"
       />
-      <div className="OpenDrawerButton-wrapper">
-        <OpenDrawerButton />
-      </div>
+      {canOpenCashDrawer && (
+        <div className="OpenDrawerButton-wrapper">
+          <OpenDrawerButton enabled />
+        </div>
+      )}
     </div>
   );
 };

@@ -147,7 +147,7 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
       
       await alert.success(
         request.status === 'approved' 
-          ? 'Módulos actualizados correctamente en el negocio' 
+          ? 'Módulos actualizados correctamente en la empresa'
           : 'Selección guardada correctamente',
         request.status === 'approved' ? 'Módulos Actualizados' : 'Selección Guardada'
       );
@@ -171,7 +171,7 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
       });
       
       await alert.success(
-        `La solicitud "${request.empresa}" ha sido aprobada correctamente. El negocio ya puede comenzar a operar.`,
+        `La solicitud "${request.empresa}" ha sido aprobada correctamente. La empresa ya puede comenzar a operar.`,
         'Solicitud Aprobada'
       );
       
@@ -285,7 +285,7 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
             <span className="solicitud-detail-value">{request.cedula}</span>
           </div>
           <div className="solicitud-detail-item">
-            <span className="solicitud-detail-label"><FiBox size={14} /> Tipo de negocio</span>
+            <span className="solicitud-detail-label"><FiBox size={14} /> Tipo de empresa</span>
             <span className="solicitud-detail-value">{request.tipo || '—'}</span>
           </div>
         </div>
@@ -323,7 +323,7 @@ function DetailModal({ request, onClose, onApprove, onReject, modules, onSave })
 
         {request.status === 'approved' && (
           <div className="solicitud-info-message">
-            ℹ️ Esta solicitud ya está aprobada. Los cambios se guardarán directamente en el negocio.
+            ℹ️ Esta solicitud ya está aprobada. Los cambios se guardarán directamente en la empresa.
           </div>
         )}
       </div>
@@ -547,7 +547,7 @@ export default function AdminSolicitudes() {
   ];
 
   const toolbar = (
-    <CustomCombobox
+    <CustomCombobox forceDropup={false}
       options={statusOptions}
       value={filterStatus}
       onChange={setFilterStatus}
@@ -572,7 +572,7 @@ export default function AdminSolicitudes() {
   return (
     <PageTemplate
       title="Solicitudes de registro"
-      subtitle="Revisa y aprueba nuevas solicitudes de registro de negocios"
+      subtitle="Revisa y aprueba nuevas solicitudes de registro de empresas"
       theme="admin"
       loading={loading}
       headerAction={refreshButton}

@@ -12,9 +12,12 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import Input from '../../components/General/Input';
 import SearchInput from '../../components/General/SearchInput';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import Table from '../../components/General/Table';
 import TableSkeleton from '../../components/General/TableSkeleton';
 import '../../styles/CrmEmail.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 
 // ── Marcadores para identificar plantilla simple ─────────────────────────────
 const MARK_START = '<!--IDON_START-->';
@@ -136,7 +139,7 @@ function CampaignSendModal({ campaign, onClose, onSent }) {
               {sending ? 'Enviando…' : `Enviar${recipientCount ? ` (${recipientCount})` : ''}`}
             </IconTextButton>
             <IconTextButton
-              variant="danger"
+              variant=""
               size="md"
               icon={<FiX size={15} />}
               onClick={onClose}
@@ -268,7 +271,7 @@ function CampaignSendModal({ campaign, onClose, onSent }) {
             )}
 
             <div className="crm-send-hint">
-              El nombre del cliente y tu negocio se insertan automáticamente en cada correo
+              El nombre del cliente y tu empresa se insertan automáticamente en cada correo
             </div>
 
             {canSend && (
@@ -301,8 +304,12 @@ function CampaignSendModal({ campaign, onClose, onSent }) {
 // ── Página principal ─────────────────────────────────────────────────────────
 export default function CrmEmail() {
   const { user } = useSession(); // ✅ AGREGADO
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('crm', 'crm.email');
   const { showConfirm } = useConfirm();
   const [campaigns, setCampaigns] = useState([]);
+  const [campaignSearch, setCampaignSearch] = useState('');
+  const [campaignStatus, setCampaignStatus] = useState('all');
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState('');
@@ -428,7 +435,7 @@ export default function CrmEmail() {
   };
 
   const renderReal = (html) => {
-    const name = bizInfo.name || 'Tu negocio';
+    const name = bizInfo.name || 'Tu empresa';
     const address = bizInfo.address || '';
     return html
       .replace(/\{\{customer_name\}\}/g, 'Cliente de ejemplo')
@@ -441,10 +448,10 @@ export default function CrmEmail() {
   const previewHtml = buildSimpleHtml(
     formMessage
       .replace(/\{\{customer_name\}\}/g, 'Juan Pérez')
-      .replace(/\{\{business_name\}\}/g, 'Mi Negocio')
+      .replace(/\{\{business_name\}\}/g, 'Mi empresa')
       .replace(/\{\{business_address\}\}/g, 'Av. Principal 123'),
     imgUrl || imgPreview
-  ).replace(/\{\{business_name\}\}/g, 'Mi Negocio')
+  ).replace(/\{\{business_name\}\}/g, 'Mi empresa')
    .replace(/\{\{business_address\}\}/g, '<br><span style="font-size:11px;color:#fff3e0">Av. Principal 123</span>');
 
   const handleSave = async () => {
@@ -548,7 +555,7 @@ export default function CrmEmail() {
       align: 'center',
       render: (item) => (
         <ButtonGroup>
-          <IconTextButton
+          {permissions.canEdit && <IconTextButton
             variant="blue"
             size="sm"
             inline
@@ -557,7 +564,7 @@ export default function CrmEmail() {
             disabled={saving}
           >
             Editar
-          </IconTextButton>
+          </IconTextButton>}
           <IconTextButton
             variant="info"
             size="sm"
@@ -567,7 +574,7 @@ export default function CrmEmail() {
           >
             Ver
           </IconTextButton>
-          <IconTextButton
+          {permissions.canEdit && <IconTextButton
             variant="success"
             size="sm"
             inline
@@ -577,8 +584,8 @@ export default function CrmEmail() {
             tooltip={!item.is_active ? 'Activa la campaña para poder enviarla' : ''}
           >
             Enviar
-          </IconTextButton>
-          <IconTextButton
+          </IconTextButton>}
+          {permissions.canDelete && <IconTextButton
             variant="danger"
             size="sm"
             inline
@@ -586,19 +593,68 @@ export default function CrmEmail() {
             onClick={() => handleDelete(item)}
           >
             Eliminar
-          </IconTextButton>
+          </IconTextButton>}
         </ButtonGroup>
       )
     }
   ];
 
+  const searchTerm = campaignSearch.trim().toLowerCase();
+  const visibleCampaigns = campaigns.filter(campaign =>
+    (campaignStatus === 'all' ||
+      (campaignStatus === 'active' ? campaign.is_active : !campaign.is_active)) &&
+    (!searchTerm || `${campaign.title || ''} ${campaign.subject || ''}`.toLowerCase().includes(searchTerm))
+  );
+
   // ── Toolbar personalizado ──────────────────────────────────────────────────
   const toolbar = (
-    <div className="crm-toolbar">
-      <ButtonGroup>
+    <div className="compact-page-toolbar crm-toolbar reports-products-style-toolbar crm-email-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar campañas</span>
+        <SearchInput
+          value={campaignSearch}
+          onChange={setCampaignSearch}
+          placeholder="Buscar campaña..."
+          size="sm"
+          className="compact-page-search"
+          onClear={() => setCampaignSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+        options={[
+          { value: 'all', label: 'Todos los estados' },
+          { value: 'active', label: 'Activas' },
+          { value: 'inactive', label: 'Inactivas' }
+        ]}
+        value={campaignStatus}
+        onChange={setCampaignStatus}
+        placeholder="Todos los estados"
+        filterable={false}
+        size="sm"
+        className="compact-page-filter"
+        />
+      </div>
+      {(campaignSearch || campaignStatus !== 'all') && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={() => {
+            setCampaignSearch('');
+            setCampaignStatus('all');
+          }}
+        >
+          Limpiar
+        </IconTextButton>
+      )}
+      {permissions.canCreate && <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => openModal()}
           disabled={saving}
@@ -606,7 +662,7 @@ export default function CrmEmail() {
         >
           Nueva campaña
         </IconTextButton>
-      </ButtonGroup>
+      </ButtonGroup>}
     </div>
   );
 
@@ -641,6 +697,7 @@ export default function CrmEmail() {
           columnWidths={['2fr', '1fr', '1fr', '2fr']}
         />
       }
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="crm-email-container">
@@ -656,24 +713,26 @@ export default function CrmEmail() {
         )}
 
         <Table
-          data={campaigns}
+          data={visibleCampaigns}
           columns={columns}
           keyField="id"
           title="Campañas de Email"
-          subtitle={`${campaigns.length} campañas registradas`}
+          subtitle={`${visibleCampaigns.length} campañas`}
           toolbar={toolbar}
-          searchable
-          searchPlaceholder="Buscar campaña..."
-          searchFields={['title', 'subject']}
+          searchable={false}
+          className="compact-page-table"
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15]}
           onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
           loading={loading}
-          emptyMessage="No hay campañas registradas"
+          emptyMessage={campaignSearch || campaignStatus !== 'all'
+            ? 'No hay campañas que coincidan con los filtros'
+            : 'No hay campañas registradas'}
           striped
           hoverable
           bordered={false}
+          compact={true}
         />
 
         {/* ── Modal crear / editar ──────────────────────────────────────── */}
@@ -692,7 +751,7 @@ export default function CrmEmail() {
             footer={
               <ButtonGroup>
                 <IconTextButton
-                  variant="danger"
+                  variant=""
                   size="md"
                   icon={<FiX size={14} />}
                   onClick={() => setModalOpen(false)}
@@ -704,7 +763,11 @@ export default function CrmEmail() {
                   size="md"
                   icon={saving || imgUploading ? <FiLoader className="spin" size={14} /> : <FiCheck size={14} />}
                   onClick={handleSave}
-                  disabled={saving || imgUploading}
+                  disabled={
+                    saving ||
+                    imgUploading ||
+                    (editingCampaign ? !permissions.canEdit : !permissions.canCreate)
+                  }
                   loading={saving || imgUploading}
                 >
                   {imgUploading ? 'Subiendo imagen…' : saving ? 'Guardando…' : editingCampaign ? 'Guardar cambios' : 'Crear campaña'}
@@ -766,7 +829,7 @@ export default function CrmEmail() {
                       <span className="crm-vars-label">Insertar:</span>
                       {[
                         ['{{customer_name}}', '👤 Nombre cliente'],
-                        ['{{business_name}}', '🏪 Negocio'],
+                        ['{{business_name}}', '🏪 Empresa'],
                         ['{{business_address}}', '📍 Dirección'],
                       ].map(([val, label]) => (
                         <button key={val} className="crm-var-chip" onClick={() => insertVar(val)}>

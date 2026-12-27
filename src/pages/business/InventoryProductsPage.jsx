@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { FiPlus, FiRefreshCw } from 'react-icons/fi';
+import { FiCopy, FiPlus, FiRefreshCw, FiSearch, FiX } from 'react-icons/fi';
 import { Edit2, Trash2 } from 'react-feather';
 import { useSession } from '../../context/SessionContext';
 import PageTemplate from '../../components/PageTemplate';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
-import SearchInput from '../../components/General/SearchInput';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import ProductModal from '../../components/ProductModal';
 import ConfirmModal from '../../components/ConfirmModal';
 import { useAlert } from '../../context/ConfirmContext';
@@ -14,17 +15,39 @@ import { fetchWithAuth } from '../../config/api';
 import { formatCurrency, calculatePVP, toNumber } from '../../utils/productUtils';
 import { ERROR_MESSAGES } from '../../constants/inventoryConstants';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
+const isProductActive = (product) => (
+  product?.is_active === true ||
+  product?.is_active === 1 ||
+  ['1', 'true'].includes(String(product?.is_active).toLowerCase())
+);
+
+const getProductCategoryValue = (product) => {
+  const categoryId = product?.category_id;
+  if (categoryId !== null && categoryId !== undefined && String(categoryId).trim()) {
+    return String(categoryId);
+  }
+
+  const categoryName = String(product?.category_name || '').trim();
+  return categoryName || 'uncategorized';
+};
 
 const ProductosPage = () => {
   const { user } = useSession();
+  const { getPagePermissions } = useBusinessNavigation();
+  const permissions = getPagePermissions('inventory', 'inventory.products');
 
   const [products, setProducts] = useState([]);
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null); // null = nuevo, objeto = editar
+  const [duplicating, setDuplicating] = useState(null);
   const [confirmDelete, setConfirmDelete] = useState(null);
   const [search, setSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [refreshing, setRefreshing] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -35,9 +58,11 @@ const ProductosPage = () => {
   const alert = useAlert();
 
   // ── Carga de productos ──────────────────────────────────────────
-  const loadProducts = useCallback(async () => {
-    setRefreshing(true);
-    setLoading(true);
+  const loadProducts = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setRefreshing(true);
+      setLoading(true);
+    }
     setLoadError('');
 
     try {
@@ -59,8 +84,10 @@ const ProductosPage = () => {
       setLoadError(error.message || 'Error al cargar productos');
       showToast(ERROR_MESSAGES.LOAD_PRODUCTS, 'error');
     } finally {
-      setLoading(false);
-      setRefreshing(false);
+      if (!silent) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [showToast]);
 
@@ -68,7 +95,7 @@ const ProductosPage = () => {
     loadProducts();
   }, []);
 
-  useRealtimeSync('products', loadProducts);
+  useRealtimeSync('products', () => { void loadProducts({ silent: true }); });
 
   // ── Guardar producto ────────────────────────────────────────────────────
   const handleSaveProduct = useCallback(async (payload) => {
@@ -89,10 +116,10 @@ const ProductosPage = () => {
         throw new Error(errorData.error || 'Error al guardar producto');
       }
       
-      showToast(editing ? 'Producto actualizado' : 'Producto creado', 'success');
-      await loadProducts();
       setModalOpen(false);
       setEditing(null);
+      setDuplicating(null);
+      showToast(editing ? 'Producto actualizado' : 'Producto creado', 'success');
     } catch (error) {
       showToast(error.message || ERROR_MESSAGES.SAVE_PRODUCT, 'error');
     } finally {
@@ -115,8 +142,8 @@ const ProductosPage = () => {
         throw new Error(errorData.error || 'Error al eliminar producto');
       }
       
-      await loadProducts();
       setConfirmDelete(null);
+      setDeleting(false);
       await alert.success(`Producto "${productName}" eliminado correctamente`, 'Producto Eliminado');
     } catch (error) {
       showToast(error.message || ERROR_MESSAGES.DELETE_PRODUCT, 'error');
@@ -128,38 +155,84 @@ const ProductosPage = () => {
   // ── Handlers para abrir/cerrar modal ──────────────────────────────────
   const handleOpenCreate = () => {
     setEditing(null);  // ⚠️ Asegurar que editing sea null para nuevo
+    setDuplicating(null);
     setModalOpen(true);
   };
 
   const handleOpenEdit = (item) => {
     setEditing(item);  // ⚠️ Pasar el objeto completo para edición
+    setDuplicating(null);
+    setModalOpen(true);
+  };
+
+  const handleOpenDuplicate = (item) => {
+    setEditing(null);
+    setDuplicating(item);
     setModalOpen(true);
   };
 
   const handleCloseModal = () => {
     setModalOpen(false);
     // ⚠️ No resetear editing inmediatamente, esperar a que el modal se cierre
-    setTimeout(() => setEditing(null), 300);
+    setTimeout(() => {
+      setEditing(null);
+      setDuplicating(null);
+    }, 300);
   };
 
-  // ── Filtrado por búsqueda ──────────────────────────────────────────────
+  const categoryOptions = useMemo(() => {
+    const categories = new Map();
+
+    products.forEach((product) => {
+      const value = getProductCategoryValue(product);
+      const categoryId = product?.category_id;
+      const label = String(product?.category_name || '').trim() ||
+        (categoryId !== null && categoryId !== undefined && String(categoryId).trim()
+          ? `Categoría ${categoryId}`
+          : 'Sin categoría');
+      categories.set(value, { label, value });
+    });
+
+    return [
+      { label: 'Todas las categorías', value: 'all' },
+      ...Array.from(categories.values()).sort((a, b) => a.label.localeCompare(b.label)),
+    ];
+  }, [products]);
+
+  // ── Filtrado por búsqueda, categoría y estado ────────────────────────────
   const filteredProducts = useMemo(() => {
-    let result = products.filter(p => {
-      const q = search.toLowerCase();
-      return (p.code?.toLowerCase() || '').includes(q) ||
-             (p.barcode?.toLowerCase() || '').includes(q) ||
-             (p.name?.toLowerCase() || '').includes(q) ||
-             (p.category_name?.toLowerCase() || '').includes(q);
+    const query = search.trim().toLowerCase();
+    let result = products.filter((product) => {
+      const matchesSearch = !query ||
+        [product.code, product.barcode, product.name, product.category_name]
+          .some((value) => String(value || '').toLowerCase().includes(query));
+      const matchesCategory = selectedCategory === 'all' ||
+        getProductCategoryValue(product) === selectedCategory;
+      const active = isProductActive(product);
+      const matchesStatus = statusFilter === 'all' ||
+        (statusFilter === 'active' ? active : !active);
+
+      return matchesSearch && matchesCategory && matchesStatus;
     });
     
     result = [...result].sort((a, b) => {
-      if (a.is_active && !b.is_active) return -1;
-      if (!a.is_active && b.is_active) return 1;
+      if (isProductActive(a) && !isProductActive(b)) return -1;
+      if (!isProductActive(a) && isProductActive(b)) return 1;
       return (a.name || '').localeCompare(b.name || '');
     });
     
     return result;
-  }, [products, search]);
+  }, [products, search, selectedCategory, statusFilter]);
+
+  const hasActiveFilters = Boolean(
+    search.trim() || selectedCategory !== 'all' || statusFilter !== 'all'
+  );
+
+  const clearFilters = () => {
+    setSearch('');
+    setSelectedCategory('all');
+    setStatusFilter('all');
+  };
 
   // ── Columnas ──────────────────────────────────────────────────────────
   const columns = [
@@ -210,33 +283,43 @@ const ProductosPage = () => {
       accessor: 'is_active',
       label: 'ESTADO',
       render: (item) => (
-        <span className={`${item.is_active ? 'status-active' : 'status-inactive'}`}>
-          {item.is_active ? 'Activo' : 'Inactivo'}
+        <span className={`${isProductActive(item) ? 'status-active' : 'status-inactive'}`}>
+          {isProductActive(item) ? 'Activo' : 'Inactivo'}
         </span>
       )
-    }, 
-  ];
-
-  // ── Render de fila con acciones ──────────────────────────────────────
-  const renderRow = (item) => (
-    <tr key={item.id} className={`table-row ${!item.is_active ? 'users-row-inactive' : ''}`}>
-      {columns.map((col, idx) => (
-        <td key={idx} className="table-cell" data-label={col.label}>
-          {col.render ? col.render(item) : item[col.accessor]}
-        </td>
-      ))}
-      <td className="table-cell table-actions-cell">
+    },
+    {
+      accessor: 'actions',
+      label: 'ACCIONES',
+      align: 'center',
+      searchable: false,
+      render: (item) => (
         <ButtonGroup>
+          {permissions.canCreate && (
+          <IconTextButton
+            variant=""
+            size="sm"
+            inline={true}
+            icon={<FiCopy size={12} />}
+            onClick={() => handleOpenDuplicate(item)}
+            title="Duplicar producto"
+          >
+            Duplicar
+          </IconTextButton>
+          )}
+          {permissions.canEdit && (
           <IconTextButton
             variant="blue"
             size="sm"
             inline={true}
             icon={<Edit2 size={12} />}
-            onClick={() => handleOpenEdit(item)}  // ← Usar handleOpenEdit
+            onClick={() => handleOpenEdit(item)}
             title="Editar producto"
           >
             Editar
           </IconTextButton>
+          )}
+          {permissions.canDelete && (
           <IconTextButton
             variant="danger"
             size="sm"
@@ -247,36 +330,103 @@ const ProductosPage = () => {
           >
             Eliminar
           </IconTextButton>
+          )}
         </ButtonGroup>
-      </td>
+      )
+    },
+  ];
+
+  // ── Render de fila con acciones ──────────────────────────────────────
+  const renderRow = (item, index, visibleColumns = columns) => (
+    <tr key={item.id || index} className={`table-row ${!isProductActive(item) ? 'users-row-inactive' : ''}`}>
+      {visibleColumns.map((col, idx) => (
+        <td
+          key={idx}
+          className={`table-cell ${col.accessor === 'actions' ? 'table-actions-cell' : ''}`}
+          data-label={col.label}
+        >
+          {col.render ? col.render(item) : item[col.accessor]}
+        </td>
+      ))}
     </tr>
   );
 
   // ── Toolbar ────────────────────────────────────────────────────
   const toolbar = (
-    <div className="users-toolbar">
-      <SearchInput
-        value={search}
-        onChange={setSearch}
-        placeholder="Buscar productos..."
-        size="md"
-        variant="bordered"
-        className="users-search-input"
-        onClear={() => setSearch('')}
-        autoFocus={false}
-      />
-      <ButtonGroup>
+    <div className="inventory-products-toolbar">
+      <div className="inventory-products-filter-control inventory-products-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar productos</span>
+        <Input
+          type="text"
+          value={search}
+          onChange={setSearch}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="inventory-products-search"
+          aria-label="Buscar productos por código, nombre o categoría"
+          placeholder="Buscar código, producto o categoría"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="inventory-products-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Categoría</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={categoryOptions}
+          value={selectedCategory}
+          onChange={setSelectedCategory}
+          placeholder="Todas las categorías"
+          ariaLabel="Categoría"
+          filterable
+          size="sm"
+          className="inventory-products-filter-combobox"
+        />
+      </div>
+      <div className="inventory-products-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={[
+            { label: 'Todos los estados', value: 'all' },
+            { label: 'Activos', value: 'active' },
+            { label: 'Inactivos', value: 'inactive' },
+          ]}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          ariaLabel="Estado"
+          size="sm"
+          className="inventory-products-filter-combobox"
+        />
+      </div>
+      {hasActiveFilters && (
         <IconTextButton
-          variant="success"
-          size="md"
-          icon={<FiPlus size={13} />}
-          onClick={handleOpenCreate}  // ← Usar handleOpenCreate
-          disabled={saving || deleting}
-          loading={saving || deleting}
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={clearFilters}
+          className="inventory-products-clear-filters"
         >
-          Nuevo Producto
+          Limpiar
         </IconTextButton>
-      </ButtonGroup>
+      )}
+      {permissions.canCreate && (
+        <div className="inventory-products-toolbar-actions">
+          <ButtonGroup>
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<FiPlus size={13} />}
+              onClick={handleOpenCreate}
+              disabled={saving || deleting}
+              loading={saving || deleting}
+            >
+              Nuevo Producto
+            </IconTextButton>
+          </ButtonGroup>
+        </div>
+      )}
     </div>
   );
 
@@ -306,6 +456,7 @@ const ProductosPage = () => {
         onRetry={loadProducts}
         headerAction={refreshButton}
         theme="business"
+        className="compact-page-template"
       >
         <TableSkeleton 
           rows={5}
@@ -329,11 +480,13 @@ const ProductosPage = () => {
       onRetry={loadProducts}
       headerAction={refreshButton}
       theme="business"
+      className="compact-page-template"
     >
       <div className="productos-page">
         <ToastContainer />
 
         <Table
+          className="inventory-products-table"
           data={filteredProducts}
           columns={columns}
           keyField="id"
@@ -347,7 +500,7 @@ const ProductosPage = () => {
           itemsPerPageOptions={[10, 15]}
           onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
           loading={isLoading}
-          emptyMessage={search ? 'No hay resultados para esa búsqueda' : 'No hay productos registrados'}
+          emptyMessage={hasActiveFilters ? 'No hay productos que coincidan con los filtros' : 'No hay productos registrados'}
           striped={true}
           hoverable={true}
           bordered={false}
@@ -358,9 +511,11 @@ const ProductosPage = () => {
         <ProductModal
           isOpen={modalOpen}
           product={editing}  // ← editing es null para nuevo, objeto para editar
+          initialProduct={duplicating}
           onSave={handleSaveProduct}
           onClose={handleCloseModal}
           isSaving={saving}
+          canSave={editing ? permissions.canEdit : permissions.canCreate}
         />
 
         <ConfirmModal

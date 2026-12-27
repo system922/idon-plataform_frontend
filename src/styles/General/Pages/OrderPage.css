@@ -388,6 +388,18 @@
   flex-shrink: 0;
 }
 
+.order-history-item-actions {
+  gap: 4px;
+}
+
+.items-list-modern .order-item-action-button {
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  padding: 4px;
+  justify-content: center;
+}
+
 .comanda-unitprice {
   color: var(--text-dim);
   font-size: var(--font-size-xs);

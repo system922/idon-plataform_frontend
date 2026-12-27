@@ -56,7 +56,7 @@ export function BusinessStatusGuard({ children }) {
           navigate('/login', { replace: true });
         }
       } catch (error) {
-        console.error('Error verificando estado del negocio:', error);
+        console.error('Error verificando estado de la empresa:', error);
       } finally {
         setLoading(false);
       }

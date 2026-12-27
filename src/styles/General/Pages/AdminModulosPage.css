@@ -3,20 +3,32 @@
    ============================================ */
 
 /* ─── Toolbar ───────────────────────────────────────────────────────────── */
-.modulos-toolbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  width: 100%;
+.admin-modules-toolbar {
+  gap: 8px;
 }
 
-.modulos-filter {
-  min-width: 160px;
+.admin-modules-toolbar > .btn-group {
+  flex: 0 0 auto;
 }
 
-/* ─── Tabla - Nombre ───────────────────────────────────────────────────── */
+/* ─── Tabla ────────────────────────────────────────────────────────────── */
+.admin-modules-table .table {
+  min-width: 1120px;
+  table-layout: fixed;
+}
+
+.admin-modules-table .modulo-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.admin-modules-table .modulo-actions > .btn {
+  flex: 0 0 auto;
+  padding: 4px 7px;
+  white-space: nowrap;
+}
+
 .modulo-name {
   display: flex;
   align-items: center;
@@ -72,23 +84,35 @@
 }
 
 /* ─── MODAL ─────────────────────────────────────────────────────────────── */
-.modulos-modal .modal-content {
-  max-width: 540px;
-  width: 95vw;
-  max-height: 92vh;
+.modulos-modal {
+  max-width: 520px !important;
+  width: min(94vw, 520px) !important;
+  max-height: 86vh !important;
+}
+
+.modulos-modal > .modal-header {
+  padding: 11px 16px !important;
+}
+
+.modulos-modal > div:nth-child(2) {
+  padding: 14px 16px !important;
+}
+
+.modulos-modal > .modal-footer {
+  padding: 9px 16px !important;
 }
 
 .modulos-form {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 4px 0;
+  gap: 10px;
+  padding: 0;
 }
 
 .modulos-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 14px;
+  gap: 10px;
 }
 
 .modulos-form-group {
@@ -132,8 +156,8 @@
 }
 
 .modulos-preview {
-  margin-top: 4px;
-  padding: 10px 14px;
+  margin-top: 0;
+  padding: 8px 10px;
   border-radius: var(--radius-standard);
   background: rgba(255, 140, 66, 0.06);
   border: 1px solid rgba(255, 140, 66, 0.15);
@@ -157,17 +181,6 @@
 
 /* ─── Responsive ────────────────────────────────────────────────────────── */
 @media (max-width: 768px) {
-  .modulos-toolbar {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-  }
-
-  .modulos-filter {
-    width: 100%;
-    min-width: unset;
-  }
-
   .modulos-form-row {
     grid-template-columns: 1fr;
   }

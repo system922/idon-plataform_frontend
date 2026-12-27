@@ -2,16 +2,20 @@ import React, { useState, useEffect, useCallback, useMemo } from "react";
 import { useSession } from '../../context/SessionContext';
 import {
   FiBarChart2, FiDownload, FiCalendar,
-  FiChevronDown, FiRefreshCw, FiAlertCircle, FiX
+  FiChevronDown, FiRefreshCw, FiAlertCircle, FiX, FiSearch
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
+import ReportLoadingSkeleton from '../../components/General/ReportLoadingSkeleton';
 import ReportPdfButton from '../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../components/ReportExcelGenerator';
 import { fetchWithAuth } from '../../config/api';
 import Table from '../../components/General/Table';
 import { ButtonGroup } from '../../components/General/Button';
+import Input from '../../components/General/Input';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import Modal from '../../components/General/Modal';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 const fmtCurrency = (n) => `$${Number(n || 0).toFixed(2)}`;
@@ -61,6 +65,8 @@ const getDateRangeFromPeriod = (period, customStart, customEnd) => {
     to: formatDate(to)
   };
 };
+
+const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────
 function SummaryCard({ title, value, subtitle, loading }) {
@@ -114,8 +120,8 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
 }
 
 // ─── Página principal ──────────────────────────────────────────────────────
-export default function ReportsProductsPage() {
-  const { user } = useSession(); // ✅ Solo usamos useSession
+export default function ReportsProductsPage({ ownerBusinessFilter = null } = {}) {
+  const { user, branches = [] } = useSession();
 
   // ─── Estados ──────────────────────────────────────────────────────────────
   const [products, setProducts] = useState([]);
@@ -128,6 +134,7 @@ export default function ReportsProductsPage() {
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [showCustomDate, setShowCustomDate] = useState(false);
+  const [branchFilter, setBranchFilter] = useState('all');
 
   const [categories, setCategories] = useState([]);
   const [loadingCategories, setLoadingCategories] = useState(false);
@@ -155,6 +162,14 @@ export default function ReportsProductsPage() {
     { value: 'year', label: 'Este año' },
     { value: 'custom', label: 'Personalizado' }
   ]), []);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
 
   // ─── Cargar categorías ──────────────────────────────────────────────────
   useEffect(() => {
@@ -191,12 +206,12 @@ export default function ReportsProductsPage() {
     setError('');
 
     try {
-      let url = `/reports/profit-detail?from=${from}&to=${to}`;
+      const params = new URLSearchParams({ from, to, branch_id: branchFilter });
       if (filterCategory) {
-        url += `&category=${filterCategory}`;
+        params.set('category', filterCategory);
       }
 
-      const res = await fetchWithAuth(url);
+      const res = await fetchWithAuth(`/reports/profit-detail?${params.toString()}`);
       if (!res.ok) throw new Error(`Error HTTP: ${res.status}`);
       const result = await res.json();
 
@@ -248,7 +263,7 @@ export default function ReportsProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [dateRange, customStartDate, customEndDate, filterCategory]);
+  }, [dateRange, customStartDate, customEndDate, filterCategory, branchFilter]);
 
   // ─── Cargar datos al montar o cambiar dependencias ──────────────────────
   useEffect(() => {
@@ -260,7 +275,8 @@ export default function ReportsProductsPage() {
     const filtered = products.filter(p =>
       p.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       p.sku?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      p.barcode?.toLowerCase().includes(searchTerm.toLowerCase())
+      p.barcode?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      p.category?.toLowerCase().includes(searchTerm.toLowerCase())
     );
     setFilteredProducts(filtered);
   }, [searchTerm, products]);
@@ -303,7 +319,16 @@ export default function ReportsProductsPage() {
     setCustomStartDate('');
     setCustomEndDate('');
     setShowCustomDate(false);
+    setBranchFilter('all');
   }, []);
+  const hasActiveFilters = Boolean(
+    searchTerm.trim() ||
+    filterCategory ||
+    branchFilter !== 'all' ||
+    dateRange !== 'month' ||
+    customStartDate ||
+    customEndDate
+  );
 
   // ─── Cálculo de totales ──────────────────────────────────────────────────
   const totals = useMemo(() => {
@@ -318,7 +343,30 @@ export default function ReportsProductsPage() {
     return { totalVentas, totalCosto, gananciaBruta, margen, totalQty, count: filteredProducts.length };
   }, [filteredProducts]);
 
-  const MONTHS = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
+  const resolvedRange = useMemo(
+    () => getDateRangeFromPeriod(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate]
+  );
+  const periodSpanish = useMemo(() => {
+    const { from, to } = resolvedRange;
+    if (!from || !to) return '';
+
+    const [fromYear, fromMonth] = from.split('-');
+    const [toYear, toMonth] = to.split('-');
+    const formatDate = date => {
+      const [year, month, day] = date.split('-');
+      return `${day}/${month}/${year}`;
+    };
+
+    if (fromYear === toYear && fromMonth === toMonth) {
+      const monthName = MONTHS[Number(fromMonth) - 1];
+      if (monthName) {
+        return `${monthName.toLocaleLowerCase('es-EC')} ${fromYear} al ${formatDate(to)}`;
+      }
+    }
+
+    return `${formatDate(from)} al ${formatDate(to)}`;
+  }, [resolvedRange]);
 
   // ─── Generar nombre de archivo según el período ─────────────────────────────
   const getFilename = useCallback(() => {
@@ -390,7 +438,7 @@ export default function ReportsProductsPage() {
     return {
       title: 'REPORTE DE PRODUCTOS',
       subtitle: 'Análisis de ventas, costos y margen por producto',
-      period: `Período: ${periodText}`,
+      period: periodSpanish ? 'Período: ' + periodSpanish : 'Período: ' + periodText,
       filename: getFilename(),
       confidential: true,
       kpis: [
@@ -409,7 +457,7 @@ export default function ReportsProductsPage() {
         totals.gananciaBruta >= 0 ? '✅ El período presenta ganancias positivas.' : '⚠️ El período presenta pérdidas.'
       ],
     };
-  }, [filteredProducts, totals, stats.ticket_promedio, dateRange]);
+  }, [filteredProducts, totals, stats.ticket_promedio, dateRange, periodSpanish, getFilename]);
 
   // ─── Configuración PDF ───────────────────────────────────────────────────
   const pdfConfig = useMemo(() => {
@@ -418,6 +466,7 @@ export default function ReportsProductsPage() {
       label: col.label,
       key: col.key,
       align: col.align,
+      total: col.total,
       formatter: col.numFmt ? (val) => {
         if (col.numFmt.includes('"$"')) return fmtCurrency(val);
         if (col.numFmt.includes('%')) return `${Number(val).toFixed(1)}%`;
@@ -432,7 +481,12 @@ export default function ReportsProductsPage() {
       filename: excelConfig.filename,
       confidential: true,
       kpis: excelConfig.kpis,
-      sections: [{ title: excelConfig.sections[0].title, columns, rows: excelConfig.sections[0].rows }],
+      sections: [{
+        title: excelConfig.sections[0].title,
+        columns,
+        rows: excelConfig.sections[0].rows,
+        showTotals: excelConfig.sections[0].showTotals,
+      }],
       observations: excelConfig.observations,
       signatures: excelConfig.signatures,
       chartRefs: []
@@ -473,20 +527,45 @@ export default function ReportsProductsPage() {
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const tableToolbar = (
-    <div className="products-toolbar">
-      <div className="products-toolbar-right">
-        <CustomCombobox
-          options={dateOptions}
-          value={dateRange}
-          onChange={handleDateRangeChange}
-          placeholder="Todas las fechas"
-          filterable={false}
-          forceDropup={false}
-          className="combobox-compact"
-          style={{ flexShrink: 1, minWidth: '80px', maxWidth: '150px' }}
+    <div className="reports-products-toolbar">
+      <div className="reports-products-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar productos</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="reports-products-search"
+          aria-label="Buscar productos por código, nombre o categoría"
+          placeholder="Buscar código, producto o categoría"
         />
-
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <OwnerBusinessFilter
+        filter={ownerBusinessFilter}
+        className="reports-products-filter-control"
+        comboboxClassName="reports-products-filter-combobox"
+      />
+      <div className="reports-products-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
         <CustomCombobox
+          forceDropup={false}
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          ariaLabel="Sucursal"
+          filterable={branches.length > 5}
+          size="sm"
+          className="reports-products-filter-combobox"
+        />
+      </div>
+      <div className="reports-products-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Categoría</span>
+        <CustomCombobox
+          forceDropup={false}
           options={[
             { value: '', label: 'Todas las categorías' },
             ...categories.map(cat => ({ value: cat.id, label: cat.name }))
@@ -494,22 +573,40 @@ export default function ReportsProductsPage() {
           value={filterCategory || ''}
           onChange={setFilterCategory}
           placeholder="Todas las categorías"
-          filterable={true}
-          className="combobox-compact"
-          style={{ flexShrink: 1, minWidth: '80px', maxWidth: '150px' }}
+          ariaLabel="Categoría"
+          filterable
+          size="sm"
+          className="reports-products-filter-combobox"
         />
+      </div>
+      <div className="reports-products-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <CustomCombobox forceDropup={false}
+          options={dateOptions}
+          value={dateRange}
+          onChange={handleDateRangeChange}
+          placeholder="Todas las fechas"
+          ariaLabel="Fecha"
+          filterable={false}
+          size="sm"
+          className="reports-products-filter-combobox"
+        />
+      </div>
+      <div className="reports-products-actions">
         <ButtonGroup>
           <ReportExcelButton config={excelConfig} />
           <ReportPdfButton
             customConfig={pdfConfig}
-            dateRange={{ from: customStartDate || dateRange, to: customEndDate || new Date().toISOString().split('T')[0] }}
+            dateRange={{ from: resolvedRange.from, to: resolvedRange.to }}
             groupBy={null}
           />
         </ButtonGroup>
-        <button onClick={handleClearFilters} className="report-btn-cancel-sm" style={{ flexShrink: 0 }}>
+      </div>
+      {hasActiveFilters && (
+        <button onClick={handleClearFilters} className="report-btn-cancel-sm">
           <FiX size={14} /> Limpiar
         </button>
-      </div>
+      )}
     </div>
   );
 
@@ -534,6 +631,9 @@ export default function ReportsProductsPage() {
       title="Reporte de productos"
       subtitle="Cantidad, ventas y margen por producto" 
       theme="business" loading={loading} 
+      loadingContent={<ReportLoadingSkeleton kpiCount={4} variant="table" />}
+      showLoadingContentOnRefresh={Boolean(ownerBusinessFilter)}
+      className="compact-page-template"
       headerAction={headerActions}
     >
       {error && <div className="alert alert-error"><FiAlertCircle size={16} /> {error}</div>}
@@ -562,11 +662,11 @@ export default function ReportsProductsPage() {
           data={filteredProducts}
           columns={columns}
           keyField="id"
+          className="reports-products-table"
           title="Detalle de productos"
           subtitle={`${filteredProducts.length} ${filteredProducts.length === 1 ? 'producto' : 'productos'} vendidos`}
           toolbar={tableToolbar}
-          searchable={true}
-          searchPlaceholder="Ej: Producto A, 6855555475209"
+          searchable={false}
           pagination={true}
           itemsPerPage={itemsPerPage}
           itemsPerPageOptions={[10, 15, 20, 50]}
@@ -576,7 +676,7 @@ export default function ReportsProductsPage() {
           striped={true}
           hoverable={true}
           bordered={false}
-          compact={false}
+          compact={true}
           footer={tableFooter}
         />
       </div>

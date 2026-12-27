@@ -1,12 +1,17 @@
 // src/admin/pages/users/ActivityLogs.jsx
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
-  FiSearch, FiRefreshCw, FiCalendar, FiUser,
+  FiSearch, FiRefreshCw,
   FiEye, FiEdit2, FiTrash2, FiPlus, FiLogIn, FiLogOut,
-  FiDownload, FiFilter
+  FiDownload, FiMail,
 } from 'react-icons/fi';
 import PageTemplate from '../../components/PageTemplate';
+import Table from '../../components/General/Table';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import { IconTextButton } from '../../components/General/Button';
 import { adminApi } from '../../config/api';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function ActivityLogs() {
   const [loading, setLoading] = useState(true);
@@ -16,29 +21,38 @@ export default function ActivityLogs() {
   const [searchTerm, setSearchTerm] = useState('');
   const [filterAction, setFilterAction] = useState('all');
   const [filterUser, setFilterUser] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const itemsPerPage = 20;
 
-  const fetchLogs = async () => {
+  const fetchLogs = useCallback(async (showLoading = true) => {
     try {
-      setLoading(true);
+      if (showLoading) setLoading(true);
+      setError(null);
       const res = await adminApi.get('/admin/activity-logs');
-      setLogs(res.data || []);
+      if (!Array.isArray(res.data)) {
+        throw new Error('La respuesta de actividad no tiene el formato esperado');
+      }
+      setLogs(res.data);
     } catch (err) {
-      setError(err.message || 'Error al cargar logs de actividad');
+      setError(
+        err.response?.data?.message ||
+        err.message ||
+        'Error al cargar logs de actividad'
+      );
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchLogs();
-  }, []);
+  }, [fetchLogs]);
 
   const handleRefresh = async () => {
     setRefreshing(true);
-    await fetchLogs();
-    setRefreshing(false);
+    try {
+      await fetchLogs(false);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const getActionBadge = (action) => {
@@ -61,66 +75,170 @@ export default function ActivityLogs() {
   };
 
   const getUsers = useMemo(() => {
-    const users = {};
+    const users = new Map();
     logs.forEach(log => {
-      if (log.user_name && !users[log.user_id]) {
-        users[log.user_id] = log.user_name;
+      if (log.user_id && log.user_name && !users.has(String(log.user_id))) {
+        users.set(String(log.user_id), log.user_name);
       }
     });
-    return Object.entries(users).map(([id, name]) => ({ id, name }));
+    return Array.from(users, ([id, name]) => ({ id, name }));
   }, [logs]);
 
   const filteredLogs = useMemo(() => {
     let filtered = logs;
+    const term = searchTerm.trim().toLowerCase();
     
     if (filterAction !== 'all') {
       filtered = filtered.filter(log => log.action === filterAction);
     }
     
     if (filterUser !== 'all') {
-      filtered = filtered.filter(log => log.user_id === parseInt(filterUser));
+      filtered = filtered.filter(log => String(log.user_id) === filterUser);
     }
     
-    if (searchTerm) {
+    if (term) {
       filtered = filtered.filter(log =>
-        log.user_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.action?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        log.details?.toLowerCase().includes(searchTerm.toLowerCase())
+        log.user_name?.toLowerCase().includes(term) ||
+        log.user_email?.toLowerCase().includes(term) ||
+        log.action?.toLowerCase().includes(term) ||
+        log.details?.toLowerCase().includes(term)
       );
     }
     
     return filtered;
   }, [logs, filterAction, filterUser, searchTerm]);
 
-  const totalPages = Math.ceil(filteredLogs.length / itemsPerPage);
-  const currentLogs = filteredLogs.slice(
-    (currentPage - 1) * itemsPerPage,
-    currentPage * itemsPerPage
-  );
+  const actionOptions = [
+    { value: 'all', label: `Todas (${logs.length})` },
+    ...[
+      ['create', 'Creación'],
+      ['update', 'Actualización'],
+      ['delete', 'Eliminación'],
+      ['login', 'Login'],
+      ['logout', 'Logout'],
+      ['view', 'Visualización'],
+      ['export', 'Exportación'],
+    ].map(([value, label]) => ({
+      value,
+      label: `${label} (${logs.filter(log => log.action === value).length})`,
+    })),
+  ];
+  const userOptions = [
+    { value: 'all', label: `Todos (${logs.length})` },
+    ...getUsers.map(user => ({
+      value: user.id,
+      label: user.name,
+    })),
+  ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || filterAction !== 'all' || filterUser !== 'all';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterAction('all');
+    setFilterUser('all');
+  };
 
   const getInitials = (name) => {
     if (!name) return '?';
     return name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
   };
 
-  if (loading) {
-    return (
-      <PageTemplate
-        title="Logs de actividad"
-        subtitle="Trazabilidad de acciones de usuarios"
-        theme="admin"
-        loading={true}
-      >
-        <div className="admin-loading">Cargando logs...</div>
-      </PageTemplate>
-    );
-  }
+  const columns = [
+    {
+      accessor: 'user_name',
+      label: 'Usuario',
+      render: (log) => (
+        <div className="log-user-info">
+          <div className="log-user-avatar">{getInitials(log.user_name)}</div>
+          <div>
+            <div className="log-user-name">{log.user_name || 'Usuario'}</div>
+            {log.user_email && <div className="log-user-email"><FiMail size={11} /> {log.user_email}</div>}
+          </div>
+        </div>
+      ),
+    },
+    { accessor: 'action', label: 'Acción', render: (log) => getActionBadge(log.action) },
+    {
+      accessor: 'details',
+      label: 'Detalles',
+      render: (log) => <div className="log-details" title={log.details}>{log.details || '—'}</div>,
+    },
+    {
+      accessor: 'created_at',
+      label: 'Fecha',
+      render: (log) => (
+        <span className="log-date">
+          {log.created_at ? new Date(log.created_at).toLocaleString('es-EC') : '—'}
+        </span>
+      ),
+    },
+  ];
+
+  const toolbar = (
+    <div className="compact-page-toolbar reports-products-style-toolbar activity-logs-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control activity-logs-search-control">
+        <span className="filter-toolbar-control-label">Buscar actividad</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Usuario, acción o detalle..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar actividad por usuario, acción o detalle"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control activity-logs-filter-control">
+        <span className="filter-toolbar-control-label">Acción</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={actionOptions}
+          value={filterAction}
+          onChange={setFilterAction}
+          placeholder="Todas las acciones"
+          ariaLabel="Filtrar actividad por acción"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control activity-logs-filter-control">
+        <span className="filter-toolbar-control-label">Usuario</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={userOptions}
+          value={filterUser}
+          onChange={setFilterUser}
+          placeholder="Todos los usuarios"
+          ariaLabel="Filtrar actividad por usuario"
+          filterable
+          size="sm"
+          className="compact-page-filter"
+        />
+      </div>
+      <div className="activity-logs-toolbar-actions">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span className="activity-logs-toolbar-count">
+          {filteredLogs.length} {filteredLogs.length === 1 ? 'registro' : 'registros'}
+        </span>
+      </div>
+    </div>
+  );
 
   return (
     <PageTemplate
       title="Logs de actividad"
       subtitle="Trazabilidad de acciones de usuarios"
       theme="admin"
+      loading={loading}
+      error={error}
+      onRetry={() => fetchLogs()}
       headerAction={
         <button onClick={handleRefresh} className="dashboard-refresh-btn-header" disabled={refreshing}>
           <FiRefreshCw size={18} className={refreshing ? 'spinning' : ''} />
@@ -128,142 +246,29 @@ export default function ActivityLogs() {
         </button>
       }
     >
-      <div className="activity-logs-container">
-        {/* Filtros */}
-        <div className="activity-logs-filters">
-          <div className="filter-search">
-            <input
-              type="text"
-              placeholder="Buscar usuario o acción..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-            />
-          </div>
-          <select
-            value={filterAction}
-            onChange={(e) => setFilterAction(e.target.value)}
-          >
-            <option value="all">Todas las acciones</option>
-            <option value="create">Creación</option>
-            <option value="update">Actualización</option>
-            <option value="delete">Eliminación</option>
-            <option value="login">Login</option>
-            <option value="logout">Logout</option>
-            <option value="view">Visualización</option>
-            <option value="export">Exportación</option>
-          </select>
-          <select
-            value={filterUser}
-            onChange={(e) => setFilterUser(e.target.value)}
-          >
-            <option value="all">Todos los usuarios</option>
-            {getUsers.map(user => (
-              <option key={user.id} value={user.id}>{user.name}</option>
-            ))}
-          </select>
-        </div>
-
-        {/* Tabla */}
-        {filteredLogs.length === 0 ? (
-          <div className="logs-empty-state">
-            <FiEye size={48} color="#444" />
-            <p>No hay logs registrados</p>
-          </div>
-        ) : (
-          <>
-            <div className="activity-logs-table-container">
-              <table className="admin-table">
-                <thead>
-                  <tr>
-                    <th>Usuario</th>
-                    <th>Acción</th>
-                    <th>Detalles</th>
-                    <th>IP</th>
-                    <th>Fecha</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {currentLogs.map((log) => (
-                    <tr key={log.id}>
-                      <td>
-                        <div className="log-user-info">
-                          <div className="log-user-avatar">
-                            {getInitials(log.user_name)}
-                          </div>
-                          <div>
-                            <div className="log-user-name">{log.user_name || 'Usuario'}</div>
-                            <div className="log-user-email">{log.user_email}</div>
-                          </div>
-                        </div>
-                      </td>
-                      <td>{getActionBadge(log.action)}</td>
-                      <td>
-                        <div className="log-details" title={log.details}>
-                          {log.details || '-'}
-                        </div>
-                      </td>
-                      <td>
-                        <span className="log-ip">{log.ip_address || '-'}</span>
-                      </td>
-                      <td>
-                        <span className="log-date">
-                          {new Date(log.created_at).toLocaleString()}
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Paginación */}
-            {totalPages > 1 && (
-              <div className="activity-logs-pagination">
-                <div className="pagination-info">
-                  Mostrando {((currentPage - 1) * itemsPerPage) + 1} - {Math.min(currentPage * itemsPerPage, filteredLogs.length)} de {filteredLogs.length} registros
-                </div>
-                <div className="pagination-controls">
-                  <button
-                    className="pagination-btn"
-                    onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
-                    disabled={currentPage === 1}
-                  >
-                    Anterior
-                  </button>
-                  {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                    let pageNum;
-                    if (totalPages <= 5) {
-                      pageNum = i + 1;
-                    } else if (currentPage <= 3) {
-                      pageNum = i + 1;
-                    } else if (currentPage >= totalPages - 2) {
-                      pageNum = totalPages - 4 + i;
-                    } else {
-                      pageNum = currentPage - 2 + i;
-                    }
-                    return (
-                      <button
-                        key={pageNum}
-                        className={`pagination-btn ${currentPage === pageNum ? 'active' : ''}`}
-                        onClick={() => setCurrentPage(pageNum)}
-                      >
-                        {pageNum}
-                      </button>
-                    );
-                  })}
-                  <button
-                    className="pagination-btn"
-                    onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
-                    disabled={currentPage === totalPages}
-                  >
-                    Siguiente
-                  </button>
-                </div>
-              </div>
-            )}
-          </>
-        )}
-      </div>
+      <Table
+        data={filteredLogs}
+        columns={columns}
+        keyField="id"
+        className="compact-page-table activity-logs-data-table"
+        title="Registro de Actividades"
+        subtitle={`${filteredLogs.length} ${filteredLogs.length === 1 ? 'registro' : 'registros'}`}
+        toolbar={toolbar}
+        searchable={false}
+        pagination
+        itemsPerPage={20}
+        itemsPerPageOptions={[10, 20, 50, 100]}
+        loading={loading}
+        emptyMessage={
+          hasActiveFilters
+            ? 'No hay registros que coincidan con los filtros aplicados'
+            : 'No hay logs de actividad registrados'
+        }
+        striped
+        hoverable
+        bordered={false}
+        compact
+      />
     </PageTemplate>
   );
 }

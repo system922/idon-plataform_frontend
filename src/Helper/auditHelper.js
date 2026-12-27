@@ -88,8 +88,7 @@ export async function logAudit(tableName, action, data = {}) {
   const { user_id, user_name, user_email, user_role } = userData;
 
   if (!user_id) {
-    console.warn('⚠️ No se pudo obtener user_id para auditoría.');
-    return false;
+    throw new Error('No se pudo identificar al usuario autenticado para registrar la auditoría.');
   }
 
   let description = data.description || `${action} en ${tableName}`;
@@ -120,27 +119,22 @@ export async function logAudit(tableName, action, data = {}) {
     cleanPayload.reason = data.reason;
   }
 
-  try {
-    const response = await fetchWithAuth('/audit-log', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(cleanPayload)
-    });
+  const response = await fetchWithAuth('/audit-log', {
+    method: 'POST',
+    headers: {
+      ...data.headers,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify(cleanPayload)
+  });
 
-    if (!response.ok) {
-      const errorData = await response.json().catch(() => ({}));
-      console.error('❌ Error en auditoría (servidor):', errorData);
-      return false;
-    }
-
-    console.log('✅ Auditoría registrada:', description);
-    return true;
-  } catch (error) {
-    console.error('❌ Error al registrar auditoría:', error);
-    return false;
+  if (!response.ok) {
+    const errorData = await response.json().catch(() => ({}));
+    throw new Error(errorData.error || 'No se pudo registrar la auditoría.');
   }
+
+  console.log('✅ Auditoría registrada:', description);
+  return true;
 }
 
 export async function logInsert(tableName, newValues, description = '', options = {}) {
@@ -149,6 +143,7 @@ export async function logInsert(tableName, newValues, description = '', options 
     recordId: options.recordId || newValues?.id || newValues?.Id || null,
     description: description || `Registro creado en ${tableName}`,
     reason: options.reason || 'Creación de registro',
+    headers: options.headers,
     user: options.user || null
   });
 }
@@ -160,6 +155,7 @@ export async function logUpdate(tableName, oldValues, newValues, description = '
     recordId: options.recordId || oldValues?.id || newValues?.id || null,
     description: description || `Registro modificado en ${tableName}`,
     reason: options.reason || 'Modificación de registro',
+    headers: options.headers,
     user: options.user || null
   });
 }
@@ -170,6 +166,7 @@ export async function logDelete(tableName, oldValues, description = '', options 
     recordId: options.recordId || oldValues?.id || oldValues?.Id || null,
     description: description || `Registro eliminado de ${tableName}`,
     reason: options.reason || 'Eliminación de registro',
+    headers: options.headers,
     user: options.user || null
   });
 }
@@ -180,6 +177,7 @@ export async function logCustom(tableName, action, data = {}) {
     recordId: data.recordId || null,
     description: data.description || `${action} en ${tableName}`,
     reason: data.reason || `Acción: ${action}`,
+    headers: data.headers,
     user: data.user || null
   });
 }

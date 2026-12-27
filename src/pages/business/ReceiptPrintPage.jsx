@@ -2,18 +2,25 @@
 import React, { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { useSession } from '../../context/SessionContext';
 import {
-  FiCalendar, FiChevronDown, FiRefreshCw, FiAlertCircle,
+  FiCalendar, FiRefreshCw, FiAlertCircle,
   FiFileText, FiEye, FiPrinter, FiSearch, FiX,
-  FiTrendingUp, FiDollarSign, FiUser, FiShoppingCart
+  FiDollarSign, FiUser, FiShoppingCart
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import { fetchWithAuth } from '../../config/api';
 import { usePrinterService } from '../../services/usePrinterService';
+import { usePrintPermission } from '../../hooks/usePrintPermission';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
+import { buildInvoiceReprintData } from '../../utils/invoiceReprintData';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
+import Input from '../../components/General/Input';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import '../../styles/ReceiptPrintFilters.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────
 const fmt = (n) => `$${parseFloat(n || 0).toFixed(2)}`;
@@ -29,26 +36,6 @@ const formatDate = (dateString) => {
   const d = new Date(dateString);
   return isNaN(d.getTime()) ? '-' : d.toLocaleDateString('es-EC');
 };
-
-// ─── TARJETA DE RESUMEN ──────────────────────────────────────────────────
-function SummaryCard({ title, value, icon, color, subtitle, loading }) {
-  return (
-    <div className="report-product-card">
-      <div className="report-product-card-icon" style={{ color }}>
-        {icon}
-      </div>
-      <div className="report-product-card-content">
-        <div className="report-product-card-title">{title}</div>
-        {loading ? (
-          <div className="report-product-card-value skeleton-loading">Cargando...</div>
-        ) : (
-          <div className="report-product-card-value">{value ?? '0'}</div>
-        )}
-        {subtitle && <div className="report-product-card-subtitle">{subtitle}</div>}
-      </div>
-    </div>
-  );
-}
 
 // ─── MODAL DE DETALLE DE FACTURA ──────────────────────────────────────
 function InvoiceDetailModal({ sale, onClose, isOpen }) {
@@ -84,6 +71,7 @@ function InvoiceDetailModal({ sale, onClose, isOpen }) {
 
   const factura = detail?.factura || {};
   const orden = detail?.orden || {};
+  const mesa = String(orden.mesa ?? '').trim();
 
   return (
     <Modal
@@ -95,7 +83,7 @@ function InvoiceDetailModal({ sale, onClose, isOpen }) {
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant="danger"
+            variant=""
             size="md"
             icon={<FiX size={14} />}
             onClick={onClose}
@@ -112,7 +100,7 @@ function InvoiceDetailModal({ sale, onClose, isOpen }) {
         </div>
       )}
       {detail && !loading && (
-        <div>
+        <div className="report-sale-detail receipt-print-detail">
           {/* Datos de la Factura */}
           <div className="detail-section">
             <h4 className="detail-section-title">
@@ -161,43 +149,47 @@ function InvoiceDetailModal({ sale, onClose, isOpen }) {
           {orden.id && (
             <div className="detail-section">
               <h4 className="detail-section-title"><FiShoppingCart size={16} /> Datos de la Orden</h4>
-              <div className="detail-grid">
+              <div className="detail-grid order-detail-grid">
                 <div className="detail-item">
                   <label>N° Orden</label>
                   <span className="detail-value">{orden.numero_orden || '-'}</span>
                 </div>
-                <div className="detail-item">
-                  <label>Mesa</label>
-                  <span className="detail-value">{orden.mesa || '-'}</span>
-                </div>
+                {mesa && mesa !== '-' && mesa !== '—' && (
+                  <div className="detail-item">
+                    <label>Mesa</label>
+                    <span className="detail-value">{mesa}</span>
+                  </div>
+                )}
               </div>
               {orden.items && orden.items.length > 0 && (
                 <div className="detail-items-table">
                   <h5>Productos</h5>
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Código</th>
-                        <th>Producto</th>
-                        <th className="text-center">Cant.</th>
-                        <th className="text-right">P. Unit.</th>
-                        <th className="text-right">IVA</th>
-                        <th className="text-right">Total</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {orden.items.map((item, idx) => (
-                        <tr key={idx}>
-                          <td>{item.barcode || item.product_barcode || item.code || '-'}</td>
-                          <td>{item.product_name}</td>
-                          <td className="text-center">{item.quantity}</td>
-                          <td className="text-right">{fmt(item.unit_price)}</td>
-                          <td className="text-right">{fmt(item.iva_amount)}</td>
-                          <td className="text-right">{fmt(item.line_total)}</td>
+                  <div className="items-table-wrapper">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th>Código</th>
+                          <th>Producto</th>
+                          <th className="text-center">Cant.</th>
+                          <th className="text-right">P. Unit.</th>
+                          <th className="text-right">IVA</th>
+                          <th className="text-right">Total</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody>
+                        {orden.items.map((item, idx) => (
+                          <tr key={idx}>
+                            <td>{item.barcode || item.product_barcode || item.code || '-'}</td>
+                            <td>{item.product_name}</td>
+                            <td className="text-center">{item.quantity}</td>
+                            <td className="text-right">{fmt(item.unit_price)}</td>
+                            <td className="text-right">{fmt(item.iva_amount)}</td>
+                            <td className="text-right">{fmt(item.line_total)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
               )}
             </div>
@@ -234,9 +226,10 @@ function InvoiceDetailModal({ sale, onClose, isOpen }) {
 // ─── PÁGINA PRINCIPAL ──────────────────────────────────────────────────
 export default function InvoiceReprintPage() {
   const { user, selectedBusiness } = useSession();
+  const canPrint = usePrintPermission('pos', 'pos.receipt_print', 'create');
   const { showConfirm } = useConfirm();
   const alert = useAlert();
-  const { print } = usePrinterService();
+  const { print } = usePrinterService({ enabled: canPrint });
 
   const [sales, setSales] = useState([]);
   const [filteredSales, setFilteredSales] = useState([]);
@@ -245,17 +238,13 @@ export default function InvoiceReprintPage() {
   const [error, setError] = useState('');
   const [searchTerm, setSearchTerm] = useState('');
   const [dateRange, setDateRange] = useState('month');
-  const [showDateDropdown, setShowDateDropdown] = useState(false);
   const [showCustomDate, setShowCustomDate] = useState(false);
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [selectedSale, setSelectedSale] = useState(null);
-  const [loadingStats, setLoadingStats] = useState(false);
   const [stats, setStats] = useState({
     total_facturas: 0,
-    total_ingresos: 0,
-    ticket_promedio: 0,
-    clientes_unicos: 0
+    total_ingresos: 0
   });
   const [pagination, setPagination] = useState({ page: 1, totalPages: 1, total: 0 });
   const [invoiceNumbers, setInvoiceNumbers] = useState({});
@@ -319,7 +308,6 @@ export default function InvoiceReprintPage() {
   const loadStats = useCallback(async () => {
     if (!selectedBusiness?.id) return;
     try {
-      setLoadingStats(true);
       const { from, to } = getEffectiveDateRange();
       let url = `/reports/sales/summary`;
       const params = [];
@@ -342,8 +330,6 @@ export default function InvoiceReprintPage() {
       }
     } catch (err) {
       // silencioso
-    } finally {
-      setLoadingStats(false);
     }
   }, [selectedBusiness, getEffectiveDateRange]);
 
@@ -430,7 +416,7 @@ export default function InvoiceReprintPage() {
         const data = await response.json();
         setBizInfo(data);
       } catch (error) {
-        console.warn('Error cargando info del negocio:', error);
+        console.warn('Error cargando info de la empresa:', error);
       }
     };
     loadBizInfo();
@@ -473,7 +459,6 @@ export default function InvoiceReprintPage() {
 
   const handleDateRangeChange = (value) => {
     setDateRange(value);
-    setShowDateDropdown(false);
     if (value === 'custom') {
       setShowCustomDate(true);
     } else {
@@ -500,57 +485,42 @@ export default function InvoiceReprintPage() {
 
   // ─── REIMPRIMIR FACTURA ──────────────────────────────────────────────
   const handlePrintInvoice = async (sale) => {
+    if (!canPrint) return;
     setLoading(true);
     try {
-      // Obtener detalle completo para tener items
-      let invoiceData = sale;
-      try {
-        const res = await fetchWithAuth(`/reports/sales/detail/${sale.id}`);
-        if (res.ok) {
-          const data = await res.json();
-          if (data.success && data.data) {
-            invoiceData = data.data;
-          }
+      const detailResponse = await fetchWithAuth(`/reports/sales/detail/${sale.id}`);
+      const detailResult = await detailResponse.json();
+      if (!detailResponse.ok || !detailResult.success || !detailResult.data) {
+        throw new Error(detailResult.error || 'No se pudo cargar el detalle completo de la factura.');
+      }
+
+      let printBizInfo = bizInfo;
+      if (!printBizInfo) {
+        const settingsResponse = await fetchWithAuth('/settings/receipt-info');
+        printBizInfo = await settingsResponse.json();
+        if (!settingsResponse.ok || !printBizInfo) {
+          throw new Error('No se pudieron cargar los datos de la empresa para imprimir la factura.');
         }
-      } catch {}
+        setBizInfo(printBizInfo);
+      }
 
-      const factura = invoiceData.factura || {};
-      const orden = invoiceData.orden || {};
-      const items = orden.items || sale.items || [];
-
-      const printData = {
-        bizInfo,
-        invoice: {
-          number: factura.numero_factura || sale.numero_factura_electronica || 'N/A',
-          auth_number: factura.auth_number || null,
-          auth_date: factura.auth_date || null,
-          date: factura.fecha_emision || sale.fecha,
-        },
-        customer: {
-          name: factura.cliente_nombre || sale.cliente_nombre || 'CONSUMIDOR FINAL',
-          id: factura.cliente_ruc || sale.cliente_cedula || '9999999999',
-        },
-        items: items.map(item => ({
-          description: item.product_name || item.description || 'Producto',
-          quantity: item.quantity || 1,
-          price: item.unit_price || 0,
-          total: (item.quantity || 1) * (item.unit_price || 0),
-        })),
-        subtotal_15: factura.subtotal || sale.subtotal || 0,
-        subtotal_0: 0,
-        tax: factura.iva || sale.iva || 0,
-        total: factura.total || sale.total || 0,
-        printerFooter: bizInfo?.receipt_footer || '¡Gracias por su preferencia!',
-      };
+      const printData = buildInvoiceReprintData({
+        detail: detailResult.data,
+        sale,
+        bizInfo: printBizInfo,
+      });
+      if (printData.items.length === 0) {
+        throw new Error('La factura no contiene productos para reimprimir.');
+      }
 
       const result = await print('printer_main', 'invoice', printData, false);
       if (result?.success) {
         alert.success('Factura reimpresa correctamente');
       } else {
-        alert.error(result?.error || 'Error al imprimir factura');
+        throw new Error(result?.error || 'Error al imprimir factura');
       }
     } catch (error) {
-      alert.error('Error al reimprimir la factura');
+      alert.error(error.message || 'Error al reimprimir la factura');
     } finally {
       setLoading(false);
     }
@@ -593,7 +563,7 @@ export default function InvoiceReprintPage() {
           >
             Ver
           </IconTextButton>
-          <IconTextButton
+          {canPrint && <IconTextButton
             variant="success"
             size="sm"
             inline={true}
@@ -603,7 +573,7 @@ export default function InvoiceReprintPage() {
             title="Reimprimir factura"
           >
             Reimprimir
-          </IconTextButton>
+          </IconTextButton>}
         </ButtonGroup>
       )
     },
@@ -611,59 +581,46 @@ export default function InvoiceReprintPage() {
 
   // ─── TOOLBAR ──────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="products-toolbar">
-      <div className="products-toolbar-right">
-        <div className="report-dropdown">
-          <button onClick={() => setShowDateDropdown(!showDateDropdown)} className="report-date-btn">
-            <FiCalendar size={16} />
-            {dateOptions.find(o => o.value === dateRange)?.label || 'Este mes'}
-            <FiChevronDown size={14} />
-          </button>
-          {showDateDropdown && (
-            <div className="report-dropdown-menu">
-              {dateOptions.map(option => (
-                <button
-                  key={option.value}
-                  onClick={() => handleDateRangeChange(option.value)}
-                  className={dateRange === option.value ? 'active' : ''}
-                >
-                  {option.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        <div className="products-filter-actions">
-          <button onClick={handleClearFilters} className="report-btn-cancel-sm">
-            <FiX size={14} /> Limpiar
-          </button>
-        </div>
-        <div className="search-input-wrapper" style={{ position: 'relative', minWidth: '150px' }}>
-          <FiSearch size={16} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Buscar..."
-            style={{
-              padding: '6px 12px 6px 34px',
-              border: '1px solid var(--border-color)',
-              borderRadius: 'var(--radius-standard)',
-              width: '100%',
-              fontSize: '12px',
-              background: 'var(--bg-input)',
-              color: 'var(--text-primary)',
-              outline: 'none',
-              height: '34px'
-            }}
-          />
-          {searchTerm && (
-            <button onClick={() => setSearchTerm('')} style={{ position: 'absolute', right: '6px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)' }}>
-              <FiX size={14} />
-            </button>
-          )}
-        </div>
+    <div className="receipt-print-filter-toolbar">
+      <div className="receipt-print-filter-control receipt-print-search-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Buscar facturas</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="receipt-print-search-input"
+          aria-label="Buscar facturas"
+          placeholder="Buscar..."
+        />
       </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="receipt-print-filter-control filter-toolbar-control">
+        <span className="filter-toolbar-control-label">Fecha</span>
+        <CustomCombobox
+          forceDropup={false}
+          options={dateOptions}
+          value={dateRange}
+          onChange={handleDateRangeChange}
+          leadingIcon={<FiCalendar size={16} />}
+          placeholder="Período"
+          ariaLabel="Período"
+          filterable={false}
+          size="sm"
+          className="receipt-print-filter-combobox"
+        />
+      </div>
+      <IconTextButton
+        variant=""
+        size="sm"
+        icon={<FiX size={14} />}
+        onClick={handleClearFilters}
+        className="receipt-print-clear-filters"
+      >
+        Limpiar filtros
+      </IconTextButton>
     </div>
   );
 
@@ -694,6 +651,17 @@ export default function InvoiceReprintPage() {
       subtitle={`${stats.total_facturas || 0} facturas • ${fmt(stats.total_ingresos || 0)} en total`}
       theme="business"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={6}
+          columns={8}
+          title="Detalle de Ventas"
+          subtitle="Cargando facturas..."
+          toolbarWidth={140}
+          columnWidths={['0.9fr', '1.2fr', '1.4fr', '2fr', '0.9fr', '0.7fr', '0.9fr', '1.5fr']}
+        />
+      }
+      className="compact-page-template"
       headerAction={headerActions}
     >
       {error && (
@@ -701,38 +669,6 @@ export default function InvoiceReprintPage() {
           <FiAlertCircle size={16} /> {error}
         </div>
       )}
-
-      {/* Tarjetas de resumen igual que en reportes */}
-      <div className="report-summary-grid">
-        <SummaryCard
-          title="Total Facturas"
-          value={(stats.total_facturas || 0).toLocaleString()}
-          icon={<FiFileText size={24} />}
-          color="var(--text-primary)"
-          loading={loadingStats}
-        />
-        <SummaryCard
-          title="Ingresos Totales"
-          value={fmt(stats.total_ingresos || 0)}
-          icon={<FiDollarSign size={24} />}
-          color="var(--text-primary)"
-          loading={loadingStats}
-        />
-        <SummaryCard
-          title="Ticket Promedio"
-          value={fmt(stats.ticket_promedio || 0)}
-          icon={<FiTrendingUp size={24} />}
-          color="var(--text-primary)"
-          loading={loadingStats}
-        />
-        <SummaryCard
-          title="Clientes Únicos"
-          value={(stats.clientes_unicos || 0).toLocaleString()}
-          icon={<FiUser size={24} />}
-          color="var(--text-primary)"
-          loading={loadingStats}
-        />
-      </div>
 
       {/* Tabla con acciones de reimpresión */}
       <div className="report-table-container">
@@ -771,7 +707,7 @@ export default function InvoiceReprintPage() {
           footer={
             <ButtonGroup>
               <IconTextButton
-                variant="danger"
+                variant=""
                 size="md"
                 icon={<FiX size={14} />}
                 onClick={() => setShowCustomDate(false)}

@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { api } from '../config/api';
 import '../styles/UserPasswordModal.css';
 
-export default function UserPasswordModal({ visible, onClose, onSuccess, schema }) {
+export default function UserPasswordModal({ visible, onClose, onSuccess }) {
   const [email, setEmail] = useState('');
   const [clave, setClave] = useState('');
   const [error, setError] = useState('');
@@ -13,16 +14,12 @@ export default function UserPasswordModal({ visible, onClose, onSuccess, schema 
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/pos/cash-register/validate-jefa-caja', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-DB-Name': schema,
-        },
-        body: JSON.stringify({ email, clave }),
+      const response = await api.post('/pos/cash-register/validate-jefa-caja', {
+        email,
+        clave,
       });
-      const data = await res.json();
-      if (res.ok && data.valid) {
+      const data = response.data;
+      if (data.valid) {
         onSuccess({ userId: data.userId, email: data.email });
         setEmail('');
         setClave('');

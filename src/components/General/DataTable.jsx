@@ -1,5 +1,11 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { FiChevronUp, FiChevronDown, FiSearch, FiX } from 'react-icons/fi';
+import {
+  hasInteractiveAction,
+  hasVisibleTableActions,
+  isActionsColumn,
+  isTableActionVisible,
+} from '../../utils/tableActions';
 
 /**
  * Componente de tabla universal y reutilizable
@@ -81,6 +87,13 @@ const DataTable = ({
     const end = start + pageSize;
     return sortedData.slice(start, end);
   }, [sortedData, currentPage, pageSize, enablePagination]);
+  const visibleColumns = useMemo(() => columns.filter(column => {
+    if (!isActionsColumn(column)) return true;
+    return data.some(row => hasInteractiveAction(
+      column.render ? column.render(row[column.key], row) : row[column.key]
+    ));
+  }), [columns, data]);
+  const showActionsColumn = hasVisibleTableActions(actions, data);
 
   // Total de páginas
   const totalPages = Math.ceil(sortedData.length / pageSize);
@@ -209,7 +222,7 @@ const DataTable = ({
         <table className="datatable-table">
           <thead>
             <tr>
-              {columns.map(col => (
+              {visibleColumns.map(col => (
                 <th
                   key={col.key}
                   className={col.align ? `text-${col.align}` : ''}
@@ -230,13 +243,13 @@ const DataTable = ({
                   </div>
                 </th>
               ))}
-              {actions.length > 0 && <th style={{ width: 80 }}>Acciones</th>}
+              {showActionsColumn && <th style={{ width: 80 }}>Acciones</th>}
             </tr>
           </thead>
           <tbody>
             {paginatedData.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + (actions.length > 0 ? 1 : 0)} className="datatable-empty">
+                <td colSpan={visibleColumns.length + (showActionsColumn ? 1 : 0)} className="datatable-empty">
                   {emptyMessage}
                 </td>
               </tr>
@@ -247,7 +260,7 @@ const DataTable = ({
                   onClick={() => onRowClick?.(row)}
                   className={onRowClick ? 'datatable-clickable' : ''}
                 >
-                  {columns.map(col => (
+                  {visibleColumns.map(col => (
                     <td
                       key={col.key}
                       className={col.align ? `text-${col.align}` : ''}
@@ -256,9 +269,9 @@ const DataTable = ({
                       {col.render ? col.render(row[col.key], row) : row[col.key] ?? '—'}
                     </td>
                   ))}
-                  {actions.length > 0 && (
+                  {showActionsColumn && (
                     <td className="datatable-actions" onClick={e => e.stopPropagation()}>
-                      {actions.map((action, idx) => (
+                      {actions.map((action, idx) => isTableActionVisible(action, row) ? (
                         <button
                           key={idx}
                           className="datatable-action-btn"
@@ -268,7 +281,7 @@ const DataTable = ({
                         >
                           {action.icon}
                         </button>
-                      ))}
+                      ) : null)}
                     </td>
                   )}
                 </tr>

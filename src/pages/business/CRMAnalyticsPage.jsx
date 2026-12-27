@@ -10,6 +10,7 @@ import {
 } from 'react-feather';
 import { FiRefreshCw } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import '../../styles/CrmAnalytics.css';
 
 // ── IMPORTAR COMPONENTES DE TABS ──
@@ -18,6 +19,7 @@ import TabVentas from '../../components/General/Tabs/TabVentas';
 import TabClientes from '../../components/General/Tabs/TabClientes';
 import TabSegmentacion from '../../components/General/Tabs/TabSegmentacion';
 import TabRanking from '../../components/General/Tabs/TabRanking';
+import SectionTabs from '../../components/General/SectionTabs';
 
 // ── CONFIGURACIÓN ──
 const ECUADOR_TIMEZONE = 'America/Guayaquil';
@@ -308,7 +310,7 @@ function CustomerDetailModal({ customer, formatUtils, onClose }) {
 
 // ── COMPONENTE PRINCIPAL ──
 export default function CrmAnalytics() {
-  const { user } = useSession();
+  const { selectedBusiness } = useSession();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('resumen');
@@ -326,16 +328,66 @@ export default function CrmAnalytics() {
   const [error, setError] = useState('');
   const [notification, setNotification] = useState(null);
   const [timeRange, setTimeRange] = useState('month');
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [emissionPointFilter, setEmissionPointFilter] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [filterOptions, setFilterOptions] = useState({
+    branches: [],
+    emissionPoints: [],
+  });
 
-  const showNotification = (msg, type = 'info') => {
+  const showNotification = useCallback((msg, type = 'info') => {
     setNotification({ msg, type });
     setTimeout(() => setNotification(null), 3500);
-  };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    setBranchFilter('all');
+    setEmissionPointFilter('all');
+    setFilterOptions({ branches: [], emissionPoints: [] });
+    const loadFilterOptions = async () => {
+      try {
+        const response = await fetchWithAuth('/crm/analytics/filter-options');
+        if (!response.ok) {
+          throw new Error(`Error HTTP: ${response.status}`);
+        }
+        const result = await response.json();
+        if (!Array.isArray(result.branches) ||
+            !Array.isArray(result.emissionPoints)) {
+          throw new Error('Respuesta inválida al cargar los filtros de analítica');
+        }
+        if (active) {
+          setFilterOptions({
+            branches: result.branches,
+            emissionPoints: result.emissionPoints,
+          });
+        }
+      } catch (err) {
+        if (active) {
+          showNotification(`No se pudieron cargar los filtros: ${err.message}`, 'error');
+        }
+      }
+    };
+    void loadFilterOptions();
+    return () => {
+      active = false;
+    };
+  }, [selectedBusiness?.id, showNotification]);
 
   const loadAllData = useCallback(async () => {
     try {
       setLoading(true);
       setError('');
+      const params = new URLSearchParams({ branch_id: branchFilter });
+      if (emissionPointFilter !== 'all') {
+        params.set('emission_point_id', emissionPointFilter);
+      }
+      if (startDate) params.set('startDate', startDate);
+      if (endDate) params.set('endDate', endDate);
+      const filterQuery = params.toString();
+      const query = `?${filterQuery}`;
 
       const [
         summaryRes,
@@ -346,14 +398,25 @@ export default function CrmAnalytics() {
         monthlyTrendRes,
         clvRes
       ] = await Promise.all([
-        fetchWithAuth('/crm/analytics/summary'),
-        fetchWithAuth('/crm/analytics/customer-segments'),
-        fetchWithAuth(`/crm/analytics/top-customers?limit=10&period=${timeRange}`),
-        fetchWithAuth('/crm/analytics/sales-by-hour'),
-        fetchWithAuth('/crm/analytics/sales-by-day'),
-        fetchWithAuth('/crm/analytics/monthly-trend?months=6'),
-        fetchWithAuth('/crm/analytics/customer-lifetime-value')
+        fetchWithAuth(`/crm/analytics/summary${query}`),
+        fetchWithAuth(`/crm/analytics/customer-segments${query}`),
+        fetchWithAuth(`/crm/analytics/top-customers?limit=10&period=${startDate || endDate ? 'all' : timeRange}&${filterQuery}`),
+        fetchWithAuth(`/crm/analytics/sales-by-hour${query}`),
+        fetchWithAuth(`/crm/analytics/sales-by-day${query}`),
+        fetchWithAuth(`/crm/analytics/monthly-trend?months=6&${filterQuery}`),
+        fetchWithAuth(`/crm/analytics/customer-lifetime-value${query}`)
       ]);
+
+      const failedResponse = [
+        summaryRes,
+        segmentsRes,
+        topCustomersRes,
+        salesByHourRes,
+        salesByDayRes,
+        monthlyTrendRes,
+        clvRes,
+      ].find(response => !response.ok);
+      if (failedResponse) throw new Error(`Error HTTP: ${failedResponse.status}`);
 
       const summaryData = await summaryRes.json();
       const segmentsData = await segmentsRes.json();
@@ -381,7 +444,15 @@ export default function CrmAnalytics() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [timeRange]);
+  }, [
+    timeRange,
+    branchFilter,
+    emissionPointFilter,
+    startDate,
+    endDate,
+    selectedBusiness?.id,
+    showNotification,
+  ]);
 
   useEffect(() => {
     loadAllData();
@@ -398,6 +469,28 @@ export default function CrmAnalytics() {
     { id: 'clientes', label: 'Clientes', icon: UsersIcon, badge: data.summary?.total_customers || 0 },
     { id: 'segmentacion', label: 'Segmentación', icon: PieChartIcon, badge: null },
     { id: 'ranking', label: 'Ranking', icon: AwardIcon, badge: null },
+  ];
+  const branchOptions = [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...filterOptions.branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ];
+  const emissionPointOptions = [
+    { value: 'all', label: 'Todos los puntos de emisión' },
+    ...filterOptions.emissionPoints
+      .filter(point => branchFilter === 'all' ||
+        String(point.branch_id) === branchFilter)
+      .map(point => {
+        const branch = filterOptions.branches.find(
+          item => String(item.id) === String(point.branch_id)
+        );
+        return {
+          value: String(point.id),
+          label: `${branchFilter === 'all' && branch ? `${branch.name} · ` : ''}Punto ${point.code}${point.name ? ` · ${point.name}` : ''}`,
+        };
+      }),
   ];
 
   const refreshButton = (
@@ -419,6 +512,7 @@ export default function CrmAnalytics() {
         title="Analítica de clientes"
         subtitle="Dashboard completo de comportamiento y tendencias"
         loading={false}
+        className="compact-page-template"
         headerAction={refreshButton}
       >
         <CrmAnalyticsSkeleton />
@@ -433,6 +527,7 @@ export default function CrmAnalytics() {
         subtitle="Error al cargar los datos"
         error={error}
         onRetry={loadAllData}
+        className="compact-page-template"
       />
     );
   }
@@ -441,8 +536,76 @@ export default function CrmAnalytics() {
     <PageTemplate
       title="Analítica de clientes"
       subtitle="Dashboard completo de comportamiento y tendencias"
+      className="compact-page-template"
       headerAction={refreshButton}
     >
+      <div className="crm-analytics-filters">
+        <span className="filter-toolbar-intro">Filtrar por:</span>
+        {filterOptions.branches.length > 1 && (
+          <div className="crm-analytics-filter-control">
+            <span className="filter-toolbar-control-label">Sucursal</span>
+            <CustomCombobox
+              options={branchOptions}
+              value={branchFilter}
+              onChange={value => {
+                setBranchFilter(value);
+                setEmissionPointFilter('all');
+              }}
+              placeholder="Todas las sucursales"
+              ariaLabel="Filtrar por sucursal"
+              filterable={filterOptions.branches.length > 5}
+              size="sm"
+            />
+          </div>
+        )}
+        <div className="crm-analytics-filter-control">
+          <span className="filter-toolbar-control-label">Punto de emisión</span>
+          <CustomCombobox
+            options={emissionPointOptions}
+            value={emissionPointFilter}
+            onChange={setEmissionPointFilter}
+            placeholder="Todos los puntos de emisión"
+            ariaLabel="Filtrar por punto de emisión"
+            filterable={emissionPointOptions.length > 5}
+            disabled={emissionPointOptions.length <= 1}
+            size="sm"
+          />
+        </div>
+        <label className="crm-analytics-filter-control">
+          <span className="filter-toolbar-control-label">Desde</span>
+          <input
+            type="date"
+            value={startDate}
+            max={endDate || undefined}
+            onChange={event => setStartDate(event.target.value)}
+            aria-label="Fecha inicial"
+          />
+        </label>
+        <label className="crm-analytics-filter-control">
+          <span className="filter-toolbar-control-label">Hasta</span>
+          <input
+            type="date"
+            value={endDate}
+            min={startDate || undefined}
+            onChange={event => setEndDate(event.target.value)}
+            aria-label="Fecha final"
+          />
+        </label>
+        {(branchFilter !== 'all' || emissionPointFilter !== 'all' || startDate || endDate) && (
+          <button
+            type="button"
+            className="crm-analytics-clear-filters"
+            onClick={() => {
+              setBranchFilter('all');
+              setEmissionPointFilter('all');
+              setStartDate('');
+              setEndDate('');
+            }}
+          >
+            Limpiar filtros
+          </button>
+        )}
+      </div>
       <div className="crm-analytics-container">
         {/* ── NOTIFICACIONES ── */}
         {notification && (
@@ -455,24 +618,31 @@ export default function CrmAnalytics() {
         )}
 
         {/* ── TABS ── */}
-        <div className="crm-tabs">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              className={`crm-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              <tab.icon size={16} />
-              <span>{tab.label}</span>
-              {tab.badge !== null && tab.badge > 0 && (
-                <span className="tab-badge">{tab.badge}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        <SectionTabs
+          items={tabs.map(tab => ({
+            id: tab.id,
+            label: (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                <tab.icon size={14} aria-hidden="true" />
+                <span>{tab.label}</span>
+                {tab.badge !== null && tab.badge > 0 && <span>{tab.badge}</span>}
+              </span>
+            ),
+          }))}
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Secciones de analítica de clientes"
+          idPrefix="crm-analytics"
+        />
 
         {/* ── CONTENIDO DE TABS ── */}
-        <div className="tab-content">
+        <div
+          id="crm-analytics-panel"
+          role="tabpanel"
+          aria-labelledby={`crm-analytics-tab-${activeTab}`}
+          tabIndex={0}
+          className="tab-content"
+        >
           {activeTab === 'resumen' && (
             <TabResumen
               data={data}

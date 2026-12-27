@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../config/api';
 
 const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
@@ -52,8 +53,8 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
             ...f,
             ownerFirstName: data.owner.first_name || '',
             ownerLastName: data.owner.last_name || '',
-            ownerEmail: data.owner.email || '',
-            ownerPhone: data.owner.phone || ''
+            ownerEmail: '',
+            ownerPhone: ''
           }));
           setOwnerExists(true);
           setFoundByApi(false);
@@ -95,7 +96,9 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
       ownerDocumentType: e.target.value,
       ownerDocument: '',
       ownerFirstName: '',
-      ownerLastName: ''
+      ownerLastName: '',
+      ownerEmail: '',
+      ownerPhone: ''
     }));
     setOwnerExists(false);
     setFoundByApi(false);
@@ -138,9 +141,9 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
     if (!ownerExists) {
       if (!formData.ownerFirstName) newErrors.ownerFirstName = 'Nombre es requerido';
       if (!formData.ownerLastName) newErrors.ownerLastName = 'Apellido es requerido';
-      if (!formData.ownerEmail) newErrors.ownerEmail = 'Email es requerido';
-      else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.ownerEmail)) newErrors.ownerEmail = 'Email inválido';
     }
+    if (!formData.ownerEmail) newErrors.ownerEmail = 'Email es requerido';
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.ownerEmail)) newErrors.ownerEmail = 'Email inválido';
     if (!formData.ownerPhone) newErrors.ownerPhone = 'Teléfono es requerido para notificaciones';
     else if (!/^[0-9+\s()-]{7,15}$/.test(formData.ownerPhone)) newErrors.ownerPhone = 'Número de teléfono inválido';
     setErrors(newErrors);
@@ -149,8 +152,8 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
 
   const validateStep2 = () => {
     const newErrors = {};
-    if (!formData.businessName) newErrors.businessName = 'Nombre del negocio es requerido';
-    if (!formData.businessType) newErrors.businessType = 'Tipo de negocio es requerido';
+    if (!formData.businessName) newErrors.businessName = 'Nombre de la empresa es requerido';
+    if (!formData.businessType) newErrors.businessType = 'Tipo de empresa es requerido';
     if (!formData.businessSlug) newErrors.businessSlug = 'Slug es requerido';
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -300,15 +303,14 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
                 {errors.ownerLastName && <span className="error-text">{errors.ownerLastName}</span>}
               </div>
               <div className="form-group">
-                <label>Email</label>
+                <label>Email *</label>
                 <input
                   type="email"
                   name="ownerEmail"
                   value={formData.ownerEmail}
                   onChange={handleChange}
-                  readOnly={ownerExists}
-                  disabled={ownerExists}
                   placeholder="juan@email.com"
+                  required
                   className={errors.ownerEmail ? 'input-error' : ''}
                 />
                 {errors.ownerEmail && <span className="error-text">{errors.ownerEmail}</span>}
@@ -331,11 +333,11 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
             </>
           )}
 
-          {/* --- STEP 2: NEGOCIO --- */}
+          {/* --- STEP 2: EMPRESA --- */}
           {step === 2 && (
             <>
               <div className="form-group">
-                <label>Nombre del Negocio</label>
+                <label>Nombre de la empresa</label>
                 <input
                   type="text"
                   name="businessName"
@@ -348,7 +350,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
               </div>
 
               <div className="form-group">
-                <label>Tipo de Negocio</label>
+                <label>Tipo de Empresa</label>
                 <select
                   name="businessType"
                   value={formData.businessType}
@@ -366,7 +368,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
               </div>
 
               <div className="form-group">
-                <label>Slug del Negocio</label>
+                <label>Slug de la empresa</label>
                 <input
                   type="text"
                   name="businessSlug"
@@ -411,7 +413,7 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
           )}
           {step === 3 && ownerExists && (
             <div style={{ margin: "20px 0", color: "#2ecc40" }}>
-              El usuario ya existe con este documento. El negocio será asignado a su cuenta.
+              El usuario ya existe con este documento. La empresa será asignada a su cuenta.
             </div>
           )}
 
@@ -429,13 +431,13 @@ const RegisterPage = ({ onRegisterSuccess, onNavigateToLogin }) => {
                 />
                 <span>
                   He leído y acepto los{' '}
-                  <a href="/terms-and-conditions" target="_blank" rel="noopener noreferrer" style={{ color: '#0ea5e9', textDecoration: 'underline' }}>
+                  <Link to="/terms-and-conditions" target="_blank" rel="noopener noreferrer" style={{ color: '#0ea5e9', textDecoration: 'underline' }}>
                     Términos y Condiciones
-                  </a>
+                  </Link>
                   {' '}y la{' '}
-                  <a href="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: '#0ea5e9', textDecoration: 'underline' }}>
+                  <Link to="/privacy-policy" target="_blank" rel="noopener noreferrer" style={{ color: '#0ea5e9', textDecoration: 'underline' }}>
                     Política de Privacidad
-                  </a>
+                  </Link>
                 </span>
               </label>
               {errors.terms && <span className="error-text" style={{ display: 'block', marginTop: '4px' }}>{errors.terms}</span>}

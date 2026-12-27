@@ -1,85 +1,224 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useSession } from '../../context/SessionContext';  // ✅ AGREGADO
-import { useBusinessContext } from '../../admin/config/BusinessContext';  // ✅ AGREGADO
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
 import { useAlert } from '../../components/ConfirmContext';
 import {
-  RefreshCw, AlertCircle, CheckCircle, XCircle, Clock,
-  FileText, X, Plus, Minus, List, CreditCard, Send, Download
+  AlertCircle, CheckCircle, XCircle, Clock,
+  FileText, X, CreditCard, Copy, ExternalLink
 } from 'react-feather';
 import { FiRefreshCw as FiRefreshCwIcon } from 'react-icons/fi';
-import { fetchWithAuth } from '../../config/api';  // ✅ Cambiado
-import { usePrinterService } from '../../services/usePrinterService';
+import { useNavigate } from 'react-router-dom';
+import { fetchWithAuth } from '../../config/api';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Modal from '../../components/General/Modal';
 import Table from '../../components/General/Table';
+import TableSkeleton from '../../components/General/TableSkeleton';
+import SectionTabs from '../../components/General/SectionTabs';
+import SearchInput from '../../components/General/SearchInput';
+import CustomCombobox from '../../components/General/CustomCombobox';
+import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
+import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
+import { useSession } from '../../context/SessionContext';
 import '../../styles/EinvoicingInvoicesPage.css';
+import '../../styles/EinvoicingCompactTables.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const INV_STATUS = {
   autorizada: { color: '#15803d', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.3)', label: 'Autorizada', Icon: CheckCircle },
   anulada:    { color: '#b91c1c', bg: 'rgba(225,29,72,0.06)', border: 'rgba(225,29,72,0.25)', label: 'Anulada', Icon: XCircle },
   pendiente:  { color: '#b45309', bg: 'rgba(217,119,6,0.08)', border: 'rgba(217,119,6,0.3)', label: 'Pendiente', Icon: Clock },
-};
-
-const CN_STATUS = {
-  emitida:    { color: '#2563eb', bg: 'rgba(37,99,235,0.08)', border: 'rgba(37,99,235,0.3)', label: 'Emitida', Icon: Send },
-  autorizada: { color: '#15803d', bg: 'rgba(34,197,94,0.08)', border: 'rgba(34,197,94,0.3)', label: 'Autorizada', Icon: CheckCircle },
-  pendiente:  { color: '#b45309', bg: 'rgba(217,119,6,0.08)', border: 'rgba(217,119,6,0.3)', label: 'Pendiente', Icon: Clock },
   rechazada:  { color: '#b91c1c', bg: 'rgba(225,29,72,0.06)', border: 'rgba(225,29,72,0.25)', label: 'Rechazada', Icon: XCircle },
-  utilizada:  { color: '#6b7280', bg: 'rgba(107,114,128,0.08)', border: 'rgba(107,114,128,0.3)', label: 'Utilizada', Icon: CheckCircle },
-  anulada:    { color: '#6b7280', bg: 'rgba(107,114,128,0.08)', border: 'rgba(107,114,128,0.3)', label: 'Anulada', Icon: XCircle },
   error:      { color: '#6b7280', bg: 'rgba(107,114,128,0.08)', border: 'rgba(107,114,128,0.3)', label: 'Error', Icon: AlertCircle },
 };
 
-// ── Modal de anulación ─────────────────────────────────────────────────────
+const VOID_STATUS = {
+  pendiente_anulacion_sri: { label: 'Pendiente de anulación en SRI', Icon: Clock },
+  pendiente_sri: { label: 'Pendiente de anulación en SRI', Icon: Clock },
+  pendiente: { label: 'Solicitud antigua sin confirmación SRI', Icon: Clock },
+  en_proceso: { label: 'En proceso', Icon: Clock },
+  anulada: { label: 'Confirmada manualmente en portal SRI', Icon: CheckCircle },
+  rechazada: { label: 'Rechazada por SRI', Icon: XCircle },
+  error: { label: 'Error', Icon: AlertCircle },
+};
+
+const VOID_DATE_OPTIONS = [
+  { value: 'all', label: 'Todas las fechas' },
+  { value: 'today', label: 'Hoy' },
+  { value: 'week', label: 'Esta semana' },
+  { value: 'month', label: 'Este mes' },
+  { value: 'custom', label: 'Personalizado' },
+];
+
+const INVOICE_STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos los estados' },
+  ...Object.entries(INV_STATUS).map(([value, status]) => ({ value, label: status.label })),
+];
+
+const VOID_STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos los estados' },
+  ...Object.entries(VOID_STATUS).map(([value, status]) => ({ value, label: status.label })),
+];
+
+function isFinalConsumer(invoice) {
+  const documentNumber = String(invoice?.customer_ruc || '').replace(/\D/g, '');
+  const customerName = String(invoice?.customer_name || '')
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toUpperCase();
+  return ['9999999999', '9999999999999', '9999999999998'].includes(documentNumber) ||
+    customerName === 'CONSUMIDOR FINAL';
+}
+
+function getEcuadorDateKey(value = new Date()) {
+  const date = new Date(value);
+  if (!Number.isFinite(date.getTime())) return null;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Guayaquil',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
+function getDateFilterKey(value) {
+  const raw = String(value || '');
+  if (!raw) return null;
+  return /^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw : getEcuadorDateKey(value);
+}
+
+function getVoidDateBounds(dateRange, startDate, endDate) {
+  if (dateRange === 'custom') return { start: startDate, end: endDate };
+  if (dateRange === 'all') return { start: '', end: '' };
+
+  const today = getEcuadorDateKey();
+  if (!today) return { start: '', end: '' };
+  const [year, month, day] = today.split('-').map(Number);
+
+  if (dateRange === 'today') return { start: today, end: today };
+  if (dateRange === 'month') {
+    const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+    return {
+      start: `${today.slice(0, 7)}-01`,
+      end: `${today.slice(0, 7)}-${String(lastDay).padStart(2, '0')}`,
+    };
+  }
+  if (dateRange === 'week') {
+    const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+    const weekStart = new Date(Date.UTC(year, month - 1, day - weekday));
+    const weekEnd = new Date(Date.UTC(year, month - 1, day - weekday + 6));
+    const toDateKey = date => date.toISOString().slice(0, 10);
+    return { start: toDateKey(weekStart), end: toDateKey(weekEnd) };
+  }
+  return { start: '', end: '' };
+}
+
+function isWithinVoidDateRange(value, bounds) {
+  if (!bounds.start && !bounds.end) return true;
+  const dateKey = getDateFilterKey(value);
+  return Boolean(dateKey) &&
+    (!bounds.start || dateKey >= bounds.start) &&
+    (!bounds.end || dateKey <= bounds.end);
+}
+
+function formatEcuadorDate(value) {
+  const dateKey = getEcuadorDateKey(value);
+  if (!dateKey) return '—';
+  return new Date(`${dateKey}T12:00:00-05:00`).toLocaleDateString('es-EC', {
+    timeZone: 'America/Guayaquil',
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  });
+}
+
+function getInvoiceVoidDeadline(emissionDate) {
+  const emissionDay = getEcuadorDateKey(emissionDate);
+  if (!emissionDay) return null;
+  const [year, month] = emissionDay.split('-').map(Number);
+  const nextMonth = new Date(Date.UTC(year, month, 1));
+  return `${nextMonth.getUTCFullYear()}-${String(nextMonth.getUTCMonth() + 1).padStart(2, '0')}-10`;
+}
+
+function getVoidEligibility(invoice, requests = []) {
+  if (!invoice) {
+    return { allowed: false, message: 'Selecciona una factura' };
+  }
+  if (isFinalConsumer(invoice)) {
+    return { allowed: false, message: 'Consumidor Final no puede anularse ni modificarse mediante Nota de Crédito' };
+  }
+  if (invoice.bloqueada_por_nc) {
+    return {
+      allowed: false,
+      message: invoice.blocked_reason || 'La factura ya tiene Nota(s) de Crédito; no puede anularse en línea.',
+    };
+  }
+  if (invoice.status === 'anulada') {
+    return { allowed: false, message: 'La factura ya consta anulada' };
+  }
+  if (invoice.status !== 'autorizada') {
+    return { allowed: false, message: 'Solo se pueden anular facturas autorizadas por el SRI' };
+  }
+  const deadline = getInvoiceVoidDeadline(invoice.emission_date);
+  if (!deadline) {
+    return { allowed: false, message: 'No se pudo determinar el plazo SRI de anulación' };
+  }
+  const existing = requests.find(request =>
+    String(request.invoice_id) === String(invoice.id) &&
+    ['pendiente_sri', 'pendiente_anulacion_sri', 'pendiente', 'en_proceso', 'anulada'].includes(request.status)
+  );
+  if (existing) {
+    return {
+      allowed: false,
+      deadline,
+      existingRequest: existing,
+      message: existing.status === 'anulada'
+        ? 'La anulación ya fue confirmada manualmente'
+        : existing.status === 'pendiente'
+          ? 'Existe una solicitud antigua que no confirma un trámite SRI'
+          : 'Ya existe un trámite pendiente para esta factura',
+    };
+  }
+  return {
+    allowed: true,
+    deadline,
+    message: `El backend validará el plazo SRI (fecha límite estimada ${new Date(`${deadline}T12:00:00-05:00`).toLocaleDateString('es-EC')})`,
+  };
+}
+
+function withVoidScope(path, record = {}) {
+  const params = new URLSearchParams();
+  let branchId = record.branch_id || record.portal_branch_id;
+  let emissionPointId = record.emission_point_id || record.portal_emission_point_id;
+  try {
+    branchId = branchId || sessionStorage.getItem('activeBranchId');
+    emissionPointId = emissionPointId || sessionStorage.getItem('activeEmissionPointId');
+  } catch {
+    // The request can still use the authenticated user's active cash-session scope.
+  }
+  if (branchId) params.set('branch_id', String(branchId));
+  if (emissionPointId) params.set('emission_point_id', String(emissionPointId));
+  const query = params.toString();
+  return query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path;
+}
+
 function VoidModal({ invoice, onClose, onConfirm, submitting }) {
-  const [voidType, setVoidType] = useState('total');
   const [reason, setReason] = useState('');
-  const [items, setItems] = useState([]);
+  const [restrictionsConfirmed, setRestrictionsConfirmed] = useState(false);
   const [error, setError] = useState('');
 
-  useEffect(() => {
-    if (invoice) {
-      const rawItems = typeof invoice.items === 'string'
-        ? JSON.parse(invoice.items)
-        : (invoice.items || []);
-      const parsed = rawItems.map(it => ({
-        ...it,
-        qty_credited: parseFloat(it.qty ?? it.quantity) || 0,
-        price: parseFloat(it.unit_price) || 0,
-        subtotal_credited: parseFloat(it.subtotal) || 0,
-      }));
-      setItems(parsed);
-    }
-  }, [invoice]);
-
-  const updateItemQty = (idx, qty) => {
-    setItems(prev => prev.map((it, i) => {
-      if (i !== idx) return it;
-      const newQty = Math.max(0, Math.min(qty, parseFloat(it.qty ?? it.quantity) || 0));
-      return { ...it, qty_credited: newQty, subtotal_credited: newQty * it.price };
-    }));
-  };
-
-  const calcModal = () => {
-    if (!invoice) return { subtotal: 0, iva: 0, total: 0 };
-    if (voidType === 'total') {
-      const sub = parseFloat(invoice.subtotal) || 0;
-      const iva = parseFloat(invoice.iva_amount) || 0;
-      return { subtotal: sub, iva, total: sub + iva };
-    }
-    const sub = items.reduce((s, it) => s + (parseFloat(it.subtotal_credited) || 0), 0);
-    const iva = sub * 0.15;
-    return { subtotal: sub, iva, total: sub + iva };
-  };
-
-  const { subtotal: mSub, iva: mIva, total: mTotal } = calcModal();
-
   const handleSubmit = () => {
-    if (!reason.trim()) { setError('Escribe el motivo'); return; }
-    if (mTotal <= 0) { setError('El monto a acreditar debe ser mayor a 0'); return; }
-    onConfirm(voidType, reason, items, mSub, mIva, mTotal);
+    if (!reason.trim()) {
+      setError('Escribe el motivo de la solicitud');
+      return;
+    }
+    if (!restrictionsConfirmed) {
+      setError('Confirma que no aplica ninguna de las restricciones indicadas');
+      return;
+    }
+    onConfirm(reason.trim(), restrictionsConfirmed);
   };
 
   return (
@@ -97,14 +236,14 @@ function VoidModal({ invoice, onClose, onConfirm, submitting }) {
           }}>
             <XCircle size={18} />
           </span>
-          <span>Anular Comprobante</span>
+          <span>Preparar anulación en portal SRI</span>
         </div>
       }
       size="md"
       footer={
         <ButtonGroup>
           <IconTextButton
-            variant="danger"
+            variant=""
             size="md"
             icon={<X size={14} />}
             onClick={onClose}
@@ -113,14 +252,14 @@ function VoidModal({ invoice, onClose, onConfirm, submitting }) {
             Cancelar
           </IconTextButton>
           <IconTextButton
-            variant="danger"
+            variant="primary"
             size="md"
             icon={<XCircle size={14} />}
             onClick={handleSubmit}
-            disabled={submitting || mTotal <= 0}
+            disabled={submitting}
             loading={submitting}
           >
-            {submitting ? 'Emitiendo…' : voidType === 'total' ? 'Anular Factura' : 'Emitir Nota de Crédito Parcial'}
+            {submitting ? 'Preparando…' : 'Continuar al portal SRI'}
           </IconTextButton>
         </ButtonGroup>
       }
@@ -142,90 +281,29 @@ function VoidModal({ invoice, onClose, onConfirm, submitting }) {
           </div>
         </div>
 
-        {/* Tipo de anulación */}
         <div>
-          <label className="einv-void-label">Tipo de anulación</label>
-          <div className="einv-void-type-grid">
-            {[
-              { val: 'total', label: 'Anulación total', desc: 'Acredita el 100% de la factura' },
-              { val: 'parcial', label: 'Anulación parcial', desc: 'Selecciona los ítems a devolver' },
-            ].map(opt => (
-              <button
-                key={opt.val}
-                className={`einv-void-type-btn ${voidType === opt.val ? 'active' : ''}`}
-                onClick={() => setVoidType(opt.val)}
-              >
-                <div className="einv-void-type-label">{opt.label}</div>
-                <div className="einv-void-type-desc">{opt.desc}</div>
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Ítems (solo anulación parcial) */}
-        {voidType === 'parcial' && (
-          <div>
-            <label className="einv-void-label">Ítems a acreditar</label>
-            {items.length === 0 ? (
-              <div className="einv-void-empty-items">La factura no tiene ítems registrados. Se acreditará el monto total.</div>
-            ) : (
-              <div className="einv-void-items">
-                {items.map((it, idx) => (
-                  <div key={idx} className="einv-void-item">
-                    <div className="einv-void-item-info">
-                      <div className="einv-void-item-desc">{it.description}</div>
-                      <div className="einv-void-item-price">
-                        ${parseFloat(it.price || 0).toFixed(2)} c/u · máx {parseFloat(it.qty ?? it.quantity ?? 0)}
-                      </div>
-                    </div>
-                    <div className="einv-void-item-actions">
-                      <button
-                        onClick={() => updateItemQty(idx, it.qty_credited - 1)}
-                        className="einv-void-qty-btn"
-                      >
-                        <Minus size={12} />
-                      </button>
-                      <span className="einv-void-qty">{it.qty_credited}</span>
-                      <button
-                        onClick={() => updateItemQty(idx, it.qty_credited + 1)}
-                        className="einv-void-qty-btn"
-                      >
-                        <Plus size={12} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Motivo */}
-        <div>
-          <label className="einv-void-label">Motivo <span className="required">*</span></label>
+          <label className="einv-void-label">Motivo de anulación <span className="required">*</span></label>
           <textarea
             value={reason}
             onChange={e => setReason(e.target.value)}
-            placeholder={voidType === 'total' ? 'Ej: Anulación total por error en datos del cliente' : 'Ej: Devolución de producto, ítem no entregado'}
+            maxLength={300}
+            placeholder="Describe el motivo para tu registro interno"
             rows={3}
             className="einv-void-textarea"
           />
         </div>
+        <label className="einv-void-attestation">
+          <input
+            type="checkbox"
+            checked={restrictionsConfirmed}
+            onChange={event => setRestrictionsConfirmed(event.target.checked)}
+            disabled={submitting}
+          />
+          <span>Confirmo que esta factura no fue usada para devolución de impuestos ni es comercial negociable ya negociada.</span>
+        </label>
 
-        {/* Totales */}
-        <div className="einv-void-totals">
-          <div>
-            <span>Subtotal a acreditar</span>
-            <span>${mSub.toFixed(2)}</span>
-          </div>
-          <div>
-            <span>IVA</span>
-            <span>${mIva.toFixed(2)}</span>
-          </div>
-          <div className="einv-void-total-credit">
-            <span>Total nota de crédito</span>
-            <span>-${mTotal.toFixed(2)}</span>
-          </div>
+        <div className="einv-void-notice" role="note">
+          IDON no transmite anulaciones al SRI. Se prepararán los datos para que completes el trámite en el portal oficial; la factura no se marcará como anulada.
         </div>
 
         {error && (
@@ -238,49 +316,237 @@ function VoidModal({ invoice, onClose, onConfirm, submitting }) {
   );
 }
 
+function PortalVoidModal({ request, onClose, onConfirm, confirming, canUpdate }) {
+  const [manualConfirmation, setManualConfirmation] = useState(false);
+  const [restrictionsConfirmed, setRestrictionsConfirmed] = useState(false);
+  const [notes, setNotes] = useState('');
+  const [copied, setCopied] = useState('');
+  const [error, setError] = useState('');
+  const portalData = request.portal_data || {
+    access_key: request.access_key,
+    auth_number: request.auth_number,
+    auth_date: request.auth_date,
+    customer_id: request.customer_id || request.customer_ruc,
+    customer_email: request.customer_email,
+  };
+
+  const copy = async (label, value) => {
+    try {
+      await navigator.clipboard.writeText(String(value || ''));
+      setCopied(label);
+      setError('');
+    } catch {
+      setError('No se pudo copiar. Selecciona y copia el dato manualmente.');
+    }
+  };
+
+  const submitConfirmation = () => {
+    if (!manualConfirmation || !restrictionsConfirmed) {
+      setError('Confirma que completaste el trámite en SRI y que se cumplen las restricciones.');
+      return;
+    }
+    onConfirm({ manualConfirmation, restrictionsConfirmed, notes: notes.trim() });
+  };
+
+  const fields = [
+    { id: 'document-type', label: 'Tipo de comprobante', value: 'Factura' },
+    {
+      id: 'authorization-date',
+      label: 'Fecha autorización',
+      value: portalData.auth_date ? formatEcuadorDate(portalData.auth_date) : '',
+      placeholder: 'dd/mm/aaaa',
+    },
+    { id: 'access-key', label: 'Clave acceso', value: portalData.access_key },
+    { id: 'authorization-number', label: 'No. Autorización', value: portalData.auth_number },
+    { id: 'receiver-id', label: 'Identificación receptor', value: portalData.customer_id },
+    { id: 'receiver-email', label: 'Correo electrónico receptor', value: portalData.customer_email },
+  ];
+
+  return (
+    <Modal
+      closeOnOverlayClick={false}
+      isOpen={true}
+      onClose={onClose}
+      title="Completar anulación en SRI"
+      size="md"
+      footer={
+        <ButtonGroup>
+          <IconTextButton 
+            variant="" 
+            size="md" 
+            icon={<X size={14} />} 
+            onClick={onClose} disabled={confirming}
+          >
+            Cerrar
+          </IconTextButton>
+          {canUpdate && request.status !== 'anulada' && (
+            <IconTextButton
+              variant="primary"
+              size="md"
+              icon={<CheckCircle size={14} />}
+              onClick={submitConfirmation}
+              disabled={confirming || !manualConfirmation || !restrictionsConfirmed}
+              loading={confirming}
+            >
+              Confirmar anulación SRI
+            </IconTextButton>
+          )}
+        </ButtonGroup>
+      }
+    >
+      <div className="einv-void-modal-body">
+        <div className="einv-void-notice" role="status">
+          {request.status === 'anulada'
+            ? 'Estado confirmado manualmente por un usuario. IDON no recibió verificación directa del SRI.'
+            : 'Ingresa estos datos en el formulario de anulación del portal oficial. IDON no envía ni verifica la solicitud automáticamente.'}
+        </div>
+        <div className="einv-void-sri-form">
+          <strong className="einv-void-sri-form-title">
+            Solicite la anulación de un comprobante electrónico autorizado.
+          </strong>
+          <span className="einv-void-sri-form-description">
+            Ingrese los datos para la anulación del comprobante:
+          </span>
+          {fields.map(({ id, label, value, placeholder }) => (
+            <div className="einv-void-sri-form-row" key={id}>
+              <label htmlFor={`einv-void-${id}`}>
+                <span className="required">*</span> {label}
+              </label>
+              <div className="einv-void-sri-input-wrap">
+                <input
+                  id={`einv-void-${id}`}
+                  type="text"
+                  value={value || ''}
+                  placeholder={placeholder || 'No disponible'}
+                  readOnly
+                  aria-readonly="true"
+                />
+                <button
+                  type="button"
+                  aria-label={`Copiar ${label}`}
+                  title={`Copiar ${label}`}
+                  disabled={!value}
+                  onClick={() => copy(label, value)}
+                >
+                  <Copy size={14} />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+        {copied && <small role="status">Copiado: {copied}</small>}
+        <a
+          className="einv-void-portal-link"
+          href={request.portal_url || 'https://srienlinea.sri.gob.ec/comprobantes-electronicos-internet/pages/solicitud/anulacion/menuAnulacion.jsf'}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <ExternalLink size={15} /> Abrir portal SRI
+        </a>
+        <p className="einv-void-notice" role="note">
+          En el portal: SRI en línea → Facturación Electrónica → Producción → Anulación. La fecha límite indicada es {request.deadline || 'la que corresponda según emisión'}.
+        </p>
+        {request.status !== 'anulada' && (
+          <>
+            <label className="einv-void-attestation">
+              <input
+                type="checkbox"
+                checked={manualConfirmation}
+                onChange={event => setManualConfirmation(event.target.checked)}
+                disabled={confirming}
+              />
+              <span>Ya realicé y confirmé la anulación en el portal SRI.</span>
+            </label>
+            <label className="einv-void-attestation">
+              <input
+                type="checkbox"
+                checked={restrictionsConfirmed}
+                onChange={event => setRestrictionsConfirmed(event.target.checked)}
+                disabled={confirming}
+              />
+              <span>Confirmo nuevamente que no fue usada para devolución de impuestos ni negociada.</span>
+            </label>
+            <label className="einv-void-label" htmlFor="einv-void-confirm-notes">Notas de confirmación (opcional)</label>
+            <textarea
+              id="einv-void-confirm-notes"
+              value={notes}
+              onChange={event => setNotes(event.target.value)}
+              maxLength={500}
+              rows={2}
+              className="einv-void-textarea"
+              disabled={confirming}
+            />
+          </>
+        )}
+        {error && <div className="einv-void-error" role="alert"><AlertCircle size={14} /> {error}</div>}
+      </div>
+    </Modal>
+  );
+}
+
 // ── Componente principal ──────────────────────────────────────────────────
-export default function EinvoicingVoidPage() {
-  const { user } = useSession();  // ✅ AGREGADO
-  const { selectedBusiness } = useBusinessContext();  // ✅ AGREGADO
+export default function EinvoicingVoidPage({ ownerBusinessFilter = null } = {}) {
+  const { branches = [] } = useSession();
+  const {
+    canCreate,
+    canUpdate,
+    branchFilter,
+    setBranchFilter,
+    showBranchFilter,
+    withReadScope,
+  } = useEinvoicingPageAccess('einvoicing.void');
   const { showConfirm } = useConfirm();
   const alert = useAlert();
-  const { print } = usePrinterService();
+  const navigate = useNavigate();
   const [invoices, setInvoices] = useState([]);
   const [history, setHistory] = useState([]);
+
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [search, setSearch] = useState('');
-  const [filterDate, setFilterDate] = useState('');
+  const [dateRange, setDateRange] = useState('all');
+  const [startDate, setStartDate] = useState('');
+  const [endDate, setEndDate] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
   const [showModal, setShowModal] = useState(false);
   const [selInvoice, setSelInvoice] = useState(null);
+  const [portalRequest, setPortalRequest] = useState(null);
+  const [showPortalModal, setShowPortalModal] = useState(false);
+  const [confirmingPortal, setConfirmingPortal] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState('invoices');
-  const [actionId, setActionId] = useState(null);
+  const [itemsPerPage, setItemsPerPage] = useState(10);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
     try {
-      // ✅ Sin /api
-      const [invRes, cnRes] = await Promise.all([
-        fetchWithAuth('/einvoicing/invoices?limit=200'),
-        fetchWithAuth('/einvoicing/credit-notes'),
+      const [invRes, voidRes] = await Promise.all([
+        fetchWithAuth(withReadScope('/einvoicing/invoices?limit=200')),
+        fetchWithAuth(withReadScope('/einvoicing/void?limit=200')),
       ]);
-      const invData = await invRes.json();
-      const cnData = await cnRes.json();
-      setInvoices(
-        (Array.isArray(invData) ? invData : [])
-          .filter(i => i.status === 'autorizada' || i.status === 'anulada')
-      );
-      setHistory(Array.isArray(cnData) ? cnData : []);
+      const [invData, voidData] = await Promise.all([invRes.json(), voidRes.json()]);
+      if (!invRes.ok) throw new Error(invData.error || 'No se pudieron cargar las facturas');
+      if (!voidRes.ok) throw new Error(voidData.error || 'No se pudieron cargar las solicitudes de anulación');
+      if (!Array.isArray(invData) || !Array.isArray(voidData)) {
+        throw new Error('El servidor devolvió datos de anulación inválidos');
+      }
+      setInvoices(invData);
+      setHistory(voidData);
     } catch (e) {
-      setError(e.message);
+      setError(e.message || 'No se pudieron cargar los datos de anulación');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [withReadScope]);
 
   useEffect(() => { load(); }, [load]);
 
@@ -289,23 +555,21 @@ export default function EinvoicingVoidPage() {
     await load();
   };
 
-  const notify = (msg, isError = false) => {
-    if (isError) {
-      alert.error(msg);
-    } else {
-      alert.success(msg);
-    }
-  };
-
   const openModal = (invoice) => {
-    const customerRuc = invoice.customer_ruc || '';
-    const isConsumidorFinal = !customerRuc || customerRuc === '9999999999999' || customerRuc === '9999999999998';
-    
-    if (isConsumidorFinal) {
-      alert.error('No se puede anular facturas de CONSUMIDOR FINAL. Solo se pueden anular comprobantes con datos de cliente (RUC/Cédula).');
+    const eligibility = getVoidEligibility(invoice, history);
+    if (!eligibility.allowed) {
+      if (eligibility.existingRequest && invoice.status === 'autorizada') {
+        if (['pendiente_sri', 'pendiente_anulacion_sri', 'anulada'].includes(eligibility.existingRequest.status)) {
+          setPortalRequest(eligibility.existingRequest);
+          setShowPortalModal(true);
+        } else {
+          alert.error(eligibility.message);
+        }
+        return;
+      }
+      alert.error(eligibility.message);
       return;
     }
-
     setSelInvoice(invoice);
     setShowModal(true);
   };
@@ -315,131 +579,51 @@ export default function EinvoicingVoidPage() {
     setSelInvoice(null);
   };
 
-  // ── FUNCIÓN PRINCIPAL: ANULAR Y EMITIR AUTOMÁTICAMENTE ────────────────
-  const handleConfirmVoid = async (voidType, reason, items, subtotal, iva, total) => {
+  const handleConfirmVoid = async (reason, restrictionsConfirmed) => {
+    if (!selInvoice) return;
+    const eligibility = getVoidEligibility(selInvoice, history);
+    if (!eligibility.allowed) {
+      await alert.error(eligibility.message);
+      closeModal();
+      return;
+    }
     if (!await showConfirm({
-      title: voidType === 'total' ? 'Confirmar anulación total' : 'Confirmar anulación parcial',
-      message: voidType === 'total' 
-        ? `¿Estás seguro de anular la factura ${selInvoice.invoice_number}? Se emitirá una nota de crédito por el total.`
-        : `¿Estás seguro de emitir una nota de crédito por $${total.toFixed(2)} para la factura ${selInvoice.invoice_number}?`,
-      confirmText: 'Confirmar',
+      title: 'Continuar al portal SRI',
+      message: `Se prepararán los datos de ${selInvoice.invoice_number}. La anulación debe completarse en el portal SRI; IDON no la transmite ni la verifica.`,
+      confirmText: 'Continuar',
       cancelText: 'Cancelar',
       danger: true,
     })) return;
 
     setSubmitting(true);
     try {
-      const rawItems = typeof selInvoice.items === 'string'
-        ? JSON.parse(selInvoice.items)
-        : (selInvoice.items || []);
-      
-      const creditedItems = voidType === 'total'
-        ? rawItems.map(it => ({
-            description: it.description,
-            quantity: parseFloat(it.qty ?? it.quantity) || 0,
-            unit_price: parseFloat(it.unit_price) || 0,
-            subtotal: parseFloat(it.subtotal) || 0,
-          }))
-        : items
-            .filter(it => it.qty_credited > 0)
-            .map(it => ({
-              description: it.description,
-              quantity: it.qty_credited,
-              unit_price: it.price,
-              subtotal: it.subtotal_credited,
-            }));
-
-      const payload = {
-        invoice_id: selInvoice.id,
-        reference_invoice: selInvoice.invoice_number,
-        reason,
-        items: creditedItems,
-        subtotal,
-        iva_amount: iva,
-        discount_amount: 0,
-        total,
-        customer_name: selInvoice.customer_name,
-        customer_ruc: selInvoice.customer_ruc,
-        customer_email: selInvoice.customer_email,
-      };
-
-      // 1. Crear la nota de crédito - Sin /api
-      const res = await fetchWithAuth('/einvoicing/credit-notes', {
+      const res = await fetchWithAuth(withVoidScope('/einvoicing/void', selInvoice), {
         method: 'POST',
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          invoice_id: selInvoice.id,
+          reason,
+          restrictions_confirmed: restrictionsConfirmed,
+        }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al emitir');
-
-      // 2. Enviar automáticamente al SRI
-      let sriStatus = 'emitida';
-      let sriMessage = '';
-      
-      try {
-        // Sin /api
-        const sriRes = await fetchWithAuth(`/einvoicing/credit-notes/${data.id}/emit`, {
-          method: 'POST'
-        });
-        const sriData = await sriRes.json();
-        if (sriRes.ok) {
-          sriStatus = sriData.status || 'pendiente';
-          sriMessage = sriData.message || '';
-        } else {
-          sriMessage = sriData.error || 'Error al enviar al SRI';
+      if (!res.ok) {
+        if (data.use_credit_note) {
+          const goToCreditNotes = await showConfirm({
+            title: 'Plazo de anulación vencido',
+            message: `${data.error || 'La factura está fuera del plazo para anulación en línea.'} Debes gestionar una Nota de Crédito; IDON no la creará automáticamente.`,
+            confirmText: 'Ir a Notas de Crédito',
+            cancelText: 'Cerrar',
+          });
+          if (goToCreditNotes) navigate('/app/einvoicing/einvoicing.credit_notes');
+          closeModal();
+          return;
         }
-      } catch (sriError) {
-        console.error('Error enviando al SRI:', sriError);
-        sriMessage = 'Nota creada pero error al enviar al SRI';
+        throw new Error(data.error || 'No se pudo preparar la anulación');
       }
-
-      // 3. Mostrar mensaje
-      let msg = '';
-      if (voidType === 'total') {
-        msg = `Factura ${selInvoice.invoice_number} anulada. `;
-      } else {
-        msg = `Nota de crédito parcial por $${total.toFixed(2)}. `;
-      }
-      
-      if (sriStatus === 'autorizada') {
-        msg += '✅ Autorizada por el SRI';
-      } else if (sriStatus === 'rechazada') {
-        msg += '❌ Rechazada por el SRI. Puedes reenviar desde la pestaña "Notas de Crédito"';
-      } else if (sriStatus === 'pendiente') {
-        msg += '⏳ Pendiente de autorización del SRI';
-      } else {
-        msg += `📝 ${sriMessage}`;
-      }
-      
-      await alert.success(msg, 'Comprobante procesado');
+      setPortalRequest(data);
+      setShowPortalModal(true);
       closeModal();
-      load();
-      
-      // 4. Abrir PDF - Sin /api
-      if (data.id) {
-        window.open(`/einvoicing/credit-notes/${data.id}/pdf`, '_blank');
-      }
-
-      // 5. Imprimir en térmica
-      try {
-        let bizInfo = {};
-        // Sin /api
-        const cfgRes = await fetchWithAuth('/einvoicing/config');
-        if (cfgRes.ok) {
-          const cfg = await cfgRes.json();
-          bizInfo = { ruc: cfg.ruc, company_name: cfg.razon_social, trade_name: cfg.nombre_comercial || cfg.razon_social, address: cfg.direccion_matriz };
-        }
-        const cnNumber = data.credit_note_number || `001-001-${String(data.id).padStart(9, '0')}`;
-        await print('printer_main', 'credit-note', {
-          bizInfo,
-          creditNote: { number: cnNumber, reference_invoice: selInvoice.invoice_number, date: new Date().toISOString() },
-          customer: { name: selInvoice.customer_name, id: selInvoice.customer_ruc },
-          reason,
-          items: creditedItems,
-          subtotal,
-          iva,
-          total,
-        });
-      } catch { /* fallo silencioso */ }
+      await load();
     } catch (e) {
       await alert.error(e.message);
     } finally {
@@ -447,95 +631,91 @@ export default function EinvoicingVoidPage() {
     }
   };
 
-  // ── FUNCIONES PARA REENVÍO MANUAL ──────────────────────────────────────
-  const handleReenviarSri = async (note) => {
-    setActionId(note.id);
+  const handleConfirmPortalVoid = async ({ manualConfirmation, restrictionsConfirmed, notes }) => {
+    if (!portalRequest?.id) return;
+    setConfirmingPortal(true);
     try {
-      // Sin /api
-      const res = await fetchWithAuth(`/einvoicing/credit-notes/${note.id}/resend`, {
-        method: 'POST'
-      });
+      const res = await fetchWithAuth(
+        withVoidScope(`/einvoicing/void/${portalRequest.id}/confirm`, portalRequest),
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            manual_confirmation: manualConfirmation,
+            restrictions_confirmed: restrictionsConfirmed,
+            notes,
+          }),
+        }
+      );
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Error al reenviar al SRI');
-      
-      const msg = data.status === 'autorizada' 
-        ? `✅ Nota de crédito ${note.reference_invoice || note.id} autorizada por el SRI`
-        : `❌ Nota de crédito ${note.reference_invoice || note.id} rechazada por el SRI`;
-      notify(msg);
-      load();
+      if (!res.ok) throw new Error(data.error || 'No se pudo registrar la confirmación manual');
+      setPortalRequest(data);
+      setShowPortalModal(false);
+      await alert.success('Confirmación manual registrada. Esta actualización no fue verificada directamente por el SRI.');
+      await load();
     } catch (e) {
-      notify(e.message, true);
+      await alert.error(e.message);
     } finally {
-      setActionId(null);
+      setConfirmingPortal(false);
     }
   };
 
-  const handleDownloadXml = async (note) => {
-    try {
-      // Sin /api
-      const res = await fetchWithAuth(`/einvoicing/credit-notes/${note.id}/xml`);
-      if (!res.ok) throw new Error('Error al descargar XML');
-      const blob = await res.blob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `${note.credit_note_number || note.id}.xml`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      notify(e.message, true);
-    }
-  };
-
-  const handleDownloadPdf = (note) => {
-    // Sin /api
-    window.open(`/einvoicing/credit-notes/${note.id}/pdf`, '_blank');
-  };
-
+  const dateBounds = getVoidDateBounds(dateRange, startDate, endDate);
   const filteredInv = invoices.filter(inv => {
-    const q = search.toLowerCase();
+    const q = search.trim().toLowerCase();
     const matchSearch = !q ||
       (inv.invoice_number || '').toLowerCase().includes(q) ||
       (inv.customer_name || '').toLowerCase().includes(q) ||
       (inv.customer_ruc || '').toLowerCase().includes(q);
-    const matchDate = !filterDate || (inv.emission_date || '').startsWith(filterDate);
-    return matchSearch && matchDate;
+    const matchDate = isWithinVoidDateRange(inv.emission_date, dateBounds);
+    const matchStatus = statusFilter === 'all' || inv.status === statusFilter;
+    return matchSearch && matchDate && matchStatus;
   });
 
-  const filteredHistory = history.filter(cn => {
-    const q = search.toLowerCase();
-    return !q ||
-      (cn.reference_invoice || '').toLowerCase().includes(q) ||
-      (cn.customer_name || '').toLowerCase().includes(q) ||
-      (cn.customer_ruc || '').toLowerCase().includes(q);
+  const filteredHistory = history.filter(request => {
+    const q = search.trim().toLowerCase();
+    const matchSearch = !q ||
+      (request.invoice_number || '').toLowerCase().includes(q) ||
+      (request.customer_name || '').toLowerCase().includes(q) ||
+      (request.customer_ruc || '').toLowerCase().includes(q) ||
+      (request.reason || '').toLowerCase().includes(q) ||
+      (request.status || '').toLowerCase().includes(q);
+    const matchDate = isWithinVoidDateRange(request.created_at || request.void_date, dateBounds);
+    const matchStatus = statusFilter === 'all' || request.status === statusFilter;
+    return matchSearch && matchDate && matchStatus;
   });
 
-  // ── Columnas Facturas ────────────────────────────────────────────────────
+  const hasFilters = search.trim() !== '' ||
+    dateRange !== 'all' ||
+    statusFilter !== 'all' ||
+    (dateRange === 'custom' && Boolean(startDate || endDate)) ||
+    ((showBranchFilter || ownerBusinessFilter) && branchFilter !== 'all');
+
+  const clearFilters = () => {
+    setSearch('');
+    setDateRange('all');
+    setStartDate('');
+    setEndDate('');
+    setStatusFilter('all');
+    setBranchFilter('all');
+  };
+
   const invoiceColumns = [
     {
       accessor: 'invoice_number',
       label: 'N° Factura',
-      render: (item) => (
-        <span>{item.invoice_number}</span>
-      )
+      render: item => <span>{item.invoice_number}</span>
     },
     {
       accessor: 'emission_date',
       label: 'Fecha',
-      render: (item) => (
-        <span style={{ color: 'var(--text-muted)' }}>
-          {item.emission_date ? new Date(item.emission_date).toLocaleDateString('es-EC', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '—'}
-        </span>
-      )
+      render: item => <span style={{ color: 'var(--text-muted)' }}>{formatEcuadorDate(item.emission_date)}</span>
     },
     {
       accessor: 'customer',
       label: 'Cliente',
-      render: (item) => (
+      render: item => (
         <div>
-          <div style={{ fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>{item.customer_name}</div>
+          <div style={{ fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>{item.customer_name || '—'}</div>
           {item.customer_ruc && <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)' }}>{item.customer_ruc}</div>}
         </div>
       )
@@ -544,44 +724,16 @@ export default function EinvoicingVoidPage() {
       accessor: 'total',
       label: 'Total',
       align: 'right',
-      render: (item) => (
+      render: item => (
         <span style={{ fontWeight: 'var(--font-weight-bold)', color: 'var(--text-primary)' }}>
           ${parseFloat(item.total || 0).toFixed(2)}
         </span>
       )
     },
     {
-      accessor: 'credited_amount',
-      label: 'Acreditado',
-      align: 'right',
-      render: (item) => {
-        const credited = parseFloat(item.credited_amount) || 0;
-        return (
-          <span style={{ color: credited > 0 ? 'var(--danger)' : 'var(--text-dim)' }}>
-            {credited > 0 ? `-$${credited.toFixed(2)}` : '—'}
-          </span>
-        );
-      }
-    },
-    {
-      accessor: 'balance',
-      label: 'Balance',
-      align: 'right',
-      render: (item) => {
-        const total = parseFloat(item.total) || 0;
-        const credited = parseFloat(item.credited_amount) || 0;
-        const balance = Math.max(0, total - credited);
-        return (
-          <span style={{ fontWeight: 'var(--font-weight-bold)', color: balance === 0 ? 'var(--text-dim)' : 'var(--success)' }}>
-            ${balance.toFixed(2)}
-          </span>
-        );
-      }
-    },
-    {
       accessor: 'status',
       label: 'Estado',
-      render: (item) => {
+      render: item => {
         const st = INV_STATUS[item.status] || INV_STATUS.pendiente;
         const Icon = st.Icon;
         return (
@@ -592,193 +744,236 @@ export default function EinvoicingVoidPage() {
       }
     },
     {
+      accessor: 'credit_note_status',
+      label: 'Notas de Crédito',
+      render: item => {
+        const status = item.credit_note_status || (item.bloqueada_por_nc ? 'parcial' : 'sin_nc');
+        const label = status === 'total'
+          ? 'NC total autorizada'
+          : status === 'total_pendiente'
+            ? 'NC total pendiente'
+            : status === 'parcial'
+              ? 'NC parcial'
+              : 'Sin NC';
+        return (
+          <div>
+            <span
+              style={{
+                display: 'inline-flex',
+                padding: '3px 8px',
+                borderRadius: '999px',
+                fontSize: 'var(--font-size-xs)',
+                fontWeight: 'var(--font-weight-semibold)',
+                color: item.bloqueada_por_nc ? 'var(--danger, #b91c1c)' : 'var(--text-secondary, #475569)',
+                background: item.bloqueada_por_nc ? 'rgba(225,29,72,0.08)' : 'var(--bg-secondary, #f1f5f9)',
+              }}
+            >
+              {item.bloqueada_por_nc ? 'Bloqueada por NC' : label}
+            </span>
+            {item.bloqueada_por_nc && (
+              <small style={{ display: 'block', marginTop: 4, color: 'var(--danger, #b91c1c)' }}>
+                {item.blocked_reason || label}
+              </small>
+            )}
+            {status === 'parcial' && (
+              <IconTextButton
+                variant=""
+                size="sm"
+                inline
+                onClick={() => navigate('/app/einvoicing/einvoicing.credit_notes')}
+              >
+                Ir a Nota de Crédito
+              </IconTextButton>
+            )}
+          </div>
+        );
+      }
+    },
+    {
       accessor: 'actions',
       label: 'Acción',
       align: 'center',
-      render: (item) => {
-        const total = parseFloat(item.total) || 0;
-        const credited = parseFloat(item.credited_amount) || 0;
-        const balance = Math.max(0, total - credited);
-        const isAnulada = item.status === 'anulada';
-        const customerRuc = item.customer_ruc || '';
-        const isConsumidorFinal = !customerRuc || customerRuc === '9999999999999' || customerRuc === '9999999999998';
-
-        if (isAnulada || balance <= 0) {
-          return <span style={{ color: 'var(--text-dim)', fontSize: 'var(--font-size-sm)' }}>—</span>;
-        }
-
+      render: item => {
+        const eligibility = getVoidEligibility(item, history);
         return (
-          <IconTextButton
-            variant="danger"
-            size="sm"
-            inline
-            icon={<XCircle size={13} />}
-            onClick={() => openModal(item)}
-            disabled={isConsumidorFinal}
-            tooltip={isConsumidorFinal ? 'No se puede anular facturas de CONSUMIDOR FINAL' : 'Anular factura'}
-          >
-            Anular
-          </IconTextButton>
+          <div>
+            {canCreate && (
+              <IconTextButton
+                variant="danger"
+                size="sm"
+                inline
+                icon={<XCircle size={13} />}
+                onClick={() => openModal(item)}
+                disabled={!eligibility.allowed}
+                title={eligibility.message}
+              >
+                Anular
+              </IconTextButton>
+            )}
+            <small style={{ display: 'block', marginTop: 4, color: eligibility.allowed ? 'var(--text-muted)' : 'var(--danger)' }}>
+              {eligibility.message}
+            </small>
+          </div>
         );
       }
     }
   ];
 
-  // ── Columnas Notas de Crédito ────────────────────────────────────────────
-  const creditNoteColumns = [
+  const voidColumns = [
+    { accessor: 'invoice_number', label: 'N° Factura', render: item => <span>{item.invoice_number || '—'}</span> },
     {
-      accessor: 'credit_note_number',
-      label: 'N° Nota',
-      render: (item) => (
-        <span>
-          {item.credit_note_number || '—'}
-        </span>
-      )
+      accessor: 'access_key',
+      label: 'Clave de acceso',
+      render: item => <span title={item.access_key || ''}>{item.access_key ? `${item.access_key.slice(0, 10)}…${item.access_key.slice(-8)}` : '—'}</span>
     },
     {
-      accessor: 'reference_invoice',
-      label: 'Factura ref.',
-      render: (item) => (
-        <span>
-          {item.reference_invoice || item.invoice_number || '—'}
-        </span>
+      accessor: 'customer_name',
+      label: 'Cliente',
+      render: item => (
+        <div>
+          <div>{item.customer_name || '—'}</div>
+          {item.customer_ruc && <small>{item.customer_ruc}</small>}
+        </div>
       )
     },
     {
       accessor: 'reason',
       label: 'Motivo',
-      render: (item) => (
-        <span style={{ color: 'var(--text-muted)' }} title={item.reason}>
-          {(item.reason || '').substring(0, 45)}{item.reason?.length > 45 ? '…' : ''}
-        </span>
-      )
-    },
-    {
-      accessor: 'customer',
-      label: 'Cliente',
-      render: (item) => (
-        <div>
-          <div style={{ fontWeight: 'var(--font-weight-semibold)', color: 'var(--text-primary)' }}>{item.customer_name || '—'}</div>
-          {item.customer_ruc && <div style={{ fontSize: 'var(--font-size-sm)', color: 'var(--text-muted)' }}>{item.customer_ruc}</div>}
-        </div>
-      )
-    },
-    {
-      accessor: 'total',
-      label: 'Total acreditado',
-      align: 'right',
-      render: (item) => (
-        <span style={{ fontWeight: 'var(--font-weight-bold)', color: 'var(--danger)' }}>
-          -${parseFloat(item.total || 0).toFixed(2)}
-        </span>
-      )
-    },
-    {
-      accessor: 'remaining_balance',
-      label: 'Saldo',
-      align: 'right',
-      render: (item) => (
-        <span style={{ color: parseFloat(item.remaining_balance || 0) > 0 ? 'var(--success)' : 'var(--text-dim)' }}>
-          ${parseFloat(item.remaining_balance || 0).toFixed(2)}
-        </span>
-      )
-    },
-    {
-      accessor: 'status',
-      label: 'Estado SRI',
-      render: (item) => {
-        const st = CN_STATUS[item.status] || CN_STATUS.pendiente;
-        const Icon = st.Icon;
-        return (
-          <span className={`einv-status ${item.status}`}>
-            {Icon && <Icon size={11} />} {st.label}
-          </span>
-        );
-      }
+      render: item => <span title={item.reason}>{item.reason || '—'}</span>
     },
     {
       accessor: 'created_at',
-      label: 'Fecha',
-      render: (item) => (
-        <span style={{ color: 'var(--text-muted)' }}>
-          {item.created_at ? new Date(item.created_at).toLocaleDateString('es-EC') : '—'}
-        </span>
-      )
+      label: 'Fecha solicitud',
+      render: item => <span>{formatEcuadorDate(item.created_at || item.void_date)}</span>
     },
     {
-      accessor: 'actions',
-      label: 'Acciones',
-      align: 'center',
-      render: (item) => {
-        const isAct = actionId === item.id;
-        const isRechazada = item.status === 'rechazada';
-        const isAutorizada = item.status === 'autorizada';
-        const isPendiente = item.status === 'pendiente' || item.status === 'error';
-        
+      accessor: 'status',
+      label: 'Estado de anulación',
+      render: item => {
+        const status = VOID_STATUS[item.status] || { label: item.status || 'Desconocido', Icon: AlertCircle };
+        const Icon = status.Icon;
         return (
-          <ButtonGroup>
-            {/* PDF */}
-            <IconTextButton
-              variant="info"
-              size="sm"
-              icon={<FileText size={11} />}
-              onClick={() => handleDownloadPdf(item)}
-              tooltip="Ver PDF"
-            >
-              PDF
-            </IconTextButton>
-
-            {/* Reenviar - Para notas rechazadas o con error */}
-            {(isRechazada || isPendiente) && (
+          <div>
+            <span className={`einv-status ${item.status}`}>
+              <Icon size={11} /> {status.label}
+            </span>
+            {canUpdate && ['pendiente_sri', 'pendiente_anulacion_sri'].includes(item.status) && (
               <IconTextButton
-                variant="warning"
+                variant="secondary"
                 size="sm"
-                icon={<RefreshCw size={11} />}
-                onClick={() => handleReenviarSri(item)}
-                disabled={isAct}
-                loading={isAct}
-                tooltip="Reenviar al SRI"
+                inline
+                icon={<ExternalLink size={13} />}
+                onClick={() => {
+                  setPortalRequest(item);
+                  setShowPortalModal(true);
+                }}
               >
-                Reenviar
+                Portal y confirmar
               </IconTextButton>
             )}
-
-            {/* XML - Para notas autorizadas */}
-            {isAutorizada && item.signed_xml && (
-              <IconTextButton
-                variant="blue"
-                size="sm"
-                icon={<Download size={11} />}
-                onClick={() => handleDownloadXml(item)}
-                tooltip="Descargar XML"
-              >
-                XML
-              </IconTextButton>
+            {item.processing_message && (
+              <small style={{ display: 'block', marginTop: 4, color: 'var(--text-muted)' }}>
+                {item.processing_message}
+              </small>
             )}
-          </ButtonGroup>
+          </div>
         );
       }
     }
   ];
 
   // ── Toolbar ────────────────────────────────────────────────────────────
+  const branchFilterControl = (showBranchFilter || ownerBusinessFilter) && (
+    <div className="filter-toolbar-control reports-products-style-filter-control">
+      <span className="filter-toolbar-control-label">Sucursal</span>
+      <CustomCombobox
+        forceDropup={false}
+        options={branchOptions}
+        value={branchFilter}
+        onChange={setBranchFilter}
+        placeholder="Todas las sucursales"
+        filterable={branches.length > 5}
+        size="sm"
+        className="combobox-compact compact-page-filter"
+        ariaLabel="Sucursal"
+      />
+    </div>
+  );
   const toolbar = (
-    <div className="users-toolbar">
-      {activeTab === 'invoices' && (
-        <div className="einv-date-filter">
-          <label>Fecha</label>
+    <div className="compact-page-toolbar einv-invoices-toolbar einvoicing-void-toolbar reports-products-style-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control">
+        <span className="filter-toolbar-control-label">Buscar anulaciones</span>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          placeholder={activeTab === 'invoices'
+            ? 'Buscar por No. factura, cliente o RUC...'
+            : 'Buscar por factura, cliente o motivo...'}
+          size="sm"
+          className="compact-page-search"
+          onClear={() => setSearch('')}
+          autoFocus={false}
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      {ownerBusinessFilter && (
+        <OwnerBusinessFilter
+          filter={ownerBusinessFilter}
+          className="reports-products-style-filter-control"
+          comboboxClassName="combobox-compact compact-page-filter"
+        />
+      )}
+      {ownerBusinessFilter && branchFilterControl}
+      <label className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Período</span>
+        <CustomCombobox forceDropup={false}
+          options={VOID_DATE_OPTIONS}
+          value={dateRange}
+          onChange={setDateRange}
+          placeholder="Todas las fechas"
+          size="sm"
+          filterable={false}
+          className="combobox-compact compact-page-filter"
+        />
+      </label>
+      {!ownerBusinessFilter && branchFilterControl}
+      {dateRange === 'custom' && (
+        <div className="einv-date-range" style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
           <input
             type="date"
-            value={filterDate}
-            onChange={e => setFilterDate(e.target.value)}
             className="einv-date-input"
+            aria-label="Fecha inicial"
+            value={startDate}
+            onChange={event => setStartDate(event.target.value)}
+            style={{ width: 130, height: 34, padding: '0 8px' }}
           />
-          {filterDate && (
-            <button className="einv-clear-btn" onClick={() => setFilterDate('')}>
-              <X size={13} />
-            </button>
-          )}
+          <span className="einv-date-separator" style={{ color: 'var(--text-muted)' }}>→</span>
+          <input
+            type="date"
+            className="einv-date-input"
+            aria-label="Fecha final"
+            value={endDate}
+            onChange={event => setEndDate(event.target.value)}
+            style={{ width: 130, height: 34, padding: '0 8px' }}
+          />
         </div>
+      )}
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox forceDropup={false}
+          options={activeTab === 'invoices' ? INVOICE_STATUS_OPTIONS : VOID_STATUS_OPTIONS}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          size="sm"
+          filterable={false}
+          className="combobox-compact compact-page-filter"
+        />
+      </div>
+      {hasFilters && (
+        <IconTextButton variant="primary" size="sm" icon={<X size={14} />} onClick={clearFilters}>
+          Limpiar
+        </IconTextButton>
       )}
     </div>
   );
@@ -798,59 +993,83 @@ export default function EinvoicingVoidPage() {
 
   // ── Tabs ──────────────────────────────────────────────────────────────────
   const tabs = [
-    { id: 'invoices', label: 'Facturas', icon: <CreditCard size={16} />, count: filteredInv.length },
-    { id: 'credit-notes', label: 'Notas de Crédito', icon: <FileText size={16} />, count: filteredHistory.length },
+    { id: 'invoices', label: 'Facturas', icon: <CreditCard size={14} aria-hidden="true" />, count: filteredInv.length },
+    { id: 'void-requests', label: 'Solicitudes de anulación', icon: <FileText size={14} aria-hidden="true" />, count: filteredHistory.length },
   ];
-
-  const [itemsPerPage, setItemsPerPage] = useState(10);
+  const handleTabChange = tabId => {
+    setActiveTab(tabId);
+    clearFilters();
+  };
 
   // ── Render ──────────────────────────────────────────────────────────────────
   return (
     <PageTemplate
       title="Anulación de comprobantes"
-      subtitle="Anulación interna mediante nota de crédito al SRI"
+      subtitle="Completa la anulación en el portal oficial; la confirmación se registra manualmente y no se verifica vía SRI."
       theme="business"
       loading={loading}
+      loadingContent={
+        <TableSkeleton
+          rows={5}
+          columns={7}
+          columnWidths={['1fr', '1fr', '1.5fr', '0.8fr', '1fr', '1.2fr', '1fr']}
+          title={activeTab === 'invoices' ? 'Facturas' : 'Solicitudes de anulación'}
+          subtitle="Cargando registros..."
+          toolbarWidth={170}
+          className="einvoicing-table-skeleton"
+        />
+      }
+      className="compact-page-template"
       headerAction={refreshButton}
     >
       <div className="einv-void-page">
-        {/* Tabs */}
-        <div className="einv-void-tabs">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              className={`einv-void-tab ${activeTab === tab.id ? 'active' : ''}`}
-              onClick={() => {
-                setActiveTab(tab.id);
-                setSearch('');
-                setFilterDate('');
-              }}
-            >
-              {tab.icon}
-              <span>{tab.label}</span>
-              <span className="einv-void-tab-badge">{tab.count}</span>
-            </button>
-          ))}
-        </div>
+        {error && (
+          <div className="alert-error" role="alert">
+            <AlertCircle size={14} /> {error}
+          </div>
+        )}
+        <SectionTabs
+          items={tabs.map(tab => ({
+            id: tab.id,
+            label: (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                {tab.icon}
+                <span>{tab.label}</span>
+                <span>{tab.count}</span>
+              </span>
+            ),
+          }))}
+          activeKey={activeTab}
+          onChange={handleTabChange}
+          ariaLabel="Facturas y solicitudes de anulación"
+          idPrefix="einvoicing-void"
+        />
 
         {/* Tab content */}
-        <div className="einv-void-tab-content">
+        <div
+          id="einvoicing-void-panel"
+          role="tabpanel"
+          aria-labelledby={`einvoicing-void-tab-${activeTab}`}
+          tabIndex={0}
+          className="einv-void-tab-content"
+        >
           {activeTab === 'invoices' ? (
             <Table
               data={filteredInv}
               columns={invoiceColumns}
               keyField="id"
-              title="Facturas autorizadas"
+              title="Facturas"
               subtitle={`${filteredInv.length} ${filteredInv.length === 1 ? 'factura' : 'facturas'} encontradas`}
               toolbar={toolbar}
-              searchable={true}
-              searchFields={['invoice_number', 'customer_name', 'customer_ruc']}
+              searchable={false}
               pagination={true}
               itemsPerPage={itemsPerPage}
-              itemsPerPageOptions={[10, 15]}
+              itemsPerPageOptions={[10, 25, 50, 100]}
               onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
               loading={loading}
-              emptyMessage={search ? 'No hay resultados para esa búsqueda' : 'No hay facturas autorizadas'}
+              compact
+              className="einvoicing-compact-table einvoicing-void-table"
+              emptyMessage={hasFilters ? 'No hay resultados para los filtros aplicados' : 'No hay facturas'}
               striped
               hoverable
               bordered={false}
@@ -858,19 +1077,20 @@ export default function EinvoicingVoidPage() {
           ) : (
             <Table
               data={filteredHistory}
-              columns={creditNoteColumns}
+              columns={voidColumns}
               keyField="id"
-              title="Notas de Crédito"
-              subtitle={`${filteredHistory.length} ${filteredHistory.length === 1 ? 'nota de crédito' : 'notas de crédito'}`}
+              title="Solicitudes de anulación"
+              subtitle={`${filteredHistory.length} ${filteredHistory.length === 1 ? 'solicitud' : 'solicitudes'}`}
               toolbar={toolbar}
-              searchable={true}
-              searchFields={['reference_invoice', 'customer_name', 'customer_ruc']}
+              searchable={false}
               pagination={true}
               itemsPerPage={itemsPerPage}
-              itemsPerPageOptions={[10, 15]}
+              itemsPerPageOptions={[10, 25, 50, 100]}
               onItemsPerPageChange={(newPerPage) => setItemsPerPage(newPerPage)}
               loading={loading}
-              emptyMessage={search ? 'No hay resultados para esa búsqueda' : 'Sin notas de crédito emitidas'}
+              compact
+              className="einvoicing-compact-table einvoicing-void-table"
+              emptyMessage={hasFilters ? 'No hay resultados para los filtros aplicados' : 'Sin solicitudes de anulación'}
               striped
               hoverable
               bordered={false}
@@ -885,6 +1105,15 @@ export default function EinvoicingVoidPage() {
             onClose={closeModal}
             onConfirm={handleConfirmVoid}
             submitting={submitting}
+          />
+        )}
+        {showPortalModal && portalRequest && (
+          <PortalVoidModal
+            request={portalRequest}
+            onClose={() => setShowPortalModal(false)}
+            onConfirm={handleConfirmPortalVoid}
+            confirming={confirmingPortal}
+            canUpdate={canUpdate}
           />
         )}
       </div>

@@ -14,7 +14,7 @@ const LandingPage = () => {
         <h1>IDON Control : Simplemente eficiente</h1>
         
         <p className="lead">
-          <strong>“Tu negocio en tu bolsillo.” </strong> 
+          <strong>“Tu empresa en tu bolsillo.” </strong>
           <Link to="/precios">Facturación electrónica</Link>, 
           <Link to="/precios"> inventario inteligente</Link>, 
           <Link to="/precios"> POS</Link>
@@ -69,7 +69,7 @@ const LandingPage = () => {
           <div className="feature-card">
             <h2>¿Qué es IDON?</h2>
             <p>
-              IDON es el <strong>cerebro de tu negocio en tu bolsillo</strong>. Te permite facturar desde tu celular, 
+              IDON es el <strong>cerebro de tu empresa en tu bolsillo</strong>. Te permite facturar desde tu celular,
               cobrar rápido con POS, abrir y cerrar caja con control de arqueo, consultar el estado de tus 
               comprobantes en el SRI y tener una base de datos completa de tus clientes.
             </p>
@@ -101,7 +101,7 @@ const LandingPage = () => {
         {/* ===== SECCIÓN 4: ECOSISTEMA IDON (H2) ===== */}
         <section className="audience-section">
           <h2>Ecosistema IDON Control v2.0</h2>
-          <p>Módulos clave para transformar tu negocio:</p>
+          <p>Módulos clave para transformar tu empresa:</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px,1fr))', gap: '1rem' }}>
             <div><h3 style={{ fontSize: '1rem', margin: 0, display: 'inline' }}><ShoppingBag size={15} color="var(--text-primary)" /> POS & Comandas</h3> – Ventas rápidas, cierre de caja.</div>
             <div><h3 style={{ fontSize: '1rem', margin: 0, display: 'inline' }}><Clipboard size={15} color="var(--text-primary)" /> Inventario Inteligente</h3> – Ajustes de stock.</div>
@@ -113,8 +113,8 @@ const LandingPage = () => {
 
         {/* ===== CTA FINAL (H2) ===== */}
         <section className="cta-section">
-          <h2>Empieza a gestionar tu negocio hoy</h2>
-          <p>Únete y descubre lo fácil que es manejar tu negocio.</p>
+          <h2>Empieza a gestionar tu empresa hoy</h2>
+          <p>Únete y descubre lo fácil que es manejar tu empresa.</p>
           <Link to="/login" className="cta-button">Regístrate ahora – Desde $10/mes</Link>
         </section>
       </main>

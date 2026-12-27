@@ -25,7 +25,6 @@
   margin: 0 0 var(--page-section-gap, 16px) 0;
   padding: var(--space-1, 4px) 0;
   background: var(--bg-primary);
-  border-bottom: 2px solid var(--border-color, #E2E8F0);
   border-radius: 0;
   display: flex;
   justify-content: space-between;
@@ -35,19 +34,13 @@
   position: relative;
 }
 
-.page-template-header::after {
-  content: '';
-  position: absolute;
-  bottom: -2px;
-  left: 0;
-  height: 2px;
-  width: 0;
-  background: var(--primary-gradient, linear-gradient(90deg, #f97316, transparent));
-  animation: slideRight 0.8s ease-out forwards;
+.page-template.compact-page-template .page-template-header {
+  margin-bottom: 8px;
+  padding: 0;
 }
 
-@keyframes slideRight {
-  to { width: 80px; }
+.page-template.compact-page-template .page-template-content {
+  gap: 8px;
 }
 
 .page-template-header-content {

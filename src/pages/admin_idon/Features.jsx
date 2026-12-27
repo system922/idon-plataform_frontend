@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useConfirm, useAlert } from '../../context/ConfirmContext';
 import {
   FiStar, FiPlus, FiEdit2, FiTrash2, FiCheck,
-  FiRefreshCw, FiAlertCircle,
+  FiRefreshCw, FiAlertCircle, FiSearch,
 } from 'react-icons/fi';
 import { adminApi } from '../../config/api';
 import PageTemplate from '../../components/PageTemplate';
@@ -12,6 +12,7 @@ import CustomCombobox from '../../components/General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import '../../styles/Features.css';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 export default function Features() {
   const { showConfirm } = useConfirm();
@@ -74,9 +75,9 @@ export default function Features() {
 
   const filteredFeatures = useMemo(() => {
     let result = features;
+    const term = searchTerm.trim().toLowerCase();
 
-    if (searchTerm) {
-      const term = searchTerm.toLowerCase();
+    if (term) {
       result = result.filter(f =>
         f.name?.toLowerCase().includes(term) ||
         f.code?.toLowerCase().includes(term) ||
@@ -112,11 +113,21 @@ export default function Features() {
     return options;
   }, [modules, features]);
 
+  const featuresForStatus = filterMod
+    ? features.filter(feature => feature.module_id === filterMod)
+    : features;
   const statusOptions = [
-    { value: 'todos', label: `Todos (${features.length})` },
-    { value: 'active', label: `Activos (${features.filter(f => f.is_active !== false).length})` },
-    { value: 'inactive', label: `Inactivos (${features.filter(f => f.is_active === false).length})` },
+    { value: 'todos', label: `Todos (${featuresForStatus.length})` },
+    { value: 'active', label: `Activos (${featuresForStatus.filter(f => f.is_active !== false).length})` },
+    { value: 'inactive', label: `Inactivos (${featuresForStatus.filter(f => f.is_active === false).length})` },
   ];
+  const hasActiveFilters = Boolean(searchTerm.trim()) || Boolean(filterMod)
+    || filterStatus !== 'todos';
+  const clearFilters = () => {
+    setSearchTerm('');
+    setFilterMod('');
+    setFilterStatus('todos');
+  };
 
   const columns = [
     {
@@ -199,31 +210,62 @@ export default function Features() {
   ];
 
   const toolbar = (
-    <div className="features-toolbar">
-      <div className="features-filters">
+    <div className="compact-page-toolbar reports-products-style-toolbar admin-features-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control compact-page-search-control">
+        <span className="filter-toolbar-control-label">Buscar funcionalidades</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Nombre, código o descripción..."
+          size="sm"
+          icon={<FiSearch size={15} />}
+          clearable
+          className="compact-page-search"
+          aria-label="Buscar funcionalidades por nombre, código o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Módulo</span>
         <CustomCombobox
+          forceDropup={false}
           options={moduleOptions}
           value={filterMod}
           onChange={setFilterMod}
-          placeholder="Filtrar por módulo"
+          placeholder="Todos los módulos"
+          ariaLabel="Filtrar por módulo"
           filterable={true}
           size="sm"
-          className="features-filter"
+          className="compact-page-filter"
         />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
         <CustomCombobox
+          forceDropup={false}
           options={statusOptions}
           value={filterStatus}
           onChange={setFilterStatus}
-          placeholder="Filtrar por estado"
+          placeholder="Todos los estados"
+          ariaLabel="Estado de la funcionalidad"
           filterable={false}
           size="sm"
-          className="features-filter features-filter-status"
+          className="compact-page-filter"
         />
+      </div>
+      <div className="admin-features-toolbar-meta">
+        {hasActiveFilters && (
+          <IconTextButton variant="" size="sm" onClick={clearFilters}>
+            Limpiar
+          </IconTextButton>
+        )}
+        <span>{filteredFeatures.length} {filteredFeatures.length === 1 ? 'funcionalidad' : 'funcionalidades'}</span>
       </div>
       <ButtonGroup>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiPlus size={13} />}
           onClick={() => setModal('new')}
         >
@@ -265,25 +307,24 @@ export default function Features() {
         data={filteredFeatures}
         columns={columns}
         keyField="id"
+        className="compact-page-table admin-features-table"
         title="Funcionalidades del Sistema"
         subtitle={`${filteredFeatures.length} ${filteredFeatures.length === 1 ? 'funcionalidad' : 'funcionalidades'} encontradas`}
         toolbar={toolbar}
-        searchable={true}
-        searchPlaceholder="Buscar por nombre, código o descripción..."
-        searchFields={['name', 'code', 'description']}
+        searchable={false}
         pagination={true}
         itemsPerPage={10}
         itemsPerPageOptions={[10, 25, 50, 100]}
         loading={loading}
         emptyMessage={
-          searchTerm || filterMod || filterStatus !== 'todos'
+          searchTerm.trim() || filterMod || filterStatus !== 'todos'
             ? 'No hay funcionalidades que coincidan con los filtros aplicados'
             : 'No hay funcionalidades registradas'
         }
         striped={true}
         hoverable={true}
         bordered={false}
-        compact={false}
+        compact
       />
 
       {modal && (
@@ -305,6 +346,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
     code: item?.code || '',
     name: item?.name || '',
     description: item?.description || '',
+    icon_code: item?.icon_code || '',
     module_id: item?.module_id || defaultModuleId || modules[0]?.id || '',
     is_premium: item?.is_premium || false,
     is_active: item?.is_active !== false,
@@ -323,9 +365,11 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
     try {
       if (item) {
         await adminApi.put(`/admin/features/${item.id}`, form);
+        setSaving(false);
         await alert.success('Funcionalidad actualizada correctamente', 'Funcionalidad Actualizada');
       } else {
         await adminApi.post('/admin/features', form);
+        setSaving(false);
         await alert.success('Funcionalidad creada correctamente', 'Funcionalidad Creada');
       }
       onSaved();
@@ -352,7 +396,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
       <ButtonGroup>
         <IconTextButton
           variant=""
-          size="md"
+          size="sm"
           onClick={onClose}
           disabled={saving}
         >
@@ -360,7 +404,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
         </IconTextButton>
         <IconTextButton
           variant="success"
-          size="md"
+          size="sm"
           icon={<FiCheck size={14} />}
           onClick={handleSubmit}
           disabled={saving || !form.name || !form.code || !form.module_id}
@@ -392,7 +436,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
                 value={form.name}
                 onChange={(value) => setForm(f => ({ ...f, name: value }))}
                 placeholder="Ej: Gestión de inventario..."
-                size="md"
+                size="sm"
                 autoFocus
                 required
               />
@@ -404,7 +448,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
                 value={form.code}
                 onChange={(value) => setForm(f => ({ ...f, code: value }))}
                 placeholder="inventory_management..."
-                size="md"
+                size="sm"
                 disabled={!!item}
                 required
               />
@@ -413,14 +457,25 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
 
           <div className="features-form-group">
             <label>Módulo *</label>
-            <CustomCombobox
+            <CustomCombobox forceDropup={false}
               options={moduleOptions}
               value={form.module_id}
               onChange={(value) => setForm(f => ({ ...f, module_id: value }))}
               placeholder="Seleccionar módulo"
               filterable={true}
-              size="md"
+              size="sm"
               className="features-module-combobox"
+            />
+          </div>
+
+          <div className="features-form-group">
+            <label>Ícono del sidebar (icon_code)</label>
+            <Input
+              type="text"
+              value={form.icon_code}
+              onChange={(value) => setForm(f => ({ ...f, icon_code: value }))}
+              placeholder="gift"
+              size="sm"
             />
           </div>
 
@@ -431,7 +486,7 @@ function FeatureModal({ item, modules, onClose, onSaved, defaultModuleId }) {
               value={form.description}
               onChange={(value) => setForm(f => ({ ...f, description: value }))}
               placeholder="Descripción de la funcionalidad"
-              size="md"
+              size="sm"
               rows={2}
             />
           </div>

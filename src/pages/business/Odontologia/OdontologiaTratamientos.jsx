@@ -155,6 +155,7 @@ export default function TratamientosPage() {
       setShowModal(false);
       setSelectedTratamiento(null);
       setModalError('');
+      setSaving(false);
       await alert.success(data.message || 'Tratamiento guardado correctamente', 'Guardado exitoso');
       return data.data;
     } catch (err) {
@@ -304,7 +305,7 @@ export default function TratamientosPage() {
     <div className="products-toolbar">
       <div className="products-toolbar-right">
         <div className="products-filter-group">
-          <CustomCombobox
+          <CustomCombobox forceDropup={false}
             options={[
               { value: '', label: 'Todos los estados' },
               { value: 'activo', label: 'Activos' },
@@ -315,7 +316,6 @@ export default function TratamientosPage() {
             placeholder="Filtrar por estado"
             filterable={false}
             size="md"
-            forceDropup={false}
           />
         </div> 
         <ButtonGroup>
