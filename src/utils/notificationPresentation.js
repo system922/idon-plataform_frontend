@@ -258,6 +258,7 @@ export function normalizeInboxActionUrl(value) {
     '/app/roles-permisos': '/core/core.roles',
     '/auditoria': '/core/core.audit_log',
     '/inventario': '/app/inventory',
+    '/app/inventory': '/inventory',
   };
   if (legacyUrls[value]) return legacyUrls[value];
   if (value?.startsWith('/app/core/')) return value.slice(4);
@@ -273,7 +274,12 @@ export function resolveInboxActionUrl(value, {
   const actionUrl = normalizeInboxActionUrl(value);
   if (!ownerLayout) {
     if (actionUrl === '/alertas-notificaciones') return '/app/alertas-notificaciones';
-    if (actionUrl?.startsWith('/core/') || actionUrl?.startsWith('/pos/')) {
+    if (
+      actionUrl === '/inventory' ||
+      actionUrl?.startsWith('/core/') ||
+      actionUrl?.startsWith('/pos/') ||
+      actionUrl?.startsWith('/notifications/')
+    ) {
       return `/app${actionUrl}`;
     }
     return actionUrl;
@@ -285,8 +291,28 @@ export function resolveInboxActionUrl(value, {
   if (actionUrl === '/alertas-notificaciones') {
     return `/owner/alertas-notificaciones${businessQuery}`;
   }
+  if (actionUrl === '/account/billing') {
+    return `/owner/profile?section=billing${businessQuery ? `&${businessQuery.slice(1)}` : ''}`;
+  }
   if (actionUrl === '/core/core.roles') return `/owner/roles${businessQuery}`;
   if (actionUrl === '/core/core.audit_log') return `/owner/audit${businessQuery}`;
+  const ownerFeatureActions = {
+    '/inventory': ['reports', 'reports.inventory'],
+    '/pos/pos.sales': ['reports', 'reports.sales'],
+    '/pos/pos.einvoicing': ['einvoicing', 'einvoicing.status'],
+  };
+  const ownerFeature = ownerFeatureActions[actionUrl];
+  if (ownerFeature && businessId) {
+    const [moduleCode, pageCode] = ownerFeature;
+    const page = ownerBusinessNavigation[String(businessId)]
+      ?.modules
+      ?.find(module => module.code === moduleCode)
+      ?.pages
+      ?.find(candidate => candidate.code === pageCode);
+    return page?.permissions?.canView === true
+      ? `/owner/features/${encodeURIComponent(businessId)}/${moduleCode}/${pageCode}`
+      : null;
+  }
   if (actionUrl === '/pos/pos.cash_register') {
     const shiftsPage = ownerBusinessNavigation[String(businessId)]
       ?.modules
@@ -296,6 +322,17 @@ export function resolveInboxActionUrl(value, {
     return shiftsPage?.permissions?.canView === true && businessId
       ? `/owner/features/${encodeURIComponent(businessId)}/reports/reports.shifts`
       : `/owner/audit${businessQuery}`;
+  }
+  if (actionUrl?.startsWith('/notifications/')) {
+    const pageCode = actionUrl.slice('/notifications/'.length);
+    const page = ownerBusinessNavigation[String(businessId)]
+      ?.modules
+      ?.find(module => module.code === 'notifications')
+      ?.pages
+      ?.find(candidate => candidate.code === pageCode);
+    return page?.permissions?.canView === true && businessId
+      ? `/owner/features/${encodeURIComponent(businessId)}/notifications/${encodeURIComponent(pageCode)}`
+      : null;
   }
   if (actionUrl?.startsWith('/owner/')) return actionUrl;
   return null;

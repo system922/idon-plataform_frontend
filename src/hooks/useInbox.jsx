@@ -53,7 +53,12 @@ function decodeCursor(value) {
   }
 }
 
-export function InboxProvider({ children, businessId: businessIdOverride = null }) {
+export function InboxProvider({
+  children,
+  businessId: businessIdOverride = null,
+  capabilityEnabled = true,
+  capabilityLoading = false,
+}) {
   const {
     user,
     selectedBusiness,
@@ -67,6 +72,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
     scopeKey: null,
     enabled: false,
     businessIds: [],
+    access: null,
     loading: true,
   });
   const previewCategoryRef = useRef(null);
@@ -126,6 +132,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
       scopeKey: featureScopeKey,
       enabled: false,
       businessIds: [],
+      access: null,
       loading: true,
     });
     previewInFlightRef.current?.controller.abort();
@@ -136,11 +143,33 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
     setUnreadCount(0);
     setError('');
 
+    if (capabilityLoading) {
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
+
+    if (!capabilityEnabled) {
+      setFeatureAccess({
+        scopeKey: featureScopeKey,
+        enabled: false,
+        businessIds: [],
+        access: null,
+        loading: false,
+      });
+      return () => {
+        active = false;
+        controller.abort();
+      };
+    }
+
     if (!isAuthenticated) {
       setFeatureAccess({
         scopeKey: featureScopeKey,
         enabled: false,
         businessIds: [],
+        access: null,
         loading: false,
       });
       return () => {
@@ -155,6 +184,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
         scopeKey: featureScopeKey,
         enabled: false,
         businessIds: [],
+        access: null,
         loading: false,
       });
       return () => {
@@ -169,7 +199,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
         signal: controller.signal,
       });
       const access = response.data?.data || response.data;
-      return access.canView === true || access.enabledInbox === true;
+      return access;
     };
 
     const resolveAccess = async () => {
@@ -177,12 +207,14 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
         const accessResults = await Promise.all(candidateBusinesses.map(
           async targetBusiness => {
             try {
+              const access = await canViewInboxForBusiness(targetBusiness);
               return {
                 id: String(targetBusiness.id),
-                canView: await canViewInboxForBusiness(targetBusiness),
+                access,
+                canView: access.canView === true,
               };
             } catch {
-              return { id: String(targetBusiness.id), canView: false };
+              return { id: String(targetBusiness.id), access: null, canView: false };
             }
           }
         ));
@@ -194,6 +226,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
             scopeKey: featureScopeKey,
             enabled: authorizedBusinessIds.length > 0,
             businessIds: authorizedBusinessIds,
+            access: accessResults.find(result => result.canView)?.access || null,
             loading: false,
           });
         }
@@ -203,6 +236,7 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
             scopeKey: featureScopeKey,
             enabled: false,
             businessIds: [],
+            access: null,
             loading: false,
           });
         }
@@ -221,6 +255,8 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
     userRoleScope,
     featureScopeKey,
     requestConfigForBusiness,
+    capabilityEnabled,
+    capabilityLoading,
   ]);
 
   const refreshPreview = useCallback((category = null) => {
@@ -607,6 +643,13 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
     error: featureEnabled && previewScopeKey === featureScopeKey ? error : '',
     canView: featureEnabled,
     enabled: featureEnabled,
+    access: featureAccess.scopeKey === featureScopeKey
+      ? {
+        ...(featureAccess.access || {}),
+        canView: featureEnabled,
+        loading: featureAccessLoading,
+      }
+      : { canView: false, canConfigure: false, channels: {}, canEdit: {}, loading: true },
     featureAccessLoading,
     refreshPreview,
     fetchInbox,
@@ -621,8 +664,9 @@ export function InboxProvider({ children, businessId: businessIdOverride = null 
     previewScopeKey,
     unreadCount,
     error,
-    featureEnabled,
+    featureAccess,
     featureAccessLoading,
+    featureEnabled,
     businessId,
     featureScopeKey,
     refreshPreview,
@@ -654,6 +698,7 @@ export function useInbox(targetBusinessId = null) {
 }
 
 export function useInboxAccess(targetBusinessId = null) {
+  const inboxContext = useContext(InboxContext);
   const { user, selectedBusiness } = useSession();
   const businessId = targetBusinessId || selectedBusiness?.id || null;
   const userId = user?.id || user?.userId || null;
@@ -662,6 +707,10 @@ export function useInboxAccess(targetBusinessId = null) {
   const accessScopeKey = businessId
     ? `${String(businessId)}:${String(userId || '')}:${ownerIdentity}:${userRoleScope}`
     : `no-business:${String(userId || '')}:${ownerIdentity}:${userRoleScope}`;
+  const providerAccess = inboxContext?.businessId &&
+      String(inboxContext.businessId) === String(businessId || '')
+    ? inboxContext.access
+    : null;
   const [state, setState] = useState({
     scopeKey: null,
     canView: false,
@@ -673,6 +722,18 @@ export function useInboxAccess(targetBusinessId = null) {
 
   useEffect(() => {
     let active = true;
+    if (providerAccess) {
+      setState({
+        scopeKey: accessScopeKey,
+        businessId: String(businessId),
+        canView: providerAccess.canView === true,
+        canConfigure: providerAccess.canConfigure === true,
+        channels: providerAccess.channels || {},
+        canEdit: providerAccess.canEdit || {},
+        loading: providerAccess.loading === true,
+      });
+      return () => { active = false; };
+    }
     if (!businessId) {
       setState({
         scopeKey: accessScopeKey,
@@ -707,7 +768,7 @@ export function useInboxAccess(targetBusinessId = null) {
       setState({
         scopeKey: accessScopeKey,
         businessId: String(businessId),
-        canView: access.canView === true || access.enabledInbox === true,
+        canView: access.canView === true,
         canConfigure: access.canConfigure === true,
         channels: access.channels || {},
         canEdit: access.canEdit || {},
@@ -727,7 +788,7 @@ export function useInboxAccess(targetBusinessId = null) {
     });
 
     return () => { active = false; };
-  }, [accessScopeKey, businessId, ownerIdentity]);
+  }, [accessScopeKey, businessId, ownerIdentity, providerAccess]);
 
   const isCurrentBusiness = state.scopeKey === accessScopeKey;
   return {

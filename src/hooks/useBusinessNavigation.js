@@ -36,7 +36,7 @@ function getNavigationRequest(requestKey, businessId, isOwner) {
   return request;
 }
 
-export function useBusinessNavigation() {
+export function useBusinessNavigation({ enabled = true } = {}) {
   const {
     selectedBusiness,
     activeBranchId,
@@ -80,6 +80,18 @@ export function useBusinessNavigation() {
   // Cargar datos de navegación
   useEffect(() => {
     let active = true;
+    if (!enabled) {
+      setNavigationState({
+        requestKey,
+        navData: null,
+        navigationError: '',
+        loading: false,
+      });
+      return () => {
+        active = false;
+      };
+    }
+
     if (
       !isAuthenticated ||
       userId === null ||
@@ -161,6 +173,7 @@ export function useBusinessNavigation() {
     };
   }, [
     requestKey,
+    enabled,
     isAuthenticated,
     userId,
     businessId,

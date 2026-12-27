@@ -22,7 +22,7 @@ export default function InboxPreferencesModal({ onClose, capabilities, businessI
   const canConfigure = capabilities?.canConfigure === true;
   const channels = [
     ...(capabilities?.channels?.inApp
-      ? [{ key: 'inAppEnabled', label: 'En la app', permission: 'push' }]
+      ? [{ key: 'inAppEnabled', label: 'En la app', permission: 'inbox' }]
       : []),
     ...(capabilities?.channels?.push
       ? [{ key: 'pushEnabled', label: 'Push', permission: 'push' }]

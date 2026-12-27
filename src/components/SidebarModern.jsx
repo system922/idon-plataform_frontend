@@ -123,6 +123,15 @@ const OWNER_CONTROL_LINKS = [
   { label: 'Auditoría', path: '/owner/audit', icon: 'file-text' }
 ];
 
+const getReadablePages = (navigation, moduleCode) =>
+  navigation?.modules
+    ?.find(module => module.code === moduleCode)
+    ?.pages
+    ?.filter(page => page?.code && page.permissions?.canView === true) || [];
+
+const getModuleIconCode = (navigation, moduleCode) =>
+  navigation?.modules?.find(module => module.code === moduleCode)?.icon_code;
+
 /* Obtiene el nombre real del usuario probando todos los campos posibles */
 const getUserName = (user) => {
   const firstName = String(user?.firstName || user?.first_name || '').trim();
@@ -426,68 +435,63 @@ function OwnerTreeMenu({
     }));
   };
 
-  const getReadablePages = (navigation, moduleCode) =>
-    navigation?.modules
-      ?.find(module => module.code === moduleCode)
-      ?.pages
-      ?.filter(page => page?.code && page.permissions?.canView === true) || [];
-  const getModuleIconCode = (navigation, moduleCode) =>
-    navigation?.modules?.find(module => module.code === moduleCode)?.icon_code;
-
-  const reportItems = new Map();
-  const sriItems = new Map();
-  const moduleIconCodes = {};
-  navigableBusinesses.forEach(business => {
-    const businessKey = String(business.id);
-    const navigation = businessNavigations[businessKey];
-    const reportsIconCode = getModuleIconCode(navigation, 'reports');
-    const einvoicingIconCode = getModuleIconCode(navigation, 'einvoicing');
-    if (!moduleIconCodes.reports) {
-      moduleIconCodes.reports = reportsIconCode;
-    }
-    if (!moduleIconCodes.einvoicing) {
-      moduleIconCodes.einvoicing = einvoicingIconCode;
-    }
-    getReadablePages(navigation, 'reports').forEach(page => {
-      if (!reportItems.has(page.code)) {
-        reportItems.set(page.code, {
-          ...page,
-          businessId: businessKey,
-          moduleIconCode: reportsIconCode,
-        });
+  const moduleSections = useMemo(() => {
+    const reportItems = new Map();
+    const sriItems = new Map();
+    const moduleIconCodes = {};
+    navigableBusinesses.forEach(business => {
+      const businessKey = String(business.id);
+      const navigation = businessNavigations[businessKey];
+      const reportsIconCode = getModuleIconCode(navigation, 'reports');
+      const einvoicingIconCode = getModuleIconCode(navigation, 'einvoicing');
+      if (!moduleIconCodes.reports) {
+        moduleIconCodes.reports = reportsIconCode;
       }
+      if (!moduleIconCodes.einvoicing) {
+        moduleIconCodes.einvoicing = einvoicingIconCode;
+      }
+      getReadablePages(navigation, 'reports').forEach(page => {
+        if (!reportItems.has(page.code)) {
+          reportItems.set(page.code, {
+            ...page,
+            businessId: businessKey,
+            moduleIconCode: reportsIconCode,
+          });
+        }
+      });
+
+      getReadablePages(navigation, 'einvoicing').forEach(page => {
+        if (!sriItems.has(page.code)) {
+          sriItems.set(page.code, {
+            ...page,
+            businessId: businessKey,
+            moduleIconCode: einvoicingIconCode,
+          });
+        }
+      });
     });
 
-    getReadablePages(navigation, 'einvoicing').forEach(page => {
-      if (!sriItems.has(page.code)) {
-        sriItems.set(page.code, {
-          ...page,
-          businessId: businessKey,
-          moduleIconCode: einvoicingIconCode,
-        });
-      }
-    });
-  });
-  const moduleSections = [
-    reportItems.size > 0 && {
-      key: 'owner:reports',
-      section: 'Reportes',
-      icon: resolveMappedSidebarIcon(moduleIconCodes.reports, 17) ||
-        resolveMappedSidebarIcon('circle', 17),
-      iconCode: moduleIconCodes.reports,
-      moduleCode: 'reports',
-      pages: [...reportItems.values()],
-    },
-    sriItems.size > 0 && {
-      key: 'owner:einvoicing',
-      section: 'Tributación SRI',
-      icon: resolveMappedSidebarIcon(moduleIconCodes.einvoicing, 17) ||
-        resolveMappedSidebarIcon('circle', 17),
-      iconCode: moduleIconCodes.einvoicing,
-      moduleCode: 'einvoicing',
-      pages: [...sriItems.values()],
-    },
-  ].filter(Boolean);
+    return [
+      reportItems.size > 0 && {
+        key: 'owner:reports',
+        section: 'Reportes',
+        icon: resolveMappedSidebarIcon(moduleIconCodes.reports, 17) ||
+          resolveMappedSidebarIcon('circle', 17),
+        iconCode: moduleIconCodes.reports,
+        moduleCode: 'reports',
+        pages: [...reportItems.values()],
+      },
+      sriItems.size > 0 && {
+        key: 'owner:einvoicing',
+        section: 'Tributación SRI',
+        icon: resolveMappedSidebarIcon(moduleIconCodes.einvoicing, 17) ||
+          resolveMappedSidebarIcon('circle', 17),
+        iconCode: moduleIconCodes.einvoicing,
+        moduleCode: 'einvoicing',
+        pages: [...sriItems.values()],
+      },
+    ].filter(Boolean);
+  }, [businessNavigations, navigableBusinesses]);
 
   return (
     <div className="owner-tree-menu" aria-busy={businessSelectionPending}>
@@ -532,24 +536,47 @@ function OwnerTreeMenu({
         const isSuspended = business.isSuspended || business.businessStatus === 'suspended';
         const businessExpanded = !isBlocked && !!expandedBusinesses[businessKey];
         const businessNavigation = businessNavigations[businessKey];
+        const inboxPage = businessNavigation?.modules
+          ?.find(module => module.code === 'inbox')
+          ?.pages
+          ?.find(page =>
+            page.code === 'inbox.view' &&
+            page.permissions?.canView === true
+          );
         const notificationPages = businessNavigation?.modules
           ?.find(module => module.code === 'notifications')
-          ?.pages || [];
-        const canViewNotifications = notificationPages.some(page =>
-          page.code === 'notifications.push' &&
-          page.permissions?.canView === true
-        );
+          ?.pages
+          ?.filter(page =>
+            ['notifications.push', 'notifications.email', 'notifications.scheduled']
+              .includes(page.code) &&
+            page.permissions?.canView === true
+          ) || [];
         const businessItems = [];
-        if (canViewNotifications) {
+        if (inboxPage) {
           const path = `/owner/alertas-notificaciones?businessId=${encodeURIComponent(business.id)}`;
           businessItems.push({
-            label: 'Notificaciones',
+            label: inboxPage.name || 'Inbox',
             icon: 'bell',
             path,
             isActive: currentPath === '/owner/alertas-notificaciones' && currentBusinessId === businessKey,
             onClick: handleBusinessItemClick(businessKey, path),
           });
         }
+        const notificationLabels = {
+          'notifications.push': 'Notificaciones Push',
+          'notifications.email': 'Notificaciones por correo',
+          'notifications.scheduled': 'Notificaciones programadas',
+        };
+        notificationPages.forEach(page => {
+          const path = `/owner/features/${encodeURIComponent(business.id)}/notifications/${encodeURIComponent(page.code)}`;
+          businessItems.push({
+            label: notificationLabels[page.code] || page.name,
+            icon: 'bell',
+            path,
+            isActive: currentPath === path,
+            onClick: handleBusinessItemClick(businessKey, path),
+          });
+        });
         [
           ['Configuración General', 'settings', '/owner/settings/general'],
           ['Integración SRI', 'file-text', '/owner/settings/sri'],
@@ -715,7 +742,7 @@ function UserCard({ user, onLogout, isCollapsed, onMobileClose }) {
 /* ─────────────────────────────────────────────
    SIDEBAR PRINCIPAL
 ───────────────────────────────────────────── */
-export default function SidebarModern({
+function SidebarModern({
   user,
   activeBranch,
   branchBadgeText,
@@ -747,18 +774,20 @@ export default function SidebarModern({
     : '');
 
   // Filtrar el menú para no mostrar duplicados de apertura/cierre
-  const sidebarMenu = Array.isArray(menu)
-    ? menu
-        .filter(section => {
-          const label = section.label || section.section || '';
-          return label !== 'Cerrar Caja' && label !== 'Abrir Caja' && label !== 'Cierre de Caja';
-        })
-        .map(section =>
-          section.subitems
-            ? { section: section.label, icon: section.icon, items: section.subitems }
-            : section
-        )
-    : [];
+  const sidebarMenu = useMemo(() => (
+    Array.isArray(menu)
+      ? menu
+          .filter(section => {
+            const label = section.label || section.section || '';
+            return label !== 'Cerrar Caja' && label !== 'Abrir Caja' && label !== 'Cierre de Caja';
+          })
+          .map(section =>
+            section.subitems
+              ? { section: section.label, icon: section.icon, items: section.subitems }
+              : section
+          )
+      : []
+  ), [menu]);
 
   const handleToggle   = (key) => setExpandedSections(p => ({ ...p, [key]: !p[key] }));
   const currentPath    = location.pathname;
@@ -900,3 +929,5 @@ export default function SidebarModern({
     </div>
   );
 }
+
+export default React.memo(SidebarModern);

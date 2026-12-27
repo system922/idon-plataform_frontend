@@ -86,6 +86,14 @@ test('deduplicates concurrent requests for the same user and context', async () 
   });
 });
 
+test('can skip navigation requests for callers that do not authorize a business route', async () => {
+  const hook = renderHook(() => useBusinessNavigation({ enabled: false }));
+
+  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+  expect(api.get).not.toHaveBeenCalled();
+  expect(hook.result.current.navData).toBeNull();
+});
+
 test('reuses resolved navigation for subsequent route guards', async () => {
   api.get.mockResolvedValue(navigationResponse('reports'));
 

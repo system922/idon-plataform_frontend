@@ -19,11 +19,16 @@ export default function NotificationsPush() {
   // Obtener clave VAPID pública
   const fetchVapidKey = async () => {
     try {
-      const res = await fetchWithAuth('/api/push/vapid-public-key');
+      const res = await fetchWithAuth('/push/vapid-public-key');
       const data = await res.json();
+      if (typeof data.publicKey !== 'string' || !data.publicKey) {
+        throw new Error('La clave pública VAPID no está disponible');
+      }
       setVapidKey(data.publicKey);
+      return data.publicKey;
     } catch (err) {
       setError('No se pudo obtener la clave de notificaciones');
+      return null;
     }
   };
 
@@ -36,10 +41,10 @@ export default function NotificationsPush() {
     try {
       const registration = await navigator.serviceWorker.register('/push-sw.js');
       setSwRegistration(registration);
-      return true;
+      return registration;
     } catch (err) {
       setError('Error al registrar service worker: ' + err.message);
-      return false;
+      return null;
     }
   };
 
@@ -59,7 +64,7 @@ export default function NotificationsPush() {
       setSubscription(subscriptionObj);
       // Guardar en el backend
       const userAgent = navigator.userAgent;
-      const res = await fetchWithAuth('/api/push/subscribe', {
+      const res = await fetchWithAuth('/push/subscribe', {
         method: 'POST',
         body: JSON.stringify({
           subscription: {
@@ -89,7 +94,7 @@ export default function NotificationsPush() {
     if (!subscription) return;
     try {
       await subscription.unsubscribe();
-      await fetchWithAuth('/api/push/unsubscribe', {
+      await fetchWithAuth('/push/unsubscribe', {
         method: 'DELETE',
         body: JSON.stringify({ endpoint: subscription.endpoint })
       });
@@ -106,7 +111,7 @@ export default function NotificationsPush() {
   const loadHistory = async () => {
     setLoading(true);
     try {
-      const res = await fetchWithAuth('/api/push/history');
+      const res = await fetchWithAuth('/push/history');
       const data = await res.json();
       setHistory(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -125,7 +130,7 @@ export default function NotificationsPush() {
     setSending(true);
     setError('');
     try {
-      const res = await fetchWithAuth('/api/push/send', {
+      const res = await fetchWithAuth('/push/send', {
         method: 'POST',
         body: JSON.stringify(message)
       });
@@ -144,14 +149,19 @@ export default function NotificationsPush() {
 
   useEffect(() => {
     const init = async () => {
-      await registerServiceWorker();
-      await fetchVapidKey();
-      // Verificar si ya está suscrito
-      if (swRegistration && vapidKey) {
-        const existingSub = await swRegistration.pushManager.getSubscription();
-        if (existingSub) {
-          setSubscription(existingSub);
-          setNotificationsEnabled(true);
+      const [registration, key] = await Promise.all([
+        registerServiceWorker(),
+        fetchVapidKey(),
+      ]);
+      if (registration && key) {
+        try {
+          const existingSub = await registration.pushManager.getSubscription();
+          if (existingSub) {
+            setSubscription(existingSub);
+            setNotificationsEnabled(true);
+          }
+        } catch (err) {
+          setError('No se pudo consultar la suscripción de notificaciones');
         }
       }
     };

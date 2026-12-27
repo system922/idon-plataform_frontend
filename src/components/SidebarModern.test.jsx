@@ -189,9 +189,10 @@ test('owner business links select their business before navigating', async () =>
       ownerBusinessNavigation={{
         'business-2': {
           modules: [{
-            code: 'notifications',
+            code: 'inbox',
             pages: [{
-              code: 'notifications.push',
+              code: 'inbox.view',
+              name: 'Inbox',
               permissions: { canView: true },
             }],
           }],
@@ -206,7 +207,7 @@ test('owner business links select their business before navigating', async () =>
   });
 
   onSelectBusiness.mockClear();
-  fireEvent.click(screen.getByRole('link', { name: 'Notificaciones' }));
+  fireEvent.click(screen.getByRole('link', { name: 'Inbox' }));
 
   await waitFor(() => {
     expect(onSelectBusiness).toHaveBeenCalledWith('business-2');
@@ -290,7 +291,7 @@ test('marks an expanded accordion tree when one of its child routes is active', 
     .toHaveClass('has-active-item');
 });
 
-test('shows one inbox entry for a readable notification feature without a settings shortcut', () => {
+test('shows the Inbox entry only from the independently enabled Inbox module', () => {
   render(
     <SidebarModern
       user={{ name: 'Owner' }}
@@ -302,10 +303,10 @@ test('shows one inbox entry for a readable notification feature without a settin
       ownerBusinessNavigation={{
         'business-1': {
           modules: [{
-            code: 'notifications',
+            code: 'inbox',
             pages: [{
-              code: 'notifications.push',
-              name: 'Notificaciones push',
+              code: 'inbox.view',
+              name: 'Inbox',
               permissions: { canView: true, canEdit: false },
             }],
           }],
@@ -315,12 +316,12 @@ test('shows one inbox entry for a readable notification feature without a settin
   );
 
   fireEvent.click(screen.getByRole('button', { name: /Empresa Uno/ }));
-  expect(screen.getByRole('link', { name: 'Notificaciones' }))
+  expect(screen.getByRole('link', { name: 'Inbox' }))
     .toHaveAttribute('href', '/owner/alertas-notificaciones?businessId=business-1');
   expect(screen.queryByText('Configuración de notificaciones')).not.toBeInTheDocument();
 });
 
-test('hides the owner-tree inbox entry without notification read access', () => {
+test('hides the owner-tree Inbox entry without Inbox read access', () => {
   render(
     <SidebarModern
       user={{ name: 'Owner' }}
@@ -332,15 +333,11 @@ test('hides the owner-tree inbox entry without notification read access', () => 
       ownerBusinessNavigation={{
         'business-1': {
           modules: [{
-            code: 'notifications',
+            code: 'inbox',
             pages: [{
-              code: 'notifications.push',
-              name: 'Notificaciones push',
+              code: 'inbox.view',
+              name: 'Inbox',
               permissions: { canView: false, canEdit: true },
-            }, {
-              code: 'notifications.email',
-              name: 'Notificaciones por correo',
-              permissions: { canView: true },
             }],
           }],
         },
@@ -348,7 +345,7 @@ test('hides the owner-tree inbox entry without notification read access', () => 
     />
   );
 
-  expect(screen.queryByRole('link', { name: 'Notificaciones' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('link', { name: 'Inbox' })).not.toBeInTheDocument();
 });
 
 test('blocks a suspended business from the owner menu and opens its payment details', async () => {
@@ -480,4 +477,26 @@ test('hides cash actions after the register has been closed today', () => {
   );
 
   expect(screen.queryByRole('button', { name: /Cuadrar Caja/ })).not.toBeInTheDocument();
+});
+
+test('measures sidebar commits when the parent rerenders with unchanged props', () => {
+  const onRender = jest.fn();
+  const props = {
+    user: { name: 'Owner' },
+    collapsed: false,
+    setCollapsed: jest.fn(),
+    onLogout: jest.fn(),
+    menu: [],
+  };
+  const tree = () => (
+    <React.Profiler id="sidebar" onRender={onRender}>
+      <SidebarModern {...props} />
+    </React.Profiler>
+  );
+
+  const { rerender } = render(tree());
+  rerender(tree());
+
+  const updateProfile = onRender.mock.calls.find(([, phase]) => phase === 'update');
+  expect(updateProfile[2]).toBeLessThan(updateProfile[3] / 10);
 });

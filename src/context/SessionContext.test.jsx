@@ -16,6 +16,42 @@ jest.mock('../config/api', () => ({
 }));
 
 describe('SessionProvider login', () => {
+  it('coalesces session restoration requests in StrictMode', async () => {
+    let resolveSession;
+    api.get.mockReturnValueOnce(new Promise(resolve => {
+      resolveSession = resolve;
+    }));
+
+    render(
+      <React.StrictMode>
+        <SessionProvider>
+          <div>Session</div>
+        </SessionProvider>
+      </React.StrictMode>
+    );
+
+    expect(api.get).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolveSession({
+        data: {
+          ok: true,
+          data: {
+            id: 7,
+            role: 'admin',
+            userType: 'admin_idon',
+            is_active: true,
+            branches: [],
+          },
+        },
+      });
+    });
+
+    await waitFor(() => {
+      expect(api.get).toHaveBeenCalledTimes(1);
+    });
+  });
+
   it('uses the businesses returned by login instead of fetching them again', async () => {
     const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
     api.get.mockRejectedValueOnce({ response: { status: 401 } });

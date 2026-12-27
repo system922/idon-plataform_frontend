@@ -23,11 +23,11 @@ jest.mock('../services/socketManager', () => ({
 
 const enabledBusiness = (id = 'business-1') => ({
   id,
-  module_codes: ['notifications'],
-  feature_details: [{
-    code: 'notifications.push',
-    is_premium: false,
-  }],
+  module_codes: ['inbox', 'notifications'],
+  feature_details: [
+    { code: 'inbox.view', is_premium: false },
+    { code: 'notifications.push', is_premium: false },
+  ],
 });
 
 function Wrapper({ children }) {
@@ -74,6 +74,24 @@ test('does not load inbox data when the consolidated owner view has no business 
   const { result } = renderHook(() => useInbox(), { wrapper: Wrapper });
   await waitFor(() => expect(result.current.featureAccessLoading).toBe(false));
 
+  expect(api.get).not.toHaveBeenCalled();
+  expect(subscribeToSocketEvent).not.toHaveBeenCalled();
+});
+
+test('does not request access or start Inbox services when navigation disables the module', async () => {
+  useSession.mockReturnValue({
+    isAuthenticated: true,
+    user: { id: 'owner-1', isOwner: true },
+    selectedBusiness: enabledBusiness(),
+    businesses: [],
+  });
+
+  const DisabledWrapper = ({ children }) => (
+    <InboxProvider capabilityEnabled={false}>{children}</InboxProvider>
+  );
+  const { result } = renderHook(() => useInbox(), { wrapper: DisabledWrapper });
+
+  await waitFor(() => expect(result.current.featureAccessLoading).toBe(false));
   expect(api.get).not.toHaveBeenCalled();
   expect(subscribeToSocketEvent).not.toHaveBeenCalled();
 });

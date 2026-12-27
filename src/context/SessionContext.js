@@ -77,6 +77,7 @@ export const SessionProvider = ({ children }) => {
 
   const refreshTimeoutRef = useRef(null);
   const logoutInProgressRef = useRef(false);
+  const sessionLoadPromiseRef = useRef(null);
 
   const updateSelectedBusiness = useCallback((business, businessBranches) => {
     const currentBusinessId = selectedBusiness?.id == null
@@ -327,131 +328,141 @@ export const SessionProvider = ({ children }) => {
   }, [clearSession, scheduleTokenRefresh]);
 
   // ─── Cargar sesión ──────────────────────────────────────────────
-  const loadSession = useCallback(async () => {
-    setLoading(true);
-    setBusinessContext(null, null);
-    setSelectedBusiness(null);
+  const loadSession = useCallback(() => {
+    if (sessionLoadPromiseRef.current) return sessionLoadPromiseRef.current;
 
-    try {
-      const userResponse = await api.get('/auth/me');
-      if (!userResponse.data?.ok || !userResponse.data?.data) {
-        throw new Error('No se pudo cargar el contexto de sesión');
-      }
+    let loadPromise;
+    loadPromise = (async () => {
+      setLoading(true);
+      setBusinessContext(null, null);
+      setSelectedBusiness(null);
 
-      const userData = userResponse.data.data;
-      const userRole = userData.roleCode ||
-        userData.role ||
-        userData.role_name ||
-        userData.roleName ||
-        userData.userType ||
-        'user';
-      const ownerFlag = userData.isOwner ??
-        userData.is_owner ??
-        userData.business?.isOwner ??
-        userData.business?.is_owner;
-      const isOwner = ownerFlag === true ||
-        (ownerFlag !== false && String(userRole).toLowerCase() === 'owner');
-      const userType = userData.userType === 'admin_idon'
-        ? 'admin_idon'
-        : isOwner
-          ? 'owner'
-          : userData.userType || userRole;
-      const normalizedUser = {
-        ...userData,
-        roleName: userData.roleName || userData.role_name ||
-          userData.business?.roleName || null,
-        role: userRole,
-        roleCode: userRole,
-        userType,
-        isOwner,
-      };
-
-      setUser(normalizedUser);
-      setIsAuthenticated(true);
-      setBusinessContext(
-        userData.businessId || userData.business?.id || null,
-        userData.schemaName || userData.business?.schemaName ||
-          userData.business?.schema_name || null
-      );
-
-      const branchList = Array.isArray(userData.branches) ? userData.branches : [];
-      setBranches(branchList);
-      sessionStorage.setItem('activeBranches', JSON.stringify(branchList));
-      let branchId = userData.branchId == null ? null : String(userData.branchId);
-      let sessionEmissionPoints = userData.emissionPoints;
-      let sessionEmissionPointId = userData.emissionPointId;
-
-      if (
-        !branchId &&
-        !isOwner &&
-        userData.userType !== 'admin_idon'
-      ) {
-        let storedBranchId = null;
-        try {
-          storedBranchId = sessionStorage.getItem('activeBranchId');
-        } catch {
-          // sessionStorage may be unavailable in restricted browser contexts.
+      try {
+        const userResponse = await api.get('/auth/me');
+        if (!userResponse.data?.ok || !userResponse.data?.data) {
+          throw new Error('No se pudo cargar el contexto de sesión');
         }
 
-        const assignedStoredBranch = branchList.find(
-          branch => String(branch.id) === String(storedBranchId)
+        const userData = userResponse.data.data;
+        const userRole = userData.roleCode ||
+          userData.role ||
+          userData.role_name ||
+          userData.roleName ||
+          userData.userType ||
+          'user';
+        const ownerFlag = userData.isOwner ??
+          userData.is_owner ??
+          userData.business?.isOwner ??
+          userData.business?.is_owner;
+        const isOwner = ownerFlag === true ||
+          (ownerFlag !== false && String(userRole).toLowerCase() === 'owner');
+        const userType = userData.userType === 'admin_idon'
+          ? 'admin_idon'
+          : isOwner
+            ? 'owner'
+            : userData.userType || userRole;
+        const normalizedUser = {
+          ...userData,
+          roleName: userData.roleName || userData.role_name ||
+            userData.business?.roleName || null,
+          role: userRole,
+          roleCode: userRole,
+          userType,
+          isOwner,
+        };
+
+        setUser(normalizedUser);
+        setIsAuthenticated(true);
+        setBusinessContext(
+          userData.businessId || userData.business?.id || null,
+          userData.schemaName || userData.business?.schemaName ||
+            userData.business?.schema_name || null
         );
-        const branchToRestore = assignedStoredBranch ||
-          (branchList.length === 1 ? branchList[0] : null);
 
-        if (branchToRestore) {
-          const branchResponse = await api.post('/auth/select-branch', {
-            branchId: branchToRestore.id,
-          });
-          const selectedBranch = branchResponse.data?.data?.branch;
-          if (!branchResponse.data?.success || !selectedBranch?.id) {
-            throw new Error('No se pudo restaurar la sucursal de la sesión');
+        const branchList = Array.isArray(userData.branches) ? userData.branches : [];
+        setBranches(branchList);
+        sessionStorage.setItem('activeBranches', JSON.stringify(branchList));
+        let branchId = userData.branchId == null ? null : String(userData.branchId);
+        let sessionEmissionPoints = userData.emissionPoints;
+        let sessionEmissionPointId = userData.emissionPointId;
+
+        if (
+          !branchId &&
+          !isOwner &&
+          userData.userType !== 'admin_idon'
+        ) {
+          let storedBranchId = null;
+          try {
+            storedBranchId = sessionStorage.getItem('activeBranchId');
+          } catch {
+            // sessionStorage may be unavailable in restricted browser contexts.
           }
-          branchId = String(selectedBranch.id);
-          sessionEmissionPoints = selectedBranch.emissionPoints;
-          sessionEmissionPointId = null;
+
+          const assignedStoredBranch = branchList.find(
+            branch => String(branch.id) === String(storedBranchId)
+          );
+          const branchToRestore = assignedStoredBranch ||
+            (branchList.length === 1 ? branchList[0] : null);
+
+          if (branchToRestore) {
+            const branchResponse = await api.post('/auth/select-branch', {
+              branchId: branchToRestore.id,
+            });
+            const selectedBranch = branchResponse.data?.data?.branch;
+            if (!branchResponse.data?.success || !selectedBranch?.id) {
+              throw new Error('No se pudo restaurar la sucursal de la sesión');
+            }
+            branchId = String(selectedBranch.id);
+            sessionEmissionPoints = selectedBranch.emissionPoints;
+            sessionEmissionPointId = null;
+          }
+        }
+
+        setActiveBranchId(branchId);
+        if (branchId) sessionStorage.setItem('activeBranchId', branchId);
+        else sessionStorage.removeItem('activeBranchId');
+        setRequiresBranchSelection(branchList.length > 1 && !branchId);
+
+        const points = Array.isArray(sessionEmissionPoints)
+          ? sessionEmissionPoints.filter(point => point.available !== false)
+          : [];
+        setEmissionPoints(points);
+        const emissionPointId = null;
+        setActiveEmissionPointId(emissionPointId);
+        sessionStorage.removeItem('activeEmissionPointId');
+        setRequiresEmissionPointSelection(false);
+        setUser(current => current
+          ? { ...current, branchId, emissionPointId }
+          : current);
+
+        const sessionUserData = {
+          ...normalizedUser,
+          businessId: userData.businessId || userData.business?.id || null,
+          schemaName: userData.schemaName || userData.business?.schemaName ||
+            userData.business?.schema_name || null,
+        };
+        await loadBusinesses(sessionUserData);
+        scheduleTokenRefresh();
+        return true;
+      } catch (error) {
+        if (error.response?.data?.code === 'BUSINESS_USER_INACTIVE') {
+          window.dispatchEvent(new CustomEvent('auth:user-inactive'));
+          clearSession();
+        } else if ([401, 403].includes(error.response?.status)) {
+          clearSession();
+        } else {
+          console.error('Error rehidratando la sesión:', error);
+        }
+        return false;
+      } finally {
+        setLoading(false);
+        if (sessionLoadPromiseRef.current === loadPromise) {
+          sessionLoadPromiseRef.current = null;
         }
       }
-
-      setActiveBranchId(branchId);
-      if (branchId) sessionStorage.setItem('activeBranchId', branchId);
-      else sessionStorage.removeItem('activeBranchId');
-      setRequiresBranchSelection(branchList.length > 1 && !branchId);
-
-      const points = Array.isArray(sessionEmissionPoints)
-        ? sessionEmissionPoints.filter(point => point.available !== false)
-        : [];
-      setEmissionPoints(points);
-      const emissionPointId = null;
-      setActiveEmissionPointId(emissionPointId);
-      sessionStorage.removeItem('activeEmissionPointId');
-      setRequiresEmissionPointSelection(false);
-      setUser(current => current
-        ? { ...current, branchId, emissionPointId }
-        : current);
-
-      const sessionUserData = {
-        ...normalizedUser,
-        businessId: userData.businessId || userData.business?.id || null,
-        schemaName: userData.schemaName || userData.business?.schemaName ||
-          userData.business?.schema_name || null,
-      };
-      await loadBusinesses(sessionUserData);
-      scheduleTokenRefresh();
-      return true;
-    } catch (error) {
-      if (error.response?.data?.code === 'BUSINESS_USER_INACTIVE') {
-        window.dispatchEvent(new CustomEvent('auth:user-inactive'));
-        clearSession();
-      } else if ([401, 403].includes(error.response?.status)) {
-        clearSession();
-      } else {
-        console.error('Error rehidratando la sesión:', error);
-      }
-      return false;
-    } finally {
-      setLoading(false);
-    }
+    })();
+    sessionLoadPromiseRef.current = loadPromise;
+    return loadPromise;
   }, [clearSession, scheduleTokenRefresh, loadBusinesses]);
 
   // ─── LOGIN ──────────────────────────────────────────────────────────────

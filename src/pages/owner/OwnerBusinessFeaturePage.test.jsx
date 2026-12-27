@@ -86,6 +86,21 @@ test('opens the selected business feature page', async () => {
   expect(screen.queryByText('Business filter')).not.toBeInTheDocument();
 });
 
+test('waits only for the requested business navigation before opening its feature', () => {
+  mockUseOutletContext.mockReturnValue({
+    ownerBusinesses: [business],
+    ownerTreeLoading: false,
+    ownerBusinessNavigation: {},
+    ownerBusinessNavigationLoading: { [business.id]: true },
+    refreshOwnerTree: jest.fn(),
+  });
+
+  render(<OwnerBusinessFeaturePage />);
+
+  expect(screen.getByText('Loading')).toBeInTheDocument();
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
 test('updates the business context before navigating between owner reports', async () => {
   const nextBusiness = {
     id: 'business-2',

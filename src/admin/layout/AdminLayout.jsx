@@ -3,7 +3,7 @@
  * Sidebar fijo a la izquierda, contenido ocupa el espacio restante.
  */
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { FiMenu } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext'; 
@@ -53,7 +53,7 @@ export default function AdminLayout({ children }) {
     };
   }, []);
 
-  const closeMobile = () => setMobileOpen(false);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
 
   useEffect(() => {
     if (!mobileOpen) return undefined;
@@ -65,14 +65,14 @@ export default function AdminLayout({ children }) {
   }, [mobileOpen]);
 
   // Manejar logout
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       await logout();
       navigate('/login', { replace: true });
     } catch (error) {
       console.error('Error al cerrar sesión:', error);
     }
-  };
+  }, [logout, navigate]);
 
   return (
     <div className="admin-layout">

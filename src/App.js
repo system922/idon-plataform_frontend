@@ -243,10 +243,13 @@ function useRouteRestorer() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, isAuthenticated, loading } = useSession();
-  const { hasAccess, isLoading: navigationLoading } = useBusinessNavigation();
+  const isOwner = isOwnerUser(user);
+  const { hasAccess, isLoading: navigationLoading } = useBusinessNavigation({
+    enabled: !isOwner,
+  });
 
   useEffect(() => {
-    if (loading || navigationLoading) return;
+    if (loading || (!isOwner && navigationLoading)) return;
     if (!isAuthenticated) return;
 
     const savedRoute = sessionStorage.getItem('lastRoute');
@@ -306,6 +309,7 @@ function useRouteRestorer() {
     }
   }, [
     user,
+    isOwner,
     isAuthenticated,
     loading,
     navigationLoading,

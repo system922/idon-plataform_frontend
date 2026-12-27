@@ -23,6 +23,9 @@ const EinvoicingVoidPage = lazy(() => import('../business/EinvoicingVoidPage'));
 const EinvoicingRemissionsPage = lazy(() => import('../business/EinvoicingRemissionsPage'));
 const EinvoicingReportsPage = lazy(() => import('../business/EinvoicingReportsPage'));
 const EinvoicingRetentionsPage = lazy(() => import('../business/EinvoicingRetentionsPage'));
+const NotificationsPush = lazy(() => import('../business/NotificationsPush'));
+const NotificationsEmailPage = lazy(() => import('../business/NotificationsEmailPage'));
+const NotificationsScheduled = lazy(() => import('../business/NotificationsSchedulesPage'));
 
 const REPORT_PAGES = {
   'reports.advanced': ReportsAdvancedPage,
@@ -86,6 +89,12 @@ const EINVOICING_PAGES = {
   'einvoicing.retentions': EinvoicingRetentionsPage,
 };
 
+const NOTIFICATION_PAGES = {
+  'notifications.push': NotificationsPush,
+  'notifications.email': NotificationsEmailPage,
+  'notifications.scheduled': NotificationsScheduled,
+};
+
 function canViewFeature(navigation, moduleCode, pageCode) {
   const assignedPage = navigation?.modules
     ?.find(module => module.code === moduleCode)
@@ -122,6 +131,7 @@ export default function OwnerBusinessFeaturePage({ moduleCode: moduleCodeOverrid
     ownerBusinesses = [],
     ownerTreeLoading,
     ownerBusinessNavigation = {},
+    ownerBusinessNavigationLoading = {},
     ownerBusinessNavigationError,
     refreshOwnerTree,
   } = useOutletContext() || {};
@@ -147,6 +157,9 @@ export default function OwnerBusinessFeaturePage({ moduleCode: moduleCodeOverrid
   const branchContextMatches = currentBranchIds.length === businessBranches.length &&
     businessBranches.every(branch => currentBranchIds.includes(String(branch.id)));
   const navigation = ownerBusinessNavigation[String(business?.id || '')];
+  const businessNavigationLoading = ownerBusinessNavigationLoading[
+    String(business?.id || routeBusinessId || '')
+  ] === true;
   const businessOptions = accessibleBusinesses.map(ownerBusiness => ({
     value: String(ownerBusiness.id),
     label: ownerBusiness.name,
@@ -155,7 +168,9 @@ export default function OwnerBusinessFeaturePage({ moduleCode: moduleCodeOverrid
     ? REPORT_PAGES[pageCode] || GenericReportFeature
     : moduleCode === 'einvoicing'
       ? EINVOICING_PAGES[pageCode]
-      : null;
+      : moduleCode === 'notifications'
+        ? NOTIFICATION_PAGES[pageCode]
+        : null;
 
   useEffect(() => {
     if (!business || ownerTreeLoading) return;
@@ -185,7 +200,7 @@ export default function OwnerBusinessFeaturePage({ moduleCode: moduleCodeOverrid
     selectBusiness,
   ]);
 
-  if (ownerTreeLoading) {
+  if (ownerTreeLoading || (business && businessNavigationLoading)) {
     return <LoadingOverlay message="Cargando módulos de la empresa..." />;
   }
   if (!business || !page) {

@@ -42,24 +42,47 @@ export default function ClientModuleSelection({ onLogout }) {
       setBusiness(currentBusiness);
       
       // Obtener plantilla según el tipo de negocio
-      const templateRes = await fetchWithAuth(`/api/admin/templates/by-business-type/${currentBusiness.business_type_id}`);
-      if (templateRes.ok) {
-        const templateData = await templateRes.json();
-        setTemplate(templateData.data);
-        
-        // Preseleccionar módulos sugeridos
-        const suggestedModules = templateData.data?.modules?.filter(m => m.is_suggested || m.is_required) || [];
-        setSelectedModules(suggestedModules.map(m => m.id));
-        setExpandedModules(suggestedModules.map(m => m.id));
-        
-        // Preseleccionar features sugeridas
-        const suggestedFeatures = [];
-        suggestedModules.forEach(m => {
-          const suggestedFeats = m.features?.filter(f => f.is_suggested || f.is_required) || [];
-          suggestedFeats.forEach(f => suggestedFeatures.push(f.id));
+      const [templateRes, catalogRes] = await Promise.all([
+        fetchWithAuth(`/api/admin/templates/by-business-type/${currentBusiness.business_type_id}`),
+        fetchWithAuth(`/api/catalog/business-types/${currentBusiness.business_type_id}/modules`),
+      ]);
+      if (!templateRes.ok) throw new Error('No se pudo cargar la plantilla de módulos');
+      if (!catalogRes.ok) throw new Error('No se pudo cargar el catálogo de módulos');
+      const [templateData, catalogData] = await Promise.all([
+        templateRes.json(),
+        catalogRes.json(),
+      ]);
+      const baseTemplate = templateData.data || {
+        template_id: null,
+        template_name: null,
+        modules: [],
+      };
+      const modules = [...(baseTemplate.modules || [])];
+      const inboxModule = (catalogData.data || []).find(module => module.code === 'inbox');
+      if (inboxModule && !modules.some(module => module.code === 'inbox')) {
+        modules.push({
+          ...inboxModule,
+          is_suggested: false,
+          is_required: false,
+          features: (inboxModule.features || []).map(feature => ({
+            ...feature,
+            is_required: feature.code === 'inbox.view',
+          })),
         });
-        setSelectedFeatures(suggestedFeatures);
       }
+      const availableTemplate = { ...baseTemplate, modules };
+      setTemplate(availableTemplate);
+
+      const suggestedModules = modules.filter(module =>
+        module.is_suggested || module.is_required
+      );
+      setSelectedModules(suggestedModules.map(module => module.id));
+      setExpandedModules(suggestedModules.map(module => module.id));
+      setSelectedFeatures(suggestedModules.flatMap(module =>
+        (module.features || [])
+          .filter(feature => feature.is_suggested || feature.is_required)
+          .map(feature => feature.id)
+      ));
       
     } catch (err) {
 
@@ -70,12 +93,23 @@ export default function ClientModuleSelection({ onLogout }) {
   };
 
   const toggleModule = (moduleId) => {
+    const module = template?.modules?.find(item => item.id === moduleId);
+    if (!module || module.is_required) return;
     if (selectedModules.includes(moduleId)) {
       setSelectedModules(prev => prev.filter(id => id !== moduleId));
       setExpandedModules(prev => prev.filter(id => id !== moduleId));
+      setSelectedFeatures(prev => prev.filter(id =>
+        !module.features?.some(feature => feature.id === id)
+      ));
     } else {
       setSelectedModules(prev => [...prev, moduleId]);
       setExpandedModules(prev => [...prev, moduleId]);
+      setSelectedFeatures(prev => [...new Set([
+        ...prev,
+        ...(module.features || [])
+          .filter(feature => feature.is_required)
+          .map(feature => feature.id),
+      ])]);
     }
   };
 
@@ -86,7 +120,9 @@ export default function ClientModuleSelection({ onLogout }) {
     );
   };
 
-  const toggleFeature = (featureId) => {
+  const toggleFeature = (feature) => {
+    if (feature.is_required) return;
+    const featureId = feature.id;
     if (selectedFeatures.includes(featureId)) {
       setSelectedFeatures(prev => prev.filter(id => id !== featureId));
     } else {
@@ -199,10 +235,12 @@ export default function ClientModuleSelection({ onLogout }) {
                       <div
                         key={feature.id}
                         className={`feature-item ${selectedFeatures.includes(feature.id) ? 'selected' : ''}`}
-                        onClick={() => toggleFeature(feature.id)}
+                        onClick={() => toggleFeature(feature)}
                       >
                         <div className="feature-checkbox">
-                          {selectedFeatures.includes(feature.id) && <FiCheck size={12} />}
+                          {selectedFeatures.includes(feature.id)
+                            ? (feature.is_required ? <FiLock size={12} /> : <FiCheck size={12} />)
+                            : null}
                         </div>
                         <span>{feature.name}</span>
                         {feature.is_premium && <FiStar size={12} className="premium" />}

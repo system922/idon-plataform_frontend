@@ -4,7 +4,13 @@ jest.mock('react-router-dom', () => ({
   useNavigate: () => jest.fn(),
 }));
 
-import { buildSidebarMenu } from './BusinessLayout';
+import { api } from '../../config/api';
+import {
+  buildSidebarMenu,
+  loadOwnerBusinessTree,
+  loadBusinessNavigation,
+  loadOwnerBusinessNavigationForBusiness,
+} from './BusinessLayout';
 import { Circle, Gift, Truck } from 'lucide-react';
 
 test('shows every assigned core dashboard in the sidebar', () => {
@@ -147,48 +153,57 @@ test('shows only assigned einvoicing pages in the sidebar', () => {
   ]);
 });
 
-test('collapses readable notification features into one inbox sidebar entry', () => {
+test('keeps the Inbox entry separate from notification channel links', () => {
   const menu = buildSidebarMenu({
-    modules: [{
-      code: 'notifications',
-      name: 'Notificaciones',
-      icon_code: 'truck',
-      pages: [
-        {
+    modules: [
+      {
+        code: 'notifications',
+        name: 'Notificaciones',
+        icon_code: 'truck',
+        pages: [{
           code: 'notifications.push',
           name: 'Notificaciones push',
           icon_code: 'gift',
           path: '/app/notifications/notifications.push',
           permissions: { canView: true, canEdit: true },
-        },
-        {
-          code: 'notifications.email',
-          name: 'Notificaciones por correo',
-          path: '/app/notifications/notifications.email',
-          permissions: { canView: true, canEdit: true },
-        },
-      ],
-    }],
+        }],
+      },
+      {
+        code: 'inbox',
+        name: 'Inbox',
+        pages: [{
+          code: 'inbox.view',
+          name: 'Inbox',
+          permissions: { canView: true },
+        }],
+      },
+    ],
   });
 
-  expect(menu).toHaveLength(1);
+  expect(menu).toHaveLength(2);
   expect(menu[0]).toMatchObject({
-    label: 'Notificaciones',
+    section: 'Notificaciones',
+    path: '/app/notifications/notifications.push',
+    items: [{
+      path: '/app/notifications/notifications.push',
+    }],
+  });
+  expect(menu[0].icon.type).toBe(Gift);
+  expect(menu[1]).toMatchObject({
+    label: 'Inbox',
     path: '/app/alertas-notificaciones',
     items: [],
   });
-  expect(menu[0].icon.type).toBe(Gift);
 });
 
-test('hides the inbox sidebar entry without notification read access', () => {
+test('hides the Inbox sidebar entry without Inbox read access', () => {
   const menu = buildSidebarMenu({
     modules: [{
-      code: 'notifications',
-      name: 'Notificaciones',
+      code: 'inbox',
+      name: 'Inbox',
       pages: [{
-        code: 'notifications.push',
-        name: 'Notificaciones push',
-        path: '/app/notifications/notifications.push',
+        code: 'inbox.view',
+        name: 'Inbox',
         permissions: { canView: false, canEdit: true },
       }],
     }],
@@ -197,7 +212,137 @@ test('hides the inbox sidebar entry without notification read access', () => {
   expect(menu).toEqual([]);
 });
 
-test('does not expose the inbox sidebar entry for email-only notification access', () => {
+test('loads owner business navigation without requesting inbox access separately', async () => {
+  let resolveNavigation;
+  const navigationResponse = new Promise(resolve => {
+    resolveNavigation = resolve;
+  });
+  const getSpy = jest.spyOn(api, 'get').mockImplementation(() => navigationResponse);
+
+  const navigationPromise = loadOwnerBusinessNavigationForBusiness({
+    id: 'business-1',
+  });
+
+  expect(getSpy.mock.calls.map(([path]) => path))
+    .toEqual(['/business-status/navigation']);
+
+  resolveNavigation({
+    data: {
+      ok: true,
+      data: {
+        modules: [{
+          code: 'notifications',
+          pages: [{
+            code: 'notifications.push',
+            permissions: { canView: false },
+          }],
+        }],
+      },
+    },
+  });
+  await expect(navigationPromise).resolves.toMatchObject({
+    businessId: 'business-1',
+    navigation: {
+      modules: [{
+        code: 'notifications',
+        pages: [{
+          code: 'notifications.push',
+          permissions: { canView: false },
+        }],
+      }],
+    },
+  });
+  getSpy.mockRestore();
+});
+
+test('coalesces duplicate owner tree and navigation requests across businesses', async () => {
+  let resolveTree;
+  const treeResponse = new Promise(resolve => { resolveTree = resolve; });
+  const navigationResponses = new Map();
+  const navigationResolvers = new Map();
+  const getSpy = jest.spyOn(api, 'get').mockImplementation((path, config = {}) => {
+    if (path === '/owner/tree') return treeResponse;
+    const businessId = config.headers['X-Business-ID'];
+    if (!navigationResponses.has(businessId)) {
+      let resolveNavigation;
+      navigationResponses.set(
+        businessId,
+        new Promise(resolve => { resolveNavigation = resolve; })
+      );
+      navigationResolvers.set(businessId, resolveNavigation);
+    }
+    return navigationResponses.get(businessId);
+  });
+
+  const treeA = loadOwnerBusinessTree('owner-1');
+  const treeB = loadOwnerBusinessTree('owner-1');
+  const businesses = Array.from({ length: 4 }, (_, index) => ({
+    id: `business-${index + 1}`,
+  }));
+  const navigationA = businesses.map(business =>
+    loadOwnerBusinessNavigationForBusiness(business, 'owner-1')
+  );
+  const navigationB = businesses.map(business =>
+    loadOwnerBusinessNavigationForBusiness(business, 'owner-1')
+  );
+
+  expect(getSpy.mock.calls.filter(([path]) => path === '/owner/tree')).toHaveLength(1);
+  expect(getSpy.mock.calls.filter(
+    ([path]) => path === '/business-status/navigation'
+  )).toHaveLength(4);
+
+  resolveTree({ data: { success: true, data: [] } });
+  navigationResolvers.forEach(resolveNavigation => resolveNavigation({
+    data: { ok: true, data: { modules: [] } },
+  }));
+  await expect(Promise.all([
+    treeA,
+    treeB,
+    ...navigationA,
+    ...navigationB,
+  ])).resolves.toHaveLength(10);
+  getSpy.mockRestore();
+});
+
+test('loads business navigation without an additional inbox access request', async () => {
+  let resolveNavigation;
+  const navigationResponse = new Promise(resolve => {
+    resolveNavigation = resolve;
+  });
+  const getSpy = jest.spyOn(api, 'get').mockImplementation(() => navigationResponse);
+
+  const navigationPromise = loadBusinessNavigation();
+
+  expect(getSpy.mock.calls.map(([path]) => path))
+    .toEqual(['/business-status/navigation']);
+
+  resolveNavigation({
+    data: {
+      ok: true,
+      data: {
+        modules: [{
+          code: 'notifications',
+          pages: [{
+            code: 'notifications.push',
+            permissions: { canView: false },
+          }],
+        }],
+      },
+    },
+  });
+  await expect(navigationPromise).resolves.toMatchObject({
+    modules: [{
+      code: 'notifications',
+      pages: [{
+        code: 'notifications.push',
+        permissions: { canView: false },
+      }],
+    }],
+  });
+  getSpy.mockRestore();
+});
+
+test('shows email notification settings independently of Inbox access', () => {
   const menu = buildSidebarMenu({
     modules: [{
       code: 'notifications',
@@ -210,7 +355,10 @@ test('does not expose the inbox sidebar entry for email-only notification access
     }],
   });
 
-  expect(menu).toEqual([]);
+  expect(menu).toHaveLength(1);
+  expect(menu[0].items).toEqual([expect.objectContaining({
+    path: '/app/notifications/notifications.email',
+  })]);
 });
 
 test('groups general and branch treasury reconciliations into one sidebar entry', () => {

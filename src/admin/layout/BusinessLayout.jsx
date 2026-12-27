@@ -1,5 +1,5 @@
 // BusinessLayout.jsx - Modificado (MEJORADO PARA CIERRE + ICONOS POR PÁGINA)
-import React, { Suspense, useState, useEffect, useCallback, useRef } from 'react';
+import React, { Suspense, useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import { useSoundAlert } from '../../hooks/useSoundAlert';
@@ -27,9 +27,32 @@ import RouteContentFallback from '../../components/General/RouteContentFallback'
 import { subscribeToSocketEvent } from '../../services/socketManager';
 import { PageMetaProvider } from '../../context/PageMetaContext';
 import { InboxProvider } from '../../hooks/useInbox';
-import { applyInboxAccessToNavigation } from '../../utils/inboxFeatureAccess';
 import TopHeader from '../../components/TopHeader';
 import '../../styles/Inbox.css';
+
+const pendingOwnerTreeRequests = new Map();
+const pendingOwnerBusinessNavigationRequests = new Map();
+
+function coalesceOwnerRequest(requests, key, requestFactory) {
+  const pendingRequest = requests.get(key);
+  if (pendingRequest) return pendingRequest;
+
+  const request = requestFactory();
+  requests.set(key, request);
+  const clearPendingRequest = () => {
+    if (requests.get(key) === request) requests.delete(key);
+  };
+  request.then(clearPendingRequest, clearPendingRequest);
+  return request;
+}
+
+export function loadOwnerBusinessTree(requestScopeKey = '') {
+  return coalesceOwnerRequest(
+    pendingOwnerTreeRequests,
+    requestScopeKey,
+    () => api.get('/owner/tree')
+  );
+}
 
 const PRINT_PERMISSION_CONTEXTS = [
   { path: '/app/pos/pos.cash_register', moduleCode: 'pos', pageCode: 'pos.cash_register', action: 'update' },
@@ -104,7 +127,13 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
         page.name &&
         (!page.code?.startsWith('treasury.') || page.permissions?.canView === true) &&
         (mod.code !== 'notifications' ||
-          (page.code === 'notifications.push' && page.permissions?.canView === true)) &&
+          (
+            ['notifications.push', 'notifications.email', 'notifications.scheduled']
+              .includes(page.code) &&
+            page.permissions?.canView === true
+          )) &&
+        (mod.code !== 'inbox' ||
+          (page.code === 'inbox.view' && page.permissions?.canView === true)) &&
         (mod.code !== 'einvoicing' || page.permissions?.canView === true)
       );
 
@@ -114,10 +143,24 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
       }
 
       if (mod.code === 'notifications') {
-        const pushFeature = pages.find(page => page.code === 'notifications.push');
+        const items = pages.map(page => ({
+          label: page.name,
+          path: `/app/notifications/${page.code}`,
+          icon: resolvePageIcon(page.icon_code, mod.icon_code),
+        }));
         return {
-          label: 'Notificaciones',
-          icon: resolvePageIcon(pushFeature?.icon_code, mod.icon_code, 17),
+          section: mod.name,
+          icon: resolvePageIcon(pages[0]?.icon_code, mod.icon_code, 17),
+          path: items[0]?.path || '/app/notifications',
+          items,
+        };
+      }
+
+      if (mod.code === 'inbox') {
+        const inboxPage = pages.find(page => page.code === 'inbox.view');
+        return {
+          label: inboxPage?.name || 'Inbox',
+          icon: resolvePageIcon(inboxPage?.icon_code, mod.icon_code, 17),
           path: '/app/alertas-notificaciones',
           items: [],
         };
@@ -216,6 +259,50 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
     .filter(Boolean);
 
   return menu;
+}
+
+export function loadOwnerBusinessNavigationForBusiness(
+  business,
+  requestScopeKey = ''
+) {
+  const businessId = String(business.id);
+  const requestKey = `${requestScopeKey}:${businessId}`;
+  return coalesceOwnerRequest(
+    pendingOwnerBusinessNavigationRequests,
+    requestKey,
+    async () => {
+      const headers = getOwnerBusinessHeaders(business.id);
+      const navigationResponse = await api.get(
+        '/business-status/navigation',
+        { headers }
+      );
+      if (
+        navigationResponse.data?.ok !== true ||
+        !Array.isArray(navigationResponse.data?.data?.modules)
+      ) {
+        throw new Error('El servidor devolvió una navegación de empresa inválida');
+      }
+
+      return {
+        businessId,
+        navigation: navigationResponse.data.data,
+      };
+    }
+  );
+}
+
+export async function loadBusinessNavigation() {
+  const navigationResponse = await api.get('/business-status/navigation');
+  const navigation = navigationResponse.data?.data;
+  if (
+    navigationResponse.data?.ok !== true ||
+    !Array.isArray(navigation?.modules) ||
+    navigation.modules.length === 0
+  ) {
+    return { modules: null };
+  }
+
+  return navigation;
 }
 
 
@@ -417,11 +504,14 @@ export default function BusinessLayout() {
   const [error, setError] = useState(null);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const handleMobileClose = useCallback(() => setMobileOpen(false), []);
   const [ownerTree, setOwnerTree] = useState([]);
   const [ownerTreeLoading, setOwnerTreeLoading] = useState(true);
   const [ownerTreeError, setOwnerTreeError] = useState('');
   const [ownerBusinessNavigation, setOwnerBusinessNavigation] = useState({});
+  const [ownerBusinessNavigationLoading, setOwnerBusinessNavigationLoading] = useState({});
   const [ownerBusinessNavigationError, setOwnerBusinessNavigationError] = useState('');
+  const ownerTreeLoadIdRef = useRef(0);
 
   useEffect(() => {
     if (mobileOpen) setCollapsed(false);
@@ -442,15 +532,20 @@ export default function BusinessLayout() {
   const businessId = selectedBusiness?.id || user?.businessId;
   const socketBusinessId = businessId;
   const isOwner = isOwnerRole(user);
+  const ownerRequestScopeKey = `${String(user?.id || user?.userId || '')}:${
+    user?.roleCode || user?.role_code || user?.role || user?.userType || ''
+  }`;
   const isCashier = isCashierRole(user);
   const activeBranch = branches.find(
     branch => String(branch.id) === String(activeBranchId)
   );
   const isTreasuryCashier = isCashierRole(user) ||
     isCashierRole({ role: user?.roleName || user?.role_name });
-  const sidebarMenu = navData
-    ? buildSidebarMenu(navData, { isCashier: isTreasuryCashier })
-    : [];
+  const sidebarMenu = useMemo(() => (
+    navData
+      ? buildSidebarMenu(navData, { isCashier: isTreasuryCashier })
+      : []
+  ), [isTreasuryCashier, navData]);
   const activePrintBusinessId = businessId;
   const activePrintNavigation = isOwner
     ? ownerBusinessNavigation[String(activePrintBusinessId || '')]
@@ -468,12 +563,39 @@ export default function BusinessLayout() {
   const canAutoPrint = canPrintInContext &&
     printContext?.autoPrint === true &&
     Boolean(activeCashSession);
+  const ownerFeatureBusinessId = location.pathname.match(
+    /^\/owner\/features\/([^/]+)/
+  )?.[1];
+  const inboxBusinessId = isOwner
+    ? new URLSearchParams(location.search).get('businessId') ||
+      ownerFeatureBusinessId ||
+      selectedBusiness?.id ||
+      user?.businessId
+    : selectedBusiness?.id || user?.businessId;
+  const inboxNavigation = isOwner
+    ? ownerBusinessNavigation[String(inboxBusinessId || '')]
+    : navData;
+  const inboxCapabilityEnabled = inboxNavigation?.modules
+    ?.find(module => module.code === 'inbox')
+    ?.pages
+    ?.some(page =>
+      page.code === 'inbox.view' &&
+      page.permissions?.canView === true
+    ) === true;
+  const inboxCapabilityLoading = isOwner && (
+    ownerTreeLoading ||
+    ownerBusinessNavigationLoading[String(inboxBusinessId || '')] === true
+  );
 
   const refreshOwnerTree = useCallback(async () => {
+    const loadId = ++ownerTreeLoadIdRef.current;
+    const isCurrentLoad = () => ownerTreeLoadIdRef.current === loadId;
+
     if (!isOwner) {
       setOwnerTree([]);
       setOwnerTreeError('');
       setOwnerBusinessNavigation({});
+      setOwnerBusinessNavigationLoading({});
       setOwnerBusinessNavigationError('');
       setOwnerTreeLoading(false);
       return false;
@@ -482,53 +604,54 @@ export default function BusinessLayout() {
     setOwnerTreeLoading(true);
     setOwnerTreeError('');
     setOwnerBusinessNavigation({});
+    setOwnerBusinessNavigationLoading({});
     setOwnerBusinessNavigationError('');
 
     try {
-      const response = await api.get('/owner/tree');
+      const response = await loadOwnerBusinessTree(ownerRequestScopeKey);
+      if (!isCurrentLoad()) return false;
       if (response.data?.success !== true || !Array.isArray(response.data?.data)) {
         throw new Error('El servidor devolvió un árbol de empresas inválido');
       }
       const businesses = response.data.data;
       setOwnerTree(businesses);
+      setOwnerTreeLoading(false);
 
       const navigableBusinesses = businesses.filter(business =>
         !business.isAccessBlocked &&
         !business.isSuspended &&
         business.businessStatus !== 'suspended'
       );
+      setOwnerBusinessNavigationLoading(Object.fromEntries(
+        navigableBusinesses.map(business => [String(business.id), true])
+      ));
       const navigationResults = await Promise.all(navigableBusinesses.map(async business => {
         try {
-          const navigationResponse = await api.get('/business-status/navigation', {
-            headers: getOwnerBusinessHeaders(business.id),
-          });
-          if (
-            navigationResponse.data?.ok !== true ||
-            !Array.isArray(navigationResponse.data?.data?.modules)
-          ) {
-            throw new Error('El servidor devolvió una navegación de empresa inválida');
+          const result = await loadOwnerBusinessNavigationForBusiness(
+            business,
+            ownerRequestScopeKey
+          );
+          if (isCurrentLoad()) {
+            setOwnerBusinessNavigation(current => ({
+              ...current,
+              [result.businessId]: result.navigation,
+            }));
+            setOwnerBusinessNavigationLoading(current => ({
+              ...current,
+              [result.businessId]: false,
+            }));
           }
-          let canViewInbox = false;
-          try {
-            const inboxAccessResponse = await api.get('/inbox/access', {
-              headers: getOwnerBusinessHeaders(business.id),
-              suppressPermissionDeniedToast: true,
-            });
-            const access = inboxAccessResponse.data?.data || inboxAccessResponse.data;
-            canViewInbox = access?.canView === true;
-          } catch {
-            canViewInbox = false;
-          }
-          return {
-            businessId: String(business.id),
-            navigation: applyInboxAccessToNavigation(
-              navigationResponse.data.data,
-              { canView: canViewInbox }
-            ),
-          };
+          return result;
         } catch (navigationError) {
+          const businessId = String(business.id);
+          if (isCurrentLoad()) {
+            setOwnerBusinessNavigationLoading(current => ({
+              ...current,
+              [businessId]: false,
+            }));
+          }
           return {
-            businessId: String(business.id),
+            businessId,
             error: navigationError.response?.data?.message ||
               navigationError.response?.data?.error ||
               navigationError.message ||
@@ -537,19 +660,17 @@ export default function BusinessLayout() {
         }
       }));
 
-      const navigationByBusiness = {};
+      if (!isCurrentLoad()) return false;
+
       const failedBusinesses = [];
       navigationResults.forEach(result => {
-        if (result.navigation) {
-          navigationByBusiness[result.businessId] = result.navigation;
-        } else {
+        if (!result.navigation) {
           const businessName = businesses.find(
             business => String(business.id) === result.businessId
           )?.name || result.businessId;
           failedBusinesses.push(`${businessName}: ${result.error}`);
         }
       });
-      setOwnerBusinessNavigation(navigationByBusiness);
       if (failedBusinesses.length > 0) {
         setOwnerBusinessNavigationError(
           `No se pudieron cargar los módulos asignados. ${failedBusinesses.join(' ')}`
@@ -557,20 +678,25 @@ export default function BusinessLayout() {
       }
       return true;
     } catch (error) {
-      setOwnerTreeError(
-        error.response?.data?.message ||
-        error.response?.data?.error ||
-        error.message ||
-        'No se pudo cargar la estructura de empresas'
-      );
+      if (isCurrentLoad()) {
+        setOwnerTreeError(
+          error.response?.data?.message ||
+          error.response?.data?.error ||
+          error.message ||
+          'No se pudo cargar la estructura de empresas'
+        );
+      }
       return false;
     } finally {
-      setOwnerTreeLoading(false);
+      if (isCurrentLoad()) setOwnerTreeLoading(false);
     }
-  }, [isOwner]);
+  }, [isOwner, ownerRequestScopeKey]);
 
   useEffect(() => {
     refreshOwnerTree();
+    return () => {
+      ownerTreeLoadIdRef.current += 1;
+    };
   }, [refreshOwnerTree]);
 
   useEffect(() => {
@@ -861,7 +987,7 @@ export default function BusinessLayout() {
     setMostrarFormulario(true);
   };
 
-  const handleClickAbrirCaja = async () => {
+  const handleClickAbrirCaja = useCallback(async () => {
     if (closedToday) {
       alert('Ya registraste el cierre de caja de hoy. No puedes abrir nuevamente hasta mañana.');
       return;
@@ -878,7 +1004,7 @@ export default function BusinessLayout() {
     setAbriendoCaja(false);
     setMostrarAlerta(false);
     setMostrarFormulario(true);
-  };
+  }, [abrirCajon, aperturaHecha, closedToday]);
 
   const handleAperturaCompleta = async (opening) => {
     if (closedToday) {
@@ -947,28 +1073,9 @@ export default function BusinessLayout() {
     const load = async () => {
       setLoading(true);
       try {
-        const response = await api.get('/business-status/navigation');
-
+        const navigation = await loadBusinessNavigation();
         if (!active) return;
-        if (response.data?.ok && response.data?.data?.modules?.length > 0) {
-          let canViewInbox = false;
-          try {
-            const inboxAccessResponse = await api.get('/inbox/access', {
-              headers,
-              suppressPermissionDeniedToast: true,
-            });
-            const access = inboxAccessResponse.data?.data || inboxAccessResponse.data;
-            canViewInbox = access?.canView === true || access?.enabledInbox === true;
-          } catch {
-            canViewInbox = false;
-          }
-          setNavData(applyInboxAccessToNavigation(
-            response.data.data,
-            { canView: canViewInbox }
-          ));
-        } else {
-          setNavData({ modules: null });
-        }
+        setNavData(navigation);
       } catch {
         if (active) setNavData({ modules: null });
       } finally {
@@ -989,13 +1096,13 @@ export default function BusinessLayout() {
   ]);
 
 
-  const handleLogout = async () => {
+  const handleLogout = useCallback(async () => {
     try {
       await logout();
       navigate('/login', { replace: true });
     } catch (error) {
     }
-  };
+  }, [logout, navigate]);
 
   if (loading) {
     return (<LoadingOverlay 
@@ -1007,7 +1114,9 @@ export default function BusinessLayout() {
   return (
     <PageMetaProvider>
       <InboxProvider
-        businessId={new URLSearchParams(location.search).get('businessId')}
+        businessId={inboxBusinessId}
+        capabilityEnabled={inboxCapabilityEnabled}
+        capabilityLoading={inboxCapabilityLoading}
       >
         <>
       {aperturaChecked && closedToday && !mostrarCierreForm && !isClosedCashSummaryRoute && !mostrarResumenCierre && (
@@ -1151,7 +1260,7 @@ export default function BusinessLayout() {
             onSelectBusiness={selectBusiness}
             collapsed={collapsed}
             setCollapsed={setCollapsed}
-            onMobileClose={() => setMobileOpen(false)}
+            onMobileClose={handleMobileClose}
           />
         </div>
 
@@ -1216,6 +1325,7 @@ export default function BusinessLayout() {
                 ownerTreeLoading,
                 ownerTreeError,
                 ownerBusinessNavigation,
+                ownerBusinessNavigationLoading,
                 ownerBusinessNavigationError,
               }} />
             </Suspense>

@@ -81,6 +81,7 @@ const RetornablesBonusesPage = lazy(() => import('../pages/business/activos_reto
 const WaterPosPage = lazy(() => import('../pages/business/activos_retornables/WaterPosPage'));
 const NotificationsScheduled = lazy(() => import('../pages/business/NotificationsSchedulesPage'));
 const NotificationsEmail = lazy(() => import('../pages/business/NotificationsEmailPage'));
+const NotificationsPush = lazy(() => import('../pages/business/NotificationsPush'));
 const EinvoicingInvoicesPage = lazy(() => import('../pages/business/EinvoicingInvoicesPage'));
 const CreditNotes = lazy(() => import('../pages/business/EinvoicingCreditNotesPage'));
 const DebitNotes = lazy(() => import('../pages/business/EinvoicingDebitNotesPage'));
@@ -941,7 +942,11 @@ export const businessRoutes = (
     ──────────────────────────────────────────────── */}
     <Route
       path="notifications/notifications.push"
-      element={<Navigate to="/app/alertas-notificaciones" replace />}
+      element={
+        <RouteGuard moduleCode="notifications" pageCode="notifications.push">
+          <NotificationsPush />
+        </RouteGuard>
+      }
     />
     <Route
       path="notifications/notifications.scheduled"

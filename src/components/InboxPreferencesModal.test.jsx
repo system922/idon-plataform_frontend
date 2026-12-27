@@ -67,7 +67,7 @@ test('translates security subtypes in preference rows', async () => {
       capabilities={{
         channels: { inApp: true, push: true, email: false },
         canConfigure: true,
-        canEdit: { push: true },
+        canEdit: { inbox: true, push: true },
       }}
       businessId="business-test"
       onClose={jest.fn()}
@@ -116,7 +116,7 @@ test('updates checkboxes immediately and queues rapid changes without disabling 
       capabilities={{
         channels: { inApp: true, push: true, email: false },
         canConfigure: true,
-        canEdit: { push: true },
+        canEdit: { inbox: true, push: true },
       }}
       businessId="business-test"
       onClose={jest.fn()}
@@ -157,7 +157,7 @@ test('restores the last saved value and reports a failed preference update', asy
       capabilities={{
         channels: { inApp: true, push: true, email: false },
         canConfigure: true,
-        canEdit: { push: true },
+        canEdit: { inbox: true, push: true },
       }}
       businessId="business-test"
       onClose={jest.fn()}
