@@ -22,6 +22,10 @@ import RouteContentFallback from './components/General/RouteContentFallback';
 import ErrorBoundary from './components/ErrorBoundary';
 import { businessRoutes } from './routes/businessRoutes';
 import { useBusinessNavigation } from './hooks/useBusinessNavigation';
+import {
+  getBusinessStatusAccessRedirect,
+  resolveBusinessStatusBusinessId,
+} from './utils/businessStatusRouting';
 import { PlatformAdminRouteGuard } from './components/RouteGuard';
 import NetworkStatusBanner from './components/NetworkStatusBanner';
 import AppUpdateNotice from './components/AppUpdateNotice';
@@ -332,14 +336,17 @@ function useBusinessStatus() {
   const [statusData, setStatusData] = useState(null);
   const [checked, setChecked] = useState(false);
   const statusCheckRef = useRef(null);
-  const businessIdFromPath = location.pathname.match(/^\/owner\/features\/([^/]+)/)?.[1] || '';
   const isOwner = isOwnerUser(user);
   const isAdmin = isAdminUser(user);
   const hasUser = Boolean(user);
   const userBusinessStatus = String(user?.businessStatus || '').toLowerCase();
-  const statusBusinessId = isOwner
-    ? new URLSearchParams(location.search).get('businessId') || businessIdFromPath
-    : selectedBusiness?.id ?? user?.businessId ?? '';
+  const statusBusinessId = resolveBusinessStatusBusinessId({
+    isOwner,
+    pathname: location.pathname,
+    search: location.search,
+    selectedBusiness,
+    user,
+  });
   const statusIdentityKey = JSON.stringify([
     user?.id ?? user?.userId ?? '',
     statusBusinessId,
@@ -367,11 +374,7 @@ function useBusinessStatus() {
         return;
       }
 
-      if (
-        isOwner &&
-        !statusBusinessId &&
-        userBusinessStatus === 'active'
-      ) {
+      if (isOwner && !statusBusinessId) {
         setLoading(false);
         setChecked(true);
         setRedirectTo(null);
@@ -496,9 +499,20 @@ function useBusinessStatus() {
       } catch (error) {
         console.error('Error verificando estado:', error);
         
-        if (error.response?.status === 401 || error.response?.status === 403) {
+        if (error.response?.status === 401) {
           await logout();
           navigate('/login', { replace: true });
+        } else {
+          const accessRedirect = getBusinessStatusAccessRedirect(
+            error.response?.status,
+            isOwner
+          );
+          if (accessRedirect) {
+            currentCheck.redirectTo = accessRedirect;
+            if (statusCheckRef.current === currentCheck) {
+              setRedirectTo(accessRedirect);
+            }
+          }
         }
       } finally {
         currentCheck.complete = true;
@@ -523,7 +537,6 @@ function useBusinessStatus() {
     logout,
     statusCheckKey,
     statusBusinessId,
-    businessIdFromPath,
   ]);
 
   useEffect(() => {
@@ -611,9 +624,13 @@ function useBusinessStatus() {
           navigate('/app/inactive', { replace: true });
         }
       } catch (error) {
-        if (error.response?.status === 401 || error.response?.status === 403) {
+        if (error.response?.status === 401) {
           await logout();
           navigate('/login', { replace: true });
+        } else if (error.response?.status === 403) {
+          if (active) {
+            navigate('/app/no-access', { replace: true });
+          }
         } else {
           console.error('Error actualizando el estado del negocio:', error);
         }
