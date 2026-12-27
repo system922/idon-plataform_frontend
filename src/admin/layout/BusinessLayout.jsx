@@ -24,6 +24,7 @@ import { ButtonGroup, IconTextButton } from '../../components/General/Button';
 // BusinessLayout.jsx - Agregar al inicio del archivo
 import LoadingOverlay from '../../components/General/LoadingOverlay';
 import RouteContentFallback from '../../components/General/RouteContentFallback';
+import ErrorBoundary from '../../components/ErrorBoundary';
 import { subscribeToSocketEvent } from '../../services/socketManager';
 import { PageMetaProvider } from '../../context/PageMetaContext';
 import { InboxProvider } from '../../hooks/useInbox';
@@ -1314,17 +1315,19 @@ export default function BusinessLayout() {
                 Error de impresora: {printerError}
               </div>
             )}
-            <Suspense fallback={<RouteContentFallback />}>
-              <Outlet context={{
-                refreshOwnerTree,
-                ownerBusinesses: ownerTree,
-                ownerTreeLoading,
-                ownerTreeError,
-                ownerBusinessNavigation,
-                ownerBusinessNavigationLoading,
-                ownerBusinessNavigationError,
-              }} />
-            </Suspense>
+            <ErrorBoundary>
+              <Suspense fallback={<RouteContentFallback />}>
+                <Outlet context={{
+                  refreshOwnerTree,
+                  ownerBusinesses: ownerTree,
+                  ownerTreeLoading,
+                  ownerTreeError,
+                  ownerBusinessNavigation,
+                  ownerBusinessNavigationLoading,
+                  ownerBusinessNavigationError,
+                }} />
+              </Suspense>
+            </ErrorBoundary>
           </div>
           <Footer />
         </div>

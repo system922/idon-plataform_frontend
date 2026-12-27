@@ -951,8 +951,9 @@ function AppRoutes() {
       <Route path="/admin/*" element={
         <PlatformAdminRouteGuard>
           <AdminLayout user={user} onLogout={logout}>
-            <Suspense fallback={<RouteContentFallback />}>
-              <Routes>
+            <ErrorBoundary>
+              <Suspense fallback={<RouteContentFallback />}>
+                <Routes>
               {/* ===== DASHBOARD ===== */}
               <Route path="dashboard" element={<AdminDashboard user={user} onLogout={logout} />} />
 
@@ -994,8 +995,9 @@ function AppRoutes() {
               {/* ===== REDIRECCIÓN ===== */}
               <Route path="" element={<Navigate to="dashboard" replace />} />
               <Route path="*" element={<Navigate to="dashboard" replace />} />
-              </Routes>
-            </Suspense>
+                </Routes>
+              </Suspense>
+            </ErrorBoundary>
           </AdminLayout>
         </PlatformAdminRouteGuard>
       } />
@@ -1004,9 +1006,11 @@ function AppRoutes() {
       <Route
         path="/app/*"
         element={
-          <Suspense fallback={<RouteContentFallback />}>
-            <AppRouter />
-          </Suspense>
+          <ErrorBoundary>
+            <Suspense fallback={<RouteContentFallback />}>
+              <AppRouter />
+            </Suspense>
+          </ErrorBoundary>
         }
       >
         {businessRoutes}
