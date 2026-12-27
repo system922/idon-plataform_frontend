@@ -1017,6 +1017,9 @@ function AppContent() {
                         location.pathname === '/register' ||
                         location.pathname === '/forgot-password' ||
                         location.pathname === '/reset-password' ||
+                        location.pathname === '/precios' ||
+                        location.pathname === '/contacto' ||
+                        location.pathname === '/blog' ||
                         location.pathname === '/terms-and-conditions' ||
                         location.pathname === '/privacy-policy' ||
                         location.pathname.startsWith('/pending-approval') ||
