@@ -148,10 +148,10 @@ const isOwnerUser = (user) => {
 
 function OwnerRouter() {
   const { user, isAuthenticated } = useSession();
-  const { loading, redirectTo, checked } = useBusinessStatus();
+  const { loading, redirectTo, statusData, checked } = useBusinessStatus();
   const hasCompletedInitialStatusCheck = useRef(false);
 
-  if (checked) {
+  if (checked || statusData) {
     hasCompletedInitialStatusCheck.current = true;
   }
 
@@ -168,6 +168,7 @@ function OwnerRouter() {
 
   if (
     (loading || !checked) &&
+    !statusData &&
     !hasCompletedInitialStatusCheck.current
   ) {
     return (
@@ -215,7 +216,6 @@ function useRoutePersistence() {
       const currentPath = location.pathname + location.search;
       
       const excludeRoutes = [
-        '/', 
         '/login', 
         '/register', 
         '/precios', 
@@ -246,6 +246,8 @@ function useRoutePersistence() {
 function useRouteRestorer() {
   const location = useLocation();
   const navigate = useNavigate();
+  const routeStateRef = useRef({ location, navigate });
+  routeStateRef.current = { location, navigate };
   const { user, isAuthenticated, loading } = useSession();
   const isOwner = isOwnerUser(user);
   const { hasAccess, isLoading: navigationLoading } = useBusinessNavigation({
@@ -256,16 +258,26 @@ function useRouteRestorer() {
     if (loading || (!isOwner && navigationLoading)) return;
     if (!isAuthenticated) return;
 
+    const { location: currentLocation, navigate: navigateTo } = routeStateRef.current;
+    const currentPath = currentLocation.pathname;
+    const currentRoute = currentPath + currentLocation.search;
+    const expectedRoutePrefix = isAdminUser(user)
+      ? '/admin/'
+      : isOwnerUser(user)
+        ? '/owner/'
+        : '/app/';
+    const roleRoutePrefixes = isOwnerUser(user)
+      ? ['/owner/', '/reports/', '/einvoicing/']
+      : [expectedRoutePrefix];
+    const isCurrentRouteForRole = roleRoutePrefixes.some(prefix =>
+      currentPath === prefix.slice(0, -1) ||
+      currentPath.startsWith(prefix)
+    );
+    if (isCurrentRouteForRole) return;
+
     const savedRoute = sessionStorage.getItem('lastRoute');
-    const currentPath = location.pathname;
-    const currentRoute = location.pathname + location.search;
     
     if (savedRoute) {
-      const expectedRoutePrefix = isAdminUser(user)
-        ? '/admin/'
-        : isOwnerUser(user)
-          ? '/owner/'
-          : '/app/';
       if (!savedRoute.startsWith(expectedRoutePrefix)) return;
 
       if (!isAdminUser(user) && !isOwnerUser(user)) {
@@ -278,7 +290,7 @@ function useRouteRestorer() {
           sessionStorage.removeItem('lastRoute');
           sessionStorage.removeItem('lastRouteTimestamp');
           if (currentPath !== '/app') {
-            navigate('/app', { replace: true });
+            navigateTo('/app', { replace: true });
           }
           return;
         }
@@ -307,7 +319,7 @@ function useRouteRestorer() {
         const isExcluded = excludeRoutes.some(route => savedRoute.includes(route));
         
         if (!isExcluded && savedRoute !== '/') {
-          navigate(savedRoute, { replace: true });
+          navigateTo(savedRoute, { replace: true });
         }
       }
     }
@@ -318,9 +330,6 @@ function useRouteRestorer() {
     loading,
     navigationLoading,
     hasAccess,
-    location.pathname,
-    location.search,
-    navigate
   ]);
 }
 
@@ -355,8 +364,6 @@ function useBusinessStatus() {
     isAdmin,
     userBusinessStatus,
   ]);
-  const statusCheckKey = statusIdentityKey;
-
   useEffect(() => {
     const checkStatus = async () => {
       const publicRoutes = [
@@ -424,7 +431,7 @@ function useBusinessStatus() {
       }
 
       const previousCheck = statusCheckRef.current;
-      if (previousCheck?.key === statusCheckKey) {
+      if (previousCheck?.key === statusIdentityKey) {
         if (previousCheck.complete) {
           setStatusData(previousCheck.statusData);
           setRedirectTo(previousCheck.redirectTo);
@@ -435,7 +442,7 @@ function useBusinessStatus() {
       }
 
       const currentCheck = {
-        key: statusCheckKey,
+        key: statusIdentityKey,
         complete: false,
         statusData: null,
         redirectTo: null,
@@ -524,20 +531,9 @@ function useBusinessStatus() {
     };
 
     checkStatus();
-  }, [
-    location.pathname,
-    location.search,
-    navigate,
-    isAuthenticated,
-    hasUser,
-    isOwner,
-    isAdmin,
-    userBusinessStatus,
-    statusIdentityKey,
-    logout,
-    statusCheckKey,
-    statusBusinessId,
-  ]);
+    // Status validation is scoped to business/user identity, not route changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [statusIdentityKey]);
 
   useEffect(() => {
     if (
@@ -673,8 +669,17 @@ function AppRoutesWrapper() {
   const { user, logout } = useSession();
   const location = useLocation();
   const { loading, redirectTo, statusData, checked } = useBusinessStatus();
+  const hasCompletedInitialStatusCheck = useRef(false);
 
-  if (loading || !checked) {
+  if (checked || statusData) {
+    hasCompletedInitialStatusCheck.current = true;
+  }
+
+  if (
+    (loading || !checked) &&
+    !statusData &&
+    !hasCompletedInitialStatusCheck.current
+  ) {
     return (<LoadingOverlay 
       message=""
       backgroundColor="var(--bg-secondary)"
