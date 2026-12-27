@@ -1006,7 +1006,6 @@ function AppRoutes() {
 function AppContent() {
   const { loading, isAuthenticated, user } = useSession();
   const location = useLocation();
-  const [generalStylesReady, setGeneralStylesReady] = useState(false);
   const [generalStylesError, setGeneralStylesError] = useState(null);
 
   useRoutePersistence();
@@ -1038,9 +1037,6 @@ function AppContent() {
     let active = true;
     setGeneralStylesError(null);
     import('./styles/General/index.css')
-      .then(() => {
-        if (active) setGeneralStylesReady(true);
-      })
       .catch(error => {
         console.error('No se pudieron cargar los estilos de la aplicación:', error);
         if (active) setGeneralStylesError(error);
@@ -1076,7 +1072,7 @@ function AppContent() {
     );
   }
 
-  if (!isPublicRoute && (loading || !generalStylesReady)) {
+  if (!isPublicRoute && loading) {
     return <LoadingOverlay message="" />;
   }
 
