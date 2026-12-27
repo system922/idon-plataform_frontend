@@ -28,6 +28,7 @@ import { subscribeToSocketEvent } from '../../services/socketManager';
 import { PageMetaProvider } from '../../context/PageMetaContext';
 import { InboxProvider } from '../../hooks/useInbox';
 import TopHeader from '../../components/TopHeader';
+import { resolveBusinessRoutePath } from '../../utils/roleNavigation';
 import '../../styles/Inbox.css';
 
 const pendingOwnerTreeRequests = new Map();
@@ -166,18 +167,13 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
         };
       }
 
-      const resolvePath = (rawPath, fallback) => {
-        if (!rawPath) return fallback;
-        return rawPath.startsWith('/app') ? rawPath : `/app${rawPath}`;
-      };
-
       // Si tiene una sola página
       if (pages.length === 1 &&
           mod.code !== 'inventory' &&
           mod.code !== 'notifications') {
         const single = pages[0];
         const singlePath = TREASURY_MENU_PATHS[single.code] ||
-          resolvePath(single.path, `/app/${mod.code}`);
+          resolveBusinessRoutePath(single.path, `/app/${mod.code}`);
         if (['treasury.reconcile_branch', 'treasury.reconcile_business'].includes(single.code)) {
           return {
             label: 'Conciliación',
@@ -188,7 +184,7 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
         }
         if (mod.code === 'einvoicing') {
           const path = TREASURY_MENU_PATHS[single.code] ||
-            resolvePath(single.path, `/app/einvoicing/${single.code}`);
+            resolveBusinessRoutePath(single.path, `/app/einvoicing/${single.code}`);
           return {
             section: mod.name,
             icon: modIcon,
@@ -213,7 +209,7 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
       // Si tiene múltiples páginas, mostrar TODAS como subitems
       // La primera página será la principal (ruta de la sección)
       const mainPage = pages[0];
-      const mainPath = resolvePath(mainPage?.path, `/app/${mod.code}`);
+      const mainPath = resolveBusinessRoutePath(mainPage?.path, `/app/${mod.code}`);
       
       // TODAS las páginas van como subitems (incluyendo la primera)
       const reconciliationPages = pages.filter(page =>
@@ -222,7 +218,7 @@ export function buildSidebarMenu(navData, { isCashier = false } = {}) {
       const allPages = pages.filter(page =>
         !['treasury.reconcile_branch', 'treasury.reconcile_business'].includes(page.code)
       ).flatMap(page => {
-        const path = TREASURY_MENU_PATHS[page.code] || resolvePath(page.path, page.code
+        const path = TREASURY_MENU_PATHS[page.code] || resolveBusinessRoutePath(page.path, page.code
           ? `/app/${mod.code}/${page.code}`
           : `/app/${mod.code}/${toSlug(page.name || '')}`);
         const pageItem = {

@@ -10,6 +10,7 @@ import { useSession } from '../../context/SessionContext';
 import SidebarModern from '../../components/SidebarModern';
 import Footer from '../../components/common/Footer';
 import { ADMIN_MENU } from '../config/adminMenu';
+import { getRoleDashboardPath } from '../../utils/roleNavigation';
 
 export default function AdminLayout({ children }) { 
   const { user, logout } = useSession(); 
@@ -22,7 +23,7 @@ export default function AdminLayout({ children }) {
   // Redirigir si no es admin
   useEffect(() => {
     if (user && user.userType !== 'admin_idon') {
-      navigate('/app/dashboard', { replace: true });
+      navigate(getRoleDashboardPath(user), { replace: true });
     }
   }, [user, navigate]);
 

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FiAlertCircle, FiLock, FiArrowLeft, FiInfo, FiUser, FiGlobe, FiMonitor } from 'react-icons/fi';
 import { useSession } from '../../context/SessionContext';
+import { getRoleDashboardPath } from '../../utils/roleNavigation';
 
 export default function AccessDeniedPage({ moduleCode, pageCode, attemptedPath }) {
   const navigate = useNavigate();
@@ -53,7 +54,7 @@ export default function AccessDeniedPage({ moduleCode, pageCode, attemptedPath }
   };
 
   const handleGoDashboard = () => {
-    navigate('/app/core/dashboard');
+    navigate(getRoleDashboardPath(user));
   };
 
   return (

@@ -1,6 +1,7 @@
 import { lazy } from 'react';
 import { Route, Navigate } from 'react-router-dom';
 import RouteGuard from '../components/RouteGuard';
+import { BUSINESS_DASHBOARD_PATH } from '../utils/roleNavigation';
 
 const BusinessHome = lazy(() => import('../pages/business/BusinessHome'));
 const IdonNewsPage = lazy(() => import('../pages/business/IdonNewsPage'));
@@ -1166,19 +1167,19 @@ export const businessRoutes = (
     <Route
       path=":module"
       element={
-        <Navigate to="/app/core/dashboard" replace />
+        <Navigate to={BUSINESS_DASHBOARD_PATH} replace />
       }
     />
     <Route
       path=":module/:feature"
       element={
-        <Navigate to="/app/core/dashboard" replace />
+        <Navigate to={BUSINESS_DASHBOARD_PATH} replace />
       }
     />
     <Route
       path="*"
       element={
-        <Navigate to="/app/core/dashboard" replace />
+        <Navigate to={BUSINESS_DASHBOARD_PATH} replace />
       }
     />
   </>
