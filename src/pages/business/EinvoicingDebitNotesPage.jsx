@@ -17,8 +17,6 @@ import {
   NoteEmailModal,
 } from '../../components/Einvoicing/NoteOperations';
 import '../../styles/CreditNotes.css';
-import '../../styles/DebitNotesPage.css';
-import '../../styles/EinvoicingCompactTables.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
 import { useSession } from '../../context/SessionContext';

@@ -25,7 +25,6 @@ import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
 import RemissionFormModal from '../../components/Einvoicing/RemissionFormModal';
 import RemissionDetailsModal from '../../components/Einvoicing/RemissionDetailsModal';
 import '../../styles/EinvoicingInvoicesPage.css';
-import '../../styles/EinvoicingCompactTables.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const STATUS_STYLE = {

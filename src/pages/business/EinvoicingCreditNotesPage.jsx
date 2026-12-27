@@ -23,7 +23,6 @@ import {
   NoteEmailModal,
 } from '../../components/Einvoicing/NoteOperations';
 import '../../styles/CreditNotes.css';
-import '../../styles/EinvoicingCompactTables.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const CREDIT_NOTE_REASON_PRESETS = [

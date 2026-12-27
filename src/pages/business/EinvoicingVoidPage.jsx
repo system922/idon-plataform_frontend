@@ -20,7 +20,6 @@ import OwnerBusinessFilter from '../../components/General/OwnerBusinessFilter';
 import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
 import { useSession } from '../../context/SessionContext';
 import '../../styles/EinvoicingInvoicesPage.css';
-import '../../styles/EinvoicingCompactTables.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const INV_STATUS = {

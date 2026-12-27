@@ -15,6 +15,8 @@
 
 @import './Components/BusinessHome.css';
 
+@import '../DebitNotesPage.css';
+@import '../EinvoicingCompactTables.css';
 
 @import './Pages/BusinessStats.css';
 @import './Pages/VersionsManager.css';

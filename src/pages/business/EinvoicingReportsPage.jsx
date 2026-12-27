@@ -8,7 +8,6 @@ import { fetchWithAuth } from '../../config/apiBase_';
 import { useSession } from '../../context/SessionContext';
 import useEinvoicingPageAccess from '../../hooks/useEinvoicingPageAccess';
 import '../../styles/EinvoicingInvoicesPage.css';
-import '../../styles/EinvoicingCompactTables.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
 const TYPE_STYLE = {
