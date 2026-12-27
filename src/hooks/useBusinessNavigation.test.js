@@ -15,6 +15,10 @@ jest.mock('../config/api', () => ({
   api: {
     get: jest.fn(),
   },
+  getOwnerBusinessHeaders: businessId => ({
+    'X-Owner-Context': 'true',
+    'X-Business-ID': String(businessId),
+  }),
 }));
 
 function createDeferred() {
@@ -44,6 +48,7 @@ function setSession({
   branchId = 'branch-1',
   emissionPointId = 'point-1',
   role = 'owner',
+  userType,
   isAuthenticated = true,
 } = {}) {
   mockSession = {
@@ -51,7 +56,7 @@ function setSession({
     selectedBusiness: businessId ? { id: businessId } : null,
     activeBranchId: branchId,
     activeEmissionPointId: emissionPointId,
-    user: userId ? { id: userId, roleCode: role } : null,
+    user: userId ? { id: userId, roleCode: role, userType } : null,
   };
 }
 
@@ -162,6 +167,16 @@ test('logout prevents a pending response from updating closed-session state', as
 
   expect(hook.result.current.navData).toBeNull();
   expect(api.get).toHaveBeenCalledTimes(1);
+});
+
+test('does not request business navigation for the IDON platform admin', async () => {
+  setSession({ role: 'admin_idon', userType: 'admin_idon' });
+
+  const hook = renderHook(() => useBusinessNavigation());
+
+  await waitFor(() => expect(hook.result.current.isLoading).toBe(false));
+  expect(api.get).not.toHaveBeenCalled();
+  expect(hook.result.current.navData).toBeNull();
 });
 
 test('changing business or branch does not reuse prior-context requests', async () => {

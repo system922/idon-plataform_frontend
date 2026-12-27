@@ -49,6 +49,7 @@ export function useBusinessNavigation() {
     user?.is_owner === true ||
     [user?.roleCode, user?.role_code, user?.role, user?.userType]
       .some(role => typeof role === 'string' && role.toLowerCase() === 'owner');
+  const isPlatformAdmin = user?.userType === 'admin_idon';
   const businessId = selectedBusiness?.id || user?.businessId || '';
   const requestKey = JSON.stringify([
     userId,
@@ -79,7 +80,12 @@ export function useBusinessNavigation() {
   // Cargar datos de navegación
   useEffect(() => {
     let active = true;
-    if (!isAuthenticated || userId === null || (isOwner && !businessId)) {
+    if (
+      !isAuthenticated ||
+      userId === null ||
+      isPlatformAdmin ||
+      (isOwner && !businessId)
+    ) {
       if (!isAuthenticated || userId === null) navigationCache.clear();
       setNavigationState({
         requestKey,
@@ -159,6 +165,7 @@ export function useBusinessNavigation() {
     userId,
     businessId,
     isOwner,
+    isPlatformAdmin,
   ]);
 
   // Verificar si tiene acceso a un módulo o página
