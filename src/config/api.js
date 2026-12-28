@@ -249,7 +249,17 @@ export const refreshSession = () => {
         return response.data;
       })
       .catch(error => {
-        if ([401, 403].includes(error.response?.status) && !refreshFailureHandled) {
+        const code = error.response?.data?.code;
+        const terminalRefreshFailure =
+          error.response?.status === 401 ||
+          [
+            'BUSINESS_USER_INACTIVE',
+            'INVALID_REFRESH_TOKEN',
+            'REFRESH_TOKEN_REVOKED',
+            'REFRESH_TOKEN_EXPIRED',
+            'STALE_REFRESH_CONTEXT',
+          ].includes(code);
+        if (terminalRefreshFailure && !refreshFailureHandled) {
           refreshFailureHandled = true;
           clearStoredTokens();
           if (typeof window !== 'undefined') {

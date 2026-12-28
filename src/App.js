@@ -15,7 +15,7 @@ import ResetPasswordPage from './pages/ResetPasswordPage';
 
 import './App.css';
 import { SessionProvider, useSession } from './context/SessionContext';
-import { api, getOwnerBusinessHeaders } from './config/api';
+import { api, getOwnerBusinessHeaders, refreshSession } from './config/api';
 import PublicLayout from './admin/layout/PublicLayout';
 import LoadingOverlay from './components/General/LoadingOverlay';
 import RouteContentFallback from './components/General/RouteContentFallback';
@@ -507,8 +507,7 @@ function useBusinessStatus() {
         console.error('Error verificando estado:', error);
         
         if (error.response?.status === 401) {
-          await logout();
-          navigate('/login', { replace: true });
+          await refreshSession().catch(() => {});
         } else {
           const accessRedirect = getBusinessStatusAccessRedirect(
             error.response?.status,
@@ -565,8 +564,7 @@ function useBusinessStatus() {
         }
       } catch (error) {
         if (error.response?.status === 401) {
-          await logout();
-          navigate('/login', { replace: true });
+          await refreshSession().catch(() => {});
         } else {
           console.error('Error actualizando el estado de la empresa seleccionada:', error);
         }
@@ -623,12 +621,7 @@ function useBusinessStatus() {
         }
       } catch (error) {
         if (error.response?.status === 401) {
-          await logout();
-          navigate('/login', { replace: true });
-        } else if (error.response?.status === 403) {
-          if (active) {
-            navigate('/app/no-access', { replace: true });
-          }
+          await refreshSession().catch(() => {});
         } else {
           console.error('Error actualizando el estado del negocio:', error);
         }

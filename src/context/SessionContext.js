@@ -321,9 +321,17 @@ export const SessionProvider = ({ children }) => {
       scheduleTokenRefresh();
       return true;
     } catch (error) {
-      if ([401, 403].includes(error.response?.status)) {
+      const code = error.response?.data?.code;
+      if (
+        error.response?.status === 401 ||
+        code === 'BUSINESS_USER_INACTIVE' ||
+        code === 'INVALID_REFRESH_TOKEN' ||
+        code === 'REFRESH_TOKEN_REVOKED'
+      ) {
         clearSession();
+        return false;
       }
+      scheduleTokenRefresh();
       return false;
     }
   }, [clearSession, scheduleTokenRefresh]);
@@ -449,7 +457,7 @@ export const SessionProvider = ({ children }) => {
         if (error.response?.data?.code === 'BUSINESS_USER_INACTIVE') {
           window.dispatchEvent(new CustomEvent('auth:user-inactive'));
           clearSession();
-        } else if ([401, 403].includes(error.response?.status)) {
+        } else if (error.response?.status === 401) {
           clearSession();
         } else {
           console.error('Error rehidratando la sesión:', error);
@@ -859,6 +867,14 @@ export const SessionProvider = ({ children }) => {
   // ─── Inicializar al montar ───────────────────────────────────────────
   useEffect(() => {
     loadSession();
+    const handleSessionFocus = () => {
+      refreshToken();
+    };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        refreshToken();
+      }
+    };
     const handleAuthLogout = () => {
       clearSession();
     };
@@ -870,15 +886,19 @@ export const SessionProvider = ({ children }) => {
     };
     window.addEventListener('auth:logout', handleAuthLogout);
     window.addEventListener('auth:user-inactive', handleInactiveUser);
+    window.addEventListener('focus', handleSessionFocus);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     
     return () => {
       window.removeEventListener('auth:logout', handleAuthLogout);
       window.removeEventListener('auth:user-inactive', handleInactiveUser);
+      window.removeEventListener('focus', handleSessionFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       if (refreshTimeoutRef.current) {
         clearTimeout(refreshTimeoutRef.current);
       }
     };
-  }, [loadSession, clearSession]);
+  }, [loadSession, clearSession, refreshToken]);
 
   const updateUser = useCallback((updates) => {
     setUser(current => current ? { ...current, ...updates } : current);

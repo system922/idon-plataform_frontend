@@ -70,7 +70,13 @@ window.fetch = async function(input, init = {}) {
           new Request(apiRequest, { headers: refreshedHeaders })
         );
       } catch (refreshError) {
-        if ([401, 403].includes(refreshError.response?.status)) {
+        const code = refreshError.response?.data?.code;
+        if (
+          refreshError.response?.status === 401 ||
+          ['BUSINESS_USER_INACTIVE', 'INVALID_REFRESH_TOKEN',
+            'REFRESH_TOKEN_REVOKED', 'REFRESH_TOKEN_EXPIRED',
+            'STALE_REFRESH_CONTEXT'].includes(code)
+        ) {
           redirectToLogin();
         }
       }
