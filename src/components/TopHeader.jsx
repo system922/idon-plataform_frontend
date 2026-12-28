@@ -32,6 +32,10 @@ const ROUTE_META = {
     title: 'Alertas y Notificaciones',
     subtitle: 'Consulta tus alertas y el historial de actividad de esta empresa.',
   },
+  '/owner/branches': {
+    title: 'Ubicaciones de la Empresa',
+    subtitle: 'Gestiona sucursales, bodegas y puntos de emisión.',
+  },
 };
 
 function routeMeta(pathname) {

@@ -476,12 +476,12 @@ function useBusinessStatus() {
 
         let redirect = null;
 
-        if (isOwner && status === 'suspended') {
-          redirect = statusBusinessId
+        if (status === 'suspended') {
+          redirect = isOwner && statusBusinessId
             ? `/owner/idon-news?businessSuspendedId=${encodeURIComponent(statusBusinessId)}`
-            : '/app/payment-pending';
-        } else if (status === 'suspended') {
-          redirect = '/app/business-suspended';
+            : isOwner
+              ? '/owner/idon-news'
+              : '/app/business-suspended';
         } else if (status === 'inactive' || status === 'user_not_found') {
           redirect = '/app/inactive';
         } else if (status === 'no_business' || status === 'no_request' || status === 'error') {
@@ -512,7 +512,9 @@ function useBusinessStatus() {
         } else {
           const accessRedirect = getBusinessStatusAccessRedirect(
             error.response?.status,
-            isOwner
+            isOwner,
+            error.response?.data,
+            statusBusinessId
           );
           if (accessRedirect) {
             currentCheck.redirectTo = accessRedirect;
@@ -792,7 +794,10 @@ function AppRoutes() {
       if (['suspended', 'payment_pending'].includes(
         String(user.businessStatus || '').toLowerCase()
       )) {
-        return '/app/payment-pending';
+        const businessId = user.businessId || user.business?.id;
+        return businessId
+          ? `/owner/idon-news?businessSuspendedId=${encodeURIComponent(businessId)}`
+          : '/owner/idon-news';
       }
       return '/owner/idon-news';
     }

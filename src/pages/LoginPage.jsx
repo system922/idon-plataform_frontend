@@ -233,11 +233,55 @@ export default function LoginPage() {
     return true;
   };
 
-  const showBusinessStatusAlert = async (code, message) => {
-    if (!['BUSINESS_SUSPENDED', 'BUSINESS_INACTIVE'].includes(code)) return false;
+  const showNoBusinessAccess = async (message) => {
+    await alert.error(
+      message || 'No tienes permisos o tu cuenta no está vinculada a un negocio.',
+      'Sin acceso'
+    );
+    return true;
+  };
+
+  const showUserNotRegistered = async (message) => {
+    await alert.error(
+      message || 'Usuario no registrado',
+      'Usuario no registrado'
+    );
+    return true;
+  };
+
+  const showInactiveUserAlert = async (message) => {
+    await alert.error(
+      message ||
+      'Tu usuario está inhabilitado por el momento y no podrá iniciar sesión. Contacta al administrador para reactivar tu acceso.',
+      'Usuario inactivo'
+    );
+    return true;
+  };
+
+  const showBusinessStatusAlert = async (code, message, businessId) => {
+    const normalizedCode = String(code || '').toUpperCase();
+    const normalizedMessage = String(message || '').toLowerCase();
+    const isSuspended =
+      normalizedCode === 'BUSINESS_SUSPENDED' ||
+      normalizedMessage.includes('business access denied') ||
+      normalizedMessage.includes('tenant schema is invalid') ||
+      normalizedMessage.includes('negocio suspendido') ||
+      normalizedMessage.includes('suspended');
+
+    if (isSuspended) {
+      navigate(
+        businessId
+          ? `/owner/idon-news?businessSuspendedId=${encodeURIComponent(businessId)}`
+          : '/owner/idon-news',
+        { replace: true }
+      );
+      return true;
+    }
+
+    if (!['BUSINESS_SUSPENDED', 'BUSINESS_INACTIVE'].includes(normalizedCode)) return false;
     await alert.info(
       message,
-      code === 'BUSINESS_SUSPENDED' ? 'Negocio suspendido' : 'Negocio inactivo'
+      normalizedCode === 'BUSINESS_SUSPENDED' ? 'Negocio suspendido' : 'Negocio inactivo'
     );
     return true;
   };
@@ -445,13 +489,32 @@ export default function LoginPage() {
           return;
         }
 
+        if (
+          result.user?.userType === 'business_user' ||
+          (businesses.length === 0 && !result.user?.isOwner)
+        ) {
+          await showNoBusinessAccess(
+            'No tienes permisos o tu cuenta no está vinculada a un negocio.'
+          );
+          return;
+        }
+
         if (result.user?.isOwner === true || result.user?.userType === 'owner') {
           const ownerHasNoActiveBusiness = businesses.length === 0;
           const ownerBusinessStatus = String(result.user?.businessStatus || '').toLowerCase();
+          const suspendedBusinessId =
+            result.user?.businessId ||
+            result.user?.business?.id ||
+            businesses.find(business =>
+              String(business.businessStatus || '').toLowerCase() === 'suspended' ||
+              business.isSuspended === true
+            )?.id;
           navigate(
-            ownerHasNoActiveBusiness &&
+            ownerHasNoActiveBusiness ||
             ['suspended', 'payment_pending'].includes(ownerBusinessStatus)
-              ? '/app/payment-pending'
+              ? suspendedBusinessId
+                ? `/owner/idon-news?businessSuspendedId=${encodeURIComponent(suspendedBusinessId)}`
+                : '/owner/idon-news'
               : '/owner/idon-news',
             { replace: true }
           );
@@ -515,7 +578,45 @@ export default function LoginPage() {
           navigate('/app/idon-news', { replace: true });
         }
       } else {
-        if (await showBusinessStatusAlert(result.code, result.error)) return;
+        const suspendedBusinessId =
+          result.businessId ||
+          result.user?.businessId ||
+          result.business?.id ||
+          (Array.isArray(result.businesses)
+            ? result.businesses.find(business =>
+                business.isSuspended === true ||
+                String(business.businessStatus || '').toLowerCase() === 'suspended'
+              )?.id
+            : null);
+        if (
+          result.status === 403 &&
+          result.code === 'BUSINESS_USER_INACTIVE'
+        ) {
+          await showNoBusinessAccess(
+            'No tienes permisos o tu cuenta no está vinculada a un negocio.'
+          );
+          return;
+        }
+        if (
+          /user is inactive|usuario inactivo|inhabilitado/i.test(result.error || '')
+        ) {
+          await showNoBusinessAccess(
+            'No tienes permisos o tu cuenta no está vinculada a un negocio.'
+          );
+          return;
+        }
+        if (
+          result.code === 'USER_NOT_REGISTERED' ||
+          /usuario no registrado|user not registered/i.test(result.error || '')
+        ) {
+          await showUserNotRegistered(result.error);
+          return;
+        }
+        if (result.status === 401 || result.code === 'UNAUTHORIZED') {
+          await showNoBusinessAccess(result.error);
+          return;
+        }
+        if (await showBusinessStatusAlert(result.code, result.error, suspendedBusinessId)) return;
         if (result.code === 'BUSINESS_USER_INACTIVE') {
           navigate('/app/inactive', { replace: true });
           return;
@@ -525,9 +626,49 @@ export default function LoginPage() {
         showError(mappedError.message, mappedError.type);
       }
     } catch (err) {
+      const responseData = err?.response?.data;
+      if (
+        responseData?.code === 'BUSINESS_USER_INACTIVE' ||
+        /user is inactive|usuario inactivo|inhabilitado/i.test(
+          responseData?.message || responseData?.error || err?.message || ''
+        )
+      ) {
+        await showNoBusinessAccess(
+          'No tienes permisos o tu cuenta no está vinculada a un negocio.'
+        );
+        return;
+      }
+      if (
+        responseData?.code === 'USER_NOT_REGISTERED' ||
+        /usuario no registrado|user not registered/i.test(
+          responseData?.message || responseData?.error || err?.message || ''
+        )
+      ) {
+        await showUserNotRegistered(
+          responseData?.message ||
+          responseData?.error ||
+          err?.message
+        );
+        return;
+      }
+      if (err?.response?.status === 401) {
+        await showNoBusinessAccess(
+          responseData?.message ||
+          responseData?.error ||
+          err?.message ||
+          'No tienes permisos o tu cuenta no está vinculada a un negocio.'
+        );
+        return;
+      }
+      const suspendedBusinessId =
+        responseData?.businessId ||
+        responseData?.business_id ||
+        responseData?.data?.businessId ||
+        responseData?.data?.business_id;
       if (await showBusinessStatusAlert(
-        err?.response?.data?.code,
-        err?.response?.data?.message || err?.message
+        responseData?.code,
+        responseData?.message || err?.message,
+        suspendedBusinessId
       )) return;
       if (await showNoBranchAssigned(err?.response?.data?.code)) return;
       const mappedError = getLoginErrorState(err?.response?.data?.message || err?.message || 'Error al iniciar sesión');

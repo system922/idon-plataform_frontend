@@ -2,7 +2,7 @@ import React, { useId, useState, useRef, useEffect, useMemo } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   FiAlertCircle, FiBriefcase, FiChevronDown, FiChevronUp,
-  FiLogOut, FiMapPin, FiMenu, FiUnlock, FiUser,
+  FiLock, FiLogOut, FiMapPin, FiMenu, FiUnlock, FiUser,
 } from 'react-icons/fi';
 import {
   Activity, Award, BadgePercent, BarChart3, Bell, BellRing, Bike, BookOpen,
@@ -292,6 +292,20 @@ function MenuSection({
   );
 }
 
+const isOwnerBusinessBlocked = business => {
+  const suspendedStatus = [
+    business?.businessStatus,
+    business?.status,
+    business?.subscriptionStatus,
+  ].some(value => String(value || '').toLowerCase() === 'suspended');
+
+  return Boolean(
+    business?.isAccessBlocked ||
+    business?.isSuspended ||
+    suspendedStatus
+  );
+};
+
 function OwnerTreeMenu({
   businesses,
   businessNavigations,
@@ -316,9 +330,7 @@ function OwnerTreeMenu({
   const currentBusinessId = new URLSearchParams(currentSearch).get('businessId');
   const suspendedBusinessId = new URLSearchParams(currentSearch).get('businessSuspendedId');
   const navigableBusinesses = useMemo(() => businesses.filter(business =>
-    !business.isAccessBlocked &&
-    !business.isSuspended &&
-    business.businessStatus !== 'suspended'
+    !isOwnerBusinessBlocked(business)
   ), [businesses]);
 
   useEffect(() => {
@@ -331,7 +343,8 @@ function OwnerTreeMenu({
 
   const toggleBusiness = async business => {
     const key = String(business.id);
-    if (business.isAccessBlocked || business.isSuspended) {
+    const isBlocked = isOwnerBusinessBlocked(business);
+    if (isBlocked) {
       setSelectedBlockedBusiness(business);
       return;
     }
@@ -532,8 +545,8 @@ function OwnerTreeMenu({
 
       {businesses.map(business => {
         const businessKey = String(business.id);
-        const isBlocked = business.isAccessBlocked || business.isSuspended;
-        const isSuspended = business.isSuspended || business.businessStatus === 'suspended';
+        const isBlocked = isOwnerBusinessBlocked(business);
+        const isSuspended = isBlocked;
         const businessExpanded = !isBlocked && !!expandedBusinesses[businessKey];
         const businessNavigation = businessNavigations[businessKey];
         const inboxPage = businessNavigation?.modules
@@ -600,7 +613,7 @@ function OwnerTreeMenu({
             section={{
               section: business.name,
               icon: isBlocked
-                ? <FiAlertCircle size={17} />
+                ? <FiLock size={17} />
                 : <FiBriefcase size={17} />,
               items: isBlocked ? [] : businessItems,
               onClick: isBlocked

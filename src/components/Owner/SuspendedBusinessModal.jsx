@@ -41,6 +41,18 @@ export default function SuspendedBusinessModal({ business, onClose }) {
   const [showPaymentAccounts, setShowPaymentAccounts] = useState(false);
 
   useEffect(() => {
+    if (!business) {
+      document.body.classList.remove('suspended-business-modal-open');
+      return undefined;
+    }
+
+    document.body.classList.add('suspended-business-modal-open');
+    return () => {
+      document.body.classList.remove('suspended-business-modal-open');
+    };
+  }, [business]);
+
+  useEffect(() => {
     if (!business?.id) {
       setAccount(null);
       setError('');
@@ -94,6 +106,7 @@ export default function SuspendedBusinessModal({ business, onClose }) {
       title={blockedAsSuspended ? 'Empresa suspendida' : 'Empresa no disponible'}
       size="md"
       className="suspended-business-modal"
+      overlayClassName="suspended-business-modal-overlay"
     >
       <div className="suspended-business-content">
         <div className="suspended-business-alert" role="alert">

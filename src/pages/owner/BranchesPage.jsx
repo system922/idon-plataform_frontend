@@ -1046,13 +1046,6 @@ export default function BranchesPage() {
 
   return (
     <section className="owner-branches-page">
-      <div className="owner-branches-heading">
-        <div>
-          <h2>Administra las ubicaciones de tu empresa</h2>
-          <p>Gestiona sucursales, bodegas y puntos de emisión.</p>
-        </div>
-      </div>
-
       {pageError && (
         <div className="owner-branches-alert" role="alert">
           <FiAlertCircle size={17} />
@@ -1069,18 +1062,6 @@ export default function BranchesPage() {
             <h3 id="owner-central-warehouse-title">Bodega Central de la empresa</h3>
             <p>Destino obligatorio para las recepciones de compras.</p>
           </div>
-          {centralWarehouse && (
-            <button
-              type="button"
-              className="owner-branch-icon-button"
-              onClick={() => openEditCentralWarehouseModal(centralWarehouse)}
-              disabled={loading || warehouseSaving}
-              aria-label="Editar Bodega Central"
-              title="Editar Bodega Central"
-            >
-              <FiEdit2 size={15} />
-            </button>
-          )}
         </div>
         {!businessId ? (
           <p className="owner-emission-points-empty">
@@ -1099,6 +1080,16 @@ export default function BranchesPage() {
             <span className={`owner-branch-status ${centralWarehouse.active ? 'is-active' : 'is-inactive'}`}>
               {centralWarehouse.active ? 'Activa' : 'Inactiva'}
             </span>
+            <button
+              type="button"
+              className="owner-branch-icon-button owner-central-warehouse-edit"
+              onClick={() => openEditCentralWarehouseModal(centralWarehouse)}
+              disabled={loading || warehouseSaving}
+              aria-label="Editar Bodega Central"
+              title="Editar Bodega Central"
+            >
+              <FiEdit2 size={15} />
+            </button>
           </div>
         ) : (
           <p className="owner-emission-points-empty">

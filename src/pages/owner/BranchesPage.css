@@ -91,9 +91,13 @@
 }
 
 .owner-central-warehouse-section {
+  display: grid;
   min-width: 0;
   margin-bottom: 14px;
-  padding: 13px 15px;
+  grid-template-columns: minmax(180px, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 9px 10px;
   border: 1px solid #e5e7eb;
   border-radius: 10px;
   background: #fff;
@@ -101,13 +105,14 @@
 
 .owner-central-warehouse-heading {
   display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 10px;
+  min-width: 0;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
 }
 
 .owner-central-warehouse-heading h3 {
+  flex: 0 0 auto;
   margin: 0;
   color: #344054;
   font-size: 13px;
@@ -115,7 +120,8 @@
 }
 
 .owner-central-warehouse-heading p {
-  margin: 4px 0 0;
+  min-width: 0;
+  margin: 0;
   color: #8790a0;
   font-size: 11px;
 }
@@ -124,9 +130,9 @@
   display: flex;
   min-width: 0;
   align-items: center;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 9px;
-  padding: 9px 10px;
+  padding: 7px 9px;
   border: 1px solid #e8ebf1;
   border-radius: 7px;
   background: #fafbfc;
@@ -146,10 +152,17 @@
 
 .owner-central-warehouse-name {
   min-width: 0;
-  flex: 1 1 160px;
-  overflow-wrap: anywhere;
+  flex: 1 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: #344054;
   font-weight: 650;
+}
+
+.owner-central-warehouse-edit {
+  flex: 0 0 28px;
+  margin-left: auto;
 }
 
 .owner-branches-panel {
@@ -706,6 +719,18 @@
 }
 
 @media (max-width: 640px) {
+  .owner-central-warehouse-section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .owner-central-warehouse-heading {
+    grid-column: 1 / -1;
+  }
+
+  .owner-central-warehouse-card {
+    flex-wrap: wrap;
+  }
+
   .owner-branches-heading {
     flex-direction: column;
   }

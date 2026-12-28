@@ -574,7 +574,8 @@ export const SessionProvider = ({ children }) => {
       return {
         success: false,
         error: backendMessage,
-        code: error.response?.data?.code
+        code: error.response?.data?.code,
+        status: error.response?.status
       };
     }
   }, [loadBusinesses, scheduleTokenRefresh]);

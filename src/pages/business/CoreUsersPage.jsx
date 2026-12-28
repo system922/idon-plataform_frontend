@@ -24,6 +24,32 @@ import TableSkeleton from '../../components/General/TableSkeleton';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 import '../../styles/General/Pages/UsersPage.css';
 
+const getAssignedBranchIds = (record = {}) => {
+  const fromBranches = Array.isArray(record.branches)
+    ? record.branches.map(branch =>
+        typeof branch === 'object' ? branch.id : branch
+      )
+    : [];
+  const fromBranchIds = Array.isArray(record.branch_ids)
+    ? record.branch_ids
+    : [];
+  const fromAssignedIds = Array.isArray(record.assigned_branch_ids)
+    ? record.assigned_branch_ids
+    : [];
+
+  return Array.from(new Set([
+    ...fromBranches,
+    ...fromBranchIds,
+    ...fromAssignedIds,
+  ].filter(value => value !== null && value !== undefined).map(String)));
+};
+
+const normalizeBranchIdsForApi = branchIds =>
+  branchIds.map(branchId => {
+    const stringId = String(branchId);
+    return /^\d+$/.test(stringId) ? Number(stringId) : stringId;
+  });
+
 
 export default function CoreUsersPage() {
   const { user } = useSession();
@@ -137,15 +163,16 @@ export default function CoreUsersPage() {
       String(entry.id) === String(userRecord.id) &&
       String(entry.business_id) === String(userRecord.business_id)
     );
-    const assignedBranches = Array.isArray(membership?.branches)
-      ? membership.branches
-      : Array.isArray(userRecord.branches)
-        ? userRecord.branches
-        : [];
-    const branchKeys = assignedBranches.map(branch =>
+    const assignedBranchIds = getAssignedBranchIds({
+      ...(membership || {}),
+      ...(Array.isArray(userRecord.branch_ids) ? { branch_ids: userRecord.branch_ids } : {}),
+      ...(Array.isArray(userRecord.assigned_branch_ids) ? { assigned_branch_ids: userRecord.assigned_branch_ids } : {}),
+      ...(Array.isArray(userRecord.branches) ? { branches: userRecord.branches } : {}),
+    });
+    const branchKeys = assignedBranchIds.map(branchId =>
       isOwner
-        ? `${userRecord.business_id}:${branch.id}`
-        : String(branch.id)
+        ? `${userRecord.business_id}:${branchId}`
+        : String(branchId)
     );
     const matchesBranch = branchFilter === 'all' ||
       (branchFilter === 'unassigned'
@@ -404,14 +431,16 @@ export default function CoreUsersPage() {
       : {
           branches: Array.isArray(targetUser.branches) ? targetUser.branches : []
         };
+    const assignedBranchIds = getAssignedBranchIds({
+      ...targetUser,
+      ...(businessUser || {}),
+    });
     setAssignmentUser({
       ...targetUser,
       ...(businessUser || {}),
       branches: businessUser?.branches || []
     });
-    setSelectedBranchIds(
-      (businessUser?.branches || []).map(branch => String(branch.id))
-    );
+    setSelectedBranchIds(assignedBranchIds);
     setModalError('');
   };
 
@@ -420,10 +449,15 @@ export default function CoreUsersPage() {
     setSaving(true);
     setModalError('');
     try {
+      const normalizedBranchIds = normalizeBranchIdsForApi(selectedBranchIds);
       const response = await fetchWithAuth(`/users/${assignmentUser.id}/branches`, {
         method: 'PUT',
         headers: getOwnerBusinessHeaders(assignmentUser.business_id || null),
-        body: JSON.stringify({ branchIds: selectedBranchIds.map(Number) })
+        body: JSON.stringify({
+          businessId: assignmentUser.business_id,
+          branchIds: normalizedBranchIds,
+          branch_ids: normalizedBranchIds,
+        })
       });
       const data = await response.json();
       if (!response.ok) {
@@ -720,9 +754,19 @@ export default function CoreUsersPage() {
           String(entry.id) === String(item.id) &&
           String(entry.business_id) === String(item.business_id)
         );
+        const assignedBranchIds = getAssignedBranchIds({
+          ...(businessUser || {}),
+          ...(Array.isArray(item.branch_ids) ? { branch_ids: item.branch_ids } : {}),
+          ...(Array.isArray(item.assigned_branch_ids) ? { assigned_branch_ids: item.assigned_branch_ids } : {}),
+          ...(Array.isArray(item.branches) ? { branches: item.branches } : {}),
+        });
+        const assignedBranches = branchOptions.filter(branch =>
+          String(branch.business_id) === String(item.business_id) &&
+          assignedBranchIds.includes(String(branch.id))
+        );
         return (
           <span>
-            {(businessUser?.branches || [])
+            {assignedBranches
               .map(branch => branch.name)
               .filter(Boolean)
               .join(', ') || 'Sin asignación'}
@@ -748,11 +792,7 @@ export default function CoreUsersPage() {
                 Editar
               </IconTextButton>
           )}
-          {canEditUsers && (!isOwner || !businessUsers.some(entry =>
-              String(entry.id) === String(item.id) &&
-              String(entry.business_id) === String(item.business_id) &&
-              entry.is_owner
-          )) && (
+          {canEditUsers && (
             <IconTextButton
               variant="blue"
               size="sm"

@@ -54,6 +54,18 @@ describe('resolveBusinessStatusBusinessId', () => {
 });
 
 describe('getBusinessStatusAccessRedirect', () => {
+  test('sends suspended employee access to the suspended page', () => {
+    expect(getBusinessStatusAccessRedirect(403, false, {
+      message: 'SYSTEM DESIGN: Business access denied or tenant schema is invalid',
+    })).toBe('/app/business-suspended');
+  });
+
+  test('recognizes an explicit suspended business code', () => {
+    expect(getBusinessStatusAccessRedirect(403, true, {
+      code: 'BUSINESS_SUSPENDED',
+    }, 'business-1')).toBe('/owner/idon-news?businessSuspendedId=business-1');
+  });
+
   test('keeps an owner session and returns to the owner landing page on 403', () => {
     expect(getBusinessStatusAccessRedirect(403, true)).toBe('/owner/idon-news');
   });

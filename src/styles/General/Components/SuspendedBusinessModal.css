@@ -1,3 +1,17 @@
+.suspended-business-modal-overlay {
+  background: rgba(15, 23, 42, 0.72) !important;
+  backdrop-filter: blur(10px) !important;
+}
+
+body.suspended-business-modal-open .business-content-inner,
+body.suspended-business-modal-open .mobile-topbar {
+  visibility: hidden;
+}
+
+body.suspended-business-modal-open .business-content-area {
+  visibility: hidden;
+}
+
 .suspended-business-modal > .modal-header {
   padding: 12px 16px !important;
 }
