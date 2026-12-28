@@ -61,6 +61,24 @@ test('preserves the access-denied state for unauthorized routes', () => {
   expect(screen.getByText('Access denied')).toBeInTheDocument();
 });
 
+test('allows composite products for an employee with the recipe permission', () => {
+  mockNavigation.hasAccess.mockImplementation((moduleCode, pageCode) =>
+    moduleCode === 'inventory' &&
+    pageCode === 'inventory.composite_products'
+  );
+
+  render(
+    <RouteGuard
+      moduleCode="inventory"
+      pageCode="inventory.composite_products"
+    >
+      <div>Composite products</div>
+    </RouteGuard>
+  );
+
+  expect(screen.getByText('Composite products')).toBeInTheDocument();
+});
+
 test('allows a route when any alternative page permission is granted', () => {
   mockNavigation.hasAccess.mockImplementation((moduleCode, pageCode) =>
     moduleCode === 'accounting' && pageCode === 'treasury.reconcile_branch'

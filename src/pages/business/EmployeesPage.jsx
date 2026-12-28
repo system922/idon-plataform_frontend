@@ -330,6 +330,7 @@ function EmployeeModal({
       onClose={onClose}
       title={employee ? 'Editar Colaborador/a' : 'Nuevo Colaborador/a'}
       size="xl"
+      className="employee-modal"
       footer={
         <>
           <ButtonGroup>
@@ -357,11 +358,9 @@ function EmployeeModal({
         </>
       }
     >
-      <form onSubmit={handleSaveClick} className="product-modal-form">
-        <div className="form-grid">
-          <div className="full-width">
-            <div className="modal-grid-3">
-              <div className="form-group" style={{ maxWidth: '190px' }}>
+      <form onSubmit={handleSaveClick} className="employee-modal-form">
+        <div className="employee-modal-grid">
+              <div className="form-group employee-modal-field">
                 <label>No. Cédula <span className="required">*</span></label>
                 <div style={{ position: 'relative' }}>
                   <Input
@@ -372,7 +371,7 @@ function EmployeeModal({
                       setFormField('document_number', clean);
                     }}
                     placeholder="0123456789"
-                    size="md"
+                    size="sm"
                     icon={<FiCreditCard size={14} />}
                     maxLength={10}
                     error={errors.document_number}
@@ -404,86 +403,78 @@ function EmployeeModal({
                     : '10 dígitos'}
                 </small>
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '420px' }}>
+
+              <div className="form-group employee-modal-field employee-modal-field-wide">
                 <label>Nombre completo <span className="required">*</span></label>
                 <Input
                   type="text"
                   value={form.full_name}
                   onChange={(val) => setFormField('full_name', val)}
                   placeholder="Ej: Juan Pérez"
-                  size="md"
+                  size="sm"
                   icon={<FiUser size={14} />}
                   error={errors.full_name}
                   required
                 />
                 {errors.full_name && <span className="error-text">{errors.full_name}</span>}
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '190px' }}>
+
+              <div className="form-group employee-modal-field">
                 <label>Teléfono</label>
                 <Input
                   type="text"
                   value={form.phone}
                   onChange={(val) => setFormField('phone', val)}
                   placeholder="912345678"
-                  size="md"
+                  size="sm"
                   icon={<FiPhone size={14} />}
                   maxLength={10}
                 />
               </div>
-            </div>
-          </div>
 
-          <div className="full-width">
-            <div className="modal-grid-3_1">
-              <div className="form-group" style={{ maxWidth: '400px' }}>
+              <div className="form-group employee-modal-field employee-modal-field-wide">
                 <label>Correo electrónico <span className="required">*</span></label>
                 <Input
                   type="email"
                   value={form.email}
                   onChange={(val) => setFormField('email', val)}
                   placeholder="ejemplo@correo.com"
-                  size="md"
+                  size="sm"
                   icon={<FiMail size={14} />}
                   error={errors.email}
                   required
                 />
                 {errors.email && <span className="error-text">{errors.email}</span>}
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '250px' }}>
+
+              <div className="form-group employee-modal-field">
                 <label>Cargo <span className="required">*</span></label>
                 <Input
                   type="text"
                   value={form.position}
                   onChange={(val) => setFormField('position', val)}
                   placeholder="Ej: Desarrollador"
-                  size="md"
+                  size="sm"
                   icon={<FiBriefcase size={14} />}
                   error={errors.position}
                   required
                 />
                 {errors.position && <span className="error-text">{errors.position}</span>}
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '250px' }}>
+
+              <div className="form-group employee-modal-field">
                 <label>Departamento</label>
                 <Input
                   type="text"
                   value={form.department}
                   onChange={(val) => setFormField('department', val)}
                   placeholder="Ej: Tecnología"
-                  size="md"
+                  size="sm"
                   icon={<FiGrid size={14} />}
                 />
               </div>
-            </div>
-          </div>
 
-          <div className="full-width">
-            <div className="modal-grid-3">
-              <div className="form-group" style={{ maxWidth: '180px' }}>
+              <div className="form-group employee-modal-field">
                 <label>Salario</label>
                 <div className="currency-input">
                   <span className="currency-symbol">$</span>
@@ -501,21 +492,21 @@ function EmployeeModal({
                       setFormField('salary', formatted);
                     }}
                     placeholder="0.00"
-                    size="md"
+                    size="sm"
                     className="currency-field"
                     icon={<FiDollarSign size={14} />}
                   />
                 </div>
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '200px' }}>
+
+              <div className="form-group employee-modal-field">
                 <label>Tipo de Pago <span className="required">*</span></label>
                 <CustomCombobox forceDropup={false}
                   options={paymentTypeOptions}
                   value={form.payment_type}
                   onChange={(val) => setFormField('payment_type', val)}
                   placeholder="Seleccionar tipo"
-                  size="md"
+                  size="sm"
                   filterable={false}
                 />
                 <small style={{ 
@@ -529,21 +520,21 @@ function EmployeeModal({
                     : 'El salario es diario, se paga por día trabajado'}
                 </small>
               </div>
-              
-              <div className="form-group" style={{ maxWidth: '200px' }}>
+
+              <div className="form-group employee-modal-field">
                 <label>F. contratación</label>
                 <Input
                   type="date"
                   value={form.hired_at}
                   onChange={(val) => setFormField('hired_at', val)}
-                  size="md"
+                  size="sm"
                   icon={<FiCalendar size={14} />}
                   error={errors.hired_at}
                   max={new Date().toISOString().split('T')[0]}
                 />
                 {errors.hired_at && <span className="error-text">{errors.hired_at}</span>}
               </div>
-              
+
               <div className="form-group">
                 <label>Estado</label>
                 <CustomCombobox forceDropup={false}
@@ -551,11 +542,11 @@ function EmployeeModal({
                   value={form.status}
                   onChange={(val) => setFormField('status', val)}
                   placeholder="Seleccionar estado"
-                  size="md"
+                  size="sm"
                   filterable={false}
                 />
               </div>
-              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+              <div className="form-group employee-modal-field employee-modal-branches">
                 <label>Sucursales asignadas <span className="required">*</span></label>
                 {branchesLoading ? (
                   <small aria-live="polite">Cargando sucursales...</small>
@@ -590,8 +581,6 @@ function EmployeeModal({
                 )}
                 {errors.branch_ids && <span className="error-text">{errors.branch_ids}</span>}
               </div>
-            </div>
-          </div>
         </div>
       </form>
     </Modal>

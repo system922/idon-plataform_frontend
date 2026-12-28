@@ -19,8 +19,11 @@ class ErrorBoundary extends React.Component {
       return (
         <div className="route-loading-placeholder">
           <h2>Algo salió mal</h2>
-          <button type="button" onClick={() => window.location.reload()}>
-            Recargar página
+          <button
+            type="button"
+            onClick={() => this.setState({ hasError: false })}
+          >
+            Reintentar
           </button>
         </div>
       );

@@ -183,9 +183,12 @@ export function useBusinessNavigation({ enabled = true } = {}) {
 
   // Verificar si tiene acceso a un módulo o página
   const getPagePermissions = useCallback((moduleCode, pageCode) => {
+    const aliasPageCodes = pageCode === 'inventory.composite_products'
+      ? ['inventory.composite_products', 'inventory.recipes']
+      : [pageCode];
     const page = navData?.modules
       ?.find(module => module.code === moduleCode)
-      ?.pages?.find(candidate => candidate.code === pageCode);
+      ?.pages?.find(candidate => aliasPageCodes.includes(candidate.code));
     return page?.permissions || {
       canView: false,
       canCreate: false,

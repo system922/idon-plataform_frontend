@@ -15,6 +15,7 @@ import RawMaterialsManager from '../../components/RawMaterialsManager';
 import RecipeTreeView from '../../components/RecipeTreeView';
 import SectionTabs from '../../components/General/SectionTabs';
 import { useRecipeWithSubrecipes } from '../../hooks/useRecipeWithSubrecipes';
+import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
 import '../../styles/General/Pages/InventoryRecipesPage.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
@@ -69,6 +70,14 @@ const UNIT_OPTIONS = [
 export default function InventoryRecipesPage() {
   const { showConfirm } = useConfirm();
   const alert = useAlert();
+  const { getPagePermissions } = useBusinessNavigation();
+  const compositePermissions = getPagePermissions(
+    'inventory',
+    'inventory.composite_products'
+  );
+  const canCreateCompositions = compositePermissions.canCreate === true;
+  const canUpdateCompositions = compositePermissions.canEdit === true;
+  const canDeleteCompositions = compositePermissions.canDelete === true;
 
   // ── Estados principales ──
   const [recipes, setRecipes] = useState([]);
@@ -635,27 +644,31 @@ export default function InventoryRecipesPage() {
       searchable: false,
       render: (item) => (
         <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="sm"
-            inline={true}
-            icon={<Package size={12} />}
-            onClick={() => openProductionModal(item)}
-            disabled={!item.is_active || warehouses.length === 0}
-            title="Registrar producción en una bodega"
-          >
-            Producir
-          </IconTextButton>
-          <IconTextButton
-            variant="info"
-            size="sm"
-            inline={true}
-            icon={<BookOpen size={12} />}
-            onClick={() => openIngredientsModal(item)}
-            title="Gestionar componentes"
-          >
-            Componentes
-          </IconTextButton>
+          {(canCreateCompositions || canUpdateCompositions) && (
+            <IconTextButton
+              variant="success"
+              size="sm"
+              inline={true}
+              icon={<Package size={12} />}
+              onClick={() => openProductionModal(item)}
+              disabled={!item.is_active || warehouses.length === 0}
+              title="Registrar producción en una bodega"
+            >
+              Producir
+            </IconTextButton>
+          )}
+          {(canCreateCompositions || canUpdateCompositions) && (
+            <IconTextButton
+              variant="info"
+              size="sm"
+              inline={true}
+              icon={<BookOpen size={12} />}
+              onClick={() => openIngredientsModal(item)}
+              title="Gestionar componentes"
+            >
+              Componentes
+            </IconTextButton>
+          )}
           <IconTextButton
             variant="info"
             size="sm"
@@ -666,26 +679,30 @@ export default function InventoryRecipesPage() {
           >
             Composición
           </IconTextButton>
-          <IconTextButton
-            variant="blue"
-            size="sm"
-            inline={true}
-            icon={<Edit2 size={12} />}
-            onClick={() => openRecipeModal(item)}
-            title="Editar composición"
-          >
-            Editar
-          </IconTextButton>
-          <IconTextButton
-            variant="danger"
-            size="sm"
-            inline={true}
-            icon={<Trash2 size={12} />}
-            onClick={() => handleDeleteRecipe(item)}
-            title={item.is_active ? 'Desactivar composición' : 'Eliminar composición'}
-          >
-            {item.is_active ? 'Desactivar' : 'Eliminar'}
-          </IconTextButton>
+          {canUpdateCompositions && (
+            <IconTextButton
+              variant="blue"
+              size="sm"
+              inline={true}
+              icon={<Edit2 size={12} />}
+              onClick={() => openRecipeModal(item)}
+              title="Editar composición"
+            >
+              Editar
+            </IconTextButton>
+          )}
+          {canDeleteCompositions && (
+            <IconTextButton
+              variant="danger"
+              size="sm"
+              inline={true}
+              icon={<Trash2 size={12} />}
+              onClick={() => handleDeleteRecipe(item)}
+              title={item.is_active ? 'Desactivar composición' : 'Eliminar composición'}
+            >
+              {item.is_active ? 'Desactivar' : 'Eliminar'}
+            </IconTextButton>
+          )}
         </ButtonGroup>
       ),
     },
@@ -897,24 +914,28 @@ export default function InventoryRecipesPage() {
       )}
       <div className="inventory-recipes-toolbar-actions">
         <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="sm"
-            icon={<Layers size={13} />}
-            onClick={() => setShowMaterialsManager(true)}
-            disabled={loading}
-          >
-            Materias primas
-          </IconTextButton>
-          <IconTextButton
-            variant="success"
-            size="sm"
-            icon={<Plus size={13} />}
-            onClick={() => openRecipeModal()}
-            disabled={saving || loading}
-          >
-            Nuevo producto compuesto
-          </IconTextButton>
+          {(canCreateCompositions || canUpdateCompositions || canDeleteCompositions) && (
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Layers size={13} />}
+              onClick={() => setShowMaterialsManager(true)}
+              disabled={loading}
+            >
+              Materias primas
+            </IconTextButton>
+          )}
+          {canCreateCompositions && (
+            <IconTextButton
+              variant="success"
+              size="sm"
+              icon={<Plus size={13} />}
+              onClick={() => openRecipeModal()}
+              disabled={saving || loading}
+            >
+              Nuevo producto compuesto
+            </IconTextButton>
+          )}
         </ButtonGroup>
       </div>
     </div>
@@ -1151,17 +1172,19 @@ export default function InventoryRecipesPage() {
             >
               Cancelar
             </IconTextButton>
-            <IconTextButton
-              variant="success"
-              size="sm"
-              icon={<Check size={14} />}
-              onClick={handleSaveRecipe}
-              disabled={saving || !recipeForm.product_id ||
-                (Boolean(editingRecipe) && !isRecipeFormDirty)}
-              loading={saving}
-            >
-              {editingRecipe ? 'Guardar composición' : 'Crear producto compuesto'}
-            </IconTextButton>
+            {(editingRecipe ? canUpdateCompositions : canCreateCompositions) && (
+              <IconTextButton
+                variant="success"
+                size="sm"
+                icon={<Check size={14} />}
+                onClick={handleSaveRecipe}
+                disabled={saving || !recipeForm.product_id ||
+                  (Boolean(editingRecipe) && !isRecipeFormDirty)}
+                loading={saving}
+              >
+                {editingRecipe ? 'Guardar composición' : 'Crear producto compuesto'}
+              </IconTextButton>
+            )}
           </ButtonGroup>
         }
       >
@@ -1399,16 +1422,18 @@ export default function InventoryRecipesPage() {
                 />
               </div>
               <div className="component-entry-actions">
-                <IconTextButton
-                  variant="success"
-                  size="sm"
-                  icon={editingIngredient ? <Check size={14} /> : <Plus size={14} />}
-                  onClick={handleSaveIngredient}
-                  disabled={saving || !ingredientForm.raw_material_id}
-                  loading={saving}
-                >
-                  {editingIngredient ? 'Actualizar' : 'Agregar'}
-                </IconTextButton>
+                {(editingIngredient ? canUpdateCompositions : (canCreateCompositions || canUpdateCompositions)) && (
+                  <IconTextButton
+                    variant="success"
+                    size="sm"
+                    icon={editingIngredient ? <Check size={14} /> : <Plus size={14} />}
+                    onClick={handleSaveIngredient}
+                    disabled={saving || !ingredientForm.raw_material_id}
+                    loading={saving}
+                  >
+                    {editingIngredient ? 'Actualizar' : 'Agregar'}
+                  </IconTextButton>
+                )}
                 {editingIngredient && (
                   <IconTextButton
                     variant=""
@@ -1473,24 +1498,28 @@ export default function InventoryRecipesPage() {
                       <td style={{ fontWeight: 700, color: 'var(--success)' }}>${Number(ing.total_cost).toFixed(2)}</td>
                       <td>
                         <ButtonGroup className="ingredients-row-actions">
-                          <IconTextButton
-                            variant="blue"
-                            size="xs"
-                            icon={<Edit2 size={12} />}
-                            onClick={() => startEditIngredient(ing)}
-                            title="Editar componente"
-                          >
-                            Editar
-                          </IconTextButton>
-                          <IconTextButton
-                            variant="danger"
-                            size="xs"
-                            icon={<Trash2 size={12} />}
-                            onClick={() => handleDeleteIngredient(ing)}
-                            title="Eliminar componente"
-                          >
-                            Eliminar
-                          </IconTextButton>
+                          {canUpdateCompositions && (
+                            <IconTextButton
+                              variant="blue"
+                              size="xs"
+                              icon={<Edit2 size={12} />}
+                              onClick={() => startEditIngredient(ing)}
+                              title="Editar componente"
+                            >
+                              Editar
+                            </IconTextButton>
+                          )}
+                          {canDeleteCompositions && (
+                            <IconTextButton
+                              variant="danger"
+                              size="xs"
+                              icon={<Trash2 size={12} />}
+                              onClick={() => handleDeleteIngredient(ing)}
+                              title="Eliminar componente"
+                            >
+                              Eliminar
+                            </IconTextButton>
+                          )}
                         </ButtonGroup>
                       </td>
                     </tr>

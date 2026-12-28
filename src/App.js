@@ -1005,9 +1005,7 @@ function AppRoutes() {
         path="/app/*"
         element={
           <ErrorBoundary>
-            <Suspense fallback={<RouteContentFallback />}>
-              <AppRouter />
-            </Suspense>
+            <AppRouter />
           </ErrorBoundary>
         }
       >
