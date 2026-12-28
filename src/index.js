@@ -6,6 +6,7 @@ import PermissionDeniedToast from './components/PermissionDeniedToast';
 import reportWebVitals from './reportWebVitals';
 import {
   API_BASE,
+  getCurrentToken,
   refreshSession,
   shouldSuppressPermissionDeniedToast,
 } from './config/api';
@@ -38,7 +39,10 @@ window.fetch = async function(input, init = {}) {
     credentials: 'include',
   });
   const headers = new Headers(originalRequest.headers);
-  headers.delete('Authorization');
+  const accessToken = getCurrentToken();
+  if (accessToken) {
+    headers.set('Authorization', `Bearer ${accessToken}`);
+  }
   headers.delete('X-DB-Name');
   if (headers.get('X-Owner-Context')?.toLowerCase() !== 'true') {
     headers.delete('X-Business-ID');
@@ -56,7 +60,15 @@ window.fetch = async function(input, init = {}) {
     if (response.status === 401 && !isPublicRequest) {
       try {
         await refreshSession();
-        response = await originalFetch.call(this, apiRequest.clone());
+        const refreshedHeaders = new Headers(apiRequest.headers);
+        const refreshedToken = getCurrentToken();
+        if (refreshedToken) {
+          refreshedHeaders.set('Authorization', `Bearer ${refreshedToken}`);
+        }
+        response = await originalFetch.call(
+          this,
+          new Request(apiRequest, { headers: refreshedHeaders })
+        );
       } catch (refreshError) {
         if ([401, 403].includes(refreshError.response?.status)) {
           redirectToLogin();

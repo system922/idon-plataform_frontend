@@ -15,6 +15,7 @@ import {
   setBusinessContext,
   getApiErrorMessage,
   refreshSession,
+  getRefreshToken,
 } from '../config/api';
 import LoadingOverlay from '../components/General/LoadingOverlay';
 
@@ -471,14 +472,16 @@ export const SessionProvider = ({ children }) => {
       const response = await api.post('/auth/login', { email, password });
       
       if (response.data?.success === true && response.data?.data) {
-        setAuthToken();
         const { 
           user: userData, 
           businesses: bizList, 
           branches: branchListData,
           requiresBusinessSelection,
           type: loginType,
+          accessToken,
+          refreshToken,
         } = response.data.data;
+        setAuthToken(accessToken, refreshToken);
         const userRole = userData.roleCode ||
                          userData.role || 
                          userData.role_name || 
@@ -592,7 +595,12 @@ export const SessionProvider = ({ children }) => {
         refreshTimeoutRef.current = null;
       }
       
-      await api.post('/auth/logout');
+      const refreshToken = getRefreshToken();
+      await api.post('/auth/logout', { refreshToken }, {
+        headers: refreshToken
+          ? { 'X-IDON-Refresh-Token': refreshToken }
+          : {},
+      });
     } catch (error) {
       console.error('No se pudo completar el cierre de sesión en el servidor:', error);
     } finally {
@@ -617,6 +625,10 @@ export const SessionProvider = ({ children }) => {
 
       if (response.data?.success === true && response.data?.data?.emissionPoint) {
         const { emissionPoint } = response.data.data;
+        setAuthToken(
+          response.data.data.accessToken,
+          response.data.data.refreshToken
+        );
         const selectedEmissionPointId = String(emissionPoint?.id ?? emissionPointId);
 
         setActiveEmissionPointId(selectedEmissionPointId);
@@ -658,6 +670,10 @@ export const SessionProvider = ({ children }) => {
 
       if (response.data?.success === true && response.data?.data?.branch) {
         const { branch } = response.data.data;
+        setAuthToken(
+          response.data.data.accessToken,
+          response.data.data.refreshToken
+        );
         const selectedBranchId = String(branch?.id ?? branchId);
 
         setActiveBranchId(selectedBranchId);
@@ -715,6 +731,10 @@ export const SessionProvider = ({ children }) => {
           user: userData,
           branches: businessBranches
         } = response.data.data;
+        setAuthToken(
+          response.data.data.accessToken,
+          response.data.data.refreshToken
+        );
         const branchList = Array.isArray(businessBranches) ? businessBranches : [];
         const userRole = userData.roleCode || userData.role ||
           userData.userType || 'user';

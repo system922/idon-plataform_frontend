@@ -62,6 +62,69 @@ const LEGACY_SESSION_KEYS = [
   'business_id',
   'schema_name',
 ];
+const TAB_ACCESS_TOKEN_KEY = 'idon_tab_access_token';
+const TAB_REFRESH_TOKEN_KEY = 'idon_tab_refresh_token';
+const TAB_SESSION_ID_KEY = 'idon_tab_session_id';
+
+const getTabSessionId = () => {
+  try {
+    let sessionId = sessionStorage.getItem(TAB_SESSION_ID_KEY);
+    if (!sessionId) {
+      sessionId = crypto.randomUUID();
+      sessionStorage.setItem(TAB_SESSION_ID_KEY, sessionId);
+    }
+    return sessionId;
+  } catch {
+    return null;
+  }
+};
+
+export const getCurrentToken = () => {
+  try {
+    return sessionStorage.getItem(TAB_ACCESS_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const getRefreshToken = () => {
+  try {
+    return sessionStorage.getItem(TAB_REFRESH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+};
+
+export const setAuthToken = (accessToken, refreshToken) => {
+  inactiveSessionHandled = false;
+  refreshFailureHandled = false;
+  refreshAllowed = true;
+  getTabSessionId();
+  try {
+    if (accessToken) sessionStorage.setItem(TAB_ACCESS_TOKEN_KEY, accessToken);
+    if (refreshToken) sessionStorage.setItem(TAB_REFRESH_TOKEN_KEY, refreshToken);
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
+};
+
+export const setRefreshToken = refreshToken => {
+  try {
+    if (refreshToken) {
+      sessionStorage.setItem(TAB_REFRESH_TOKEN_KEY, refreshToken);
+    }
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
+};
+
+export const clearRefreshToken = () => {
+  try {
+    sessionStorage.removeItem(TAB_REFRESH_TOKEN_KEY);
+  } catch {
+    // sessionStorage may be unavailable in restricted browser contexts.
+  }
+};
 
 let currentBusinessContext = { businessId: null, schemaName: null };
 let inactiveSessionHandled = false;
@@ -135,6 +198,8 @@ const clearStoredTokens = () => {
   currentBusinessContext = { businessId: null, schemaName: null };
   refreshAllowed = false;
   try {
+    sessionStorage.removeItem(TAB_ACCESS_TOKEN_KEY);
+    sessionStorage.removeItem(TAB_REFRESH_TOKEN_KEY);
     sessionStorage.removeItem('activeBranchId');
     sessionStorage.removeItem('activeBranches');
     sessionStorage.removeItem('activeEmissionPointId');
@@ -168,11 +233,18 @@ export const refreshSession = () => {
   }
 
   if (!sessionRefreshPromise) {
-    sessionRefreshPromise = api.post('/auth/refresh')
+    const refreshToken = getRefreshToken();
+    sessionRefreshPromise = api.post('/auth/refresh', { refreshToken }, {
+      headers: refreshToken
+        ? { 'X-IDON-Refresh-Token': refreshToken }
+        : {},
+    })
       .then(response => {
         if (!response.data?.ok && !response.data?.success) {
           throw new Error('El servidor no confirmó la renovación de sesión');
         }
+        const refreshed = response.data?.data || {};
+        setAuthToken(refreshed.accessToken, refreshed.refreshToken);
         refreshFailureHandled = false;
         return response.data;
       })
@@ -194,6 +266,8 @@ export const refreshSession = () => {
 };
 
 api.interceptors.request.use((config) => {
+  const accessToken = getCurrentToken();
+  const sessionId = getTabSessionId();
   let activeBranchId = null;
   let activeEmissionPointId = null;
   try {
@@ -213,10 +287,20 @@ api.interceptors.request.use((config) => {
 
   config.headers = config.headers || {};
   config.headers['X-IDON-Request'] = '1';
+  if (sessionId) config.headers['X-IDON-Session-ID'] = sessionId;
+  if (accessToken) {
+    config.headers['Authorization'] = `Bearer ${accessToken}`;
+  } else if (typeof config.headers.delete === 'function') {
+    config.headers.delete('Authorization');
+  } else {
+    Object.keys(config.headers).forEach(key => {
+      if (key.toLowerCase() === 'authorization') delete config.headers[key];
+    });
+  }
   const ownerContext = config.headers.get?.('X-Owner-Context') ??
     config.headers['X-Owner-Context'] ??
     config.headers['x-owner-context'];
-  const headersToRemove = ['Authorization', 'X-DB-Name'];
+  const headersToRemove = ['X-DB-Name'];
   if (String(ownerContext).toLowerCase() !== 'true') {
     headersToRemove.push('X-Business-ID');
   }
@@ -315,16 +399,7 @@ api.interceptors.response.use(
   }
 );
 
-export const setAuthToken = () => {
-  inactiveSessionHandled = false;
-  refreshFailureHandled = false;
-  refreshAllowed = true;
-};
 export const removeAuthToken = () => clearStoredTokens();
-export const getCurrentToken = () => null;
-export const getRefreshToken = () => null;
-export const setRefreshToken = () => {};
-export const clearRefreshToken = () => {};
 
 // ─── BUSINESS CONTEXT ──────────────────────────────────────────
 

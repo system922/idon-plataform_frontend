@@ -1,6 +1,7 @@
 import { io } from 'socket.io-client';
 import { API_BASE } from '../config/api';
 import { reconcileRealtimeState } from './realtimeInvalidation';
+import { getCurrentToken } from '../config/api';
 
 export function getSocketOrigin(apiBase = API_BASE) {
   return String(apiBase || '').replace(/\/api\/?$/, '');
@@ -74,7 +75,10 @@ export function getSharedSocket(context = {}) {
 
   const socket = io(SOCKET_ORIGIN, {
     transports: ['websocket', 'polling'],
-    withCredentials: true,
+    auth: {
+      token: getCurrentToken(),
+    },
+    withCredentials: false,
     reconnectionAttempts: 5,
     reconnectionDelay: 3000,
     forceNew: true,
