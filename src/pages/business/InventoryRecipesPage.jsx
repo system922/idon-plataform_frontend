@@ -16,7 +16,11 @@ import RecipeTreeView from '../../components/RecipeTreeView';
 import SectionTabs from '../../components/General/SectionTabs';
 import { useRecipeWithSubrecipes } from '../../hooks/useRecipeWithSubrecipes';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
-import { parseCentsInput, parseDecimalInput } from '../../utils/decimalInput';
+import {
+  formatDecimalInput,
+  normalizeDecimalInput,
+  parseDecimalInput,
+} from '../../utils/decimalInput';
 import '../../styles/General/Pages/InventoryRecipesPage.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
@@ -41,7 +45,7 @@ const formatQuantity = (value) => {
   return Number.isFinite(numericValue) ? String(numericValue) : String(value);
 };
 
-const formatProductionCost = value => `$${Number(value || 0).toFixed(2)}`;
+const formatProductionCost = value => `$${formatDecimalInput(Number(value || 0))}`;
 const formatProductionDate = value => value
   ? new Date(value).toLocaleString('es-EC', { dateStyle: 'medium', timeStyle: 'short' })
   : '—';
@@ -504,7 +508,7 @@ export default function InventoryRecipesPage() {
   const calculateTotalCost = () => {
     const qty = Number(ingredientForm.quantity) || 0;
     const factor = Number(ingredientForm.conversion_factor) || 1;
-    const cost = Number(ingredientForm.unit_cost) || 0;
+    const cost = parseDecimalInput(ingredientForm.unit_cost) ?? 0;
     return factor > 0 ? (qty / factor) * cost : 0;
   };
 
@@ -516,13 +520,14 @@ export default function InventoryRecipesPage() {
     try {
       const factor = Number(conversion_factor || 1);
       if (factor <= 0) throw new Error('El factor de conversión debe ser mayor que cero');
-      const totalCost = (Number(quantity) / factor) * Number(unit_cost || 0);
+      const parsedUnitCost = parseDecimalInput(unit_cost) ?? 0;
+      const totalCost = (Number(quantity) / factor) * parsedUnitCost;
       
       const payload = { 
         raw_material_id, 
         quantity, 
         unit, 
-        unit_cost,
+        unit_cost: parsedUnitCost,
         conversion_factor: conversion_factor || 1,
         total_cost: totalCost
       };
@@ -627,7 +632,11 @@ export default function InventoryRecipesPage() {
     {
       accessor: 'total_cost',
       label: 'Costo total',
-      render: (item) => <span style={{ color: 'var(--success)', fontWeight: 700 }}>${Number(item.total_cost || 0).toFixed(2)}</span>,
+      render: item => (
+        <span style={{ color: 'var(--success)', fontWeight: 700 }}>
+          {formatProductionCost(item.total_cost)}
+        </span>
+      ),
     },
     {
       accessor: 'is_active',
@@ -1415,15 +1424,15 @@ export default function InventoryRecipesPage() {
                 <label>Costo unitario</label>
                 <Input
                   type="text"
-                  inputMode="numeric"
+                  inputMode="decimal"
                   value={ingredientForm.unit_cost === ''
                     ? ''
-                    : (parseDecimalInput(ingredientForm.unit_cost) ?? 0).toFixed(2)}
+                    : String(ingredientForm.unit_cost)}
                   onChange={(val) => setIngredientForm(current => ({
                     ...current,
-                    unit_cost: parseCentsInput(val)
+                    unit_cost: normalizeDecimalInput(val, 5)
                   }))}
-                  placeholder="0.00"
+                  placeholder="0.00000"
                   size="sm"
                 />
               </div>
@@ -1459,7 +1468,9 @@ export default function InventoryRecipesPage() {
               <div className="ingredient-form-summary" style={{ color: 'var(--text-muted)' }}>
                 <span>Unidad base: <strong>{selectedMaterialUnit || '—'}</strong></span>
                 <span>
-                  Costo total: <strong style={{ color: 'var(--success)' }}>${calculateTotalCost().toFixed(2)}</strong>
+                  Costo total: <strong style={{ color: 'var(--success)' }}>
+                    ${formatDecimalInput(calculateTotalCost())}
+                  </strong>
                 </span>
                 {ingredientForm.conversion_factor > 1 && (
                   <span className="ingredient-conversion-warning" style={{ color: 'var(--warning)' }}>
@@ -1500,8 +1511,10 @@ export default function InventoryRecipesPage() {
                       <td>{ing.quantity}</td>
                       <td>{ing.unit || '—'}</td>
                       <td>{ing.conversion_factor || 1}</td>
-                      <td>${Number(ing.unit_cost).toFixed(2)}</td>
-                      <td style={{ fontWeight: 700, color: 'var(--success)' }}>${Number(ing.total_cost).toFixed(2)}</td>
+                      <td>${formatDecimalInput(ing.unit_cost)}</td>
+                      <td style={{ fontWeight: 700, color: 'var(--success)' }}>
+                        ${formatDecimalInput(ing.total_cost)}
+                      </td>
                       <td>
                         <ButtonGroup className="ingredients-row-actions">
                           {canUpdateCompositions && (
@@ -1535,7 +1548,9 @@ export default function InventoryRecipesPage() {
             </div>
           )}
           <div className="ingredients-total-summary" style={{ color: 'var(--text-muted)' }}>
-            {ingredients.length} componente(s) · Costo total: ${ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0).toFixed(2)}
+            {ingredients.length} componente(s) · Costo total: ${formatDecimalInput(
+              ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0)
+            )}
           </div>
         </div>
       </Modal>

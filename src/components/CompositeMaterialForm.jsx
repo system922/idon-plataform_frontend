@@ -5,7 +5,11 @@ import Modal from './General/Modal';
 import Input from './General/Input';
 import CustomCombobox from './General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from './General/Button';
-import { normalizeDecimalInput, parseCentsInput, parseDecimalInput } from '../utils/decimalInput';
+import {
+  formatDecimalInput,
+  normalizeDecimalInput,
+  parseDecimalInput,
+} from '../utils/decimalInput';
 
 const UNIT_OPTIONS = [
   { value: 'unidad', label: 'Unidad' },
@@ -420,16 +424,16 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
             <label>Costo unit.</label>
             <Input
               type="text"
-              inputMode="numeric"
+              inputMode="decimal"
               value={newIngredient.unit_cost === ''
                 ? ''
-                : (parseDecimalInput(newIngredient.unit_cost) ?? 0).toFixed(2)}
+                : String(newIngredient.unit_cost)}
               onChange={(val) => setNewIngredient(current => ({
                 ...current,
-                unit_cost: parseCentsInput(val)
+                unit_cost: normalizeDecimalInput(val, 5)
               }))}
               size="sm"
-              placeholder="0.00"
+              placeholder="0.00000"
             />
           </div>
           <div className="component-entry-actions composite-ingredient-actions" style={{ display: 'flex', alignItems: 'end', gap: 4 }}>
@@ -484,9 +488,9 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
                     <td>{ing.raw_material_code || '—'}</td>
                     <td>{ing.quantity}</td>
                     <td>{ing.unit || '—'}</td>
-                    <td>${Number(ing.unit_cost).toFixed(4)}</td>
+                    <td>${formatDecimalInput(ing.unit_cost)}</td>
                     <td style={{ fontWeight: 700, color: 'var(--success)' }}>
-                      ${Number(ing.total_cost).toFixed(4)}
+                      ${formatDecimalInput(ing.total_cost)}
                     </td>
                     <td>
                       <ButtonGroup>
@@ -512,12 +516,14 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
               <tfoot>
                 <tr style={{ fontWeight: 'bold', backgroundColor: 'rgba(0,0,0,0.05)' }}>
                   <td colSpan="5" style={{ textAlign: 'right' }}>Costo total de la receta:</td>
-                  <td style={{ color: 'var(--success)' }}>${calculateTotalCost().toFixed(4)}</td>
+                  <td style={{ color: 'var(--success)' }}>${formatDecimalInput(calculateTotalCost())}</td>
                   <td></td>
                 </tr>
                 <tr style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                   <td colSpan="7" style={{ textAlign: 'right' }}>
-                    Costo por unidad ({form.unit}): ${(calculateTotalCost() / (parseDecimalInput(form.recipe.yield_qty) || 1)).toFixed(4)}
+                    Costo por unidad ({form.unit}): ${formatDecimalInput(
+                      calculateTotalCost() / (parseDecimalInput(form.recipe.yield_qty) || 1)
+                    )}
                   </td>
                 </tr>
               </tfoot>

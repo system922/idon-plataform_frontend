@@ -1,6 +1,7 @@
 // components/RecipeTreeView.jsx
 import React, { useState } from 'react';
 import { ChevronDown, ChevronRight, Package, Layers } from 'react-feather';
+import { formatDecimalInput } from '../utils/decimalInput';
 
 const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
   const [expanded, setExpanded] = useState(true);
@@ -37,7 +38,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
           )}
         </span>
         <span className="recipe-tree-total-cost" style={{ color: 'var(--text-muted)' }}>
-          ${Number(recipe.total_cost || 0).toFixed(2)}
+          ${formatDecimalInput(recipe.total_cost || 0)}
         </span>
         <span className="recipe-tree-yield" style={{
           color: 'var(--text-muted)',
@@ -75,7 +76,7 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
                     {ing.quantity} {ing.unit || ing.raw_material_unit}
                   </span>
                   <span className="recipe-tree-component-cost" style={{ color: 'var(--success)' }}>
-                    ${Number(ing.total_cost || 0).toFixed(2)}
+                    ${formatDecimalInput(ing.total_cost || 0)}
                   </span>
                   {ing.code && (
                     <span className="recipe-tree-code" style={{
@@ -97,7 +98,9 @@ const RecipeTreeView = ({ recipe, level = 0, onIngredientClick }) => {
             borderTop: '1px solid rgba(255,255,255,0.05)',
             marginTop: 3
           }}>
-            Subtotal: ${recipe.ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0).toFixed(2)}
+            Subtotal: ${formatDecimalInput(
+              recipe.ingredients.reduce((sum, i) => sum + Number(i.total_cost || 0), 0)
+            )}
           </div>
         </div>
       )}

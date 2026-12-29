@@ -11,7 +11,11 @@ import CustomCombobox from './General/CustomCombobox';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAlert } from '../components/ConfirmContext';
 import CompositeMaterialForm from '../components/CompositeMaterialForm';
-import { normalizeDecimalInput, parseCentsInput, parseDecimalInput } from '../utils/decimalInput';
+import {
+  formatDecimalInput,
+  normalizeDecimalInput,
+  parseDecimalInput,
+} from '../utils/decimalInput';
 
 // ─── UNIDADES DE MEDIDA ──────────────────────────────────────────────
 const UNIT_OPTIONS = [
@@ -185,7 +189,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
             type: stockAdjustment.type,
             quantity,
             unit_cost: stockAdjustment.type === 'entrada' && stockAdjustment.unit_cost !== ''
-              ? Number(stockAdjustment.unit_cost)
+              ? parseDecimalInput(stockAdjustment.unit_cost)
               : undefined,
             reason: stockAdjustment.reason.trim(),
           }),
@@ -343,7 +347,7 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
     {
       accessor: 'unit_cost',
       label: 'Costo unit.',
-      render: (item) => <span>${Number(item.unit_cost || 0).toFixed(4)}</span>,
+      render: (item) => <span>${formatDecimalInput(item.unit_cost || 0)}</span>,
     },
     {
       accessor: 'stock',
@@ -600,17 +604,13 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
               <label>Costo Unitario</label>
               <Input
                 type="text"
-                inputMode="numeric"
+                inputMode="decimal"
                 value={form.unit_cost}
-                onChange={(val) => {
-                  let digits = val.replace(/\D/g, '') || '0';
-                  if (digits.length > 8) digits = digits.slice(0, 8);
-                  setForm(current => ({
-                    ...current,
-                    unit_cost: parseCentsInput(digits).toFixed(2)
-                  }));
-                }}
-                placeholder="0.00"
+                onChange={val => setForm(current => ({
+                  ...current,
+                  unit_cost: normalizeDecimalInput(val, 5)
+                }))}
+                placeholder="0.00000"
                 size="sm"
               />
             </div>
@@ -725,16 +725,12 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
                 <label>Costo unitario (opcional)</label>
                 <Input
                   type="text"
-                  inputMode="numeric"
+                  inputMode="decimal"
                   value={stockAdjustment.unit_cost}
-                  onChange={value => {
-                    let digits = value.replace(/\D/g, '');
-                    if (digits.length > 8) digits = digits.slice(0, 8);
-                    setStockAdjustment(current => ({
-                      ...current,
-                      unit_cost: digits ? parseCentsInput(digits).toFixed(2) : ''
-                    }));
-                  }}
+                  onChange={value => setStockAdjustment(current => ({
+                    ...current,
+                    unit_cost: normalizeDecimalInput(value, 5)
+                  }))}
                   placeholder="Usar el costo promedio actual"
                   size="sm"
                   disabled={stockAdjustmentSaving}

@@ -49,7 +49,7 @@
 }
 
 .att-history-table .table {
-  min-width: 1050px;
+  min-width: 760px;
 }
 
 .att-history-employee {
@@ -77,6 +77,108 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+
+.att-day-details {
+  display: grid;
+  gap: 10px;
+}
+
+.att-day-details-modal .modal-header {
+  padding: 10px 12px !important;
+}
+
+.att-day-details-modal .modal-header h2 {
+  font-size: 15px !important;
+}
+
+.att-day-details-modal .modal-header button {
+  width: 28px !important;
+  height: 28px !important;
+}
+
+.att-day-details-modal .modal-header button svg {
+  width: 16px;
+  height: 16px;
+}
+
+.att-day-details-modal > div:nth-child(2) {
+  padding: 12px !important;
+}
+
+.att-day-details-modal .modal-footer {
+  padding: 8px 12px !important;
+}
+
+.att-day-details-employee {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.att-day-details-employee strong {
+  color: var(--text-primary);
+  font-size: 13px;
+}
+
+.att-day-details-employee span {
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.att-day-details-list {
+  display: grid;
+  gap: 6px;
+}
+
+.att-day-detail-item {
+  display: grid;
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.att-day-detail-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.att-day-detail-heading strong {
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.att-day-detail-heading time {
+  color: var(--text-secondary);
+  font-weight: var(--font-weight-semibold);
+  font-size: 12px;
+}
+
+.att-day-detail-novelty {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--text-secondary);
+  font-size: 11px;
+}
+
+.att-day-detail-novelty svg {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  color: var(--color-warning, #b45309);
+}
+
+.att-day-details-empty {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
 }
 
 .att-date-range {
@@ -221,6 +323,11 @@
   gap: var(--space-3);
 }
 
+.att-edit-form .att-form-group > .input-container {
+  width: 140px;
+  max-width: 100%;
+}
+
 /* ─── Empty state ───────────────────────────────────────────── */
 .att-empty {
   grid-column: 1 / -1;
@@ -289,40 +396,10 @@
   font-size: var(--font-size-sm);
 }
 
-/* ─── Employee info ──────────────────────────────────────────── */
-.att-employee-info {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  background: var(--bg-tertiary);
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-color);
-}
-
-.att-employee-avatar {
-  width: 48px;
-  height: 48px;
-  background: var(--primary);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-white);
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-bold);
-  flex-shrink: 0;
-}
-
 .att-employee-name {
   font-weight: var(--font-weight-bold);
   font-size: var(--font-size-md);
   color: var(--text-primary);
-}
-
-.att-employee-detail {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted);
 }
 
 /* ─── Current time ───────────────────────────────────────────── */
@@ -429,8 +506,6 @@
 }
 
 .att-register-modal {
-  width: min(100%, 560px) !important;
-  max-width: 560px !important;
   height: auto !important;
   max-height: 88vh !important;
   margin: auto !important;
@@ -458,19 +533,33 @@
   padding: 0;
 }
 
+.att-edit-attendance-modal .modal-header h2 {
+  font-size: 16px !important;
+  line-height: 1.25;
+}
+
+.att-edit-employee-name {
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.3;
+}
+
 .att-register-modal .att-register-identity-row {
   display: grid;
-  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr);
-  align-items: end;
-  gap: 10px;
+  grid-template-columns: 110px minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
 }
 
 .att-register-modal .att-register-identity-row > * {
   min-width: 0;
 }
 
-.att-register-modal .att-register-identity-row:not(.has-employee) > .att-form-group {
-  grid-column: 1 / -1;
+.att-register-modal .att-cedula-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 110px;
 }
 
 .att-register-modal .att-form-group {
@@ -478,64 +567,125 @@
 }
 
 .att-register-modal .att-form-label {
-  font-size: 12px;
+  font-size: 11px;
 }
 
-.att-register-modal .att-employee-info {
-  box-sizing: border-box;
-  min-height: 56px;
-  gap: 10px;
-  padding: 7px 9px;
+.att-register-modal .att-cedula-field .att-form-label {
+  white-space: nowrap;
 }
 
-.att-register-modal .att-employee-info-copy {
+.att-register-modal .att-cedula-field .input-container {
+  width: 100%;
   min-width: 0;
 }
 
-.att-register-modal .att-employee-avatar {
-  width: 36px;
-  height: 36px;
-  font-size: 18px;
+.att-register-modal .att-cedula-field .input-wrapper {
+  min-height: 32px;
+}
+
+.att-register-modal .att-cedula-field .input-field {
+  padding-right: 4px;
+  padding-left: 4px;
+}
+
+.att-register-modal .att-cedula-field .input-char-counter {
+  padding-right: 4px;
+  padding-left: 4px;
+}
+
+.att-register-modal .att-employee-field {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 0;
 }
 
 .att-register-modal .att-employee-name {
-  font-size: 14px;
+  min-width: 0;
+  margin-top: 8px;
+  font-size: 12px;
+  overflow-wrap: anywhere;
 }
 
-.att-register-modal .att-employee-detail {
-  font-size: 12px;
+.att-register-modal .att-register-time-type-row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 100%;
 }
 
 .att-register-modal .att-clock-container {
-  flex-direction: row;
-  justify-content: space-between;
-  gap: 4px;
-  padding: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 10px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
 }
 
 .att-register-modal .att-clock-time {
-  font-size: 22px;
-  letter-spacing: 1px;
+  font-size: 30px;
+  font-weight: var(--font-weight-bold);
+  letter-spacing: 0;
+}
+
+.att-register-modal .att-clock-digital,
+.att-register-modal .att-clock-date {
+  width: 100%;
+  text-align: center;
+}
+
+.att-register-modal .att-clock-digital {
+  justify-content: center;
 }
 
 .att-register-modal .att-clock-date {
-  font-size: 11px;
-  text-align: right;
+  font-size: 12px;
   text-transform: none;
+}
+
+.att-register-modal .att-register-type-group {
+  min-width: 0;
 }
 
 .att-register-modal .att-type-options {
   flex-direction: row;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px 12px;
 }
 
 .att-register-modal .att-type-option {
-  flex: 1 1 130px;
-  gap: 8px;
-  padding: 8px 10px;
-  font-size: 13px;
-  justify-content: center;
+  flex: 0 1 auto;
+  gap: 5px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 12px;
+  justify-content: flex-start;
+  box-shadow: none;
+}
+
+.att-register-modal .att-type-option:hover,
+.att-register-modal .att-type-option.active {
+  background: transparent;
+  box-shadow: none;
+}
+
+.att-register-modal .att-type-option.active {
+  font-weight: var(--font-weight-bold);
+}
+
+.att-register-modal .att-type-option:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 3px;
 }
 
 .att-register-modal .att-complete-message,
@@ -548,6 +698,12 @@
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
+  gap: 4px;
+}
+
+.att-register-modal .att-summary-type {
+  display: inline-flex;
+  align-items: center;
   gap: 4px;
 }
 
@@ -601,19 +757,11 @@
 @media (max-width: 520px) {
   .att-register-modal .att-register-identity-row {
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .att-register-modal .att-clock-container {
-    align-items: center;
-    flex-direction: row;
-  }
-
-  .att-register-modal .att-clock-date {
-    text-align: right;
-  }
-
-  .att-register-modal .att-clock-time {
-    font-size: 18px;
+  .att-register-modal .att-employee-field {
+    min-width: 0;
   }
 }
 
@@ -672,10 +820,7 @@
     padding: var(--space-3);
   }
 
-  .att-employee-info {
-    flex-direction: column;
-    text-align: center;
-  }
+
 
   .att-type-option {
     justify-content: center;

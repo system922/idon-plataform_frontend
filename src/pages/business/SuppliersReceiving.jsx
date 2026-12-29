@@ -33,6 +33,7 @@ import { usePrinterService } from '../../services/usePrinterService';
 import { usePrintPermission } from '../../hooks/usePrintPermission';
 import TableSkeleton from '../../components/General/TableSkeleton';
 import { formatCentsInput } from '../../utils/amountInput';
+import { normalizeDecimalInput, parseDecimalInput } from '../../utils/decimalInput';
 import TreasuryPaymentSourceSelector from './treasury/TreasuryPaymentSourceSelector';
 import './SuppliersReceiving.css';
 
@@ -46,6 +47,16 @@ const money = (value) => {
   return new Intl.NumberFormat('es-EC', {
     style: 'currency',
     currency: 'USD'
+  }).format(number);
+};
+
+const unitCostMoney = (value) => {
+  const number = Number(value || 0);
+  return new Intl.NumberFormat('es-EC', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 5
   }).format(number);
 };
 
@@ -1016,8 +1027,8 @@ function ReceiptModal({
 
         if (field === 'quantity' || field === 'unit_cost') {
           const qty = Number(updated.quantity || 0);
-          const cost = Number(updated.unit_cost || 0);
-          updated.line_total = qty * cost;
+          const cost = parseDecimalInput(updated.unit_cost) ?? 0;
+          updated.line_total = Math.round((qty * cost + Number.EPSILON) * 100) / 100;
         }
 
         return updated;
@@ -1066,7 +1077,7 @@ function ReceiptModal({
       let label = sup.name;
       
       if (sup.has_history && sup.last_unit_cost) {
-        label += ` (Último: ${money(sup.last_unit_cost)})`;
+        label += ` (Último: ${unitCostMoney(sup.last_unit_cost)})`;
       } else if (sup.has_history === false) {
         label += ` (Nuevo)`;
       }
@@ -1101,7 +1112,9 @@ function ReceiptModal({
 
     const itemsWithSupplier = receiptItems.filter(item => item.supplier_id && item.supplier_id !== '').length;
     const totalItems = receiptItems.length;
-    const itemsWithPrice = receiptItems.filter(item => item.unit_cost > 0).length;
+    const itemsWithPrice = receiptItems.filter(
+      item => (parseDecimalInput(item.unit_cost) ?? 0) > 0
+    ).length;
 
     return {
       subtotal,
@@ -1132,7 +1145,9 @@ function ReceiptModal({
       return false;
     }
 
-    const itemsWithoutPrice = receiptItems.filter(item => !item.unit_cost || item.unit_cost <= 0);
+    const itemsWithoutPrice = receiptItems.filter(
+      item => (parseDecimalInput(item.unit_cost) ?? 0) <= 0
+    );
     if (itemsWithoutPrice.length > 0) {
       const productNames = itemsWithoutPrice.map(i => i.product_name).join(', ');
       alert.error(`Los siguientes productos no tienen precio asignado o el precio es 0: ${productNames}`);
@@ -1187,7 +1202,7 @@ function ReceiptModal({
         allItems.push({
           purchase_order_item_id: item.purchase_order_item_id,
           quantity: Number(item.quantity),
-          unit_cost: Number(item.unit_cost || 0),
+          unit_cost: parseDecimalInput(item.unit_cost) ?? 0,
           line_total: Number(item.line_total || 0),
           notes: item.notes || null
         });
@@ -1220,7 +1235,7 @@ function ReceiptModal({
       items: group.items.map(item => ({
         purchase_order_item_id: item.purchase_order_item_id,
         quantity: Number(item.quantity),
-        unit_cost: Number(item.unit_cost || 0),
+        unit_cost: parseDecimalInput(item.unit_cost) ?? 0,
         line_total: Number(item.line_total || 0),
         notes: item.notes || null
       }))
@@ -1291,7 +1306,7 @@ function ReceiptModal({
           items: group.items.map(item => ({
             purchase_order_item_id: item.purchase_order_item_id,
             quantity: Number(item.quantity),
-            unit_cost: Number(item.unit_cost || 0),
+            unit_cost: parseDecimalInput(item.unit_cost) ?? 0,
             line_total: Number(item.line_total || 0),
             notes: item.notes || null
           })),
@@ -1577,16 +1592,16 @@ function ReceiptModal({
                     <td className="receipt-col-center" style={tableCellStyle}>
                       <div style={{ width: 64, margin: '0 auto' }}>
                         <Input
-                          type="money"
-                          inputMode="numeric"
-                          value={formatCentsInput(item.unit_cost)}
+                          type="text"
+                          inputMode="decimal"
+                          value={String(item.unit_cost ?? '')}
                           onChange={(value) => updateReceiptItem(
                             item.tempId,
                             'unit_cost',
-                            formatCentsInput(value)
+                            normalizeDecimalInput(value, 5)
                           )}
                           size="xs"
-                          placeholder="0.00"
+                          placeholder="0.00000"
                           disabled={!hasSupplier}
                         />
                       </div>
@@ -1724,15 +1739,16 @@ function ReceiptModal({
                         <td className="receipt-col-right" style={{ ...tableCellStyle, textAlign: 'center' }}>
                           <div style={{ width: 64, margin: '0 auto' }}>
                             <Input
-                              type="money"
-                              inputMode="numeric"
-                              value={formatCentsInput(item.unit_cost)}
+                              type="text"
+                              inputMode="decimal"
+                              value={String(item.unit_cost ?? '')}
                               onChange={(value) => updateReceiptItem(
                                 item.tempId,
                                 'unit_cost',
-                                formatCentsInput(value)
+                                normalizeDecimalInput(value, 5)
                               )}
                               size="xs"
+                              placeholder="0.00000"
                             />
                           </div>
                         </td>
@@ -2107,7 +2123,7 @@ function ReceiptDetailModal({ receipt, items, onClose }) {
                     <td><strong>{item.product_name}</strong></td>
                     <td className="receipt-col-center">{item.product_code || '—'}</td>
                     <td className="receipt-col-center">{item.quantity}</td>
-                    <td className="receipt-col-right">{money(item.unit_cost)}</td>
+                    <td className="receipt-col-right">{unitCostMoney(item.unit_cost)}</td>
                     <td className="receipt-col-right receipt-item-total">{money(item.line_total)}</td>
                   </tr>
                 ))}

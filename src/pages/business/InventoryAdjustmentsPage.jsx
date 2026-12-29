@@ -11,6 +11,11 @@ import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
+import {
+  formatDecimalInput,
+  normalizeDecimalInput,
+  parseDecimalInput,
+} from '../../utils/decimalInput';
 import '../../styles/InventoryAdjustmentsPage.css';
 import TableSkeleton from '../../components/General/TableSkeleton';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
@@ -635,7 +640,7 @@ export default function InventoryAdjustmentsPage() {
       setError('El motivo seleccionado requiere una nota');
       return;
     }
-    const unitCost = form.unit_cost === '' ? null : Number(form.unit_cost);
+    const unitCost = form.unit_cost === '' ? null : parseDecimalInput(form.unit_cost);
     if (isManualInbound && unitCost !== null && (!Number.isFinite(unitCost) || unitCost < 0)) {
       setError('El costo unitario debe ser un número no negativo');
       return;
@@ -1045,7 +1050,7 @@ export default function InventoryAdjustmentsPage() {
       render: (item) => (
         <span className="movement-cost">
           {item.unit_cost !== null && item.unit_cost !== undefined
-            ? `$${Number(item.unit_cost).toFixed(2)}`
+            ? `$${formatDecimalInput(item.unit_cost)}`
             : '—'}
         </span>
       )
@@ -1961,12 +1966,14 @@ export default function InventoryAdjustmentsPage() {
                     <div className="adjustments-form-group">
                       <label>Costo unitario (opcional)</label>
                       <Input
-                        type="number"
-                        step="0.01"
-                        min="0"
+                        type="text"
+                        inputMode="decimal"
                         value={form.unit_cost}
-                        onChange={(value) => setForm(f => ({ ...f, unit_cost: value }))}
-                        placeholder="0.00"
+                        onChange={value => setForm(f => ({
+                          ...f,
+                          unit_cost: normalizeDecimalInput(value, 5)
+                        }))}
+                        placeholder="0.00000"
                         size="sm"
                       />
                     </div>

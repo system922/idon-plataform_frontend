@@ -13,6 +13,7 @@ import { useAlert } from '../../context/ConfirmContext';
 import { useToast } from '../../components/Toast';
 import { fetchWithAuth } from '../../config/api';
 import { formatCurrency, calculatePVP, toNumber } from '../../utils/productUtils';
+import { formatDecimalInput } from '../../utils/decimalInput';
 import { ERROR_MESSAGES } from '../../constants/inventoryConstants';
 import { useRealtimeSync } from '../../hooks/useRealtimeSync';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
@@ -289,7 +290,9 @@ const ProductosPage = () => {
       accessor: 'unit_cost',
       label: 'COSTO',
       style: { width: '7%' },
-      render: (item) => toNumber(item.unit_cost) > 0 ? formatCurrency(item.unit_cost) : '—'
+      render: item => toNumber(item.unit_cost) > 0
+        ? `$${formatDecimalInput(item.unit_cost)}`
+        : '—'
     },
     {
       accessor: 'stock',

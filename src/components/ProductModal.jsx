@@ -4,6 +4,7 @@ import {
 } from '../utils/productUtils';
 import { productService } from '../services/productService';
 import { ERROR_MESSAGES, INVENTORY_CONSTANTS } from '../constants/inventoryConstants';
+import { formatDecimalInput, normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
 import Modal from '../components/General/Modal';
 import Input from '../components/General/Input';
 import CustomCombobox from '../components/General/CustomCombobox';
@@ -86,7 +87,7 @@ const ProductModal = ({
         category_id: product.category_id || '',
         product_type: product.product_type || 'COMMERCIAL',
         pvp: pvp > 0 ? pvp.toFixed(2) : '',
-        unit_cost: toNumber(product.unit_cost).toFixed(2),
+        unit_cost: formatDecimalInput(product.unit_cost),
         min_stock: toNumber(product.min_stock).toString(),
         tax_rate: ivaRate,
         is_active: toBoolean(product.is_active, true),
@@ -101,7 +102,7 @@ const ProductModal = ({
         category_id: initialProduct.category_id || '',
         product_type: initialProduct.product_type || 'COMMERCIAL',
         pvp: pvp > 0 ? pvp.toFixed(2) : '',
-        unit_cost: toNumber(initialProduct.unit_cost).toFixed(2),
+        unit_cost: formatDecimalInput(initialProduct.unit_cost),
         min_stock: toNumber(initialProduct.min_stock).toString(),
         tax_rate: ivaRate,
         is_active: toBoolean(initialProduct.is_active, true),
@@ -193,7 +194,7 @@ const ProductModal = ({
       product_type: form.product_type || 'COMMERCIAL',
       selling_price: sellingPrice,
       price: pvpValue,
-      unit_cost: toNumber(form.unit_cost),
+      unit_cost: parseDecimalInput(form.unit_cost) ?? 0,
       min_stock: toNumber(form.min_stock),
       tax_rate: taxRateValue,
       is_taxable: taxRateValue,
@@ -386,12 +387,11 @@ const ProductModal = ({
               <div className="currency-input">
                 <span className="currency-symbol">$</span>
                 <Input
-                  type="number"
-                  step="0.01"
-                  min="0"
+                  type="text"
+                  inputMode="decimal"
                   value={form.unit_cost}
-                  onChange={(val) => handleChange('unit_cost', val)}
-                  placeholder="0.00"
+                  onChange={val => handleChange('unit_cost', normalizeDecimalInput(val, 5))}
+                  placeholder="0.00000"
                   size="sm"
                   className="currency-field"
                   disabled={isSaving}

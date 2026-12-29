@@ -4,7 +4,7 @@ import PageTemplate from '../../components/PageTemplate';
 import {
   FiCheckCircle, FiXCircle,
   FiRefreshCw, FiPlus, FiAlertCircle,
-  FiArrowRight, FiLogOut, FiLogIn, FiEdit2
+  FiArrowRight, FiLogOut, FiLogIn, FiEdit2, FiEye
 } from 'react-icons/fi';
 import { fetchWithAuth } from '../../config/api';
 import { useAlert } from '../../components/ConfirmContext';
@@ -32,6 +32,42 @@ const formatTimeInput = (val) => {
   if (isNaN(date.getTime())) return '';
   return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
+
+function calculateWorkedMinutes(events, includeOpenInterval = false) {
+  if (!Array.isArray(events) || events.length === 0) return null;
+
+  let activeStart = null;
+  let totalMilliseconds = 0;
+  const orderedEvents = [...events].sort(
+    (first, second) => new Date(first.event_time) - new Date(second.event_time)
+  );
+
+  orderedEvents.forEach(event => {
+    const eventTime = new Date(event.event_time).getTime();
+    if (!Number.isFinite(eventTime)) return;
+
+    if (event.type === 'check_in' || event.type === 'lunch_in') {
+      activeStart = eventTime;
+    } else if (event.type === 'lunch_out' || event.type === 'check_out') {
+      if (activeStart !== null) {
+        totalMilliseconds += Math.max(0, eventTime - activeStart);
+        activeStart = null;
+      }
+    }
+  });
+
+  if (includeOpenInterval && activeStart !== null) {
+    totalMilliseconds += Math.max(0, Date.now() - activeStart);
+  }
+
+  return totalMilliseconds > 0 ? Math.round(totalMilliseconds / 60000) : null;
+}
+
+function formatWorkedMinutes(minutes) {
+  if (!Number.isFinite(minutes)) return '—';
+  const totalMinutes = Math.max(0, Math.round(minutes));
+  return `${Math.floor(totalMinutes / 60)} h ${String(totalMinutes % 60).padStart(2, '0')} min`;
+}
 
 // ─── Helper para obtener estado ─────────────────────────────────────────────
 const getStatus = (attendance) => {
@@ -128,27 +164,40 @@ function ClockDisplay({ time }) {
 }
 
 function getScheduleDeviation(type, shifts, currentTime) {
-  if (!['check_in', 'check_out'].includes(type) || shifts.length === 0) return null;
+  const scheduledShifts = shifts
+    .map(shift => ({
+      start: String(shift.shift_start || '').slice(0, 5),
+      end: String(shift.shift_end || '').slice(0, 5),
+    }))
+    .filter(shift => /^\d{2}:\d{2}$/.test(shift.start) && /^\d{2}:\d{2}$/.test(shift.end))
+    .sort((left, right) => left.start.localeCompare(right.start));
+  if (scheduledShifts.length === 0) return null;
+  if (['lunch_out', 'lunch_in'].includes(type) && scheduledShifts.length < 2) return null;
 
-  const field = type === 'check_in' ? 'shift_start' : 'shift_end';
-  const plannedTimes = shifts
-    .map(shift => String(shift[field] || '').slice(0, 5))
-    .filter(time => /^\d{2}:\d{2}$/.test(time))
-    .sort();
-  if (plannedTimes.length === 0) return null;
+  const plannedByType = {
+    check_in: scheduledShifts[0].start,
+    lunch_out: scheduledShifts[0].end,
+    lunch_in: scheduledShifts[1]?.start,
+    check_out: scheduledShifts[scheduledShifts.length - 1].end,
+  };
+  const planned = plannedByType[type];
+  if (!planned) return null;
 
   const actualSeconds = currentTime.getHours() * 3600 +
     currentTime.getMinutes() * 60 + currentTime.getSeconds();
-  const planned = type === 'check_out'
-    ? plannedTimes[plannedTimes.length - 1]
-    : plannedTimes[0];
   const plannedSeconds = Number(planned.slice(0, 2)) * 3600 +
     Number(planned.slice(3, 5)) * 60;
   const differenceSeconds = actualSeconds - plannedSeconds;
   const differenceMinutes = Math.round(Math.abs(differenceSeconds) / 60);
   if (differenceMinutes <= 10) return null;
 
-  const label = type === 'check_in' ? 'Entrada' : 'Salida';
+  const labels = {
+    check_in: 'Entrada',
+    lunch_out: 'Salida a almuerzo',
+    lunch_in: 'Regreso de almuerzo',
+    check_out: 'Salida',
+  };
+  const label = labels[type];
   const duration = differenceMinutes >= 60
     ? `${Math.floor(differenceMinutes / 60)}:${String(differenceMinutes % 60).padStart(2, '0')}`
     : `${differenceMinutes} min`;
@@ -192,7 +241,25 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
     setError('');
 
     // Buscar colaborador/a en la lista de colaboradores/as
-    const found = employees.find(e => e.document_number === cedula);
+    const normalizeDocumentNumber = value => String(value || '').replace(/\D/g, '');
+    const foundInDirectory = employees.find(e =>
+      normalizeDocumentNumber(e.document_number || e.cedula) === cedula
+    );
+    const existingAttendance = attendanceData.find(record =>
+      normalizeDocumentNumber(record.cedula || record.document_number) === cedula &&
+      [
+        record.horaEntrada,
+        record.horaSalidaAlmuerzo,
+        record.horaEntradaAlmuerzo,
+        record.horaSalida,
+      ].some(Boolean)
+    );
+    const found = foundInDirectory || (existingAttendance && {
+      id: existingAttendance.id,
+      full_name: existingAttendance.name || existingAttendance.full_name,
+      position: existingAttendance.position,
+      document_number: existingAttendance.cedula || existingAttendance.document_number,
+    });
     
     if (!found) {
       setEmployee(null);
@@ -213,7 +280,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
 
     // Si no hay registro de asistencia o no tiene entrada
     if (!empAttendance || !empAttendance.horaEntrada) {
-      missing.push({ value: 'check_in', label: '🟢 Entrada', icon: <FiLogIn size={14} /> });
+      missing.push({ value: 'check_in', label: 'Entrada', icon: <FiLogIn size={14} /> });
       setAvailableTypes(missing);
       setType('check_in');
       setError('');
@@ -228,12 +295,18 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
 
     // Si no tiene salida de almuerzo ni salida final
     if (!hasLunchOut && !hasCheckOut) {
-      missing.push(
-        { value: 'check_out', label: 'Salida (Cierre)', icon: <FiLogOut size={14} /> },
-        { value: 'lunch_out', label: 'Salida a almuerzo', icon: <FiArrowRight size={14} /> }
-      );
+      const hasSplitSchedule = Array.isArray(empAttendance.scheduledShifts) &&
+        empAttendance.scheduledShifts.length > 1;
+      if (hasSplitSchedule) {
+        missing.push({ value: 'lunch_out', label: 'Salida a almuerzo', icon: <FiArrowRight size={14} /> });
+      } else {
+        missing.push(
+          { value: 'check_out', label: 'Salida (Cierre)', icon: <FiLogOut size={14} /> },
+          { value: 'lunch_out', label: 'Salida a almuerzo', icon: <FiArrowRight size={14} /> }
+        );
+      }
       setAvailableTypes(missing);
-      if (missing.length > 0) setType(missing[0].value);
+      setType(hasSplitSchedule ? 'lunch_out' : 'check_out');
       setError('');
       setLoadingEmployee(false);
       return;
@@ -241,7 +314,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
 
     // Si ya salió a almuerzo pero no ha vuelto
     if (hasLunchOut && !hasLunchIn) {
-      missing.push({ value: 'lunch_in', label: '🟢 Regreso de almuerzo', icon: <FiLogIn size={14} /> });
+      missing.push({ value: 'lunch_in', label: 'Regreso de almuerzo', icon: <FiLogIn size={14} /> });
       setAvailableTypes(missing);
       if (missing.length > 0) setType(missing[0].value);
       setError('');
@@ -299,6 +372,21 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
     return found ? found.label : '';
   };
 
+  const getTypeIcon = (typeValue) => {
+    const found = availableTypes.find(t => t.value === typeValue);
+    return found?.icon || null;
+  };
+
+  const getRegisterButtonLabel = () => {
+    const labels = {
+      check_in: 'Entrada',
+      check_out: 'Salida',
+      lunch_out: 'Salida a almuerzo',
+      lunch_in: 'Regreso de almuerzo',
+    };
+    return labels[type] ? `Registrar ${labels[type]}` : 'Registrar';
+  };
+
   return (
     <Modal
       closeOnOverlayClick={false}
@@ -333,7 +421,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
               disabled={!canCreate || !employee || availableTypes.length === 0 || saving || loadingEmployee}
               loading={saving}
             >
-              {saving ? 'Guardando...' : 'Registrar'}
+              {saving ? 'Guardando...' : getRegisterButtonLabel()}
             </IconTextButton>
           </ButtonGroup>
         </>
@@ -341,8 +429,8 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
     >
       <div className="att-modal-body">
         <div className={`att-register-identity-row${employee && !loadingEmployee ? ' has-employee' : ''}`}>
-          <div className="att-form-group">
-            <label className="att-form-label">Número de Cédula *</label>
+          <div className="att-form-group att-cedula-field">
+            <label className="att-form-label">No. Cédula *</label>
             <Input
               type="text"
               value={cedula}
@@ -356,14 +444,9 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           </div>
 
           {employee && !loadingEmployee && (
-            <div className="att-employee-info">
-              <div className="att-employee-avatar">
-                {employee.full_name?.charAt(0) || '?'}
-              </div>
-              <div className="att-employee-info-copy">
-                <div className="att-employee-name">{employee.full_name}</div>
-                <div className="att-employee-detail">{employee.position || 'Sin cargo'}</div>
-              </div>
+            <div className="att-form-group att-employee-field">
+              <label className="att-form-label">Colaborador/a</label>
+              <div className="att-employee-name">{employee.full_name}</div>
             </div>
           )}
         </div>
@@ -376,27 +459,29 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           </div>
         )}
 
-        <ClockDisplay time={currentTime} />
+        <div className={`att-register-time-type-row${employee && !loadingEmployee && availableTypes.length > 1 ? ' has-types' : ''}`}>
+          <ClockDisplay time={currentTime} />
 
-        {/* Selección de tipo de marcación */}
-        {employee && !loadingEmployee && availableTypes.length > 0 && (
-          <div className="att-form-group">
-            <label className="att-form-label">Tipo de marcación *</label>
-            <div className="att-type-options">
-              {availableTypes.map(opt => (
-                <button
-                  key={opt.value}
-                  type="button"
-                  onClick={() => setType(opt.value)}
-                  className={`att-type-option ${type === opt.value ? 'active' : ''}`}
-                >
-                  {opt.icon}
-                  {opt.label}
-                </button>
-              ))}
+          {employee && !loadingEmployee && availableTypes.length > 1 && (
+            <div className="att-form-group att-register-type-group">
+              <label className="att-form-label">Tipo de marcación *</label>
+              <div className="att-type-options">
+                {availableTypes.map(opt => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setType(opt.value)}
+                    className={`att-type-option ${type === opt.value ? 'active' : ''}`}
+                    aria-pressed={type === opt.value}
+                  >
+                    {opt.icon}
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {employee && !loadingEmployee && scheduleDeviation && (
           <div className="att-schedule-novelty" role="status" aria-live="polite">
@@ -405,7 +490,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           </div>
         )}
         {employee && !loadingEmployee &&
-          ['check_in', 'check_out'].includes(type) &&
+          ['check_in', 'lunch_out', 'lunch_in', 'check_out'].includes(type) &&
           scheduledShifts.length === 0 && (
             <div className="att-schedule-info" role="status">
               No hay un horario programado para comparar esta marcación.
@@ -424,7 +509,11 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
         {employee && !loadingEmployee && type && (
           <div className="att-summary">
             <strong>Resumen:</strong>
-            <span>{employee.full_name} • {getTypeLabel(type)}</span>
+            <span>{employee.full_name} •</span>
+            <span className="att-summary-type">
+              {getTypeIcon(type)}
+              {getTypeLabel(type)}
+            </span>
           </div>
         )}
       </div>
@@ -438,6 +527,62 @@ const ATTENDANCE_TIME_FIELDS = [
   { key: 'horaEntradaAlmuerzoInput', type: 'lunch_in', label: 'Regreso de almuerzo' },
   { key: 'horaSalidaInput', type: 'check_out', label: 'Salida' },
 ];
+
+const ATTENDANCE_EVENT_LABELS = {
+  check_in: 'Entrada',
+  lunch_out: 'Salida a almuerzo',
+  lunch_in: 'Regreso de almuerzo',
+  check_out: 'Salida',
+};
+
+function AttendanceDetailsModal({ attendance, onClose }) {
+  const events = Array.isArray(attendance.events) ? attendance.events : [];
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      title="Detalle de marcaciones del día"
+      size="sm"
+      className="att-day-details-modal"
+      footer={(
+        <ButtonGroup>
+          <IconTextButton variant="" size="sm" onClick={onClose}>Cerrar</IconTextButton>
+        </ButtonGroup>
+      )}
+    >
+      <div className="att-day-details">
+        <div className="att-day-details-employee">
+          <strong>{attendance.name || 'Colaborador/a'}</strong>
+          <span>{formatAttendanceDate(attendance.date)}</span>
+        </div>
+        {events.length > 0 ? (
+          <div className="att-day-details-list">
+            {events.map((event, index) => (
+              <article
+                className="att-day-detail-item"
+                key={`${event.type}-${event.event_time}-${index}`}
+              >
+                <div className="att-day-detail-heading">
+                  <strong>{ATTENDANCE_EVENT_LABELS[event.type] || 'Marcación'}</strong>
+                  <time>{formatTime(event.event_time) || '—'}</time>
+                </div>
+                {event.notes && (
+                  <div className="att-day-detail-novelty">
+                    <FiAlertCircle size={15} />
+                    <span>{event.notes}</span>
+                  </div>
+                )}
+              </article>
+            ))}
+          </div>
+        ) : (
+          <p className="att-day-details-empty">No hay marcaciones registradas para este día.</p>
+        )}
+      </div>
+    </Modal>
+  );
+}
 
 function EditAttendanceModal({ attendance, onClose, onSave, saving }) {
   const [times, setTimes] = useState(() => Object.fromEntries(
@@ -468,8 +613,9 @@ function EditAttendanceModal({ attendance, onClose, onSave, saving }) {
       onClose={onClose}
       closeOnOverlayClick={!saving}
       closeOnEscape={!saving}
-      title={`Editar asistencia · ${attendance.name}`}
+      title="Editar asistencia"
       size="sm"
+      className="att-edit-attendance-modal"
       footer={(
         <ButtonGroup>
           <IconTextButton variant="" size="sm" onClick={onClose} disabled={saving}>
@@ -489,6 +635,9 @@ function EditAttendanceModal({ attendance, onClose, onSave, saving }) {
       )}
     >
       <form id="attendance-edit-form" className="att-edit-form" onSubmit={handleSubmit}>
+        <div className="att-edit-employee-name">
+          <strong>Colaborador/a:</strong> {attendance.name}
+        </div>
         {ATTENDANCE_TIME_FIELDS.filter(field => field.type in times).map(field => (
           <div className="att-form-group" key={field.type}>
             <label className="att-form-label" htmlFor={`attendance-${field.type}`}>
@@ -574,6 +723,7 @@ export default function AttendancePage() {
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showDateRangeModal, setShowDateRangeModal] = useState(false);
+  const [viewingAttendance, setViewingAttendance] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editingAttendance, setEditingAttendance] = useState(null);
   const [savingAttendanceEdit, setSavingAttendanceEdit] = useState(false);
@@ -669,12 +819,19 @@ export default function AttendancePage() {
           entrada: row.entrada,
           salida: row.salida,
         });
+        const events = Array.isArray(row.events) ? row.events : [];
+        const storedWorkedHours = row.worked_hours == null ? null : Number(row.worked_hours);
+        const attendanceDate = String(row.attendance_date || '').slice(0, 10);
         return {
           ...row,
           id: row.employee_id,
-          date: String(row.attendance_date || '').slice(0, 10),
+          date: attendanceDate,
           name: row.full_name,
           novelty: row.notes || '',
+          events,
+          workedMinutes: Number.isFinite(storedWorkedHours)
+            ? Math.round(storedWorkedHours * 60)
+            : calculateWorkedMinutes(events, attendanceDate === toDateKey(new Date())),
           horaEntrada: formatTime(row.entrada),
           horaEntradaInput: formatTimeInput(row.entrada),
           horaSalidaAlmuerzo: formatTime(row.salida_almuerzo),
@@ -789,6 +946,7 @@ export default function AttendancePage() {
 
   const todayKey = toDateKey(new Date());
   const columns = [
+    { accessor: 'date', label: 'FECHA', render: row => formatAttendanceDate(row.date) },
     {
       accessor: 'name',
       label: 'COLABORADOR/A',
@@ -799,11 +957,11 @@ export default function AttendancePage() {
         </div>
       ),
     },
-    { accessor: 'date', label: 'FECHA', render: row => formatAttendanceDate(row.date) },
-    { accessor: 'horaEntrada', label: 'ENTRADA', render: row => row.horaEntrada || '—' },
-    { accessor: 'horaSalidaAlmuerzo', label: 'SAL. ALMUERZO', render: row => row.horaSalidaAlmuerzo || '—' },
-    { accessor: 'horaEntradaAlmuerzo', label: 'REGRESO', render: row => row.horaEntradaAlmuerzo || '—' },
-    { accessor: 'horaSalida', label: 'SALIDA', render: row => row.horaSalida || '—' },
+    {
+      accessor: 'workedMinutes',
+      label: 'HORAS TRABAJADAS',
+      render: row => formatWorkedMinutes(row.workedMinutes),
+    },
     {
       accessor: 'statusKey',
       label: 'ESTADO',
@@ -821,11 +979,6 @@ export default function AttendancePage() {
         );
       },
     },
-    {
-      accessor: 'novelty',
-      label: 'NOVEDADES',
-      render: row => row.novelty || '—',
-    },
   ];
 
   const renderHistoryRow = row => (
@@ -836,17 +989,28 @@ export default function AttendancePage() {
         </td>
       ))}
       <td className="table-cell table-actions-cell">
-        {permissions.canEdit && row.date === todayKey && row.statusKey !== 'none' && (
+        <ButtonGroup>
           <IconTextButton
             variant="blue"
             size="sm"
             inline
-            icon={<FiEdit2 size={12} />}
-            onClick={() => setEditingAttendance(row)}
+            icon={<FiEye size={12} />}
+            onClick={() => setViewingAttendance(row)}
           >
-            Editar horas
+            Ver detalle
           </IconTextButton>
-        )}
+          {permissions.canEdit && row.date === todayKey && row.statusKey !== 'none' && (
+            <IconTextButton
+              variant="blue"
+              size="sm"
+              inline
+              icon={<FiEdit2 size={12} />}
+              onClick={() => setEditingAttendance(row)}
+            >
+              Editar horas
+            </IconTextButton>
+          )}
+        </ButtonGroup>
       </td>
     </tr>
   );
@@ -957,11 +1121,11 @@ export default function AttendancePage() {
       loadingContent={
         <TableSkeleton
           rows={5}
-          columns={9}
+          columns={5}
           title="Historial de asistencia"
           subtitle="Cargando registros..."
           toolbarWidth={180}
-          columnWidths={['1.5fr', '1fr', '0.8fr', '1fr', '0.8fr', '0.8fr', '1fr', '1.5fr', '1fr']}
+          columnWidths={['0.9fr', '1.7fr', '1fr', '0.9fr', '1.2fr']}
         />
       }
       className="compact-page-template"
@@ -1003,6 +1167,12 @@ export default function AttendancePage() {
           onSave={handleSave}
           saving={saving}
           canCreate={permissions.canCreate}
+        />
+      )}
+      {viewingAttendance && (
+        <AttendanceDetailsModal
+          attendance={viewingAttendance}
+          onClose={() => setViewingAttendance(null)}
         />
       )}
       {editingAttendance && (
