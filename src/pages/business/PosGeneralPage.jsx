@@ -12,6 +12,7 @@ import { FaHandHoldingDollar, FaMoneyBillTransfer } from 'react-icons/fa6';
 import OpenDrawerButton from '../../components/OpenDrawerButton';
 import { fetchWithAuth } from '../../config/api';
 import { calculatePVP } from '../../utils/productUtils';
+import { parseCentsInput } from '../../utils/decimalInput';
 import { consultarDocumento } from '../../utils/ecuadorApi';
 import { usePrinterService } from '../../services/usePrinterService';
 import { usePrintPermission } from '../../hooks/usePrintPermission';
@@ -1633,7 +1634,7 @@ export default function PosGeneralPage() {
                                 let d = val.replace(/\D/g, '') || '0';
                                 if (d.length > 8) d = d.slice(0, 8);
                                 setAmountPaidRaw(d);
-                                setAmountPaid((parseInt(d, 10) / 100).toFixed(2));
+                                setAmountPaid(parseCentsInput(d).toFixed(2));
                               }} placeholder="0.00" size="md" className="rcp-cash-input" />
                           </div>
                           <div className="rcp-cash-cambio">

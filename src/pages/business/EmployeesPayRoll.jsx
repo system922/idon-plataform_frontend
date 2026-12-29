@@ -44,7 +44,7 @@ export default function EmployeesPayRollPage() {
   const [loading, setLoading] = useState(false);
   const [isGenerated, setIsGenerated] = useState(false);
 
-  // Estados para selección de empleados
+  // Estados para selección de colaboradores/as
   const [availableEmployees, setAvailableEmployees] = useState([]);
   const [selectedEmployees, setSelectedEmployees] = useState(new Set());
   const [loadingEmployees, setLoadingEmployees] = useState(false);
@@ -343,7 +343,7 @@ export default function EmployeesPayRollPage() {
     } catch (error) {
       if (requestSequence !== employeeLoadSequence.current) return;
       setAvailableEmployees([]);
-      await alert.error('Error al cargar empleados: ' + error.message);
+      await alert.error('Error al cargar colaboradores/as: ' + error.message);
     } finally {
       if (requestSequence === employeeLoadSequence.current) {
         setLoadingEmployees(false);
@@ -376,7 +376,7 @@ export default function EmployeesPayRollPage() {
       return;
     }
     if (selectedEmployees.size === 0) {
-      await alert.warning('Selecciona al menos un empleado');
+      await alert.warning('Selecciona al menos un colaborador/a');
       return;
     }
     if (isGenerating || loading) return;
@@ -406,7 +406,7 @@ export default function EmployeesPayRollPage() {
       setIsGenerated(true);
 
       if (json.length === 0) {
-        await alert.warning('No se encontraron datos para los empleados seleccionados');
+        await alert.warning('No se encontraron datos para los colaboradores/as seleccionados');
       }
     } catch (error) {
       setData([]);
@@ -698,7 +698,7 @@ export default function EmployeesPayRollPage() {
   const columns = [
     {
       accessor: 'full_name',
-      label: 'EMPLEADO',
+      label: 'COLABORADOR/A',
       render: (item) => <span className="font-medium">{item.full_name}</span>
     },
     {
@@ -885,7 +885,7 @@ export default function EmployeesPayRollPage() {
       onClick={() => loadAvailableEmployees()}
       className="dashboard-refresh-btn-header"
       disabled={loadingEmployees || isAnyActionInProgress}
-      title="Actualizar empleados"
+      title="Actualizar colaboradores/as"
     >
       <RefreshCw size={18} className={loadingEmployees ? 'spinning' : ''} />
       <span>{loadingEmployees ? 'Cargando...' : 'Actualizar'}</span>
@@ -1054,7 +1054,7 @@ export default function EmployeesPayRollPage() {
         printerTicket={printerConfig}
       />
 
-      {/* Selección de empleados */}
+      {/* Selección de colaboradores/as */}
       <div className="employee-selection-section">
         <div className="employee-selection-header">
           <h3>Seleccionar Colaboradores/as ({selectedEmployees.size} de {availableEmployees.length})</h3>
@@ -1065,10 +1065,10 @@ export default function EmployeesPayRollPage() {
         <div className="employee-selection-container">
           {loadingEmployees ? (
             <div className="employee-selection-loading">
-              <div className="spinner"></div> Cargando empleados...
+              <div className="spinner"></div> Cargando colaboradores/as...
             </div>
           ) : availableEmployees.length === 0 ? (
-            <div className="employee-selection-empty">No hay empleados activos disponibles</div>
+            <div className="employee-selection-empty">No hay colaboradores/as activos/as disponibles</div>
           ) : (
             availableEmployees.map(emp => (
               <div key={emp.id} className={`employee-card ${selectedEmployees.has(emp.id) ? 'selected' : ''}`} onClick={() => handleEmployeeSelection(emp.id)}>
@@ -1210,7 +1210,7 @@ export default function EmployeesPayRollPage() {
               <>
                 <table className="pay-table">
                   <thead>
-                    <tr><th>Fecha de Pago</th><th>Período</th><th>Tipo</th><th>Empleados</th><th>Total Pagado</th></tr>
+                    <tr><th>Fecha de Pago</th><th>Período</th><th>Tipo</th><th>Colaboradores/as</th><th>Total Pagado</th></tr>
                   </thead>
                   <tbody>
                     {paidPayrolls.map((p, idx) => (

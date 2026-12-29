@@ -20,6 +20,7 @@ import {
   treasuryRequest,
 } from './treasuryApi';
 import { formatCentsInput } from '../../../utils/amountInput';
+import './TreasuryBoxesPage.css';
 
 const emptyForm = {
   scope: 'branch',
@@ -201,8 +202,8 @@ export default function TreasuryBoxesPage() {
   ];
 
   const toolbar = (
-    <div className="compact-page-toolbar reports-products-style-toolbar">
-      <div className="filter-toolbar-control reports-products-style-search-control">
+    <div className="compact-page-toolbar reports-products-style-toolbar treasury-boxes-toolbar">
+      <div className="filter-toolbar-control reports-products-style-search-control treasury-boxes-search-control">
         <span className="filter-toolbar-control-label">Buscar cajas centrales</span>
         <SearchInput
           value={search}

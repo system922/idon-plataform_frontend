@@ -54,7 +54,7 @@ export default function ModalPayroll({ open, data = [], start, end, onClose }) {
           <table>
             <thead>
               <tr>
-                <th>Empleado</th>
+                <th>Colaborador/a</th>
                 <th>Horas</th>
                 <th>Extras</th>
                 <th>Valor Hora</th>

@@ -148,6 +148,79 @@
   color: var(--danger);
 }
 
+.retornables-balance-adjustment-modal {
+  max-width: 560px !important;
+  width: min(560px, calc(100vw - 32px)) !important;
+}
+
+.retornables-balance-adjustment-modal .modal-header {
+  padding: 10px 14px !important;
+}
+
+.retornables-balance-adjustment-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.retornables-balance-adjustment-modal > div:nth-child(2) {
+  padding: 12px 14px !important;
+}
+
+.retornables-balance-adjustment-modal .modal-footer {
+  padding: 8px 12px !important;
+}
+
+.retornables-balance-adjustment-form {
+  display: grid;
+  gap: 10px;
+}
+
+.retornables-balance-adjustment-form label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.retornables-balance-adjustment-form input,
+.retornables-balance-adjustment-form textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  font: inherit;
+}
+
+.retornables-balance-adjustment-form textarea {
+  resize: vertical;
+}
+
+.retornables-balance-adjustment-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.retornables-balance-adjustment-form__row--container {
+  grid-template-columns: minmax(0, 1fr) 90px minmax(0, 1fr);
+  gap: 10px;
+}
+
+.retornables-balance-adjustment-form__hint {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
 .retornables-custody-detail-actions {
   display: flex;
   justify-content: flex-end;
@@ -430,22 +503,6 @@
 .retornables-skeleton__row--head {
   min-height: 46px;
   background: var(--bg-primary);
-}
-
-.retornables-skeleton__settings {
-  min-height: 86px;
-}
-
-.retornables-skeleton__settings-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: min(520px, 100%);
-}
-
-.retornables-skeleton__settings-controls .retornables-skeleton__line--control {
-  flex: 1;
-  min-width: 0;
 }
 
 .retornables-skeleton__route-form {
@@ -833,41 +890,31 @@
   gap: 10px;
 }
 
-.retornables-bonuses-settings {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 16px;
-  padding: 12px 16px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-standard);
-  background: var(--bg-secondary);
+.retornables-bonuses-config-modal__content {
+  display: grid;
+  gap: 14px;
 }
 
-.retornables-bonuses-settings h2 {
-  margin: 0 0 5px;
-  font-size: 16px;
-}
-
-.retornables-bonuses-settings p {
+.retornables-bonuses-config-modal__content > p {
   margin: 0;
   color: var(--text-secondary);
   font-size: 13px;
 }
 
-.retornables-bonuses-settings__controls {
-  display: flex;
-  align-items: center;
+.retornables-bonuses-config-modal .retornables-bonuses-config {
+  grid-template-columns: minmax(120px, 0.4fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.retornables-bonuses-config-modal .retornables-bonuses-rewards {
   gap: 8px;
-  width: min(520px, 100%);
 }
 
-.retornables-bonuses-settings__controls > .custom-combobox {
-  flex: 1;
-  min-width: 180px;
+.retornables-bonuses-config-modal .retornables-bonuses-reward-row {
+  grid-template-columns: minmax(0, 1fr) 72px auto;
 }
 
-.retornables-bonuses-settings__controls .btn,
 .retornables-bonuses-modal__footer .btn {
   display: inline-flex;
   align-items: center;
@@ -878,17 +925,11 @@
   white-space: nowrap;
 }
 
-.retornables-bonuses-settings__heading {
-  min-width: 210px;
-  max-width: 260px;
-}
-
 .retornables-bonuses-config {
   display: grid;
-  grid-template-columns: 150px minmax(300px, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: end;
   gap: 10px;
-  flex: 1;
   min-width: 0;
 }
 
@@ -1138,50 +1179,24 @@
   font-size: 13px;
 }
 
-@media (max-width: 1100px) {
-  .retornables-bonuses-settings {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  .retornables-bonuses-settings__heading {
-    max-width: none;
-  }
-
-  .retornables-bonuses-config {
-    grid-template-columns: 150px minmax(0, 1fr);
-  }
-
-  .retornables-bonuses-config > .btn {
-    justify-self: end;
-  }
-
-  .retornables-bonuses-settings__controls {
-    width: 100%;
-  }
-
+@media (max-width: 900px) {
   .retornables-bonuses-metrics {
     align-items: stretch;
   }
 }
 
 @media (max-width: 640px) {
+  .retornables-balance-adjustment-form__row,
+  .retornables-balance-adjustment-form__row--container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .retornables-bonuses-config-modal .retornables-bonuses-config {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .retornables-bonuses-redemption__controls {
     grid-template-columns: 1fr;
-  }
-
-  .retornables-bonuses-config {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .retornables-bonuses-rewards {
-    grid-column: 1 / -1;
-  }
-
-  .retornables-bonuses-config > .btn {
-    grid-column: 1 / -1;
-    width: 100%;
   }
 
   .retornables-bonuses-reward-row {
@@ -1207,17 +1222,6 @@
   .retornables-custody-detail-modal {
     max-width: calc(100vw - 24px) !important;
     width: calc(100vw - 24px) !important;
-  }
-
-  .retornables-bonuses-settings__controls {
-    align-items: stretch;
-    flex-direction: column;
-    width: 100%;
-  }
-
-  .retornables-bonuses-settings__controls > .custom-combobox {
-    min-width: 0;
-    width: 100%;
   }
 
   .retornables-bonuses-metrics {
@@ -1286,6 +1290,26 @@
   gap: 14px;
 }
 
+.retornables-form--container {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.retornables-form--container > * {
+  min-width: 0;
+}
+
+.retornables-container-code,
+.retornables-container-price {
+  grid-column: span 1;
+}
+
+.retornables-container-name,
+.retornables-container-product {
+  grid-column: span 3;
+}
+
 .retornables-form-field {
   display: flex;
   flex-direction: column;
@@ -1303,6 +1327,19 @@
   border-radius: var(--radius-standard);
   background: var(--bg-secondary);
   color: var(--text-primary);
+}
+
+@media (max-width: 640px) {
+  .retornables-form--container {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .retornables-container-code,
+  .retornables-container-name,
+  .retornables-container-product,
+  .retornables-container-price {
+    grid-column: 1 / -1;
+  }
 }
 
 .water-distribution-notice {

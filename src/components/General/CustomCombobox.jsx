@@ -251,7 +251,7 @@ const CustomCombobox = ({
       border: '1px solid var(--border-color)',
       borderRadius: 'var(--radius-standard)',
       boxShadow: '0 4px 14px rgba(0, 0, 0, 0.12)',
-      zIndex: 99999,
+      zIndex: 2147483001,
       padding: '4px 0',
       listStyle: 'none',
       margin: 0,

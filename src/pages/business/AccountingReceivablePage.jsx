@@ -20,6 +20,7 @@ import CustomCombobox from '../../components/General/CustomCombobox';
 import SearchInput from '../../components/General/SearchInput';
 import { fetchWithAuth } from '../../config/api'; 
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import usePagePermissions from '../../hooks/usePagePermissions';
 import { getMetodoPagoLabel } from '../../utils/helpers';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
@@ -416,6 +417,11 @@ export default function AccountingReceivablePage() {
   const { user, branches = [], selectedBusiness, activeCashSession } = useSession();
   const navigate = useNavigate();
   const { accessiblePages, isLoading: navigationLoading } = useBusinessNavigation();
+  const receivablePermissions = usePagePermissions('accounting', 'accounting.receivable');
+  const canCollectReceivables =
+    receivablePermissions.canPerformSpecialAction('Registrar cobro');
+  const canUpdateReceivables = receivablePermissions.canUpdate;
+  const canDeleteReceivables = receivablePermissions.canDelete;
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   const canUsePosSales = accessiblePages.some(page => page.moduleCode === 'pos' && page.code === 'pos.sales');
@@ -838,6 +844,7 @@ export default function AccountingReceivablePage() {
 
   // ─── Eliminar con confirmación y auditoría ──────────────────────────────
   const handleDeleteReceivable = useCallback(async (receivable) => {
+    if (!canDeleteReceivables) return;
     if (receivable.status === 'paid') {
       await alert.warning('No se puede eliminar una cuenta que ya está pagada');
       return;
@@ -928,7 +935,7 @@ export default function AccountingReceivablePage() {
     } finally {
       setSaving(false);
     }
-  }, [user, showConfirm, alert, loadReceivables]);
+  }, [canDeleteReceivables, user, showConfirm, alert, loadReceivables]);
 
   // ─── Navegación a POS para cobro ──────────────────────────────────────────
   const navigateToPos = useCallback((receivable, path) => {
@@ -960,6 +967,7 @@ export default function AccountingReceivablePage() {
   }, [activeCashSession, navigate]);
 
   const handleNavigateToPayment = useCallback((receivable) => {
+    if (!canCollectReceivables) return;
     if (navigationLoading) {
       alert.info('Cargando los accesos disponibles a los POS. Intente nuevamente en unos segundos.');
       return;
@@ -979,7 +987,7 @@ export default function AccountingReceivablePage() {
     } else {
       alert.error('No tiene acceso a POS Retail, POS General, POS Ventas ni POS de Rutas para cobrar esta cuenta.');
     }
-  }, [alert, canUsePosGeneral, canUsePosRetail, canUsePosSales, canUsePosWater, navigationLoading, navigateToPos]);
+  }, [alert, canCollectReceivables, canUsePosGeneral, canUsePosRetail, canUsePosSales, canUsePosWater, navigationLoading, navigateToPos]);
 
   const choosePaymentPos = useCallback((path) => {
     if (!pendingReceivablePayment) return;
@@ -989,6 +997,7 @@ export default function AccountingReceivablePage() {
 
   // ─── Abrir modal de edición ──────────────────────────────────────────────
   const openEditReceivable = useCallback((receivable) => {
+    if (!canUpdateReceivables) return;
     if (receivable.status === 'paid') {
       alert.warning('No se puede editar una cuenta que ya está pagada');
       return;
@@ -997,7 +1006,7 @@ export default function AccountingReceivablePage() {
     setReceivableModalViewOnly(false);
     setError('');
     setShowEditModal(true);
-  }, [alert]);
+  }, [alert, canUpdateReceivables]);
 
   const openReceivableHistory = useCallback((receivable) => {
     setEditingReceivable(receivable);
@@ -1073,7 +1082,7 @@ export default function AccountingReceivablePage() {
         const isPaid = item.status === 'paid';
         return (
           <div className="action-buttons" style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px', flexWrap: 'nowrap' }}>
-            {!isPaid && (
+            {!isPaid && canCollectReceivables && (
               <IconTextButton
                 variant="success"
                 size="sm"
@@ -1091,29 +1100,41 @@ export default function AccountingReceivablePage() {
               onClick={() => openReceivableHistory(item)}
               title="Historial de pagos"
             />
-            <IconTextButton
-              variant="info"
-              size="sm"
-              inline={true}
-              icon={<FiEdit2 size={14} />}
-              onClick={() => openEditReceivable(item)}
-              title={isPaid ? "Cuenta pagada - No editable" : "Editar"}
-              disabled={isPaid}
-            />
-            <IconTextButton
-              variant="danger"
-              size="sm"
-              inline={true}
-              icon={<FiTrash2 size={14} />}
-              onClick={() => handleDeleteReceivable(item)}
-              title={isPaid ? "Cuenta pagada - No se puede eliminar" : "Eliminar"}
-              disabled={isPaid}
-            />
+            {canUpdateReceivables && (
+              <IconTextButton
+                variant="info"
+                size="sm"
+                inline={true}
+                icon={<FiEdit2 size={14} />}
+                onClick={() => openEditReceivable(item)}
+                title={isPaid ? "Cuenta pagada - No editable" : "Editar"}
+                disabled={isPaid}
+              />
+            )}
+            {canDeleteReceivables && (
+              <IconTextButton
+                variant="danger"
+                size="sm"
+                inline={true}
+                icon={<FiTrash2 size={14} />}
+                onClick={() => handleDeleteReceivable(item)}
+                title={isPaid ? "Cuenta pagada - No se puede eliminar" : "Eliminar"}
+                disabled={isPaid}
+              />
+            )}
           </div>
         );
       }
     }
-  ], [handleDeleteReceivable, handleNavigateToPayment, openEditReceivable, openReceivableHistory]);
+  ], [
+    canCollectReceivables,
+    canDeleteReceivables,
+    canUpdateReceivables,
+    handleDeleteReceivable,
+    handleNavigateToPayment,
+    openEditReceivable,
+    openReceivableHistory
+  ]);
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = useMemo(() => (

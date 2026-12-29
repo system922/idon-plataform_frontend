@@ -1302,7 +1302,10 @@ export default function BusinessLayout() {
             }
           />
 
-          <div className="business-content-inner">
+          <div
+            key={`${location.pathname}${location.search}`}
+            className="business-content-inner route-enter-transition"
+          >
             {error && (
               <div className="business-error">
                 <FiAlertCircle size={18}/>

@@ -55,6 +55,18 @@ const formatTime = (dateValue) => {
 
 // ─── Helper para convertir a número seguro ───────────────────────────────────
 const toNumber = (val) => Number(val) || 0;
+const paymentMethodLabels = {
+  cash: 'Efectivo',
+  efectivo: 'Efectivo',
+  card: 'Tarjeta',
+  tarjeta: 'Tarjeta',
+  transfer: 'Transferencia',
+  transferencia: 'Transferencia',
+  other: 'Otro',
+  otro: 'Otro',
+};
+const formatPaymentMethod = value =>
+  paymentMethodLabels[String(value || '').toLowerCase()] || 'No informado';
 
 // ─── Componente de tarjeta de resumen ─────────────────────────────────────────
 function SummaryCard({ title, value }) {
@@ -95,38 +107,6 @@ function DateRangePicker({ startDate, endDate, onApply, onClose }) {
         />
       </div>
 
-      <div className="form-group">
-        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
-          Método de pago *
-        </label>
-        <select
-          value={form.payment_method}
-          onChange={event => setForm(f => ({ ...f, payment_method: event.target.value }))}
-          disabled={Boolean(expense)}
-          required
-          style={{ minHeight: 36, width: '100%' }}
-        >
-          <option value="cash">Efectivo</option>
-          <option value="card">Tarjeta</option>
-          <option value="transfer">Transferencia</option>
-          <option value="other">Otro</option>
-        </select>
-        {expense && <small>El método original no se puede cambiar en la edición del gasto.</small>}
-      </div>
-
-      <div className="form-group">
-        <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
-          Caja central *
-        </label>
-        <div style={{ minHeight: 36, padding: '8px 10px', border: '1px solid var(--border-color)', borderRadius: 6 }}>
-          {centralBoxLoading
-            ? 'Consultando caja…'
-            : centralBox
-              ? `${centralBox.name}${centralBox.is_active ? '' : ' (inactiva)'}`
-              : centralBoxError || 'Sin caja central disponible'}
-        </div>
-        <small>La caja de la sucursal se resuelve automáticamente al guardar.</small>
-      </div>
       <div className="report-date-range-actions">
         <button onClick={onClose} className="report-btn-cancel">Cancelar</button>
         <button onClick={handleApply} className="report-btn-apply" disabled={!localStart || !localEnd}>
@@ -171,7 +151,7 @@ function ExpenseModal({
         amount: amountValue,
         category_id: expense.category_id ? String(expense.category_id) : '',
         branch_id: expense.branch_id ? String(expense.branch_id) : '',
-        payment_method: expense.payment_method || 'cash',
+        payment_method: expense.payment_method || '',
         date: expense.date?.split('T')[0] || getTodayDateInEcuador(),
         reference: expense.reference || ''
       });
@@ -284,7 +264,7 @@ function ExpenseModal({
       setError('❌ La sucursal es requerida');
       return;
     }
-    if (!form.payment_method) {
+    if (!expense && !form.payment_method) {
       setError('❌ El método de pago es requerido');
       return;
     }
@@ -334,7 +314,8 @@ function ExpenseModal({
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
               disabled={saving || centralBoxLoading || !centralBox || centralBox.is_active !== true ||
-                !form.description.trim() || !form.amount || !form.payment_method ||
+                !form.description.trim() || !form.amount ||
+                (!expense && !form.payment_method) ||
                 !form.category_id || !form.branch_id}
               loading={saving}
             >
@@ -363,6 +344,41 @@ function ExpenseModal({
 
           <div className="form-group">
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+              Categoría *
+            </label>
+            <CustomCombobox forceDropup={false}
+              options={categoryOptions}
+              value={form.category_id || ''}
+              onChange={(value) => setForm(f => ({ ...f, category_id: value }))}
+              placeholder="Seleccionar categoría"
+              filterable={true}
+              size="sm"
+            />
+          </div>
+
+          <div className="form-group">
+            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+              Método de pago *
+            </label>
+            <select
+              value={form.payment_method}
+              onChange={event => setForm(f => ({ ...f, payment_method: event.target.value }))}
+              disabled={Boolean(expense)}
+              required={!expense}
+              style={{ width: '100%' }}
+            >
+              {expense && !form.payment_method && (
+                <option value="">No informado</option>
+              )}
+              <option value="cash">Efectivo</option>
+              <option value="card">Tarjeta</option>
+              <option value="transfer">Transferencia</option>
+              <option value="other">Otro</option>
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Monto *
             </label>
             <Input
@@ -373,20 +389,6 @@ function ExpenseModal({
               placeholder="0.00"
               size="sm"
               required
-            />
-          </div>
-
-          <div className="form-group">
-            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
-              Categoría *
-            </label>
-            <CustomCombobox forceDropup={false}
-              options={categoryOptions}
-              value={form.category_id || ''}
-              onChange={(value) => setForm(f => ({ ...f, category_id: value }))}
-              placeholder="Seleccionar categoría"
-              filterable={true}
-              size="sm"
             />
           </div>
 
@@ -407,6 +409,22 @@ function ExpenseModal({
 
           <div className="form-group">
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
+              Caja *
+            </label>
+            <div
+              className="purchase-expense-box-value"
+              title={centralBox?.name || centralBoxError || ''}
+            >
+              {centralBoxLoading
+                ? 'Consultando caja…'
+                : centralBox
+                  ? `${centralBox.name}${centralBox.is_active ? '' : ' (inactiva)'}`
+                  : centralBoxError || 'Sin caja central disponible'}
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Fecha *
             </label>
             <Input
@@ -418,7 +436,7 @@ function ExpenseModal({
             />
           </div>
 
-          <div className="form-group">
+          <div className="form-group purchase-expense-reference">
             <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
               Referencia/N°
             </label>
@@ -449,7 +467,7 @@ function ExpenseDetailsModal({ expense, onClose }) {
     { label: 'Fecha del gasto', value: formatDate(expense.date) },
     { label: 'Categoría', value: expense.category_name || 'Sin categoría' },
     { label: 'Sucursal', value: branchName },
-    { label: 'Método de pago', value: expense.payment_method || 'No informado' },
+    { label: 'Método de pago', value: formatPaymentMethod(expense.payment_method) },
     ...(expense.cash_central_box_id
       ? [{ label: 'Caja central', value: expense.cash_central_box_id }]
       : []),
@@ -703,6 +721,9 @@ export default function AccountingExpensesPage() {
         branch_name: item.branch_name || 'Sin sucursal',
         branch_code: item.branch_code || '',
         category_name: item.category_name || categories.find(c => c.id === item.category_id)?.name || 'Sin categoría',
+        payment_method: item.payment_method || '',
+        cash_central_box_id: item.cash_central_box_id || null,
+        cash_day_closed: item.cash_day_closed === true,
         reference: item.reference || '-',
         amount: Number(item.amount) || 0,
         created_by: item.created_by,
@@ -1065,7 +1086,7 @@ export default function AccountingExpensesPage() {
     {
       accessor: 'payment_method',
       label: 'Método de pago',
-      render: item => <span>{item.payment_method || '—'}</span>,
+      render: item => <span>{formatPaymentMethod(item.payment_method)}</span>,
     },
     {
       accessor: 'reference',
@@ -1090,34 +1111,40 @@ export default function AccountingExpensesPage() {
             inline={true}
             icon={<FiEye size={14} />}
             onClick={() => setViewingExpense(item)}
-            title="Ver detalle del gasto"
+            title={item.cash_day_closed
+              ? 'Jornada de caja cerrada: solo lectura'
+              : 'Ver detalle del gasto'}
           >
             Ver detalle
           </IconTextButton>
-          <IconTextButton
-            variant="blue"
-            size="sm"
-            inline={true}
-            icon={<FiEdit2 size={14} />}
-            onClick={() => {
-              setEditingExpense(item);
-              setError('');
-              setShowModal(true);
-            }}
-            tooltip="Editar gasto"
-          >
-            Editar
-          </IconTextButton>
-          <IconTextButton
-            variant="danger"
-            size="sm"
-            inline={true}
-            icon={<FiTrash2 size={14} />}
-            onClick={() => handleDeleteExpense(item)}
-            tooltip="Eliminar gasto"
-          >
-            Eliminar
-          </IconTextButton>
+          {!item.cash_day_closed && (
+            <>
+              <IconTextButton
+                variant="blue"
+                size="sm"
+                inline={true}
+                icon={<FiEdit2 size={14} />}
+                onClick={() => {
+                  setEditingExpense(item);
+                  setError('');
+                  setShowModal(true);
+                }}
+                tooltip="Editar gasto"
+              >
+                Editar
+              </IconTextButton>
+              <IconTextButton
+                variant="danger"
+                size="sm"
+                inline={true}
+                icon={<FiTrash2 size={14} />}
+                onClick={() => handleDeleteExpense(item)}
+                tooltip="Eliminar gasto"
+              >
+                Eliminar
+              </IconTextButton>
+            </>
+          )}
         </ButtonGroup>
       ),
     },

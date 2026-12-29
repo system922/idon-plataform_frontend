@@ -7,19 +7,16 @@ afterEach(() => {
   global.fetch = originalFetch;
 });
 
-test('detects a newer deployed build on initial page load', async () => {
-  const currentVersion = process.env.REACT_APP_BUILD_VERSION || 'development';
+test('does not poll or show updates in development builds', async () => {
   global.fetch = jest.fn().mockResolvedValue({
     ok: true,
-    json: () => Promise.resolve({ v: `${currentVersion}-new` }),
+    json: () => Promise.resolve({ v: 'build-new' }),
   });
 
   const { result, unmount } = renderHook(() => useAppVersion());
 
-  await waitFor(() => expect(result.current.updateReady).toBe(true));
-  expect(global.fetch).toHaveBeenCalledWith(
-    expect.stringMatching(/^\/meta\.json\?_=/),
-    expect.objectContaining({ cache: 'no-store' })
-  );
+  await waitFor(() => expect(result.current.updateReady).toBe(false));
+  expect(result.current.updateReady).toBe(false);
+  expect(global.fetch).not.toHaveBeenCalled();
   unmount();
 });

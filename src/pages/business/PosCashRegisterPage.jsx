@@ -1,5 +1,5 @@
 // PosCashRegisterPage.jsx - Con useSession y api
-import React, { useState, useEffect } from 'react';
+import React, { useRef, useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
@@ -33,6 +33,13 @@ import '../../styles/CierreDeCajaPage.css';
 // HELPERS
 // ===============================
 const toNum = (v) => Number(v) || 0;
+const ecuadorDateKey = value => {
+  const raw = String(value || '');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) return raw;
+  const date = value ? new Date(value) : new Date();
+  if (Number.isNaN(date.getTime())) return '';
+  return date.toLocaleDateString('en-CA', { timeZone: 'America/Guayaquil' });
+};
 
 const money = (val) =>
   `$${toNum(val).toLocaleString('en-US', {
@@ -76,6 +83,7 @@ const CierreDeCajaPage = ({
   
   const [loading, setLoading] = useState(true);
   const [cerrando, setCerrando] = useState(false);
+  const closingRequestRef = useRef(false);
   // Estados separados para Billetes y Monedas
   const [conteoEfectivo, setConteoEfectivo] = useState({});
   const [conteoMonedas, setConteoMonedas] = useState({});
@@ -120,6 +128,14 @@ const CierreDeCajaPage = ({
   const modalCashSession = resolvedCashSession ??
     initialCajaData?.cashSession ??
     activeCashSession;
+  const cashSessionDate = ecuadorDateKey(modalCashSession?.opened_at) || today;
+  const fechaActual = new Date(`${cashSessionDate}T12:00:00Z`).toLocaleDateString('es-EC', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+    timeZone: 'America/Guayaquil'
+  });
   const selectedEmissionPointId =
     modalCashSession?.emission_point_id ??
     modalCashSession?.emissionPointId ??
@@ -139,16 +155,6 @@ const CierreDeCajaPage = ({
     (cashRegisterCode
       ? `Caja ${cashRegisterCode}`
       : 'Sin caja seleccionada');
-
-  // Obtener fecha y hora actual
-  const now = new Date();
-  const fechaActual = now.toLocaleDateString('es-EC', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-    timeZone: 'America/Guayaquil'
-  });
 
   // ===============================
   // INICIALIZAR CONTEO DE DENOMINACIONES
@@ -220,13 +226,14 @@ const CierreDeCajaPage = ({
       const activeSessionId = cashSession?.session_id ??
         cashSession?.id ??
         cashSession?.cash_session_id;
+      const sessionDate = ecuadorDateKey(cashSession?.opened_at) || today;
       const sessionQuery = activeSessionId
         ? `&session_id=${encodeURIComponent(activeSessionId)}`
         : '';
       const [sumRes, openRes, extrasRes] = await Promise.all([
-        fetchWithAuth(`/pos/cash-register/summary?date=${today}${sessionQuery}`),
-        fetchWithAuth(`/pos/cash-register/opening?date=${today}${sessionQuery}`),
-        fetchWithAuth(`/pos/cash-register/income-extra?date=${today}${sessionQuery}`)
+        fetchWithAuth(`/pos/cash-register/summary?date=${sessionDate}${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/opening?date=${sessionDate}${sessionQuery}`),
+        fetchWithAuth(`/pos/cash-register/income-extra?date=${sessionDate}${sessionQuery}`)
       ]);
 
       let sumData = {};
@@ -325,12 +332,14 @@ const CierreDeCajaPage = ({
   // GUARDAR CIERRE - CON USUARIO Y VERIFICACIÓN
   // ===============================
   const handleGuardarCierre = async () => {
+    if (closingRequestRef.current) return;
     // Si ya existe cierre, no permitir guardar
     if (closing) {
       setError('Ya existe un cierre de caja para hoy para este usuario');
       return;
     }
 
+    closingRequestRef.current = true;
     setCerrando(true);
     setError('');
 
@@ -406,7 +415,7 @@ const CierreDeCajaPage = ({
           coinsDenominationCount: conteoMonedas,
           
           // Metadata
-          date: today,
+          date: cashSessionDate,
           remarks: remarks,
           process_inventory: true,
         }),
@@ -476,7 +485,7 @@ const CierreDeCajaPage = ({
           method: 'POST',
           body: JSON.stringify({
             pdfBase64,
-            closingDate: today,
+            closingDate: cashSessionDate,
             totalVentas: totalVentasSistema,
             totalContado: totalContadoGeneral,
             diferencia: diferenciaGeneral,
@@ -530,6 +539,7 @@ const CierreDeCajaPage = ({
         message: err.message || 'Error al cerrar la caja'
       });
     } finally {
+      closingRequestRef.current = false;
       setCerrando(false);
     }
   };

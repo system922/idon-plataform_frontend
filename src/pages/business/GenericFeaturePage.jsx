@@ -26,7 +26,7 @@ const MODULE_NAMES = {
   suppliers:     'Proveedores',
   purchases:     'Compras',
   appointments:  'Citas',
-  employees:     'Empleados',
+  employees:     'Colaboradores/as',
   crm:           'CRM Clientes',
   routes:        'Rutas',
   tracking:      'Tracking',

@@ -18,7 +18,7 @@ const ALL_ACTIONS = [
   { label: 'POS Retail',   icon: FiCreditCard,   path: '/app/pos/pos.retail' },
   { label: 'Inventario',   icon: FiPackage,      path: '/app/inventory/inventory.products' },
   { label: 'Compras',      icon: FiDollarSign,   path: '/app/purchases/purchases.history' },
-  { label: 'Empleados',    icon: FiUsers,        path: '/app/employees/employees.manage' },
+  { label: 'Colaboradores/as', icon: FiUsers, path: '/app/employees/employees.manage' },
   { label: 'Facturas',     icon: FiFileText,     path: '/app/einvoicing/einvoicing.status' },
   { label: 'Ventas',       icon: FiTrendingUp,   path: '/app/reports/reports.sales' },
   { label: 'Auditoría',    icon: FiBell,         path: '/app/core/core.audit_log' },

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useOutletContext, useSearchParams } from 'react-router-dom';
 import PageTemplate from '../../components/PageTemplate';
 import { useConfirm } from '../../context/ConfirmContext';
@@ -52,7 +52,7 @@ const normalizeBranchIdsForApi = branchIds =>
 
 
 export default function CoreUsersPage() {
-  const { user } = useSession();
+  const { user, activeBranchId } = useSession();
   const {
     ownerBusinesses: ownerTreeBusinesses = [],
     ownerTreeLoading = false,
@@ -93,6 +93,7 @@ export default function CoreUsersPage() {
   const [roleFilter, setRoleFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [branchFilter, setBranchFilter] = useState('all');
+  const loadWatchdogRef = useRef(null);
 
   const [form, setForm] = useState({
     first_name: '',
@@ -113,7 +114,7 @@ export default function CoreUsersPage() {
   const userBranchOptions = branchOptions;
   const branchFilterOptions = [
     { value: 'all', label: 'Todas las sucursales' },
-    { value: 'unassigned', label: 'Sin sucursal asignada' },
+    ...(isOwner ? [{ value: 'unassigned', label: 'Sin sucursal asignada' }] : []),
     ...userBranchOptions
       .filter(branch => !selectedBusinessId ||
         String(branch.business_id) === String(selectedBusinessId))
@@ -193,8 +194,8 @@ export default function CoreUsersPage() {
   );
   const pageSubtitle = isOwner
     ? activeBusiness
-      ? `Gestión de usuarios, roles y sucursales de ${activeBusiness.name}`
-      : 'Gestión de usuarios, roles y sucursales de todos tus empresas'
+      ? 'Gestión de usuarios, roles y sucursales'
+      : 'Gestión de usuarios, roles y sucursales'
     : 'Gestión de usuarios y roles de la empresa';
 
   useEffect(() => {
@@ -238,6 +239,11 @@ export default function CoreUsersPage() {
   useEffect(() => {
     setBranchFilter('all');
   }, [selectedBusinessId]);
+  useEffect(() => {
+    if (!isOwner && (activeBranchId || user?.branchId)) {
+      setBranchFilter(String(activeBranchId || user.branchId));
+    }
+  }, [activeBranchId, isOwner, user?.branchId]);
 
   const setFormField = (k, v) => setForm(f => ({ ...f, [k]: v }));
 
@@ -257,9 +263,18 @@ export default function CoreUsersPage() {
   }, [editingUser, form]);
 
   const load = useCallback(async () => {
-    if (isOwner && ownerTreeLoading) return;
+    if (isOwner && ownerTreeLoading) {
+      setLoading(true);
+      setLoadError('');
+      return;
+    }
     setLoading(true);
     setLoadError('');
+    if (loadWatchdogRef.current) clearTimeout(loadWatchdogRef.current);
+    loadWatchdogRef.current = setTimeout(() => {
+      setLoading(false);
+      setLoadError('La carga de usuarios tardó demasiado. Actualiza la página e intenta nuevamente.');
+    }, 15000);
     try {
       if (isOwner) {
         if (ownerTreeError) {
@@ -380,6 +395,10 @@ export default function CoreUsersPage() {
       console.error('Error al cargar usuarios y sucursales:', loadError);
       setLoadError(getApiErrorMessage(loadError, 'Error al cargar usuarios y sucursales'));
     } finally {
+      if (loadWatchdogRef.current) {
+        clearTimeout(loadWatchdogRef.current);
+        loadWatchdogRef.current = null;
+      }
       setLoading(false);
     }
   }, [
@@ -411,6 +430,9 @@ export default function CoreUsersPage() {
   }, [isOwner]);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => () => {
+    if (loadWatchdogRef.current) clearTimeout(loadWatchdogRef.current);
+  }, []);
   useEffect(() => {
     window.addEventListener('idon:network-online', load);
     return () => window.removeEventListener('idon:network-online', load);
@@ -510,6 +532,7 @@ export default function CoreUsersPage() {
 
   // ─── GUARDAR (CREAR o MODIFICAR) con auditoría ──────────────────────────
   const handleSave = async (values) => {
+    if (editingUser ? !canEditUsers : !canCreateUsers) return;
     setSaving(true);
     setModalError('');
     
@@ -635,6 +658,7 @@ export default function CoreUsersPage() {
 
   // ─── ELIMINAR con auditoría ──────────────────────────────────────────────
   const handleDelete = async (userToDelete) => {
+    if (!isOwner && !canDeleteUsers) return;
     if (!await showConfirm({
       title: 'Confirmar eliminación',
       message: `¿Eliminar permanentemente a "${userToDelete.first_name} ${userToDelete.last_name}"?`,
@@ -686,12 +710,14 @@ export default function CoreUsersPage() {
   };
 
   const openCreate = () => {
+    if (!isOwner && !canCreateUsers) return;
     setEditingUser(null);
     setModalError('');
     setShowModal(true);
   };
   
   const openEdit = (userToEdit) => {
+    if (!isOwner && !canEditUsers) return;
     setEditingUser(userToEdit);
     setModalError('');
     setShowModal(true);
@@ -988,8 +1014,8 @@ export default function CoreUsersPage() {
           title="Lista de usuarios"
           subtitle={isOwner
             ? activeBusiness
-              ? `${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} de ${activeBusiness.name}`
-              : `${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} en ${ownerBusinesses.length} ${ownerBusinesses.length === 1 ? 'empresa' : 'empresas'}`
+              ? `${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} registrados`
+              : `${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} registrados`
             : `${filteredUsers.length} ${filteredUsers.length === 1 ? 'usuario' : 'usuarios'} registrados`}
           toolbar={toolbar}
           searchable={false}
@@ -1055,39 +1081,6 @@ export default function CoreUsersPage() {
           }
         >
           <div className="user-form-fields">
-            {isOwner && (
-              <div className="form-group">
-                <label>Empresa</label>
-                {editingUser || selectedBusinessId ? (
-                  <Input
-                    value={editingUser?.business_name || activeBusiness?.name || ''}
-                    disabled
-                    size="sm"
-                  />
-                ) : (
-                  <CustomCombobox forceDropup={false}
-                    options={ownerBusinesses.map(business => ({
-                      label: business.name,
-                      value: business.id
-                    }))}
-                    value={form.business_id}
-                    onChange={businessId => {
-                      const nextRole = roles.find(role =>
-                        String(role.business_id) === String(businessId)
-                      );
-                      setForm(current => ({
-                        ...current,
-                        business_id: businessId,
-                        role_id: nextRole?.id || ''
-                      }));
-                    }}
-                    placeholder="Selecciona una empresa"
-                    filterable
-                    size={isOwner ? 'sm' : 'md'}
-                  />
-                )}
-              </div>
-            )}
             <div className="form-row">
               <div className="form-group">
                 <label>Nombre</label>

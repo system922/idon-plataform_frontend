@@ -111,7 +111,7 @@ function EmployeeModal({
     return fechaSeleccionada <= hoy;
   };
 
-  // ── Verificar si el empleado ya existe ─────────────────────────────
+  // ── Verificar si el colaborador/a ya existe ─────────────────────────
   const verificarExistencia = async (document_number, email, excludeId = null) => {
     try {
       setCheckingExists(true);
@@ -171,20 +171,20 @@ function EmployeeModal({
     
     setLoadingPerson(true);
     try {
-      let empleadoLocal = null;
+      let colaboradorLocal = null;
       try {
         const res = await fetchWithAuth(
           `/employees/by-document?document_number=${encodeURIComponent(cedula)}`
         );
-        if (res.ok) empleadoLocal = await res.json();
+        if (res.ok) colaboradorLocal = await res.json();
       } catch (error) {
         console.error('Error buscando colaborador en IDON:', error);
       }
 
-      if (empleadoLocal?.full_name) {
-        setFormField('full_name', empleadoLocal.full_name);
-        setFormField('email', empleadoLocal.email || '');
-        setFormField('phone', empleadoLocal.phone || '');
+      if (colaboradorLocal?.full_name) {
+        setFormField('full_name', colaboradorLocal.full_name);
+        setFormField('email', colaboradorLocal.email || '');
+        setFormField('phone', colaboradorLocal.phone || '');
         return;
       }
 
@@ -620,14 +620,14 @@ export default function EmployeesManagePage() {
     })),
   ], [assignableBranches]);
 
-  // ── Carga de empleados ──────────────────────────────────────────────────
+  // ── Carga de colaboradores/as ──────────────────────────────────────────
   const loadEmployees = useCallback(async () => {
     setLoading(true);
     setError('');
     try {
       // ✅ SIN /api
       const res = await fetchWithAuth(`/employees?branch_id=${encodeURIComponent(branchFilter)}`);
-      if (!res.ok) throw new Error('Error al cargar empleados');
+      if (!res.ok) throw new Error('Error al cargar colaboradores/as');
       const data = await res.json();
       setEmployees(Array.isArray(data) ? data : []);
     } catch (err) {
@@ -671,7 +671,7 @@ export default function EmployeesManagePage() {
     setRefreshing(false);
   };
 
-  // ── Guardar empleado ────────────────────────────────────────────────────
+  // ── Guardar colaborador/a ──────────────────────────────────────────────
   const handleSaveEmployee = useCallback(async (payload) => {
     setSaving(true);
     try {
@@ -717,7 +717,7 @@ export default function EmployeesManagePage() {
     }
   }, [editing, loadEmployees, alert]);
 
-  // ── Eliminar empleado ──────────────────────────────────────────────────
+  // ── Eliminar colaborador/a ─────────────────────────────────────────────
   const handleDelete = async (employee) => {
     if (!await showConfirm({
       title: 'Confirmar eliminación',
@@ -1056,6 +1056,7 @@ export default function EmployeesManagePage() {
       title="Colaboradores/as"
       subtitle="Gestiona y administra tu personal fácilmente"
       loading={loading}
+      showLoadingContentOnRefresh={true}
       loadingContent={
         <TableSkeleton
           rows={5}

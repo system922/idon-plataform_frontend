@@ -1314,7 +1314,7 @@ function formatPayrollTicket(data, width = 48) {
   
   ticket += `${padRight('', width - 20)} ${padRight('', 20)}\n`;
   ticket += `${padRight('_________________________', width - 20)} ${padRight('_________________________', 20)}\n`;
-  ticket += `${padRight('Firma del empleado', width - 20)} ${padRight('Firma del empleador', 20)}\n\n`;
+  ticket += `${padRight('Firma del colaborador/a', width - 20)} ${padRight('Firma del empleador', 20)}\n\n`;
 
   if (printerFooter) {
     ticket += dotted + '\n';

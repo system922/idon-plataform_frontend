@@ -79,7 +79,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
   const [error, setError] = useState('');
   const [loadingEmployee, setLoadingEmployee] = useState(false);
 
-  // Buscar empleado por cédula y determinar marcación disponible
+  // Buscar colaborador/a por cédula y determinar marcación disponible
   useEffect(() => {
     if (!cedula || cedula.length < 7) {
       setEmployee(null);
@@ -93,7 +93,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
     setLoadingEmployee(true);
     setError('');
 
-    // Buscar empleado en la lista de empleados
+    // Buscar colaborador/a en la lista de colaboradores/as
     const found = employees.find(e => e.document_number === cedula);
     
     if (!found) {
@@ -260,11 +260,11 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
         {loadingEmployee && (
           <div className="att-loading">
             <FiRefreshCw size={20} className="spinning" />
-            Buscando empleado...
+            Buscando colaborador/a...
           </div>
         )}
 
-        {/* Información del empleado */}
+        {/* Información del colaborador/a */}
         {employee && !loadingEmployee && (
           <div className="att-employee-info">
             <div className="att-employee-avatar">
@@ -371,7 +371,7 @@ export default function AttendancePage() {
   const [search, setSearch] = useState('');
   const alert = useAlert();
 
-  // ─── Cargar empleados ──────────────────────────────────────────────────────
+  // ─── Cargar colaboradores/as ─────────────────────────────────────────────
   const fetchEmployees = useCallback(async () => {
     try {
       // ✅ SIN /api
@@ -548,7 +548,7 @@ export default function AttendancePage() {
       {/* Tarjetas de resumen */}
       <section className="rd-kpi-strip att-summary-kpis" aria-label="Resumen de asistencia">
         <div className="rd-kpi">
-          <div className="rd-kpi-label">Total empleados</div>
+          <div className="rd-kpi-label">Total colaboradores/as</div>
           <div className="rd-kpi-value">{stats.total}</div>
         </div>
         <div className="rd-kpi">

@@ -97,7 +97,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
           <ButtonGroup>
             <IconTextButton
               variant=""
-              size="md"
+              size="sm"
               icon={<FiX size={14} />}
               onClick={onClose}
               disabled={saving}
@@ -106,7 +106,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
               disabled={saving || !form.name}
@@ -119,9 +119,9 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
       }
     >
       <form onSubmit={handleSubmit}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {/* Fila 1: RUC (menos ancho) + Nombre */}
-          <div style={{ display: 'grid', gridTemplateColumns: '0.6fr 1.4fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '0.6fr 1.4fr', gap: '12px' }}>
             <div className="form-group">
               <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
                 RUC / NIT
@@ -131,7 +131,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
                 value={form.tax_id || ''}
                 onChange={handleTaxIdChange}
                 placeholder="Ej: 1234567890001"
-                size="md"
+                size="sm"
                 iconRight={lookupLoading ? <div className="spinner-small" /> : null}
               />
               {lookupLoading && (
@@ -149,7 +149,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
                 value={form.name}
                 onChange={(value) => set('name', value)}
                 placeholder="Ej: Distribuidora XYZ"
-                size="md"
+                size="sm"
                 autoFocus
                 required
               />
@@ -157,7 +157,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
           </div>
 
           {/* Fila 2: Teléfono (menos ancho) + Email */}
-          <div style={{ display: 'grid', gridTemplateColumns: '0.6fr 1.4fr', gap: '16px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '0.6fr 1.4fr', gap: '12px' }}>
             <div className="form-group">
               <label style={{ fontSize: 'var(--font-size-sm)', fontWeight: 'var(--font-weight-medium)', color: 'var(--text-secondary)' }}>
                 Teléfono
@@ -167,7 +167,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
                 value={form.phone || ''}
                 onChange={(value) => set('phone', value)}
                 placeholder="099 999 9999"
-                size="md"
+                size="sm"
               />
             </div>
             <div className="form-group">
@@ -179,7 +179,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
                 value={form.email || ''}
                 onChange={(value) => set('email', value)}
                 placeholder="proveedor@email.com"
-                size="md"
+                size="sm"
               />
             </div>
           </div>
@@ -194,7 +194,7 @@ function SupplierModal({ supplier, onClose, onSave, saving }) {
               value={form.address || ''}
               onChange={(value) => set('address', value)}
               placeholder="Dirección del proveedor..."
-              size="md"
+              size="sm"
             />
           </div>
         </div>

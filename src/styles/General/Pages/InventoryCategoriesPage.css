@@ -48,6 +48,14 @@
   white-space: nowrap;
 }
 
+.inventory-category-description {
+  display: block;
+  min-width: 160px;
+  max-width: 360px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
 .inventory-categories-modal .modal-header {
   padding: 12px 18px !important;
 }

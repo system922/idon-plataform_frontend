@@ -4,6 +4,10 @@ import {
   normalizePermissionsForModules,
   PERMISSION_ACTIONS,
 } from '../../utils/permissions';
+import {
+  getSpecialPageActions,
+  getSupportedPageActions,
+} from '../../config/pagePermissions';
 
 const ACTION_LABELS = {
   read: 'Ver',
@@ -221,7 +225,9 @@ export default function RolePermissionsEditor({
 
                               {featureExpanded && (
                                 <div className="roles-feature-permissions">
-                                  {PERMISSION_ACTIONS.map(action => (
+                                  {PERMISSION_ACTIONS.filter(action =>
+                                    getSupportedPageActions(feature.code).includes(action)
+                                  ).map(action => (
                                     <label key={action}>
                                       <input
                                         type="checkbox"
@@ -231,6 +237,21 @@ export default function RolePermissionsEditor({
                                       {ACTION_LABELS[action]}
                                     </label>
                                   ))}
+                                  {getSpecialPageActions(feature.code).length > 0 && (
+                                    <div className="roles-special-actions">
+                                      <span className="roles-special-actions-title">Acciones especiales</span>
+                                      {getSpecialPageActions(feature.code).map(action => (
+                                        <span
+                                          className="roles-special-action"
+                                          key={action.name}
+                                          title={`Disponible con permiso: ${ACTION_LABELS[action.operation]}`}
+                                        >
+                                          {action.name}
+                                          <small>{ACTION_LABELS[action.operation]}</small>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
                                 </div>
                               )}
                             </section>

@@ -4,6 +4,12 @@
   width: 100%;
   min-height: 260px;
   padding: clamp(16px, 3vw, 28px);
+  animation: route-content-enter 180ms ease-out both;
+}
+
+@keyframes route-content-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
 .route-content-fallback__heading,

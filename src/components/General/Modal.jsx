@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'react-feather';
 import { ModalSaveActionContext } from './Button';
 
@@ -107,7 +108,7 @@ export default function Modal({
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    zIndex: 'var(--z-modal, 2000)',
+    zIndex: 2147483000,
     padding: '16px',
     animation: 'fadeIn 0.2s ease',
   };
@@ -183,7 +184,7 @@ export default function Modal({
     borderBottomRightRadius: 'var(--radius-lg, var(--radius-standard))',
   };
 
-  return (
+  const modal = (
     <ModalSaveActionContext.Provider value={true}>
       <div
         ref={overlayRef}
@@ -240,4 +241,7 @@ export default function Modal({
       </div>
     </ModalSaveActionContext.Provider>
   );
+
+  if (typeof document === 'undefined') return null;
+  return createPortal(modal, document.body);
 }

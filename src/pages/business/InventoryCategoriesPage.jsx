@@ -119,12 +119,14 @@ export default function InventoryCategoriesPage() {
 
   // ── Abrir modal ──
   const openCreate = () => {
+    if (!permissions.canCreate) return;
     setEditingCat(null);
     setForm({ name: '', description: '', is_active: true });
     setShowModal(true);
   };
 
   const openEdit = (cat) => {
+    if (!permissions.canEdit) return;
     setEditingCat(cat);
     setForm({ 
       name: cat.name || '', 
@@ -143,6 +145,7 @@ export default function InventoryCategoriesPage() {
   // ── Guardar ──
   const handleSave = async (values) => {
     if (saving) return;
+    if (editingCat ? !permissions.canEdit : !permissions.canCreate) return;
     
     // Validar nombre
     if (!values.name || !values.name.trim()) {
@@ -181,6 +184,7 @@ export default function InventoryCategoriesPage() {
 
   // ── Eliminar ──
   const handleDelete = async (cat) => {
+    if (!permissions.canDelete) return;
     // Verificar si tiene productos asociados
     if (cat.product_count > 0) {
       await alert.error(
@@ -260,14 +264,17 @@ export default function InventoryCategoriesPage() {
             {!item.is_active && (
               <span className="category-status-badge"> INACTIVO</span>
             )}
-            {item.description && (
-              <>
-                {' '}
-                <span className="category-description">{item.description}</span>
-              </>
-            )}
           </div>
         </div>
+      ),
+    },
+    {
+      accessor: 'description',
+      label: 'Descripción',
+      render: (item) => (
+        <span className="inventory-category-description">
+          {item.description || '—'}
+        </span>
       ),
     },
     {

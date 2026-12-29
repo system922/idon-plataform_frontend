@@ -651,6 +651,60 @@
   accent-color: var(--purple, #6842fe);
 }
 
+.einv-void-action {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  max-width: 100%;
+}
+
+.einv-void-action-info {
+  display: inline-grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid #ef9a9a;
+  border-radius: 50%;
+  color: #b91c1c;
+  background: #fff5f5;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  cursor: help;
+  flex: 0 0 auto;
+}
+
+.einv-void-action::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  z-index: 30;
+  right: 0;
+  bottom: calc(100% + 8px);
+  width: min(280px, 70vw);
+  padding: 9px 11px;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #fff;
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.22);
+  font-size: 12px;
+  line-height: 1.4;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px);
+  transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+}
+
+.einv-void-action:hover::after,
+.einv-void-action:focus-within::after {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
 .einv-void-sri-form {
   display: grid;
   gap: 5px;
@@ -778,6 +832,16 @@
 
   .einv-void-totals {
     padding: var(--space-2);
+  }
+
+  .einv-void-action {
+    width: 100%;
+    justify-content: flex-end;
+  }
+
+  .einv-void-action::after {
+    right: 0;
+    width: min(250px, calc(100vw - 48px));
   }
 }
 

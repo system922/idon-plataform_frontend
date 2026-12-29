@@ -2,7 +2,6 @@ import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './index.css';
 import App from './App';
-import PermissionDeniedToast from './components/PermissionDeniedToast';
 import reportWebVitals from './reportWebVitals';
 import {
   API_BASE,
@@ -57,6 +56,9 @@ window.fetch = async function(input, init = {}) {
 
   try {
     let response = await originalFetch.call(this, apiRequest.clone());
+    if (response.status === 409) {
+      return response;
+    }
     if (response.status === 401 && !isPublicRequest) {
       try {
         await refreshSession();
@@ -94,6 +96,9 @@ window.fetch = async function(input, init = {}) {
       try {
         const body = await response.clone().json();
         message = body.message || body.error || message;
+        if (/resource already exists|duplicate key|ya existe|already exists/i.test(message)) {
+          return response;
+        }
       } catch {
         // Keep the generic permission message when the response is not JSON.
       }
@@ -113,7 +118,6 @@ const root = ReactDOM.createRoot(document.getElementById('root'));
 root.render(
   <React.StrictMode>
     <App />
-    <PermissionDeniedToast />
   </React.StrictMode>
 );
 

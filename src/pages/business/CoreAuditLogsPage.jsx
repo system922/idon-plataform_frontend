@@ -31,6 +31,7 @@ import {
   FiShield
 } from 'react-icons/fi';
 import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
+import { normalizeAuditDescription } from '../../Helper/auditDescription';
 import Table from '../../components/General/Table';
 import Button, { ButtonGroup, IconTextButton } from '../../components/General/Button';
 import Input from '../../components/General/Input';
@@ -320,7 +321,7 @@ function renderValue(value, key = '') {
       );
     }
 
-    if (value.length > 0 && (value[0].modulo || value[0].module)) {
+    if (value.length > 0 && isObject(value[0]) && (value[0].modulo || value[0].module)) {
       return renderPermissions(value);
     }
 
@@ -363,8 +364,12 @@ function renderPermissions(permissions) {
   return (
     <div className="audit-permissions-container">
       {permissions.map((perm, idx) => {
-        const moduleName = perm.modulo || perm.module || 'Módulo';
-        const features = perm.features || perm.funcionalidades || [];
+        const permission = isObject(perm) ? perm : {};
+        const moduleName = permission.modulo || permission.module || 'Módulo';
+        const rawFeatures = permission.features || permission.funcionalidades || [];
+        const features = Array.isArray(rawFeatures)
+          ? rawFeatures
+          : [rawFeatures];
         
         return (
           <div key={idx} className="audit-permission-item">
@@ -375,7 +380,9 @@ function renderPermissions(permissions) {
               <div className="audit-permission-features">
                 {features.map((feature, fIdx) => (
                   <span key={fIdx} className="audit-permission-feature">
-                    {feature}
+                    {isObject(feature) || Array.isArray(feature)
+                      ? JSON.stringify(feature)
+                      : String(feature)}
                   </span>
                 ))}
               </div>
@@ -402,7 +409,7 @@ function filterValidFields(obj) {
 
 // ─── COMPONENTE DE DETALLE ─────────────────────────────────────────────
 
-function AuditDetailModal({ log, onClose }) {
+export function AuditDetailModal({ log, onClose }) {
   if (!log) return null;
 
   const actionStyle = getActionStyle(log.action);
@@ -492,7 +499,6 @@ function AuditDetailModal({ log, onClose }) {
     // CASO: APERTURA DE CAJA
     if (isAperturaCaja) {
       const fields = [
-        { label: 'Usuario', value: validNewValues.usuario || log.user_display_name },
         { label: 'Fecha Apertura', value: validNewValues.fecha_apertura },
         { label: 'Efectivo Inicial', value: validNewValues.efectivo_inicial },
         { label: 'Banca Inicial', value: validNewValues.banca_inicial },
@@ -519,7 +525,6 @@ function AuditDetailModal({ log, onClose }) {
     // CASO: CIERRE DE CAJA
     if (isCierreCaja) {
       const fields = [
-        { label: 'Usuario', value: validNewValues.usuario || log.user_display_name },
         { label: 'Fecha', value: validNewValues.date },
         { label: 'Total Sistema', value: validNewValues.total_system },
         { label: 'Total Contado', value: validNewValues.total_counted },
@@ -773,7 +778,7 @@ function AuditDetailModal({ log, onClose }) {
           <div className="audit-description-label">
             <FiInfo size={12} /> Descripción
           </div>
-          <div className="audit-description-text">{log.description || 'Sin descripción'}</div>
+          <div className="audit-description-text">{normalizeAuditDescription(log.description)}</div>
         </div>
 
         {/* ─── CONTENIDO ESPECÍFICO ─── */}
@@ -965,7 +970,7 @@ export default function CoreAuditLog() {
           branch,
           log.action,
           getActionStyle(log.action).label,
-          log.description,
+          normalizeAuditDescription(log.description),
           log.table_name,
           log.record_id,
         ].filter(Boolean).join(' ').toLocaleLowerCase();
@@ -1067,7 +1072,7 @@ export default function CoreAuditLog() {
       label: 'Descripción',
       render: (item) => (
         <span className="audit-description-text">
-          {item.description || 'Sin descripción'}
+          {normalizeAuditDescription(item.description)}
         </span>
       ),
     },

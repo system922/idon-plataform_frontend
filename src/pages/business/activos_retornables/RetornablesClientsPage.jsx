@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Eye, X } from 'lucide-react';
+import { Eye, Plus, X } from 'lucide-react';
 import PageTemplate from '../../../components/PageTemplate';
 import { useSession } from '../../../context/SessionContext';
 import { ButtonGroup, IconTextButton } from '../../../components/General/Button';
@@ -11,6 +11,7 @@ import Modal from '../../../components/General/Modal';
 import ReportPdfButton from '../../../components/ReportPdfGenerator';
 import ReportExcelButton from '../../../components/ReportExcelGenerator';
 import { fetchWithAuth } from '../../../config/api';
+import usePagePermissions from '../../../hooks/usePagePermissions';
 import '../../../styles/General/Components/FilterToolbarLabels.css';
 import { RetornablesSkeletonTable } from './RetornablesLoadingSkeleton';
 import RetornablesDateRangeModal from './RetornablesDateRangeModal';
@@ -84,8 +85,42 @@ function formatCustodyDate(value) {
   return year && month && day ? `${day}/${month}/${year}` : '—';
 }
 
+function formatMovementDate(value) {
+  if (!value) return '—';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? '—'
+    : date.toLocaleString('es-EC', {
+      timeZone: 'America/Guayaquil',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    });
+}
+
+function getCustodyMovementLabel(type) {
+  if (type === 'dispatch') return 'Agregado al distribuidor';
+  if (type === 'return') return 'Devuelto';
+  if (type === 'lost') return 'Pérdida';
+  if (type === 'broken') return 'Dañado';
+  if (type === 'decommissioned') return 'Retirado';
+  return 'Movimiento';
+}
+
+function getDefaultAdjustmentReason(direction) {
+  if (direction === 'add') return 'Entrega de envases al distribuidor';
+  if (direction === 'return') return 'Devolución de envases del distribuidor';
+  return '';
+}
+
 export default function RetornablesClientsPage() {
   const { user, branches = [], activeBranchId } = useSession();
+  const { canUpdate: canAdjustBalances } = usePagePermissions(
+    'accounting',
+    'accounting.receivable'
+  );
   const [accounts, setAccounts] = useState([]);
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState(() =>
@@ -101,6 +136,24 @@ export default function RetornablesClientsPage() {
   const [selectedAccount, setSelectedAccount] = useState(null);
   const [custodyDetail, setCustodyDetail] = useState(null);
   const [custodyDetailLoading, setCustodyDetailLoading] = useState(false);
+  const [adjustmentModalOpen, setAdjustmentModalOpen] = useState(false);
+  const [adjustmentOptions, setAdjustmentOptions] = useState({
+    customers: [],
+    containers: [],
+    warehouses: []
+  });
+  const [adjustmentOptionsLoading, setAdjustmentOptionsLoading] = useState(false);
+  const [adjustmentSaving, setAdjustmentSaving] = useState(false);
+  const [adjustmentError, setAdjustmentError] = useState('');
+  const [adjustmentForm, setAdjustmentForm] = useState({
+    customerId: '',
+    containerId: '',
+    warehouseId: '',
+    direction: '',
+    quantity: '',
+    reason: '',
+    observation: ''
+  });
 
   useEffect(() => {
     if (!branchFilter && (activeBranchId || branches[0]?.id)) {
@@ -154,6 +207,93 @@ export default function RetornablesClientsPage() {
     window.addEventListener('water-distribution:balances-updated', loadAccounts);
     return () => window.removeEventListener('water-distribution:balances-updated', loadAccounts);
   }, [loadAccounts]);
+
+  const loadAdjustmentOptions = useCallback(async () => {
+    if (!branchFilter) {
+      setAdjustmentError('Selecciona una sucursal para registrar el movimiento.');
+      return;
+    }
+    setAdjustmentOptionsLoading(true);
+    setAdjustmentError('');
+    try {
+      const response = await fetchWithAuth(
+        `/water-distribution/balances/adjustment-options?branch_id=${encodeURIComponent(branchFilter)}`
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'No se pudieron cargar las opciones');
+      }
+      const options = data.data || {};
+      setAdjustmentOptions({
+        customers: Array.isArray(options.customers) ? options.customers : [],
+        containers: Array.isArray(options.containers) ? options.containers : [],
+        warehouses: Array.isArray(options.warehouses) ? options.warehouses : []
+      });
+      setAdjustmentForm(current => ({
+        ...current,
+        containerId: current.containerId || String(options.containers?.[0]?.id || ''),
+        warehouseId: current.warehouseId || String(options.warehouses?.[0]?.id || '')
+      }));
+    } catch (optionsError) {
+      setAdjustmentError(optionsError.message || 'No se pudieron cargar las opciones');
+    } finally {
+      setAdjustmentOptionsLoading(false);
+    }
+  }, [branchFilter]);
+
+  const openAdjustmentModal = useCallback(() => {
+    setAdjustmentForm({
+      customerId: '',
+      containerId: '',
+      warehouseId: '',
+      direction: '',
+      quantity: '',
+      reason: '',
+      observation: ''
+    });
+    setAdjustmentModalOpen(true);
+    loadAdjustmentOptions();
+  }, [loadAdjustmentOptions]);
+
+  const saveBalanceAdjustment = useCallback(async () => {
+    const quantity = Number(adjustmentForm.quantity);
+    if (!adjustmentForm.customerId || !adjustmentForm.direction ||
+        !adjustmentForm.containerId ||
+        !adjustmentForm.warehouseId || !Number.isSafeInteger(quantity) ||
+        quantity <= 0 || !adjustmentForm.reason.trim()) {
+      setAdjustmentError('Completa distribuidor, tipo de movimiento, envase, bodega, cantidad y motivo.');
+      return;
+    }
+
+    setAdjustmentSaving(true);
+    setAdjustmentError('');
+    try {
+      const response = await fetchWithAuth(
+        `/water-distribution/balances/${encodeURIComponent(adjustmentForm.customerId)}/adjustment?branch_id=${encodeURIComponent(branchFilter)}`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            containerId: Number(adjustmentForm.containerId),
+            warehouseId: Number(adjustmentForm.warehouseId),
+            direction: adjustmentForm.direction,
+            quantity,
+            reason: adjustmentForm.reason.trim(),
+            observation: adjustmentForm.observation.trim()
+          })
+        }
+      );
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || data.error || 'No se pudo registrar el movimiento');
+      }
+      setAdjustmentModalOpen(false);
+      await loadAccounts();
+    } catch (saveError) {
+      setAdjustmentError(saveError.message || 'No se pudo registrar el movimiento');
+    } finally {
+      setAdjustmentSaving(false);
+    }
+  }, [adjustmentForm, branchFilter, loadAccounts]);
 
   const openCustodyDetail = async (account) => {
     setSelectedAccount(account);
@@ -435,6 +575,16 @@ export default function RetornablesClientsPage() {
           Limpiar
         </IconTextButton>
       )}
+      {canAdjustBalances && (
+        <IconTextButton
+          variant="primary"
+          size="sm"
+          icon={<Plus size={14} />}
+          onClick={openAdjustmentModal}
+        >
+          Agregar / devolver envases
+        </IconTextButton>
+      )}
       <ButtonGroup>
         <ReportExcelButton config={excelConfig} />
         <ReportPdfButton
@@ -655,8 +805,247 @@ export default function RetornablesClientsPage() {
                   )}
                 </>
               )}
+              {!custodyDetailLoading && !custodyDetail?.error && (
+                <>
+                  <h3>Historial de movimientos y ajustes</h3>
+                  {(custodyDetail?.movements || []).filter(item =>
+                    String(item.container_id) === String(selectedAccount.containerId)
+                  ).length > 0 ? (
+                    <div className="retornables-custody-detail-table-wrap">
+                      <table className="retornables-custody-detail-table">
+                        <thead>
+                          <tr>
+                            <th>Fecha</th>
+                            <th>Movimiento</th>
+                            <th>Cantidad</th>
+                            <th>Motivo</th>
+                            <th>Observación</th>
+                            <th>Registrado por</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {(custodyDetail?.movements || [])
+                            .filter(item =>
+                              String(item.container_id) === String(selectedAccount.containerId)
+                            )
+                            .map(item => {
+                              const isAddition = item.movement_type === 'dispatch';
+                              const sign = isAddition ? '+' : '−';
+                              return (
+                                <tr key={item.id}>
+                                  <td>{formatMovementDate(item.created_at)}</td>
+                                  <td>{getCustodyMovementLabel(item.movement_type)}</td>
+                                  <td><strong>{sign}{item.quantity}</strong></td>
+                                  <td>{item.reason || '—'}</td>
+                                  <td>{item.observation || '—'}</td>
+                                  <td>{item.created_by_name || 'Usuario'}</td>
+                                </tr>
+                              );
+                            })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ) : (
+                    <p className="retornables-custody-detail-empty">
+                      No hay movimientos manuales registrados para este envase.
+                    </p>
+                  )}
+                </>
+              )}
             </div>
           )}
+        </Modal>
+        <Modal
+          isOpen={adjustmentModalOpen}
+          onClose={() => {
+            if (adjustmentSaving) return;
+            setAdjustmentModalOpen(false);
+            setAdjustmentError('');
+          }}
+          title="Agregar o devolver envases"
+          size="md"
+          className="retornables-balance-adjustment-modal"
+          closeOnOverlayClick={false}
+          closeOnEscape={!adjustmentSaving}
+          footer={(
+            <ButtonGroup>
+              <IconTextButton
+                variant=""
+                size="sm"
+                icon={<X size={14} />}
+                onClick={() => {
+                  setAdjustmentModalOpen(false);
+                  setAdjustmentError('');
+                }}
+                disabled={adjustmentSaving}
+              >
+                Cancelar
+              </IconTextButton>
+              <IconTextButton
+                variant="primary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={saveBalanceAdjustment}
+                loading={adjustmentSaving}
+                disabled={adjustmentSaving || adjustmentOptionsLoading ||
+                  !adjustmentOptions.customers.length ||
+                  !adjustmentOptions.containers.length ||
+                  !adjustmentOptions.warehouses.length}
+              >
+                Guardar movimiento
+              </IconTextButton>
+            </ButtonGroup>
+          )}
+        >
+          <div className="retornables-balance-adjustment-form">
+            {adjustmentOptionsLoading ? (
+              <p className="retornables-custody-detail-empty">Cargando opciones...</p>
+            ) : (
+              <>
+                <div className="retornables-balance-adjustment-form__row retornables-balance-adjustment-form__row--distributor">
+                  <label>
+                    <span>Distribuidor</span>
+                    <CustomCombobox
+                      options={adjustmentOptions.customers.map(customer => ({
+                        value: String(customer.id),
+                        label: customer.name || ''
+                      }))}
+                      value={adjustmentForm.customerId}
+                      onChange={value => setAdjustmentForm(current => ({
+                        ...current,
+                        customerId: value
+                      }))}
+                      placeholder="Buscar distribuidor"
+                      filterable
+                      size="sm"
+                      className="compact-page-filter"
+                    />
+                  </label>
+                  <label>
+                    <span>Tipo de movimiento</span>
+                    <CustomCombobox
+                      options={[
+                        { value: 'add', label: 'Agregar envases al distribuidor' },
+                        { value: 'return', label: 'Devolución: restar envases' }
+                      ]}
+                      value={adjustmentForm.direction}
+                      onChange={value => setAdjustmentForm(current => {
+                        const currentReason = current.reason.trim();
+                        const isDefaultReason = !currentReason ||
+                          currentReason === getDefaultAdjustmentReason(current.direction);
+                        return {
+                          ...current,
+                          direction: value,
+                          reason: isDefaultReason
+                            ? getDefaultAdjustmentReason(value)
+                            : current.reason
+                        };
+                      })}
+                      filterable={false}
+                      placeholder="Selecciona un movimiento"
+                      size="sm"
+                      className="compact-page-filter"
+                    />
+                  </label>
+                </div>
+                <div className="retornables-balance-adjustment-form__row retornables-balance-adjustment-form__row--container">
+                  <label>
+                    <span>Tipo de envase</span>
+                    <CustomCombobox
+                      options={adjustmentOptions.containers.map(container => ({
+                        value: String(container.id),
+                        label: container.name
+                      }))}
+                      value={adjustmentForm.containerId}
+                      onChange={value => setAdjustmentForm(current => ({
+                        ...current,
+                        containerId: value
+                      }))}
+                      placeholder="Selecciona un envase"
+                      size="sm"
+                      className="compact-page-filter"
+                    />
+                  </label>
+                  <label>
+                    <span>Cantidad</span>
+                    <input
+                      type="number"
+                      min="1"
+                      step="1"
+                      value={adjustmentForm.quantity}
+                      onChange={event => setAdjustmentForm(current => ({
+                        ...current,
+                        quantity: event.target.value
+                      }))}
+                      placeholder="0"
+                    />
+                  </label>
+                  <label>
+                    <span>Bodega de origen / retorno</span>
+                    <CustomCombobox
+                      options={adjustmentOptions.warehouses.map(warehouse => ({
+                        value: String(warehouse.id),
+                        label: warehouse.name
+                      }))}
+                      value={adjustmentForm.warehouseId}
+                      onChange={value => setAdjustmentForm(current => ({
+                        ...current,
+                        warehouseId: value
+                      }))}
+                      placeholder="Selecciona una bodega"
+                      size="sm"
+                      className="compact-page-filter"
+                    />
+                  </label>
+                </div>
+                <label>
+                  <span>Motivo *</span>
+                  <input
+                    type="text"
+                    maxLength={100}
+                    value={adjustmentForm.reason}
+                    onChange={event => setAdjustmentForm(current => ({
+                      ...current,
+                      reason: event.target.value
+                    }))}
+                    placeholder="Motivo del movimiento"
+                  />
+                </label>
+                <label>
+                  <span>Observación</span>
+                  <textarea
+                    rows={2}
+                    maxLength={1000}
+                    value={adjustmentForm.observation}
+                    onChange={event => setAdjustmentForm(current => ({
+                      ...current,
+                      observation: event.target.value
+                    }))}
+                    placeholder="Detalle adicional (opcional)"
+                  />
+                </label>
+                <p className="retornables-balance-adjustment-form__hint">
+                  {adjustmentForm.direction === 'add'
+                    ? 'Agregar envases aumenta la custodia del distribuidor y descuenta existencias de la bodega.'
+                    : adjustmentForm.direction === 'return'
+                      ? 'La devolución reduce la custodia del distribuidor y repone existencias en la bodega.'
+                      : 'Selecciona un tipo de movimiento para ver el efecto en el saldo y el inventario.'}
+                </p>
+              </>
+            )}
+            {adjustmentError && (
+              <p className="retornables-custody-detail-error">{adjustmentError}</p>
+            )}
+            {!adjustmentOptionsLoading && (
+              (!adjustmentOptions.customers.length ||
+                !adjustmentOptions.containers.length ||
+                !adjustmentOptions.warehouses.length) && (
+                <p className="retornables-custody-detail-error">
+                  No hay distribuidores, envases activos o bodega tipo SUCURSAL disponibles para esta sucursal.
+                </p>
+              )
+            )}
+          </div>
         </Modal>
         <RetornablesDateRangeModal
           isOpen={showCustomDate}

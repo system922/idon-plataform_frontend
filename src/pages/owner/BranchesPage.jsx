@@ -16,6 +16,7 @@ import { api, getOwnerBusinessHeaders } from '../../config/api';
 import { useSession } from '../../context/SessionContext';
 import Table from '../../components/General/Table';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import Modal from '../../components/General/Modal';
 import { ButtonGroup, IconTextButton } from '../../components/General/Button';
 import './BranchesPage.css';
 import './WarehousesPage.css';
@@ -1145,116 +1146,101 @@ export default function BranchesPage() {
         />
       )}
 
-      {modalOpen && (
-        <div
-          className="owner-branch-modal-backdrop"
-          onMouseDown={(event) => {
-            if (event.target === event.currentTarget) closeModal();
-          }}
-        >
-          <section
-            className="owner-branch-modal"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="owner-branch-modal-title"
-          >
-            <header className="owner-branch-modal-header">
-              <div>
-                <h2 id="owner-branch-modal-title">
-                  {editingBranch ? 'Editar sucursal' : 'Nueva sucursal'}
-                </h2>
-                <p>Completa la información de la ubicación.</p>
-              </div>
-              <button
-                type="button"
-                className="owner-branch-modal-close"
-                onClick={closeModal}
-                disabled={saving}
-                aria-label="Cerrar"
-              >
-                <FiX size={19} />
-              </button>
-            </header>
+      <Modal
+        isOpen={modalOpen}
+        onClose={closeModal}
+        closeOnOverlayClick={!saving}
+        closeOnEscape={!saving}
+        title={(
+          <>
+            {editingBranch ? 'Editar sucursal' : 'Nueva sucursal'}
+            <span className="owner-branch-form-modal-subtitle">
+              Completa la información de la ubicación.
+            </span>
+          </>
+        )}
+        size="md"
+        className="owner-branch-form-modal"
+        footer={(
+          <>
+            <button
+              type="button"
+              className="owner-branches-button owner-branches-button-secondary"
+              onClick={closeModal}
+              disabled={saving}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              form="owner-branch-form"
+              className="owner-branches-button owner-branches-button-primary"
+              disabled={saving}
+            >
+              {saving ? 'Guardando…' : editingBranch ? 'Guardar cambios' : 'Crear sucursal'}
+            </button>
+          </>
+        )}
+      >
+        {modalError && (
+          <div className="owner-branches-alert owner-branch-modal-alert" role="alert">
+            <FiAlertCircle size={17} />
+            <span>{modalError}</span>
+          </div>
+        )}
 
-            <form onSubmit={handleSubmit}>
-              {modalError && (
-                <div className="owner-branches-alert owner-branch-modal-alert" role="alert">
-                  <FiAlertCircle size={17} />
-                  <span>{modalError}</span>
-                </div>
-              )}
-
-              <div className="owner-branch-form-grid">
-                <label>
-                  Código *
-                  <input
-                    required
-                    value={form.code}
-                    onChange={event => setForm(current => ({ ...current, code: event.target.value }))}
-                    autoComplete="off"
-                  />
-                </label>
-                <label>
-                  Nombre *
-                  <input
-                    required
-                    value={form.name}
-                    onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
-                    autoComplete="organization"
-                  />
-                </label>
-                <label className="owner-branch-form-full">
-                  Dirección
-                  <input
-                    value={form.address}
-                    onChange={event => setForm(current => ({ ...current, address: event.target.value }))}
-                    autoComplete="street-address"
-                  />
-                </label>
-                <label>
-                  Teléfono
-                  <input
-                    type="tel"
-                    value={form.phone}
-                    onChange={event => setForm(current => ({ ...current, phone: event.target.value }))}
-                    autoComplete="tel"
-                  />
-                </label>
-                <label>
-                  Código de establecimiento SRI
-                  <input
-                    value={form.sri_establishment_code}
-                    onChange={event => setForm(current => ({
-                      ...current,
-                      sri_establishment_code: event.target.value
-                    }))}
-                    maxLength={3}
-                    inputMode="numeric"
-                  />
-                </label>
-              </div>
-
-              <footer className="owner-branch-modal-footer">
-                <button
-                  type="button"
-                  className="owner-branches-button owner-branches-button-secondary"
-                  onClick={closeModal}
-                  disabled={saving}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="owner-branches-button owner-branches-button-primary"
-                  disabled={saving}
-                >
-                  {saving ? 'Guardando…' : editingBranch ? 'Guardar cambios' : 'Crear sucursal'}
-                </button>
-              </footer>
-            </form>
-          </section>
-        </div>
-      )}
+        <form id="owner-branch-form" onSubmit={handleSubmit}>
+          <div className="owner-branch-form-grid">
+            <label>
+              Código *
+              <input
+                required
+                value={form.code}
+                onChange={event => setForm(current => ({ ...current, code: event.target.value }))}
+                autoComplete="off"
+              />
+            </label>
+            <label>
+              Nombre *
+              <input
+                required
+                value={form.name}
+                onChange={event => setForm(current => ({ ...current, name: event.target.value }))}
+                autoComplete="organization"
+              />
+            </label>
+            <label className="owner-branch-form-full">
+              Dirección
+              <input
+                value={form.address}
+                onChange={event => setForm(current => ({ ...current, address: event.target.value }))}
+                autoComplete="street-address"
+              />
+            </label>
+            <label>
+              Teléfono
+              <input
+                type="tel"
+                value={form.phone}
+                onChange={event => setForm(current => ({ ...current, phone: event.target.value }))}
+                autoComplete="tel"
+              />
+            </label>
+            <label>
+              Código de establecimiento SRI
+              <input
+                value={form.sri_establishment_code}
+                onChange={event => setForm(current => ({
+                  ...current,
+                  sri_establishment_code: event.target.value
+                }))}
+                maxLength={3}
+                inputMode="numeric"
+              />
+            </label>
+          </div>
+        </form>
+      </Modal>
 
       {pointModalOpen && pointBranch && (
         <div

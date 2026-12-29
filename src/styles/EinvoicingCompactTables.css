@@ -186,6 +186,19 @@
   font-size: 12px;
 }
 
+.einvoicing-void-table,
+.einvoicing-void-table .table-scroll,
+.einvoicing-void-table .table {
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.einvoicing-void-table .table-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
 .einvoicing-remissions-date {
   display: flex;
   align-items: center;

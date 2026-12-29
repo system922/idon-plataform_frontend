@@ -724,8 +724,7 @@ export default function RetornablesRoutesPage() {
   );
   const movementOptions = [
     { value: 'full', label: 'Entrega completa (envase + líquido)' },
-    { value: 'refill', label: 'Recarga con retorno de envase' },
-    { value: 'return', label: 'Devolución de envases' }
+    { value: 'refill', label: 'Recarga con retorno de envase' }
   ];
   const containerOptions = useMemo(
     () => containers.map(container => ({

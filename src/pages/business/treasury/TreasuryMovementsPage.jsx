@@ -1,7 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../../../context/SessionContext';
 import { useAlert, useConfirm } from '../../../context/ConfirmContext';
-import { FiPlus, FiSlash, FiX } from 'react-icons/fi';
+import {
+  FiChevronDown,
+  FiChevronUp,
+  FiEye,
+  FiPlus,
+  FiSlash,
+  FiX,
+} from 'react-icons/fi';
 import { ButtonGroup, IconTextButton } from '../../../components/General/Button';
 import CustomCombobox from '../../../components/General/CustomCombobox';
 import Input from '../../../components/General/Input';
@@ -17,12 +24,13 @@ import {
   TreasuryFormField,
   TreasuryPageFrame,
 } from './TreasuryPageFrame';
-import TreasuryPeriodFilter, { getTreasuryDateRange } from './TreasuryPeriodFilter';
+import TreasuryPeriodFilter from './TreasuryPeriodFilter';
 import TreasuryTransfersPage from './TreasuryTransfersPage';
 import './TreasuryMovementsPage.css';
 import { formatCentsInput } from '../../../utils/amountInput';
 import {
   formatTreasuryMoney,
+  groupTreasuryMovements,
   treasuryErrorMessage,
   treasuryQuery,
   treasuryRequest,
@@ -72,20 +80,20 @@ export default function TreasuryMovementsPage() {
   const branchId = String(activeBranchId || user?.branchId || '');
   const [boxes, setBoxes] = useState([]);
   const [movements, setMovements] = useState([]);
+  const [selectedBox, setSelectedBox] = useState(null);
+  const [expandedMovementId, setExpandedMovementId] = useState('');
   const [form, setForm] = useState(initialMovement);
   const [showModal, setShowModal] = useState(false);
-  const [period, setPeriod] = useState(() => ({
-    period: 'month',
-    ...getTreasuryDateRange('month'),
-  }));
+  const [period, setPeriod] = useState({ period: 'all', from: null, to: null });
   const [filters, setFilters] = useState({
-    boxId: '',
-    branchId: access.isBusinessWide ? '' : branchId,
     method: '',
     type: '',
     direction: '',
   });
   const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState('');
+  const detailRequestId = useRef(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const alert = useAlert();
@@ -100,8 +108,11 @@ export default function TreasuryMovementsPage() {
   const loadBoxes = useCallback(async () => {
     if (activeTab !== 'movements' || !boxesAccess.can('read')) {
       setBoxes([]);
+      setLoading(false);
       return;
     }
+    setLoading(true);
+    setError('');
     try {
       const params = access.isBusinessWide
         ? ''
@@ -117,39 +128,65 @@ export default function TreasuryMovementsPage() {
         }
       }
       setBoxes(allBoxes);
+      setSelectedBox(current => current
+        ? allBoxes.find(box => String(box.id) === String(current.id)) || null
+        : null);
     } catch (loadError) {
       setError(treasuryErrorMessage(loadError));
+      setBoxes([]);
+    } finally {
+      setLoading(false);
     }
   }, [access, activeTab, boxesAccess, branchId]);
 
   const loadMovements = useCallback(async () => {
-    if (activeTab !== 'movements') {
-      setLoading(false);
+    const requestId = ++detailRequestId.current;
+    if (activeTab !== 'movements' || !selectedBox) {
+      setMovements([]);
+      setDetailLoading(false);
+      setDetailError('');
       return;
     }
     if (!access.can('read')) return;
-    setLoading(true);
-    setError('');
+    setDetailLoading(true);
+    setDetailError('');
     try {
-      const params = treasuryQuery({
-        boxId: filters.boxId,
-        branchId: filters.boxId ? '' : filters.branchId,
-        method: filters.method,
-        type: filters.type,
-        from: period.from,
-        to: period.to,
-        limit: 500,
-        offset: 0,
-      });
-      const data = await treasuryRequest(`/movements${params}`);
-      setMovements(Array.isArray(data.movements) ? data.movements : []);
+      const allMovements = [];
+      let offset = 0;
+      while (true) {
+        const params = treasuryQuery({
+          boxId: selectedBox.id,
+          method: filters.method,
+          type: filters.type,
+          from: period.from,
+          to: period.to,
+          limit: 500,
+          offset,
+        });
+        const data = await treasuryRequest(`/movements${params}`);
+        const page = Array.isArray(data.movements) ? data.movements : [];
+        allMovements.push(...page);
+        if (page.length < 500) break;
+        offset += page.length;
+      }
+      if (requestId === detailRequestId.current) setMovements(allMovements);
     } catch (loadError) {
-      setError(treasuryErrorMessage(loadError));
-      setMovements([]);
+      if (requestId === detailRequestId.current) {
+        setDetailError(treasuryErrorMessage(loadError));
+        setMovements([]);
+      }
     } finally {
-      setLoading(false);
+      if (requestId === detailRequestId.current) setDetailLoading(false);
     }
-  }, [access, activeTab, filters, period]);
+  }, [
+    access,
+    activeTab,
+    filters.method,
+    filters.type,
+    period.from,
+    period.to,
+    selectedBox,
+  ]);
 
   useEffect(() => {
     loadBoxes();
@@ -158,6 +195,14 @@ export default function TreasuryMovementsPage() {
   useEffect(() => {
     loadMovements();
   }, [loadMovements]);
+
+  const visibleMovements = useMemo(() => movements.filter(movement =>
+    !filters.direction || movement.direction === filters.direction
+  ), [filters.direction, movements]);
+  const groupedMovements = useMemo(
+    () => groupTreasuryMovements(visibleMovements),
+    [visibleMovements]
+  );
 
   const submitMovement = async event => {
     event.preventDefault();
@@ -189,10 +234,7 @@ export default function TreasuryMovementsPage() {
       });
       setShowModal(false);
       setForm(initialMovement);
-      if (data.boxId) {
-        setFilters(current => ({ ...current, boxId: data.boxId }));
-      }
-      await loadMovements();
+      await loadBoxes();
       await alert.success(data.movementId
         ? `Movimiento ${data.movementId} registrado. Saldo posterior: ${formatTreasuryMoney(data.balanceAfter)}. ${data.idempotent ? 'La operación ya estaba registrada.' : ''}`
         : 'Movimiento procesado.');
@@ -223,6 +265,7 @@ export default function TreasuryMovementsPage() {
         method: 'POST',
         body: JSON.stringify({}),
       });
+      await loadBoxes();
       await loadMovements();
       await alert.success(data.idempotent
         ? 'El movimiento ya estaba anulado.'
@@ -234,86 +277,174 @@ export default function TreasuryMovementsPage() {
     }
   };
 
-  const getBoxLabel = useCallback(movement => {
-    const box = boxes.find(item => String(item.id) === String(movement.box_id));
-    const branch = branches.find(item => String(item.id) === String(movement.branch_id));
-    return box
-      ? `${box.scope_type === 'business' ? 'BUSINESS' : `Sucursal ${branch?.name || movement.branch_id}`} · ${box.name}`
-      : movement.box_id || '—';
-  }, [boxes, branches]);
+  const getBoxLocation = useCallback(box => {
+    const branch = branches.find(item => String(item.id) === String(box.branch_id));
+    return box.scope_type === 'business'
+      ? 'Caja central BUSINESS'
+      : `Sucursal ${branch?.name || box.branch_id}`;
+  }, [branches]);
 
   const methodLabel = useCallback(value =>
     TREASURY_METHODS.find(method => method.value === value)?.label || value || '—', []);
 
-  const visibleMovements = useMemo(() => {
-    return movements.filter(movement => {
-      if (filters.direction && movement.direction !== filters.direction) return false;
-      return true;
-    });
-  }, [filters.direction, movements]);
-
-  const columns = [
+  const boxColumns = [
     {
-      accessor: 'created_at',
-      label: 'Fecha',
-      render: movement => movement.created_at
-        ? new Date(movement.created_at).toLocaleString('es-EC')
-        : '—',
+      accessor: 'name',
+      label: 'Caja',
+      render: box => <strong>{box.name}</strong>,
     },
-    { accessor: 'box_id', label: 'Caja', render: getBoxLabel },
-    { accessor: 'payment_method', label: 'Método', render: movement => methodLabel(movement.payment_method) },
-    { accessor: 'movement_type', label: 'Tipo' },
     {
-      accessor: 'direction',
-      label: 'Dirección',
-      render: movement => movement.direction === 'in' ? 'Ingreso' : 'Egreso',
+      accessor: 'description',
+      label: 'Descripción',
+      render: box => `${getBoxLocation(box)} · ${box.code}`,
     },
-    { accessor: 'amount', label: 'Monto', render: movement => formatTreasuryMoney(movement.amount) },
     {
-      accessor: 'accumulated_balance',
-      label: 'Saldo acumulado',
-      render: movement => movement.accumulated_balance == null
-        ? '—'
-        : formatTreasuryMoney(movement.accumulated_balance),
+      accessor: 'current_balance',
+      label: 'Saldo acumulado total',
+      align: 'right',
+      render: box => formatTreasuryMoney(box.current_balance),
     },
-    { accessor: 'reference_number', label: 'Referencia' },
-    { accessor: 'user_id', label: 'Usuario' },
     {
       accessor: 'id',
       label: 'Acciones',
       searchable: false,
-      render: movement => movement.status === 'posted' && access.can('update') && (
+      render: box => (
         <IconTextButton
-          variant="danger"
+          variant="blue"
           size="sm"
-          icon={<FiSlash size={14} />}
-          onClick={() => voidMovement(movement)}
+          icon={<FiEye size={14} />}
+          onClick={() => {
+            setExpandedMovementId('');
+            setSelectedBox(box);
+          }}
         >
-          Anular
+          Ver detalle
         </IconTextButton>
       ),
     },
   ];
 
-  const filterToolbar = (
+  const movementColumns = [
+    {
+      accessor: 'created_at',
+      label: 'Fecha',
+      render: group => group.created_at
+        ? new Date(group.created_at).toLocaleString('es-EC')
+        : '—',
+    },
+    {
+      accessor: 'box_name',
+      label: 'Caja',
+      render: group => selectedBox
+        ? `${selectedBox.name} · ${getBoxLocation(selectedBox)}`
+        : '—',
+    },
+    {
+      accessor: 'user_name',
+      label: 'Usuario',
+      render: group => group.user_name || 'Usuario no disponible',
+    },
+    {
+      accessor: 'amount',
+      label: 'Monto',
+      align: 'right',
+      render: group => formatTreasuryMoney(group.amount),
+    },
+    {
+      accessor: 'id',
+      label: 'Detalle',
+      searchable: false,
+      render: group => {
+        const expanded = expandedMovementId === group.id;
+        return (
+          <IconTextButton
+            variant="blue"
+            size="sm"
+            icon={expanded
+              ? <FiChevronUp size={14} />
+              : <FiChevronDown size={14} />}
+            aria-expanded={expanded}
+            onClick={() => setExpandedMovementId(expanded ? '' : group.id)}
+          >
+            {expanded ? 'Ocultar detalle' : 'Ver detalle'}
+          </IconTextButton>
+        );
+      },
+    },
+  ];
+
+  const renderGroupedMovementRow = (group, _index, visibleColumns) => {
+    const expanded = expandedMovementId === group.id;
+    return (
+      <React.Fragment key={group.id}>
+        <tr className="table-row">
+          {visibleColumns.map((column, columnIndex) => (
+            <td
+              key={column.accessor || columnIndex}
+              className={`table-cell ${column.align ? `text-${column.align}` : ''}`}
+              data-label={column.label}
+            >
+              {column.render ? column.render(group) : group[column.accessor]}
+            </td>
+          ))}
+        </tr>
+        {expanded && (
+          <tr className="treasury-movement-expanded-row" key={`${group.id}-details`}>
+            <td
+              colSpan={visibleColumns.length}
+              className="table-cell treasury-movement-expanded-cell"
+              data-label="Detalle"
+            >
+              <div className="treasury-movement-accordion">
+                <strong>
+                  {group.isClosing ? 'Métodos incluidos en el cierre' : 'Detalle del movimiento'}
+                </strong>
+                <div className="treasury-movement-breakdown">
+                  {group.items.map(movement => (
+                    <div className="treasury-movement-breakdown-row" key={movement.id}>
+                      <div className="treasury-movement-breakdown-cell" data-label="Método">
+                        {methodLabel(movement.payment_method)}
+                      </div>
+                      <div className="treasury-movement-breakdown-cell" data-label="Tipo">
+                        {movementTypeOptions.find(type =>
+                          type.value === movement.movement_type
+                        )?.label || movement.movement_type || '—'}
+                      </div>
+                      <div className="treasury-movement-breakdown-cell" data-label="Dirección">
+                        {movement.direction === 'in' ? 'Ingreso' : 'Egreso'}
+                      </div>
+                      <div className="treasury-movement-breakdown-cell treasury-movement-breakdown-amount" data-label="Monto">
+                        {formatTreasuryMoney(movement.amount)}
+                      </div>
+                      <div className="treasury-movement-breakdown-cell" data-label="Referencia">
+                        {movement.reference_number || movement.notes || '—'}
+                      </div>
+                      <div className="treasury-movement-breakdown-actions" data-label="Acciones">
+                        {movement.status === 'posted' && access.can('update') ? (
+                          <IconTextButton
+                            variant="danger"
+                            size="sm"
+                            icon={<FiSlash size={14} />}
+                            onClick={() => voidMovement(movement)}
+                          >
+                            Anular
+                          </IconTextButton>
+                        ) : '—'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </td>
+          </tr>
+        )}
+      </React.Fragment>
+    );
+  };
+
+  const detailFilterToolbar = (
     <div className="compact-page-toolbar reports-products-style-toolbar treasury-movements-toolbar">
-      <div className="filter-toolbar-control reports-products-style-filter-control treasury-movement-filter-box">
-        <span className="filter-toolbar-control-label">Caja</span>
-        <CustomCombobox
-          options={[
-            { value: '', label: 'Todas' },
-            ...boxes.map(box => ({
-              value: String(box.id),
-              label: `${box.scope_type === 'business' ? 'BUSINESS' : `Sucursal ${branches.find(branch => String(branch.id) === String(box.branch_id))?.name || box.branch_id}`} · ${box.name}`,
-            })),
-          ]}
-          value={filters.boxId}
-          onChange={boxId => setFilters(current => ({ ...current, boxId }))}
-          filterable
-          size="sm"
-          className="compact-page-filter"
-        />
-      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
       <div className="filter-toolbar-control reports-products-style-filter-control treasury-movement-filter-method">
         <span className="filter-toolbar-control-label">Método</span>
         <CustomCombobox
@@ -353,22 +484,32 @@ export default function TreasuryMovementsPage() {
       </div>
       <div className="filter-toolbar-control reports-products-style-filter-control compact-page-period treasury-movement-filter-period">
         <span className="filter-toolbar-control-label">Período</span>
-        <TreasuryPeriodFilter value={period.period} onChange={setPeriod} />
+        <TreasuryPeriodFilter
+          value={period.period}
+          onChange={nextPeriod => setPeriod(
+            nextPeriod.period === 'all'
+              ? { period: 'all', from: null, to: null }
+              : nextPeriod
+          )}
+        />
       </div>
-      {access.can('create') && (
-        <ButtonGroup>
-          <IconTextButton
-            variant="success"
-            size="sm"
-            icon={<FiPlus size={14} />}
-            onClick={openMovementModal}
-          >
-            Nuevo movimiento
-          </IconTextButton>
-        </ButtonGroup>
-      )}
     </div>
   );
+
+  const summaryToolbar = access.can('create') ? (
+    <div className="compact-page-toolbar treasury-movements-summary-toolbar">
+      <ButtonGroup>
+        <IconTextButton
+          variant="success"
+          size="sm"
+          icon={<FiPlus size={14} />}
+          onClick={openMovementModal}
+        >
+          Nuevo movimiento
+        </IconTextButton>
+      </ButtonGroup>
+    </div>
+  ) : null;
 
   if (!access.can('read') && !access.isLoading) {
     return <TreasuryAccessNotice title="Movimientos de Tesorería" loading={false} />;
@@ -379,14 +520,14 @@ export default function TreasuryMovementsPage() {
       title={activeTab === 'transfers' ? 'Transferencias de Tesorería' : 'Movimientos de Tesorería'}
       subtitle={activeTab === 'transfers'
         ? 'Transferencias entre cajas centrales del mismo negocio.'
-        : 'Ingresos, egresos y retiros de cajas centrales.'}
+        : 'Saldo acumulado y registro cronológico de cada caja.'}
       loading={access.isLoading || (activeTab === 'movements' && loading)}
       loadingContent={(
         <TableSkeleton
           rows={6}
-          columns={activeTab === 'movements' ? columns.length : 7}
-          title={activeTab === 'transfers' ? 'Transferencias' : 'Movimientos de Tesorería'}
-          subtitle={activeTab === 'transfers' ? 'Cargando transferencias' : 'Cargando movimientos'}
+          columns={activeTab === 'movements' ? boxColumns.length : 7}
+          title={activeTab === 'transfers' ? 'Transferencias' : 'Cajas de Tesorería'}
+          subtitle={activeTab === 'transfers' ? 'Cargando transferencias' : 'Cargando cajas'}
           showSearch={activeTab === 'transfers'}
         />
       )}
@@ -395,8 +536,9 @@ export default function TreasuryMovementsPage() {
       onRetry={() => {
         if (activeTab === 'transfers') {
           setTransferReloadKey(key => key + 1);
+        } else {
+          loadBoxes();
         }
-        else loadMovements();
       }}
     >
       <SectionTabs
@@ -409,6 +551,7 @@ export default function TreasuryMovementsPage() {
           setSearchParams(tab === 'transfers' ? { tab: 'transfers' } : {}, { replace: true });
           if (tab === 'movements') setLoading(true);
           setShowModal(false);
+          setSelectedBox(null);
           setError('');
         }}
         ariaLabel="Movimientos y transferencias"
@@ -424,16 +567,17 @@ export default function TreasuryMovementsPage() {
         ) : (
           <>
             <Table
-              data={visibleMovements}
-              columns={columns}
+              data={boxes}
+              columns={boxColumns}
               keyField="id"
-              title="Movimientos de Tesorería"
-              subtitle={`${visibleMovements.length} movimientos`}
-              toolbar={filterToolbar}
+              className="compact-page-table treasury-movements-table treasury-box-summary-table"
+              title="Cajas de Tesorería"
+              subtitle={`${boxes.length} ${boxes.length === 1 ? 'caja registrada' : 'cajas registradas'}`}
+              toolbar={summaryToolbar}
               loading={loading}
               searchable={false}
-              emptyMessage="No hay movimientos para los filtros seleccionados."
-              className="compact-page-table treasury-movements-table"
+              pagination
+              emptyMessage="No hay cajas accesibles para mostrar."
             />
 
             <Modal
@@ -557,6 +701,42 @@ export default function TreasuryMovementsPage() {
                   </div>
                 </form>
               )}
+            </Modal>
+
+            <Modal
+              isOpen={Boolean(selectedBox)}
+              onClose={() => {
+                setSelectedBox(null);
+                setExpandedMovementId('');
+              }}
+              title={`Movimientos de ${selectedBox?.name || 'caja'}`}
+              subtitle={selectedBox ? `${getBoxLocation(selectedBox)} · Saldo acumulado: ${formatTreasuryMoney(selectedBox.current_balance)}` : ''}
+              size="lg"
+              className="treasury-movement-detail-modal"
+              footer={(
+                <ButtonGroup>
+                  <IconTextButton variant="" size="sm" onClick={() => setSelectedBox(null)}>
+                    Cerrar
+                  </IconTextButton>
+                </ButtonGroup>
+              )}
+            >
+              <Table
+                data={groupedMovements}
+                columns={movementColumns}
+                keyField="id"
+                renderRow={renderGroupedMovementRow}
+                title="Registro de movimientos"
+                subtitle={`${groupedMovements.length} ${groupedMovements.length === 1 ? 'registro' : 'registros'}`}
+                toolbar={detailFilterToolbar}
+                loading={detailLoading}
+                error={detailError}
+                onRetry={loadMovements}
+                searchable={false}
+                pagination
+                emptyMessage="Esta caja no tiene movimientos para los filtros seleccionados."
+                className="compact-page-table treasury-movements-table"
+              />
             </Modal>
           </>
         )}

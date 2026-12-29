@@ -512,6 +512,7 @@ export default function CrmCustomers() {
   });
 
   const handleSaveCustomer = async (form) => {
+    if (editingCustomer ? !permissions.canEdit : !permissions.canCreate) return;
     setSaving(true);
     try {
       // ✅ SIN /api
@@ -554,6 +555,7 @@ export default function CrmCustomers() {
   };
 
   const handleDeleteCustomer = async (customer) => {
+    if (!permissions.canDelete) return;
     if (!await showConfirm({
       title: 'Confirmar eliminación',
       message: `¿Eliminar permanentemente a "${customer.name}"?`,
@@ -577,11 +579,13 @@ export default function CrmCustomers() {
   };
 
   const openCreate = () => {
+    if (!permissions.canCreate) return;
     setEditingCustomer(null);
     setShowModal(true);
   };
 
   const openEdit = (customer) => {
+    if (!permissions.canEdit) return;
     setEditingCustomer(customer);
     setShowModal(true);
   };

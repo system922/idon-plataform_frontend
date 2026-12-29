@@ -16,6 +16,7 @@ import RecipeTreeView from '../../components/RecipeTreeView';
 import SectionTabs from '../../components/General/SectionTabs';
 import { useRecipeWithSubrecipes } from '../../hooks/useRecipeWithSubrecipes';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import { parseCentsInput, parseDecimalInput } from '../../utils/decimalInput';
 import '../../styles/General/Pages/InventoryRecipesPage.css';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 
@@ -30,7 +31,7 @@ const EMPTY_INGREDIENT = {
   raw_material_id: '', 
   quantity: 1, 
   unit: '', 
-  unit_cost: 0,
+  unit_cost: '',
   conversion_factor: 1
 };
 
@@ -474,7 +475,7 @@ export default function InventoryRecipesPage() {
         ...ingredientForm, 
         raw_material_id: materialId,
         unit: material.unit || 'unidad',
-        unit_cost: material.unit_cost || 0,
+        unit_cost: material.unit_cost ?? 0,
         conversion_factor: 1
       });
     } else {
@@ -482,7 +483,7 @@ export default function InventoryRecipesPage() {
         ...ingredientForm, 
         raw_material_id: materialId,
         unit: '',
-        unit_cost: 0,
+        unit_cost: '',
         conversion_factor: 1
       });
       setSelectedMaterialUnit('');
@@ -1413,11 +1414,16 @@ export default function InventoryRecipesPage() {
               <div className="form-group">
                 <label>Costo unitario</label>
                 <Input
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  value={ingredientForm.unit_cost}
-                  onChange={(val) => setIngredientForm({ ...ingredientForm, unit_cost: Number(val) })}
+                  type="text"
+                  inputMode="numeric"
+                  value={ingredientForm.unit_cost === ''
+                    ? ''
+                    : (parseDecimalInput(ingredientForm.unit_cost) ?? 0).toFixed(2)}
+                  onChange={(val) => setIngredientForm(current => ({
+                    ...current,
+                    unit_cost: parseCentsInput(val)
+                  }))}
+                  placeholder="0.00"
                   size="sm"
                 />
               </div>

@@ -10,6 +10,7 @@ import {
 } from "react-icons/fi";
 import PageTemplate from '../../components/PageTemplate';
 import { fetchWithAuth, getOwnerBusinessHeaders } from '../../config/api';
+import { useBusinessNavigation, clearBusinessNavigationCache } from '../../hooks/useBusinessNavigation';
 import Table from '../../components/General/Table';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
@@ -42,7 +43,16 @@ function getPermissionNames(permissions, modules) {
 }
 
 // ─── Modal de roles ─────────────────────────────────────────────────────
-function RoleModal({ role, onClose, onSave, saving, modules, compact = false }) {
+function RoleModal({
+  role,
+  onClose,
+  onSave,
+  saving,
+  modules,
+  canCreateRoles,
+  canEditRoles,
+  compact = false,
+}) {
   const [form, setForm] = useState({
     name:        role?.name        ?? '',
     description: role?.description ?? '',
@@ -84,16 +94,16 @@ function RoleModal({ role, onClose, onSave, saving, modules, compact = false }) 
             >
               Cancelar
             </IconTextButton>
-            <IconTextButton
+            {(role ? canEditRoles : canCreateRoles) && <IconTextButton
               variant="success"
               size="md"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
-              disabled={saving || !form.name}
+              disabled={saving || !form.name.trim()}
               loading={saving}
             >
               {saving ? 'Guardando...' : role ? 'Guardar cambios' : 'Crear rol'}
-            </IconTextButton>
+            </IconTextButton>}
           </ButtonGroup>
         </>
       }
@@ -157,6 +167,11 @@ export default function RolesPage() {
     user?.is_owner === true ||
     user?.userType === 'owner' ||
     user?.roleCode === 'owner';
+  const { getPagePermissions } = useBusinessNavigation();
+  const rolePermissions = getPagePermissions('core', 'core.roles');
+  const canCreateRoles = isOwner || rolePermissions.canCreate === true;
+  const canEditRoles = isOwner || rolePermissions.canEdit === true;
+  const canDeleteRoles = isOwner || rolePermissions.canDelete === true;
   const { showConfirm } = useConfirm();
   const alert = useAlert();
   
@@ -183,7 +198,7 @@ export default function RolesPage() {
       label: module.name,
     })),
   ];
-  const hasOwnerRoleFilters = Boolean(searchTerm.trim() || selectedModule);
+  const hasRoleFilters = Boolean(searchTerm.trim() || selectedModule);
 
   const getBusinessId = useCallback(() => {
     if (isOwner) return selectedBusinessId || null;
@@ -297,6 +312,7 @@ export default function RolesPage() {
 
   // ─── GUARDAR (CREAR o MODIFICAR) con auditoría ──────────────────────────
   const handleSave = async (form) => {
+    if (editingRole ? !canEditRoles : !canCreateRoles) return;
     setSaving(true);
     setError('');
     try {
@@ -392,6 +408,8 @@ export default function RolesPage() {
 
       setShowModal(false);
       setEditingRole(null);
+      clearBusinessNavigationCache();
+      window.dispatchEvent(new CustomEvent('permissions:changed'));
       loadRoles();
       
     } catch (e) {
@@ -403,6 +421,7 @@ export default function RolesPage() {
 
   // ─── ELIMINAR con auditoría ──────────────────────────────────────────────
   const handleDelete = async (role) => {
+    if (!canDeleteRoles) return;
     if (!await showConfirm({
       title: 'Confirmar eliminación',
       message: `¿Eliminar permanentemente el rol "${role.name}"? Esta acción no se puede deshacer.`,
@@ -444,7 +463,8 @@ export default function RolesPage() {
         `Rol "${role.name}" eliminado correctamente`,
         'Rol Eliminado'
       );
-      
+      clearBusinessNavigationCache();
+      window.dispatchEvent(new CustomEvent('permissions:changed'));
       loadRoles();
     } catch (e) {
       setError(e.message);
@@ -454,8 +474,14 @@ export default function RolesPage() {
     }
   };
 
-  const openCreate = () => { setEditingRole(null); setError(''); setShowModal(true); };
-  const openEdit = role => { setEditingRole(role); setError(''); setShowModal(true); };
+  const openCreate = () => {
+    if (!canCreateRoles) return;
+    setEditingRole(null); setError(''); setShowModal(true);
+  };
+  const openEdit = role => {
+    if (!canEditRoles) return;
+    setEditingRole(role); setError(''); setShowModal(true);
+  };
   const closeModal = () => { setShowModal(false); setEditingRole(null); setError(''); };
 
   // ── Datos filtrados ──────────────────────────────────────────────────────
@@ -515,7 +541,7 @@ export default function RolesPage() {
       align: 'center',
       render: (item) => (
         <ButtonGroup>
-          <IconTextButton
+          {canEditRoles && <IconTextButton
             variant="blue"
             size="sm"
             inline={true}
@@ -524,8 +550,8 @@ export default function RolesPage() {
             tooltip="Editar rol"
           >
             Editar
-          </IconTextButton>
-          <IconTextButton
+          </IconTextButton>}
+          {canDeleteRoles && <IconTextButton
             variant="danger"
             size="sm"
             inline={true}
@@ -534,7 +560,7 @@ export default function RolesPage() {
             tooltip="Eliminar rol"
           >
             Eliminar
-          </IconTextButton>
+          </IconTextButton>}
         </ButtonGroup>
       ),
     },
@@ -542,54 +568,50 @@ export default function RolesPage() {
 
   // ── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className={`users-toolbar${isOwner ? ' owner-roles-toolbar' : ''}`}>
-      {isOwner && (
-        <>
-          <div className="filter-toolbar-control owner-roles-search-control">
-            <span className="filter-toolbar-control-label">Buscar roles</span>
-            <Input
-              type="text"
-              value={searchTerm}
-              onChange={setSearchTerm}
-              size="sm"
-              icon={<FiSearch size={16} />}
-              clearable
-              className="owner-roles-search-input"
-              aria-label="Buscar roles por nombre, descripción o módulo"
-              placeholder="Buscar por nombre o descripción"
-            />
-          </div>
-          <span className="filter-toolbar-intro">Filtrar por:</span>
-          <div className="filter-toolbar-control owner-roles-filter-control">
-            <span className="filter-toolbar-control-label">Módulo</span>
-            <CustomCombobox
-              options={moduleFilterOptions}
-              value={selectedModule}
-              onChange={setSelectedModule}
-              placeholder="Todos los módulos"
-              ariaLabel="Filtrar roles por módulo"
-              filterable={moduleFilterOptions.length > 6}
-              size="sm"
-              className="owner-roles-filter-combobox"
-            />
-          </div>
-          {hasOwnerRoleFilters && (
-            <IconTextButton
-              variant=""
-              size="sm"
-              icon={<FiX size={14} />}
-              onClick={() => {
-                setSearchTerm('');
-                setSelectedModule('');
-              }}
-              className="owner-roles-clear-filters"
-            >
-              Limpiar filtros
-            </IconTextButton>
-          )}
-        </>
+    <div className={`owner-roles-toolbar${isOwner ? ' owner-roles-toolbar--owner' : ''}`}>
+      <div className="filter-toolbar-control owner-roles-search-control">
+        <span className="filter-toolbar-control-label">Buscar roles</span>
+        <Input
+          type="text"
+          value={searchTerm}
+          onChange={setSearchTerm}
+          size="sm"
+          icon={<FiSearch size={16} />}
+          clearable
+          className="owner-roles-search-input"
+          aria-label="Buscar roles por nombre, descripción o módulo"
+          placeholder="Buscar por nombre o descripción"
+        />
+      </div>
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control owner-roles-filter-control">
+        <span className="filter-toolbar-control-label">Módulo</span>
+        <CustomCombobox
+          options={moduleFilterOptions}
+          value={selectedModule}
+          onChange={setSelectedModule}
+          placeholder="Todos los módulos"
+          ariaLabel="Filtrar roles por módulo"
+          filterable={moduleFilterOptions.length > 6}
+          size="sm"
+          className="owner-roles-filter-combobox"
+        />
+      </div>
+      {hasRoleFilters && (
+        <IconTextButton
+          variant=""
+          size="sm"
+          icon={<FiX size={14} />}
+          onClick={() => {
+            setSearchTerm('');
+            setSelectedModule('');
+          }}
+          className="owner-roles-clear-filters"
+        >
+          Limpiar filtros
+        </IconTextButton>
       )}
-      <ButtonGroup className={isOwner ? 'owner-roles-toolbar-actions' : undefined}>
+      {canCreateRoles && <ButtonGroup className={isOwner ? 'owner-roles-toolbar-actions' : undefined}>
         <IconTextButton
           variant="success"
           size={isOwner ? 'sm' : 'md'}
@@ -600,7 +622,7 @@ export default function RolesPage() {
         >
           Nuevo rol
         </IconTextButton>
-      </ButtonGroup>
+      </ButtonGroup>}
     </div>
   );
 
@@ -676,7 +698,7 @@ export default function RolesPage() {
       )}
 
       <Table
-        className={isOwner ? 'owner-roles-table' : ''}
+        className={`roles-table${isOwner ? ' owner-roles-table' : ''}`}
         data={filteredRoles}
         columns={columns}
         keyField="id"
@@ -685,9 +707,7 @@ export default function RolesPage() {
           ? 'Selecciona una empresa para ver sus roles'
           : `${filteredRoles.length} ${filteredRoles.length === 1 ? 'rol' : 'roles'} registrados`}
         toolbar={toolbar}
-        searchable={!isOwner}
-        searchPlaceholder="Ej: Cajero/a..."
-        searchFields={['name', 'description']}
+        searchable={false}
         pagination={true}
         itemsPerPage={itemsPerPage}
         itemsPerPageOptions={[10, 15]}
@@ -715,6 +735,8 @@ export default function RolesPage() {
           onClose={closeModal}
           onSave={handleSave}
           saving={saving}
+          canCreateRoles={canCreateRoles}
+          canEditRoles={canEditRoles}
         />
       )}
     </PageTemplate>

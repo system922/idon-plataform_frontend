@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 const CHECK_INTERVAL_MS = 60 * 1000;
 const APP_BUILD_VERSION = process.env.REACT_APP_BUILD_VERSION || 'development';
+const IS_PRODUCTION_BUILD = process.env.NODE_ENV === 'production';
 
 export function useAppVersion() {
   const checkRef = useRef(() => {});
@@ -9,10 +10,16 @@ export function useAppVersion() {
   const [countdown, setCountdown]     = useState(5);
 
   useEffect(() => {
+    if (!IS_PRODUCTION_BUILD || APP_BUILD_VERSION === 'development') {
+      setUpdateReady(false);
+      return undefined;
+    }
+
     let active = true;
     let inFlight = false;
     let updateDetected = false;
     let controller = null;
+    let mismatchChecks = 0;
     const check = async () => {
       if (!active || inFlight || updateDetected) return;
       inFlight = true;
@@ -26,9 +33,19 @@ export function useAppVersion() {
         const data = await response.json();
         if (!active || data.v == null) return;
 
-        if (String(data.v) !== APP_BUILD_VERSION) {
-          updateDetected = true;
-          setUpdateReady(true);
+        if (
+          typeof data.v === 'string' &&
+          data.v.length > 0 &&
+          String(data.v) !== 'development' &&
+          String(data.v) !== APP_BUILD_VERSION
+        ) {
+          mismatchChecks += 1;
+          if (mismatchChecks >= 2) {
+            updateDetected = true;
+            setUpdateReady(true);
+          }
+        } else {
+          mismatchChecks = 0;
         }
       } catch {
         // Network errors are transient; the next scheduled check retries.
@@ -53,17 +70,6 @@ export function useAppVersion() {
       checkRef.current = () => {};
     };
   }, []);
-
-  // Cuenta regresiva y recarga automática
-  useEffect(() => {
-    if (!updateReady) return;
-    if (countdown <= 0) {
-      window.location.reload();
-      return;
-    }
-    const t = setTimeout(() => setCountdown(c => c - 1), 1000);
-    return () => clearTimeout(t);
-  }, [updateReady, countdown]);
 
   return { updateReady, countdown };
 }

@@ -4,6 +4,11 @@ import { api } from '../../config/api';
 import PageTemplate from '../../components/PageTemplate';
 import NewsLoadingSkeleton from './NewsLoadingSkeleton';
 
+let newsCache = null;
+let newsCacheAt = 0;
+let inFlightNewsRequest = null;
+const NEWS_CACHE_TTL_MS = 60 * 1000;
+
 const NEWS_TYPES = {
   new_module: 'Nuevo módulo',
   improvement: 'Mejora',
@@ -18,12 +23,25 @@ export default function IdonNewsPage() {
   const [error, setError] = useState('');
 
   const loadNews = useCallback(async () => {
+    if (newsCache && Date.now() - newsCacheAt < NEWS_CACHE_TTL_MS) {
+      setNews(newsCache);
+      setLoading(false);
+      setError('');
+      return;
+    }
+
     setLoading(true);
     setError('');
 
     try {
-      const response = await api.get('/admin/idon-news/active');
-      setNews(Array.isArray(response.data?.data) ? response.data.data : []);
+      if (!inFlightNewsRequest) {
+        inFlightNewsRequest = api.get('/admin/idon-news/active');
+      }
+      const response = await inFlightNewsRequest;
+      const nextNews = Array.isArray(response.data?.data) ? response.data.data : [];
+      newsCache = nextNews;
+      newsCacheAt = Date.now();
+      setNews(nextNews);
     } catch (requestError) {
       setError(
         requestError.response?.data?.message
@@ -32,6 +50,7 @@ export default function IdonNewsPage() {
         || 'No se pudieron cargar las novedades.',
       );
     } finally {
+      inFlightNewsRequest = null;
       setLoading(false);
     }
   }, []);

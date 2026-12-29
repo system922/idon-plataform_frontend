@@ -1,6 +1,8 @@
 import {
   buildConsolidatedRows,
   buildCountedByMethod,
+  formatTreasuryTransferStatus,
+  groupTreasuryMovements,
 } from './treasuryApi';
 
 describe('buildConsolidatedRows', () => {
@@ -222,6 +224,94 @@ describe('buildCountedByMethod', () => {
       card: 0,
       transfer: 63,
       other: 0,
+    });
+  });
+
+  describe('groupTreasuryMovements', () => {
+    it('combines cash-close methods by closing id without merging separate closes', () => {
+      const result = groupTreasuryMovements([
+        {
+          id: 'cash-1',
+          movement_type: 'journey_close',
+          closing_id: 'close-1',
+          session_id: 'session-shared',
+          payment_method: 'cash',
+          amount: '25.00',
+          user_name: 'Ada Lovelace',
+        },
+        {
+          id: 'card-1',
+          movement_type: 'journey_close',
+          closing_id: 'close-1',
+          session_id: 'session-shared',
+          payment_method: 'card',
+          amount: '10.50',
+        },
+        {
+          id: 'cash-2',
+          movement_type: 'journey_close',
+          closing_id: 'close-2',
+          session_id: 'session-shared',
+          payment_method: 'cash',
+          amount: '8.00',
+        },
+      ]);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        id: 'closing:close-1',
+        isClosing: true,
+        amount: 35.5,
+        user_name: 'Ada Lovelace',
+      });
+      expect(result[0].items.map(item => item.payment_method)).toEqual(['cash', 'card']);
+      expect(result[1]).toMatchObject({
+        id: 'closing:close-2',
+        amount: 8,
+      });
+    });
+
+    describe('formatTreasuryTransferStatus', () => {
+      it('displays transfer states in Spanish and preserves unknown values', () => {
+        expect(formatTreasuryTransferStatus('completed')).toBe('Completada');
+        expect(formatTreasuryTransferStatus('draft')).toBe('Borrador');
+        expect(formatTreasuryTransferStatus('pending')).toBe('Pendiente');
+        expect(formatTreasuryTransferStatus('unrecognized')).toBe('unrecognized');
+      });
+    });
+
+    it('uses the session only when a closing id is unavailable and leaves other movements separate', () => {
+      const result = groupTreasuryMovements([
+        {
+          id: 'close-cash',
+          movement_type: 'journey_close',
+          session_id: 'session-1',
+          amount: 20,
+        },
+        {
+          id: 'close-card',
+          movement_type: 'journey_close',
+          session_id: 'session-1',
+          amount: 5,
+        },
+        {
+          id: 'manual-1',
+          movement_type: 'manual_income',
+          session_id: 'session-1',
+          amount: 3,
+        },
+      ]);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toMatchObject({
+        id: 'session:session-1',
+        amount: 25,
+      });
+      expect(result[1]).toMatchObject({
+        id: 'movement:manual-1',
+        isClosing: false,
+        amount: 3,
+      });
     });
   });
 

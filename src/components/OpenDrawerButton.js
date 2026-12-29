@@ -329,11 +329,11 @@ function OpenDrawerButton({ label = "Abrir Caja", onDone, disabled = false, clas
     let description;
 
     if (reasonType === 'cierre_error') {
-      description = `Caja abierta por autorización de ${jefeCompleto}. Motivo: Reabrir por cierre accidental.`;
+      description = 'Caja abierta. Motivo: Reabrir por cierre accidental.';
     } else if (reasonType === 'egreso_compra') {
-      description = `Caja abierta por autorización de ${jefeCompleto}. Motivo: Retiro para compras (monto pendiente de registrar).`;
+      description = 'Caja abierta. Motivo: Retiro para compras (monto pendiente de registrar).';
     } else if (reasonType === 'ingreso_extra') {
-      description = `Ingreso extra registrado por ${jefeCompleto}. Método: ${METODO_LABEL[paymentMethod] || paymentMethod}, Monto: $${Number(amount).toFixed(2)}.`;
+      description = `Ingreso extra registrado. Método: ${METODO_LABEL[paymentMethod] || paymentMethod}, Monto: $${Number(amount).toFixed(2)}.`;
     } else {
       setReasonModalErr('Motivo no válido');
       setLoading(false);

@@ -637,7 +637,7 @@
 
 .reports-advanced-container .reports-advanced-primary-filters {
   display: grid !important;
-  grid-template-columns: max-content repeat(3, minmax(0, 220px)) !important;
+  grid-template-columns: repeat(3, minmax(0, 220px)) !important;
   justify-content: flex-end !important;
   gap: 8px !important;
   width: fit-content !important;

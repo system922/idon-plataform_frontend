@@ -11,7 +11,7 @@ import CustomCombobox from './General/CustomCombobox';
 import { useConfirm } from '../context/ConfirmContext';
 import { useAlert } from '../components/ConfirmContext';
 import CompositeMaterialForm from '../components/CompositeMaterialForm';
-import { normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
+import { normalizeDecimalInput, parseCentsInput, parseDecimalInput } from '../utils/decimalInput';
 
 // ─── UNIDADES DE MEDIDA ──────────────────────────────────────────────
 const UNIT_OPTIONS = [
@@ -600,13 +600,17 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
               <label>Costo Unitario</label>
               <Input
                 type="text"
-                inputMode="decimal"
+                inputMode="numeric"
                 value={form.unit_cost}
-                onChange={(val) => setForm({
-                  ...form,
-                  unit_cost: normalizeDecimalInput(val)
-                })}
-                placeholder="0.0000"
+                onChange={(val) => {
+                  let digits = val.replace(/\D/g, '') || '0';
+                  if (digits.length > 8) digits = digits.slice(0, 8);
+                  setForm(current => ({
+                    ...current,
+                    unit_cost: parseCentsInput(digits).toFixed(2)
+                  }));
+                }}
+                placeholder="0.00"
                 size="sm"
               />
             </div>
@@ -663,29 +667,29 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
         }
       >
         <div className="raw-material-adjustment-form">
-          <div className="form-group">
-            <label>Bodega activa *</label>
-            <CustomCombobox forceDropup={false}
-              options={warehouses.map(warehouse => ({
-                value: String(warehouse.id),
-                label: `${warehouse.name} · ${warehouse.type}`,
-              }))}
-              value={stockAdjustment.warehouse_id}
-              onChange={value => setStockAdjustment(current => ({ ...current, warehouse_id: value }))}
-              placeholder="Seleccionar bodega"
-              filterable
-              size="sm"
-              disabled={stockAdjustmentSaving}
-            />
-            {warehouseStock && (
-              <small style={{ color: 'var(--text-muted)' }}>
-                Existencia en esta bodega: {warehouseStock.warehouses?.find(
-                  row => String(row.warehouse_id) === stockAdjustment.warehouse_id
-                )?.quantity || 0}
-              </small>
-            )}
-          </div>
           <div className="form-row">
+            <div className="form-group">
+              <label>Bodega activa *</label>
+              <CustomCombobox forceDropup={false}
+                options={warehouses.map(warehouse => ({
+                  value: String(warehouse.id),
+                  label: `${warehouse.name} · ${warehouse.type}`,
+                }))}
+                value={stockAdjustment.warehouse_id}
+                onChange={value => setStockAdjustment(current => ({ ...current, warehouse_id: value }))}
+                placeholder="Seleccionar bodega"
+                filterable
+                size="sm"
+                disabled={stockAdjustmentSaving}
+              />
+              {warehouseStock && (
+                <small style={{ color: 'var(--text-muted)' }}>
+                  Existencia en esta bodega: {warehouseStock.warehouses?.find(
+                    row => String(row.warehouse_id) === stockAdjustment.warehouse_id
+                  )?.quantity || 0}
+                </small>
+              )}
+            </div>
             <div className="form-group">
               <label>Tipo de movimiento *</label>
               <CustomCombobox forceDropup={false}
@@ -701,7 +705,9 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
                 disabled={stockAdjustmentSaving}
               />
             </div>
-            <div className="form-group">
+          </div>
+          <div className="form-row">
+            <div className={`form-group${stockAdjustment.type === 'entrada' ? '' : ' raw-material-adjustment-full-row'}`}>
               <label>Cantidad *</label>
               <Input
                 type="number"
@@ -714,22 +720,28 @@ const RawMaterialsManager = ({ isOpen, onClose, onRefresh }) => {
                 disabled={stockAdjustmentSaving}
               />
             </div>
+            {stockAdjustment.type === 'entrada' && (
+              <div className="form-group">
+                <label>Costo unitario (opcional)</label>
+                <Input
+                  type="text"
+                  inputMode="numeric"
+                  value={stockAdjustment.unit_cost}
+                  onChange={value => {
+                    let digits = value.replace(/\D/g, '');
+                    if (digits.length > 8) digits = digits.slice(0, 8);
+                    setStockAdjustment(current => ({
+                      ...current,
+                      unit_cost: digits ? parseCentsInput(digits).toFixed(2) : ''
+                    }));
+                  }}
+                  placeholder="Usar el costo promedio actual"
+                  size="sm"
+                  disabled={stockAdjustmentSaving}
+                />
+              </div>
+            )}
           </div>
-          {stockAdjustment.type === 'entrada' && (
-            <div className="form-group">
-              <label>Costo unitario (opcional)</label>
-              <Input
-                type="number"
-                min="0"
-                step="0.0001"
-                value={stockAdjustment.unit_cost}
-                onChange={value => setStockAdjustment(current => ({ ...current, unit_cost: value }))}
-                placeholder="Usar el costo promedio actual"
-                size="sm"
-                disabled={stockAdjustmentSaving}
-              />
-            </div>
-          )}
           <div className="form-group">
             <label>Motivo *</label>
             <Input

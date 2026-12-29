@@ -3,7 +3,7 @@ import { useAppVersion } from '../hooks/useAppVersion';
 import '../styles/General/Components/AppUpdateNotice.css';
 
 export default function AppUpdateNotice() {
-  const { updateReady, countdown } = useAppVersion();
+  const { updateReady } = useAppVersion();
 
   if (!updateReady) return null;
 
@@ -15,10 +15,6 @@ export default function AppUpdateNotice() {
       <span className="app-update-notice__copy">
         <strong>Nueva versión disponible</strong>
         <span>El sistema se actualizará automáticamente. Guarda tu trabajo.</span>
-      </span>
-      <span className="app-update-notice__countdown" aria-label={`Actualizando en ${countdown} segundos`}>
-        {countdown}
-        <small>s</small>
       </span>
     </div>
   );

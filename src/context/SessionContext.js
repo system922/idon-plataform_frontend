@@ -16,6 +16,7 @@ import {
   getApiErrorMessage,
   refreshSession,
   getRefreshToken,
+  getCurrentToken,
 } from '../config/api';
 import LoadingOverlay from '../components/General/LoadingOverlay';
 
@@ -346,6 +347,13 @@ export const SessionProvider = ({ children }) => {
       setBusinessContext(null, null);
       setSelectedBusiness(null);
 
+      if (!getCurrentToken() && !getRefreshToken()) {
+        setLoading(false);
+        setIsAuthenticated(false);
+        setUser(null);
+        return false;
+      }
+
       try {
         const userResponse = await api.get('/auth/me');
         if (!userResponse.data?.ok || !userResponse.data?.data) {
@@ -459,8 +467,12 @@ export const SessionProvider = ({ children }) => {
           clearSession();
         } else if (error.response?.status === 401) {
           clearSession();
+        } else if (!error.response) {
+          // Backend unavailable: keep the login page usable and do not log a
+          // session-restoration error that is caused only by connectivity.
+          clearSession();
         } else {
-          console.error('Error rehidratando la sesión:', error);
+          clearSession();
         }
         return false;
       } finally {

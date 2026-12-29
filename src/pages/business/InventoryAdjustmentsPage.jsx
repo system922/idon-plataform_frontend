@@ -1188,7 +1188,7 @@ export default function InventoryAdjustmentsPage() {
 
       {activeInventoryTab === 'products' && (
         <ButtonGroup className="inventory-adjustments-toolbar-actions">
-          {permissions.canCreate && <IconTextButton
+          {permissions.canEdit && <IconTextButton
             variant="blue"
             size="sm"
             icon={<FiTruck size={13} />}

@@ -419,7 +419,7 @@
 
 .purchase-expense-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
@@ -433,6 +433,32 @@
 
 .purchase-expense-grid .purchase-expense-description {
   grid-column: 1 / -1;
+}
+
+.purchase-expense-grid .purchase-expense-reference {
+  grid-column: 1 / -1;
+}
+
+.purchase-expense-grid select,
+.purchase-expense-box-value {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 32px;
+  height: 32px;
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  color: var(--text-primary);
+  background: var(--bg-card);
+  font-size: var(--font-size-sm, 12px);
+}
+
+.purchase-expense-box-value {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .purchase-expense-grid .form-group > label {

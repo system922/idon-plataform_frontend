@@ -1,3 +1,207 @@
 .payable-kpi-strip {
   margin-bottom: var(--space-4);
 }
+
+.accounting-payable-create-modal {
+  max-width: 760px !important;
+}
+
+.accounting-payable-create-form {
+  display: grid;
+  gap: 12px;
+}
+
+.accounting-payable-create-form .accounting-payable-create-row {
+  display: grid;
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.accounting-payable-create-form .accounting-payable-create-row--supplier,
+.accounting-payable-create-form .accounting-payable-create-row--text {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.accounting-payable-create-form .accounting-payable-create-row--details {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.accounting-payable-create-form .form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+.accounting-payable-create-form .form-group > label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.accounting-payable-create-form .form-group > .input-container {
+  width: 100%;
+  min-width: 0;
+}
+
+.accounting-payable-create-form .input-container > .input-label {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.accounting-payable-create-form .input-container > .input-wrapper > .input-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 34px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.accounting-payable-create-form .form-group > input,
+.accounting-payable-create-form .form-group > textarea {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.accounting-payable-create-form .form-group > input {
+  height: 34px;
+}
+
+.accounting-payable-create-form .form-group > textarea {
+  min-height: 54px;
+  resize: vertical;
+}
+
+.accounting-payable-create-form .custom-combobox {
+  width: 100%;
+  min-width: 0;
+}
+
+.accounting-payable-create-form .form-error,
+.accounting-payable-create-form small {
+  font-size: 11px;
+}
+
+@media (max-width: 800px) {
+  .accounting-payable-create-form .accounting-payable-create-row--details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .accounting-payable-create-form .accounting-payable-create-row--supplier,
+  .accounting-payable-create-form .accounting-payable-create-row--details,
+  .accounting-payable-create-form .accounting-payable-create-row--text {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.accounting-payable-payment-modal {
+  max-width: 640px !important;
+}
+
+.accounting-payable-payment-modal .payment-info {
+  margin-bottom: 12px !important;
+}
+
+.accounting-payable-payment-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas:
+    "source source source"
+    "method amount date";
+  gap: 10px 12px;
+  min-width: 0;
+}
+
+.accounting-payable-payment-source {
+  display: contents;
+}
+
+.accounting-payable-payment-grid .accounting-payable-payment-source .treasury-payment-source-fields-row {
+  grid-area: source;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 10px;
+}
+
+.accounting-payable-payment-source > .form-group {
+  grid-column: 1 / -1;
+}
+
+.accounting-payable-payment-source .treasury-payment-source-message,
+.accounting-payable-payment-source > small {
+  grid-column: 1 / -1;
+}
+
+.accounting-payable-payment-method {
+  grid-area: method;
+}
+
+.accounting-payable-payment-amount {
+  grid-area: amount;
+}
+
+.accounting-payable-payment-date {
+  grid-area: date;
+}
+
+.accounting-payable-payment-grid .form-group {
+  min-width: 0;
+  margin: 0;
+}
+
+.accounting-payable-payment-grid > .form-group > label,
+.accounting-payable-payment-reference > label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.accounting-payable-payment-amount > .input-container {
+  width: 100%;
+  min-width: 0;
+  gap: 4px;
+}
+
+.accounting-payable-payment-amount .input-label {
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.accounting-payable-payment-amount .input-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 6px 8px;
+}
+
+.accounting-payable-payment-grid > .form-group > input,
+.accounting-payable-payment-reference > input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: 36px;
+  padding: 6px 8px;
+}
+
+.accounting-payable-payment-reference {
+  margin-top: 10px;
+}
+
+@media (max-width: 640px) {
+  .accounting-payable-payment-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "source"
+      "method"
+      "amount"
+      "date";
+  }
+
+  .accounting-payable-payment-grid .accounting-payable-payment-source .treasury-payment-source-fields-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

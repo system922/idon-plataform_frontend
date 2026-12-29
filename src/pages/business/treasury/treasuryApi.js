@@ -179,6 +179,48 @@ export function buildCountedByMethod(counts = {}) {
   }));
 }
 
+export function groupTreasuryMovements(movements = []) {
+  const groups = new Map();
+
+  movements.forEach(movement => {
+    const isClosing = movement.movement_type === 'journey_close' ||
+      movement.source_type === 'cash_register_closing';
+    const closingId = movement.closing_id
+      ? `closing:${movement.closing_id}`
+      : movement.session_id
+        ? `session:${movement.session_id}`
+        : null;
+    const groupId = isClosing && closingId
+      ? closingId
+      : `movement:${movement.id}`;
+    let group = groups.get(groupId);
+
+    if (!group) {
+      group = {
+        id: groupId,
+        isClosing,
+        created_at: movement.created_at,
+        user_name: movement.closing_user_name || movement.user_name || null,
+        amountCents: 0,
+        items: [],
+      };
+      groups.set(groupId, group);
+    }
+
+    group.amountCents += Math.round((Number(movement.amount) || 0) * 100);
+    group.items.push(movement);
+    group.user_name = group.user_name ||
+      movement.closing_user_name ||
+      movement.user_name ||
+      null;
+  });
+
+  return Array.from(groups.values(), ({ amountCents, ...group }) => ({
+    ...group,
+    amount: amountCents / 100,
+  }));
+}
+
 export async function treasuryRequest(path, options = {}) {
   const response = await fetchWithAuth(`/treasury${path}`, {
     ...options,
@@ -217,6 +259,23 @@ export function formatTreasuryMoney(value) {
     currency: 'USD',
     minimumFractionDigits: 2,
   }).format(Number(value) || 0);
+}
+
+export function formatTreasuryTransferStatus(status) {
+  const labels = {
+    draft: 'Borrador',
+    completed: 'Completada',
+    pending: 'Pendiente',
+    processing: 'En proceso',
+    failed: 'Fallida',
+    cancelled: 'Cancelada',
+    canceled: 'Cancelada',
+    voided: 'Anulada',
+  };
+  const normalized = String(status || '').trim().toLowerCase();
+  return Object.prototype.hasOwnProperty.call(labels, normalized)
+    ? labels[normalized]
+    : status || 'Completada';
 }
 
 export function treasuryDateInputValue(date = new Date()) {

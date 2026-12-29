@@ -18,3 +18,8 @@ export function parseDecimalInput(value) {
   const parsed = Number(normalized);
   return Number.isFinite(parsed) ? parsed : null;
 }
+
+export function parseCentsInput(value) {
+  const digits = String(value ?? '').replace(/\D/g, '') || '0';
+  return Number(digits) / 100;
+}

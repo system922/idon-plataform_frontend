@@ -340,6 +340,19 @@ api.interceptors.response.use(
       error.message = getApiErrorMessage(error);
     }
 
+    const conflictBody = error.response?.data;
+    const conflictMessage = [
+      conflictBody?.message,
+      conflictBody?.error,
+      error.message,
+    ].filter(Boolean).join(' ');
+    if (
+      error.response?.status === 409 ||
+      /resource already exists|duplicate key|ya existe|already exists/i.test(conflictMessage)
+    ) {
+      return Promise.reject(error);
+    }
+
     if (
       error.response?.data?.code === 'BUSINESS_USER_INACTIVE' &&
       typeof window !== 'undefined'
@@ -366,6 +379,12 @@ api.interceptors.response.use(
       )
     ) {
       const body = error.response.data;
+      const message = body?.message || body?.error || '';
+      if (
+        /resource already exists|duplicate key|ya existe|already exists/i.test(message)
+      ) {
+        return Promise.reject(error);
+      }
       window.dispatchEvent(new CustomEvent('idon:permission-denied', {
         detail: {
           message: body?.message || body?.error ||

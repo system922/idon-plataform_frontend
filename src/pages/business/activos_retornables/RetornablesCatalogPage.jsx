@@ -4,6 +4,7 @@ import PageTemplate from '../../../components/PageTemplate';
 import { useSession } from '../../../context/SessionContext';
 import Modal from '../../../components/General/Modal';
 import Input from '../../../components/General/Input';
+import CustomCombobox from '../../../components/General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from '../../../components/General/Button';
 import SearchInput from '../../../components/General/SearchInput';
 import BranchFilter from '../../../components/General/BranchFilter';
@@ -36,6 +37,10 @@ export default function RetornablesCatalogPage() {
     String(activeBranchId || branches[0]?.id || '')
   );
   const [itemsPerPage, setItemsPerPage] = useState(10);
+  const productOptions = products.map(product => ({
+    value: String(product.id),
+    label: `${product.name || product.product_name || product.description} · $${Number(product.selling_price) || 0}`
+  }));
 
   useEffect(() => {
     if (!branchFilter && (activeBranchId || branches[0]?.id)) {
@@ -313,22 +318,40 @@ export default function RetornablesCatalogPage() {
             </ButtonGroup>
           }
         >
-          <div className="retornables-form">
+          <div className="retornables-form retornables-form--container">
             <Input
-              label="Nombre"
-              value={form.name}
-              onChange={value => setField('name', value)}
-              placeholder="Ej. Bidón 20L"
-              required
-            />
-            <Input
-              label="SKU"
+              size="sm"
+              className="retornables-container-code"
+              label="COD."
               value={form.sku}
               onChange={value => setField('sku', value)}
               placeholder="Ej. BID-20L"
               required
             />
             <Input
+              size="sm"
+              className="retornables-container-name"
+              label="Nombre"
+              value={form.name}
+              onChange={value => setField('name', value)}
+              placeholder="Ej. Bidón 20L"
+              required
+            />
+            <label className="retornables-form-field retornables-container-product">
+              <span>Producto que se factura al vender el envase</span>
+              <CustomCombobox
+                forceDropup={false}Costo unitario
+                size="sm"
+                value={form.productId}
+                onChange={value => setField('productId', value)}
+                options={productOptions}
+                placeholder="Selecciona un producto existente"
+                ariaLabel="Producto que se factura al vender el envase"
+              />
+            </label>
+            <Input
+              size="sm"
+              className="retornables-container-price"
               label="Precio de Garantía"
               type="number"
               value={form.guaranteePrice}
@@ -336,22 +359,6 @@ export default function RetornablesCatalogPage() {
               placeholder="0.00"
               required
             />
-            <label className="retornables-form-field">
-              <span>Producto que se factura al vender el envase</span>
-              <select
-                value={form.productId}
-                onChange={event => setField('productId', event.target.value)}
-              >
-                <option value="">Selecciona un producto existente</option>
-                {products.map(product => (
-                  <option key={product.id} value={product.id}>
-                    {product.name || product.product_name || product.description}
-                    {' · $'}
-                    {Number(product.selling_price) || 0}
-                  </option>
-                ))}
-              </select>
-            </label>
           </div>
         </Modal>
       </div>

@@ -365,7 +365,7 @@ export default function PayrollPrintModal({
       doc.setTextColor(100, 100, 100);
       doc.setFontSize(8);
       doc.setFont(undefined, 'normal');
-      doc.text("Firma del empleado", pageWidth / 2, footerY + 6, { align: 'center' });
+      doc.text("Firma del colaborador/a", pageWidth / 2, footerY + 6, { align: 'center' });
       doc.text(payroll?.full_name?.split(' ')[0] || '', pageWidth / 2, footerY + 12, { align: 'center' });
       
       doc.setFontSize(7);

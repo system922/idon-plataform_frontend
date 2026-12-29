@@ -85,17 +85,19 @@ export function getAuditUser(userFromContext = null) {
  */
 export async function logAudit(tableName, action, data = {}) {
   const userData = getAuditUser(data.user);
-  const { user_id, user_name, user_email, user_role } = userData;
+  const { user_id } = userData;
 
   if (!user_id) {
     throw new Error('No se pudo identificar al usuario autenticado para registrar la auditoría.');
   }
 
-  let description = data.description || `${action} en ${tableName}`;
-  if (user_name && user_name !== 'Usuario no identificado') {
-    if (!description.includes(user_name)) {
-      description = `${description} por ${user_name}`;
-    }
+  let description = String(data.description || '').trim();
+  if (!description) {
+    description =
+      action === 'INSERT' ? `Registro creado en ${tableName}` :
+      action === 'UPDATE' ? `Registro modificado en ${tableName}` :
+      action === 'DELETE' ? `Registro eliminado en ${tableName}` :
+      `${action} en ${tableName}`;
   }
 
   const payload = {

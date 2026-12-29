@@ -146,23 +146,28 @@ function getVoidEligibility(invoice, requests = []) {
     return { allowed: false, message: 'Selecciona una factura' };
   }
   if (isFinalConsumer(invoice)) {
-    return { allowed: false, message: 'Consumidor Final no puede anularse ni modificarse mediante Nota de Crédito' };
+    return {
+      allowed: false,
+      message: 'Las facturas para Consumidor Final no admiten anulación desde este módulo. Puedes emitir una Nota de Crédito si corresponde.',
+      tooltip: 'Consumidor Final: esta factura no puede anularse ni modificarse con una Nota de Crédito.',
+    };
   }
   if (invoice.bloqueada_por_nc) {
     return {
       allowed: false,
-      message: invoice.blocked_reason || 'La factura ya tiene Nota(s) de Crédito; no puede anularse en línea.',
+      message: 'Esta factura ya tiene un documento relacionado que impide la anulación.',
+      tooltip: invoice.blocked_reason || 'Esta factura ya tiene una Nota de Crédito y no puede anularse en línea.',
     };
   }
   if (invoice.status === 'anulada') {
-    return { allowed: false, message: 'La factura ya consta anulada' };
+    return { allowed: false, message: 'Esta factura ya está anulada.', tooltip: 'La factura ya fue registrada como anulada.' };
   }
   if (invoice.status !== 'autorizada') {
-    return { allowed: false, message: 'Solo se pueden anular facturas autorizadas por el SRI' };
+    return { allowed: false, message: 'Solo puedes anular facturas autorizadas por el SRI.', tooltip: 'La factura todavía no tiene autorización del SRI.' };
   }
   const deadline = getInvoiceVoidDeadline(invoice.emission_date);
   if (!deadline) {
-    return { allowed: false, message: 'No se pudo determinar el plazo SRI de anulación' };
+    return { allowed: false, message: 'No se pudo calcular la fecha límite de anulación.', tooltip: 'IDON no pudo determinar una fecha válida para esta factura.' };
   }
   const existing = requests.find(request =>
     String(request.invoice_id) === String(invoice.id) &&
@@ -176,14 +181,18 @@ function getVoidEligibility(invoice, requests = []) {
       message: existing.status === 'anulada'
         ? 'La anulación ya fue confirmada manualmente'
         : existing.status === 'pendiente'
-          ? 'Existe una solicitud antigua que no confirma un trámite SRI'
-          : 'Ya existe un trámite pendiente para esta factura',
+          ? 'Existe una solicitud que todavía no confirma el trámite en el SRI'
+          : 'Esta factura ya tiene una solicitud de anulación pendiente',
+      tooltip: existing.status === 'anulada'
+        ? 'La anulación ya fue confirmada. IDON no realiza una nueva consulta al SRI.'
+        : 'Ya existe una solicitud registrada para esta factura.',
     };
   }
   return {
     allowed: true,
     deadline,
-    message: `El backend validará el plazo SRI (fecha límite estimada ${new Date(`${deadline}T12:00:00-05:00`).toLocaleDateString('es-EC')})`,
+    message: `Fecha límite estimada: ${new Date(`${deadline}T12:00:00-05:00`).toLocaleDateString('es-EC')}`,
+    tooltip: `Puedes preparar la solicitud. IDON verificará la fecha límite estimada ${new Date(`${deadline}T12:00:00-05:00`).toLocaleDateString('es-EC')} al continuar.`,
   };
 }
 
@@ -609,7 +618,7 @@ export default function EinvoicingVoidPage({ ownerBusinessFilter = null } = {}) 
         if (data.use_credit_note) {
           const goToCreditNotes = await showConfirm({
             title: 'Plazo de anulación vencido',
-            message: `${data.error || 'La factura está fuera del plazo para anulación en línea.'} Debes gestionar una Nota de Crédito; IDON no la creará automáticamente.`,
+            message: `${data.error || 'La factura está fuera del plazo permitido para anularla en línea.'} Si corresponde, gestiona una Nota de Crédito. IDON no la creará automáticamente.`,
             confirmText: 'Ir a Notas de Crédito',
             cancelText: 'Cerrar',
           });
@@ -795,7 +804,10 @@ export default function EinvoicingVoidPage({ ownerBusinessFilter = null } = {}) 
       render: item => {
         const eligibility = getVoidEligibility(item, history);
         return (
-          <div>
+          <div
+            className={`einv-void-action ${eligibility.allowed ? 'is-allowed' : 'is-blocked'}`}
+            data-tooltip={eligibility.tooltip || eligibility.message}
+          >
             {canCreate && (
               <IconTextButton
                 variant="danger"
@@ -804,14 +816,14 @@ export default function EinvoicingVoidPage({ ownerBusinessFilter = null } = {}) 
                 icon={<XCircle size={13} />}
                 onClick={() => openModal(item)}
                 disabled={!eligibility.allowed}
-                title={eligibility.message}
+                aria-label={eligibility.tooltip || eligibility.message}
               >
                 Anular
               </IconTextButton>
             )}
-            <small style={{ display: 'block', marginTop: 4, color: eligibility.allowed ? 'var(--text-muted)' : 'var(--danger)' }}>
-              {eligibility.message}
-            </small>
+            {!eligibility.allowed && (
+              <span className="einv-void-action-info" aria-hidden="true">i</span>
+            )}
           </div>
         );
       }
@@ -1004,7 +1016,7 @@ export default function EinvoicingVoidPage({ ownerBusinessFilter = null } = {}) 
   return (
     <PageTemplate
       title="Anulación de comprobantes"
-      subtitle="Completa la anulación en el portal oficial; la confirmación se registra manualmente y no se verifica vía SRI."
+      subtitle="Solicita la anulación en el portal oficial del SRI y registra aquí el resultado."
       theme="business"
       loading={loading}
       loadingContent={

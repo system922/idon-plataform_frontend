@@ -105,7 +105,7 @@ export function buildPayrollPrintText(payroll, details, periodInfo, business, us
   out += LINE + '\n';
 
   // Firma
-  out += '\n' + center('Firma del empleado:') + '\n\n';
+  out += '\n' + center('Firma del colaborador/a:') + '\n\n';
   out += center('_'.repeat(Math.floor(width * 0.6))) + '\n';
   const firstName = payroll?.full_name?.split(' ')[0] || '';
   out += center(firstName) + '\n';

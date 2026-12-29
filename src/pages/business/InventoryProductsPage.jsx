@@ -99,6 +99,7 @@ const ProductosPage = () => {
 
   // ── Guardar producto ────────────────────────────────────────────────────
   const handleSaveProduct = useCallback(async (payload) => {
+    if (editing ? !permissions.canEdit : !permissions.canCreate) return;
     if (saving) return;
     
     setSaving(true);
@@ -125,10 +126,18 @@ const ProductosPage = () => {
     } finally {
       setSaving(false);
     }
-  }, [editing, loadProducts, showToast, saving]);
+  }, [
+    editing,
+    loadProducts,
+    showToast,
+    saving,
+    permissions.canEdit,
+    permissions.canCreate,
+  ]);
 
   // ── Eliminar producto ──────────────────────────────────────────────────
   const handleDeleteProduct = useCallback(async () => {
+    if (!permissions.canDelete) return;
     if (!confirmDelete) return;
     const productName = confirmDelete.name || 'producto';
     setDeleting(true);
@@ -150,22 +159,25 @@ const ProductosPage = () => {
     } finally {
       setDeleting(false);
     }
-  }, [confirmDelete, loadProducts, showToast, alert]);
+  }, [confirmDelete, loadProducts, showToast, alert, permissions.canDelete]);
 
   // ── Handlers para abrir/cerrar modal ──────────────────────────────────
   const handleOpenCreate = () => {
+    if (!permissions.canCreate) return;
     setEditing(null);  // ⚠️ Asegurar que editing sea null para nuevo
     setDuplicating(null);
     setModalOpen(true);
   };
 
   const handleOpenEdit = (item) => {
+    if (!permissions.canEdit) return;
     setEditing(item);  // ⚠️ Pasar el objeto completo para edición
     setDuplicating(null);
     setModalOpen(true);
   };
 
   const handleOpenDuplicate = (item) => {
+    if (!permissions.canCreate) return;
     setEditing(null);
     setDuplicating(item);
     setModalOpen(true);
@@ -239,21 +251,25 @@ const ProductosPage = () => {
     {
       accessor: 'barcode',
       label: 'CÓD. BARRAS',
-      render: (item) => <span>{item.barcode || '—'}</span>
+      style: { width: '11%' },
+      render: (item) => <span className="inventory-products-barcode">{item.barcode || '—'}</span>
     },
     {
       accessor: 'name',
       label: 'DESCRIPCIÓN',
+      style: { width: '20%' },
       render: (item) => <span>{item.name}</span>
     },
     {
       accessor: 'category_name',
       label: 'CATEGORÍA',
+      style: { width: '14%' },
       render: (item) => <span>{item.category_name || '—'}</span>
     },
     {
       accessor: 'pvp',
       label: 'PVP',
+      style: { width: '7%' },
       render: (item) => {
         const pvp = calculatePVP(item);
         const iva = Number((pvp - toNumber(item.selling_price)).toFixed(2));
@@ -272,16 +288,19 @@ const ProductosPage = () => {
     {
       accessor: 'unit_cost',
       label: 'COSTO',
+      style: { width: '7%' },
       render: (item) => toNumber(item.unit_cost) > 0 ? formatCurrency(item.unit_cost) : '—'
     },
     {
       accessor: 'stock',
       label: 'STOCK',
+      style: { width: '5%' },
       render: (item) => <span>{item.stock ?? 0}</span>
     },
     {
       accessor: 'is_active',
       label: 'ESTADO',
+      style: { width: '8%' },
       render: (item) => (
         <span className={`${isProductActive(item) ? 'status-active' : 'status-inactive'}`}>
           {isProductActive(item) ? 'Activo' : 'Inactivo'}
@@ -293,8 +312,9 @@ const ProductosPage = () => {
       label: 'ACCIONES',
       align: 'center',
       searchable: false,
+      style: { width: '28%' },
       render: (item) => (
-        <ButtonGroup>
+        <ButtonGroup className="inventory-products-row-actions">
           {permissions.canCreate && (
           <IconTextButton
             variant=""
@@ -344,6 +364,7 @@ const ProductosPage = () => {
           key={idx}
           className={`table-cell ${col.accessor === 'actions' ? 'table-actions-cell' : ''}`}
           data-label={col.label}
+          style={col.style}
         >
           {col.render ? col.render(item) : item[col.accessor]}
         </td>

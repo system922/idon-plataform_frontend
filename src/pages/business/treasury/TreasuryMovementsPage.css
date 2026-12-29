@@ -1,31 +1,57 @@
 .compact-page-toolbar.treasury-movements-toolbar {
-  flex-wrap: nowrap;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
-.compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-box {
-  flex: 1 1 240px;
-  min-width: 200px;
+.compact-page-toolbar.treasury-movements-toolbar > .filter-toolbar-intro {
+  flex: 0 0 auto;
+  margin-bottom: 7px;
 }
 
-.compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-method,
-.compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-type,
+.compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-method {
+  flex: 0 1 120px;
+  min-width: 105px;
+}
+
+.compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-type {
+  flex: 0 1 135px;
+  min-width: 110px;
+}
+
 .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-direction {
-  flex: 0 1 130px;
-  min-width: 112px;
+  flex: 0 1 120px;
+  min-width: 105px;
 }
 
 .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-period {
-  flex: 0 1 145px;
-  min-width: 130px;
+  flex: 0 1 140px;
+  min-width: 125px;
+}
+
+.treasury-movements-summary-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 12px;
+}
+
+.treasury-movements-summary-toolbar > .btn-group {
+  margin-left: auto;
+}
+
+.treasury-movement-detail-modal {
+  max-width: 1180px !important;
 }
 
 .inventory-product-modal .treasury-movement-source-grid {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr) minmax(0, 0.8fr);
 }
 
-.inventory-product-modal .treasury-transfer-amount-grid {
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.65fr) minmax(0, 1.6fr);
+.inventory-product-modal .product-modal-grid-3.treasury-transfer-amount-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr) minmax(0, 1.3fr);
 }
 
 .inventory-product-modal .treasury-transfer-amount-grid > .input-container {
@@ -39,14 +65,245 @@
   line-height: 20px;
 }
 
-@media (max-width: 1100px) {
-  .compact-page-toolbar.treasury-movements-toolbar {
-    flex-wrap: wrap;
-  }
+.treasury-transfer-availability {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.treasury-transfer-availability-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.treasury-transfer-availability-methods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.treasury-transfer-methods {
+  display: grid;
+  gap: 10px;
+}
+
+.treasury-transfer-method-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(120px, 0.8fr) minmax(150px, 1fr) auto;
+  align-items: end;
+  gap: 10px;
+}
+
+.treasury-transfer-method-available {
+  align-self: center;
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+
+.treasury-transfer-total-summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-standard);
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.treasury-transfer-method-breakdown {
+  display: grid;
+  gap: 6px;
+}
+
+.treasury-transfer-method-breakdown-row,
+.treasury-transfer-total {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.treasury-transfer-total {
+  border-style: dashed;
+}
+
+.treasury-movements-table,
+.treasury-movements-table .table-scroll {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.treasury-movements-table .table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.treasury-movements-table .table-header-cell,
+.treasury-movements-table .table-cell {
+  padding: 9px 8px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.treasury-movements-table .table-cell {
+  vertical-align: middle;
+}
+
+.treasury-box-summary-table .table .table-header-cell,
+.treasury-box-summary-table .table .table-cell {
+  text-align: center;
+}
+
+.treasury-movement-expanded-cell {
+  padding: 0 !important;
+}
+
+.treasury-movement-accordion {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-secondary, #f8fafc);
+}
+
+.treasury-movement-breakdown {
+  display: grid;
+  gap: 6px;
+}
+
+.treasury-movement-breakdown-row {
+  display: grid;
+  grid-template-columns: minmax(100px, 1fr) minmax(150px, 1.4fr) minmax(80px, 0.8fr) minmax(100px, 1fr) minmax(120px, 1.2fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-standard);
+  background: var(--bg-card);
+}
+
+.treasury-movement-breakdown-cell,
+.treasury-movement-breakdown-actions {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.treasury-movement-breakdown-amount {
+  text-align: right;
+  white-space: nowrap;
 }
 
 @media (max-width: 768px) {
-  .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-box,
+  .treasury-movements-table .table {
+    display: block;
+  }
+
+  .treasury-movements-table .table thead {
+    display: none;
+  }
+
+  .treasury-movements-table .table tbody {
+    display: grid;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .treasury-movements-table .table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-standard);
+    background: var(--bg-card);
+  }
+
+  .treasury-movements-table .table tbody tr.treasury-movement-expanded-row {
+    display: block;
+    grid-column: 1 / -1;
+    overflow: hidden;
+  }
+
+  .treasury-movements-table .table tbody td {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    padding: 8px;
+    border: 0;
+    font-size: 12px;
+  }
+
+  .treasury-movements-table .table tbody td.treasury-movement-expanded-cell {
+    display: block;
+    padding: 0 !important;
+  }
+
+  .treasury-movements-table .table tbody td.treasury-movement-expanded-cell::before {
+    content: none;
+  }
+
+  .treasury-movements-table .table tbody td::before {
+    content: attr(data-label);
+    margin-bottom: 3px;
+    color: var(--text-secondary);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .treasury-movements-table .table tbody td[data-label="Fecha"],
+  .treasury-movements-table .table tbody td[data-label="Caja"],
+  .treasury-movements-table .table tbody td[data-label="Detalle"],
+  .treasury-movements-table .table tbody td[data-label="Acciones"] {
+    grid-column: 1 / -1;
+  }
+
+  .treasury-box-summary-table .table tbody td {
+    align-items: center;
+  }
+
+  .treasury-box-summary-table .table tbody td[data-label="Descripción"] {
+    grid-column: 1 / -1;
+  }
+
+  .treasury-movement-breakdown-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .treasury-transfer-method-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .treasury-transfer-method-available {
+    align-self: center;
+  }
+
+  .treasury-movement-breakdown-cell::before,
+  .treasury-movement-breakdown-actions::before {
+    display: block;
+    margin-bottom: 3px;
+    color: var(--text-secondary);
+    content: attr(data-label);
+    font-size: 10px;
+    font-weight: 600;
+  }
+
+  .treasury-movement-breakdown-actions {
+    grid-column: 1 / -1;
+  }
+
   .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-method,
   .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-type,
   .compact-page-toolbar.treasury-movements-toolbar > .treasury-movement-filter-direction,
@@ -55,11 +312,17 @@
     min-width: 0;
   }
 
+  .compact-page-toolbar.treasury-movements-toolbar > .filter-toolbar-intro {
+    flex: 0 0 100%;
+    margin: 0;
+    text-align: right;
+  }
+
   .inventory-product-modal .treasury-movement-source-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .inventory-product-modal .treasury-transfer-amount-grid {
+  .inventory-product-modal .product-modal-grid-3.treasury-transfer-amount-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -69,7 +332,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .inventory-product-modal .treasury-transfer-amount-grid {
+  .inventory-product-modal .product-modal-grid-3.treasury-transfer-amount-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }

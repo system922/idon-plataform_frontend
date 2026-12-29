@@ -142,7 +142,7 @@ export default function PrintPayrollButton({
     text += line + '\n';
     text += 'RECIBO DE NÓMINA\n';
     text += sep + '\n';
-    text += `Empleado: ${payroll?.full_name}\n`;
+    text += `Colaborador/a: ${payroll?.full_name}\n`;
     text += `Período: ${periodInfo?.period_text}\n`;
     text += sep + '\n';
     text += `Total a pagar: $${Number(payroll?.total_pay || 0).toFixed(2)}\n`;

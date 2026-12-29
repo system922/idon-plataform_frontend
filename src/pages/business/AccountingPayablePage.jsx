@@ -9,10 +9,12 @@ import ReportPdfButton from '../../components/ReportPdfButton';
 import Table from '../../components/General/Table';
 import BranchFilter from '../../components/General/BranchFilter';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
+import Input from '../../components/General/Input';
 import Modal from '../../components/General/Modal';
 import CustomCombobox from '../../components/General/CustomCombobox';
 import SearchInput from '../../components/General/SearchInput';
 import { fetchWithAuth } from '../../config/api';
+import { formatCentsInput } from '../../utils/amountInput';
 import TreasuryPaymentSourceSelector from './treasury/TreasuryPaymentSourceSelector';
 import '../../styles/General/Components/FilterToolbarLabels.css';
 import {
@@ -42,7 +44,6 @@ function CreatePayableModal({ onClose, onSave, saving }) {
     due_date: '',
     type: 'purchase',
     description: '',
-    category: '',
     notes: ''
   });
   const [suppliers, setSuppliers] = useState([]);
@@ -111,11 +112,12 @@ function CreatePayableModal({ onClose, onSave, saving }) {
       title="Nueva Cuenta por Pagar"
       subtitle="Registrar una nueva obligación con proveedor"
       size="lg"
+      className="accounting-payable-create-modal"
       footer={
         <ButtonGroup>
           <IconTextButton 
             variant=""
-            size="md" 
+            size="sm"
             onClick={onClose} 
             disabled={saving}
           >
@@ -123,7 +125,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
           </IconTextButton>
           <IconTextButton 
             variant="primary" 
-            size="md" 
+            size="sm"
             onClick={handleSubmit} 
             disabled={saving || !canSave}
             loading={saving}
@@ -139,7 +141,8 @@ function CreatePayableModal({ onClose, onSave, saving }) {
         </div>
       )}
 
-      <div className="form-row">
+      <div className="accounting-payable-create-form">
+        <div className="form-row accounting-payable-create-row accounting-payable-create-row--supplier">
         <div className="form-group">
           <label>Proveedor *</label>
           <CustomCombobox forceDropup={false}
@@ -156,6 +159,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
                     : 'No hay proveedores registrados'
             }
             filterable={false}
+            size="sm"
             disabled={loadingSuppliers || Boolean(supplierError) || supplierOptions.length === 0}
           />
           {supplierError && <small className="form-error" role="alert">{supplierError}</small>}
@@ -172,17 +176,19 @@ function CreatePayableModal({ onClose, onSave, saving }) {
             placeholder="Número de factura" 
           />
         </div>
-      </div>
-      
-      <div className="form-row">
+        </div>
+
+        <div className="form-row accounting-payable-create-row accounting-payable-create-row--details">
         <div className="form-group">
-          <label>Monto *</label>
-          <input 
-            type="number" 
-            step="0.01" 
-            value={form.amount} 
-            onChange={e => set('amount', e.target.value)} 
-            placeholder="0.00" 
+          <Input
+            label="Monto *"
+            type="money"
+            inputMode="numeric"
+            required
+            size="sm"
+            value={form.amount}
+            onChange={amount => set('amount', formatCentsInput(amount))}
+            placeholder="0.00"
           />
         </div>
         <div className="form-group">
@@ -193,11 +199,9 @@ function CreatePayableModal({ onClose, onSave, saving }) {
             onChange={value => set('type', value)}
             placeholder="Seleccionar tipo"
             filterable={false}
+            size="sm"
           />
         </div>
-      </div>
-      
-      <div className="form-row">
         <div className="form-group">
           <label>Fecha emisión</label>
           <input 
@@ -214,36 +218,29 @@ function CreatePayableModal({ onClose, onSave, saving }) {
             onChange={e => set('due_date', e.target.value)} 
           />
         </div>
-      </div>
-      
-      <div className="form-group">
-        <label>Categoría</label>
-        <input 
-          type="text" 
-          value={form.category} 
-          onChange={e => set('category', e.target.value)} 
-          placeholder="Ej: Insumos, Servicios, etc." 
-        />
-      </div>
-      
-      <div className="form-group">
-        <label>Descripción</label>
-        <textarea 
-          value={form.description} 
-          onChange={e => set('description', e.target.value)} 
-          rows={2} 
-          placeholder="Descripción de la obligación" 
-        />
-      </div>
-      
-      <div className="form-group">
-        <label>Notas</label>
-        <textarea 
-          value={form.notes} 
-          onChange={e => set('notes', e.target.value)} 
-          rows={2} 
-          placeholder="Notas adicionales" 
-        />
+        </div>
+
+        <div className="accounting-payable-create-row accounting-payable-create-row--text">
+          <div className="form-group">
+            <label>Descripción</label>
+            <textarea
+              value={form.description}
+              onChange={e => set('description', e.target.value)}
+              rows={2}
+              placeholder="Descripción de la obligación"
+            />
+          </div>
+
+          <div className="form-group">
+            <label>Notas</label>
+            <textarea
+              value={form.notes}
+              onChange={e => set('notes', e.target.value)}
+              rows={2}
+              placeholder="Notas adicionales"
+            />
+          </div>
+        </div>
       </div>
     </Modal>
   );
@@ -253,7 +250,7 @@ function CreatePayableModal({ onClose, onSave, saving }) {
 function PaymentModal({ payable, branches, onClose, onSave, saving }) {
   const [form, setForm] = useState({
     payment_method: 'cash',
-    amount: payable?.balance || 0,
+    amount: Number(payable?.balance || 0).toFixed(2),
     reference_number: '',
     payment_date: new Date().toISOString().split('T')[0]
   });
@@ -263,6 +260,7 @@ function PaymentModal({ payable, branches, onClose, onSave, saving }) {
     boxId: '',
   });
   const [sourceValid, setSourceValid] = useState(false);
+  const [paymentMethodBalance, setPaymentMethodBalance] = useState(null);
   const [idempotencyKey] = useState(
     () => `ap-${payable?.id || 'payment'}-${Date.now()}-${Math.random().toString(36).slice(2)}`
   );
@@ -270,6 +268,9 @@ function PaymentModal({ payable, branches, onClose, onSave, saving }) {
   const canSave = form.amount > 0 &&
     form.amount <= (payable?.balance || 0) &&
     sourceValid;
+  const maxPaymentAmount = Number.isFinite(paymentMethodBalance)
+    ? Math.min(Number(payable?.balance) || 0, paymentMethodBalance)
+    : Number(payable?.balance) || 0;
 
   const paymentMethodOptions = [
     { value: 'cash', label: 'Efectivo' },
@@ -303,6 +304,7 @@ function PaymentModal({ payable, branches, onClose, onSave, saving }) {
       title="Registrar Pago"
       subtitle={`Factura #${payable?.invoice_number || 'N/A'} - ${payable?.supplier_name}`}
       size="md"
+      className="accounting-payable-payment-modal"
       footer={
         <ButtonGroup>
           <IconTextButton 
@@ -341,55 +343,71 @@ function PaymentModal({ payable, branches, onClose, onSave, saving }) {
         </p>
       </div>
 
-      <div className="form-group">
-        <label>Método de pago</label>
-        <CustomCombobox forceDropup={false}
-          options={paymentMethodOptions}
-          value={form.payment_method}
-          onChange={value => setForm({ ...form, payment_method: value })}
-          placeholder="Seleccionar método"
-          filterable={false}
+      <div className={`accounting-payable-payment-grid${paymentSource.scope === 'branch' ? ' accounting-payable-payment-grid--branch' : ''}`}>
+        <TreasuryPaymentSourceSelector
+          branches={branches}
+          value={paymentSource}
+          onChange={setPaymentSource}
+          onValidityChange={setSourceValid}
+          onBalanceChange={setPaymentMethodBalance}
+          validatePaymentBalance
+          paymentMethod={form.payment_method}
+          amount={form.amount}
+          disabled={saving}
+          className="accounting-payable-payment-source"
         />
+
+        <div className="form-group accounting-payable-payment-method">
+          <label>Método de pago</label>
+          <CustomCombobox forceDropup={false}
+            options={paymentMethodOptions}
+            value={form.payment_method}
+            onChange={value => setForm({ ...form, payment_method: value })}
+            placeholder="Seleccionar método"
+            filterable={false}
+          />
+        </div>
+
+        <div className="form-group accounting-payable-payment-amount">
+          <Input
+            label="Monto a pagar"
+            type="money"
+            inputMode="numeric"
+            required
+            size="sm"
+            value={form.amount}
+            onChange={value => {
+              const enteredAmount = formatCentsInput(value);
+              const amount = enteredAmount && Number(enteredAmount) > maxPaymentAmount
+                ? maxPaymentAmount.toFixed(2)
+                : enteredAmount;
+              setForm(current => ({ ...current, amount }));
+            }}
+            placeholder="0.00"
+            disabled={saving}
+          />
+        </div>
+
+        <div className="form-group accounting-payable-payment-date">
+          <label>Fecha de pago</label>
+          <input
+            type="date"
+            value={form.payment_date}
+            onChange={event => setForm({ ...form, payment_date: event.target.value })}
+            disabled={saving}
+          />
+        </div>
+
       </div>
-
-      <TreasuryPaymentSourceSelector
-        branches={branches}
-        value={paymentSource}
-        onChange={setPaymentSource}
-        onValidityChange={setSourceValid}
-        paymentMethod={form.payment_method}
-        amount={form.amount}
-        disabled={saving}
-      />
-
-      <div className="form-group">
-        <label>Monto a pagar</label>
-        <input 
-          type="number" 
-          step="0.01" 
-          value={form.amount} 
-          onChange={e => setForm({ ...form, amount: parseFloat(e.target.value) || 0 })} 
-          placeholder="0.00" 
-        />
-      </div>
-
-      <div className="form-group">
-        <label>Fecha de pago</label>
-        <input 
-          type="date" 
-          value={form.payment_date} 
-          onChange={e => setForm({ ...form, payment_date: e.target.value })} 
-        />
-      </div>
-
       {form.payment_method !== 'cash' && (
-        <div className="form-group">
+        <div className="form-group accounting-payable-payment-reference">
           <label>Número de referencia</label>
-          <input 
-            type="text" 
-            value={form.reference_number} 
-            onChange={e => setForm({ ...form, reference_number: e.target.value })} 
-            placeholder="Número de transacción" 
+          <input
+            type="text"
+            value={form.reference_number}
+            onChange={event => setForm({ ...form, reference_number: event.target.value })}
+            placeholder="Número de transacción"
+            disabled={saving}
           />
         </div>
       )}

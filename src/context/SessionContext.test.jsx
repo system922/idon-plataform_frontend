@@ -1,6 +1,7 @@
 import React from 'react';
 import { act, render, waitFor } from '@testing-library/react';
 import { api } from '../config/api';
+import { getCurrentToken } from '../config/api';
 import { SessionProvider, useSession } from './SessionContext';
 
 jest.mock('../config/api', () => ({
@@ -13,9 +14,15 @@ jest.mock('../config/api', () => ({
   setBusinessContext: jest.fn(),
   getApiErrorMessage: jest.fn(error => error.message),
   refreshSession: jest.fn(),
+  getCurrentToken: jest.fn(() => null),
+  getRefreshToken: jest.fn(() => null),
 }));
 
 describe('SessionProvider login', () => {
+  beforeEach(() => {
+    getCurrentToken.mockReturnValue('test-access-token');
+  });
+
   it('coalesces session restoration requests in StrictMode', async () => {
     let resolveSession;
     api.get.mockReturnValueOnce(new Promise(resolve => {

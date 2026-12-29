@@ -5,7 +5,7 @@ import Modal from './General/Modal';
 import Input from './General/Input';
 import CustomCombobox from './General/CustomCombobox';
 import { IconTextButton, ButtonGroup } from './General/Button';
-import { normalizeDecimalInput, parseDecimalInput } from '../utils/decimalInput';
+import { normalizeDecimalInput, parseCentsInput, parseDecimalInput } from '../utils/decimalInput';
 
 const UNIT_OPTIONS = [
   { value: 'unidad', label: 'Unidad' },
@@ -48,7 +48,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
     raw_material_id: '',
     quantity: 1,
     unit: '',
-    unit_cost: 0
+    unit_cost: ''
   });
   const [editingIngredient, setEditingIngredient] = useState(null);
   const [loading] = useState(false);
@@ -76,7 +76,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
         raw_material_id: '',
         quantity: 1,
         unit: '',
-        unit_cost: 0
+        unit_cost: ''
       });
       setEditingIngredient(null);
       setErrors({});
@@ -95,9 +95,10 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
     }
 
     const material = rawMaterials.find(m => String(m.id) === String(newIngredient.raw_material_id));
-    const unitCost = parseDecimalInput(newIngredient.unit_cost) ||
-      Number(material?.unit_cost) ||
-      0;
+    const enteredUnitCost = parseDecimalInput(newIngredient.unit_cost);
+    const unitCost = enteredUnitCost === null
+      ? Number(material?.unit_cost) || 0
+      : enteredUnitCost;
     const totalCost = quantity * unitCost;
     
     const ingredient = {
@@ -138,7 +139,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
       raw_material_id: '',
       quantity: 1,
       unit: '',
-      unit_cost: 0
+      unit_cost: ''
     });
     setSelectedMaterial('');
   };
@@ -280,7 +281,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
             <Input
               type="textarea"
               className="composite-material-description-input"
-              rows={2}
+              rows={1}
               value={form.description}
               onChange={(val) => setForm({ ...form, description: val })}
               placeholder="Descripción de la subreceta"
@@ -419,14 +420,16 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
             <label>Costo unit.</label>
             <Input
               type="text"
-              inputMode="decimal"
-              value={newIngredient.unit_cost}
-              onChange={(val) => setNewIngredient({
-                ...newIngredient,
-                unit_cost: normalizeDecimalInput(val)
-              })}
+              inputMode="numeric"
+              value={newIngredient.unit_cost === ''
+                ? ''
+                : (parseDecimalInput(newIngredient.unit_cost) ?? 0).toFixed(2)}
+              onChange={(val) => setNewIngredient(current => ({
+                ...current,
+                unit_cost: parseCentsInput(val)
+              }))}
               size="sm"
-              placeholder="0.0000"
+              placeholder="0.00"
             />
           </div>
           <div className="component-entry-actions composite-ingredient-actions" style={{ display: 'flex', alignItems: 'end', gap: 4 }}>
@@ -445,7 +448,7 @@ const CompositeMaterialForm = ({ isOpen, onClose, onSave, rawMaterials = [] }) =
                 size="sm"
                 onClick={() => {
                   setEditingIngredient(null);
-                  setNewIngredient({ raw_material_id: '', quantity: 1, unit: '', unit_cost: 0 });
+                  setNewIngredient({ raw_material_id: '', quantity: 1, unit: '', unit_cost: '' });
                 }}
               >
                 Cancelar

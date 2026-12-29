@@ -5,6 +5,7 @@ import {
   PackageCheck,
   Plus,
   Save,
+  Settings,
   Trash2,
   X
 } from 'lucide-react';
@@ -23,7 +24,6 @@ import { fetchWithAuth } from '../../../config/api';
 import '../../../styles/General/Components/FilterToolbarLabels.css';
 import {
   RetornablesSkeletonMetrics,
-  RetornablesSkeletonSettingsCard,
   RetornablesSkeletonTable
 } from './RetornablesLoadingSkeleton';
 import RetornablesDateRangeModal from './RetornablesDateRangeModal';
@@ -83,7 +83,9 @@ export default function RetornablesBonusesPage() {
   const [rewardQuantity, setRewardQuantity] = useState('10');
   const [savedRewardQuantity, setSavedRewardQuantity] = useState('10');
   const [rewardItems, setRewardItems] = useState([{ productId: '', quantity: '10' }]);
+  const [savedRewardItems, setSavedRewardItems] = useState([{ productId: '', quantity: '10' }]);
   const [warehouseId, setWarehouseId] = useState('');
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState(() =>
     String(activeBranchId || branches[0]?.id || '')
@@ -207,6 +209,7 @@ export default function RetornablesBonusesPage() {
       setRewardQuantity(rewardQty);
       setSavedRewardQuantity(rewardQty);
       setRewardItems(normalizedRewardItems);
+      setSavedRewardItems(normalizedRewardItems);
     } catch (loadError) {
       setError(loadError.message);
     } finally {
@@ -360,6 +363,11 @@ export default function RetornablesBonusesPage() {
       setSavedThresholdUnits(String(threshold));
       setSavedRewardQuantity(String(rewardQty));
       setBonusProductId(normalizedRewards[0].productId);
+      setSavedRewardItems(normalizedRewards.map(item => ({
+        productId: item.productId,
+        quantity: String(item.quantity)
+      })));
+      setSettingsModalOpen(false);
       await alert.success('Configuración de bonificaciones guardada.');
     } catch (saveError) {
       await alert.error(saveError.message);
@@ -608,6 +616,14 @@ export default function RetornablesBonusesPage() {
           Limpiar
         </IconTextButton>
       )}
+      <IconTextButton
+        variant="primary"
+        size="sm"
+        icon={<Settings size={14} />}
+        onClick={() => setSettingsModalOpen(true)}
+      >
+        Configurar bonificación
+      </IconTextButton>
       <ButtonGroup>
         <ReportExcelButton config={exportConfig} />
         <ReportPdfButton customConfig={exportConfig} />
@@ -643,6 +659,12 @@ export default function RetornablesBonusesPage() {
     redemptionUnitsRequired <= Number(redemptionDistributor.balance_units || 0) &&
     Boolean(warehouseId) &&
     rewardItems.some(item => item.productId);
+  const closeSettingsModal = () => {
+    if (savingSettings) return;
+    setThresholdUnits(savedThresholdUnits);
+    setRewardItems(savedRewardItems);
+    setSettingsModalOpen(false);
+  };
 
   return (
     <PageTemplate
@@ -654,7 +676,6 @@ export default function RetornablesBonusesPage() {
       loadingContent={(
         <div className="retornables-page retornables-bonuses-page retornables-skeleton" aria-label="Cargando bonificaciones" aria-busy="true">
           <RetornablesSkeletonMetrics count={4} />
-          <RetornablesSkeletonSettingsCard />
           <RetornablesSkeletonTable columns={7} rows={6} />
         </div>
       )}
@@ -680,89 +701,6 @@ export default function RetornablesBonusesPage() {
         </article>
       </section>
 
-      <section className="retornables-bonuses-settings">
-        <div className="retornables-bonuses-settings__heading">
-          <h2>Configuración de bonificaciones</h2>
-          <p>Define cuánto debe acumular el distribuidor y qué entrega recibe.</p>
-        </div>
-        <div className="retornables-bonuses-config">
-          <label className="retornables-bonuses-config__threshold">
-            <span>Unidades acumuladas</span>
-            <input
-              type="number"
-              min="1"
-              step="1"
-              value={thresholdUnits}
-              onChange={event => setThresholdUnits(event.target.value)}
-              aria-label="Unidades acumuladas para otorgar una bonificación"
-            />
-          </label>
-          <div className="retornables-bonuses-rewards">
-            <span className="retornables-bonuses-rewards__label">Productos que se entregan</span>
-            {rewardItems.map((item, index) => (
-              <div className="retornables-bonuses-reward-row" key={`${index}-${item.productId}`}>
-                <CustomCombobox forceDropup={false}
-                  options={productOptions}
-                  value={item.productId}
-                  onChange={value => setRewardItems(current => current.map((reward, rewardIndex) =>
-                    rewardIndex === index ? { ...reward, productId: value } : reward
-                  ))}
-                  placeholder="Producto"
-                  filterable
-                  size="sm"
-                  className="retornables-bonuses-reward-product"
-                />
-                <input
-                  type="number"
-                  min="1"
-                  step="1"
-                  value={item.quantity}
-                  onChange={event => setRewardItems(current => current.map((reward, rewardIndex) =>
-                    rewardIndex === index ? { ...reward, quantity: event.target.value } : reward
-                  ))}
-                  aria-label="Cantidad del producto"
-                  className="retornables-bonuses-reward-quantity"
-                />
-                {rewardItems.length > 1 && (
-                  <IconTextButton
-                    variant="danger"
-                    size="sm"
-                    icon={<Trash2 size={14} />}
-                    onClick={() => setRewardItems(current =>
-                      current.filter((_, rewardIndex) => rewardIndex !== index)
-                    )}
-                    title="Eliminar producto"
-                  >
-                    Quitar
-                  </IconTextButton>
-                )}
-              </div>
-            ))}
-            <IconTextButton
-              variant=""
-              size="sm"
-              icon={<Plus size={14} />}
-              onClick={() => setRewardItems(current => [
-                ...current,
-                { productId: '', quantity: '1' }
-              ])}
-            >
-              Agregar producto
-            </IconTextButton>
-          </div>
-          <IconTextButton
-            variant="primary"
-            size="md"
-            onClick={saveDefaultProduct}
-            loading={savingSettings}
-            disabled={savingSettings || !canSaveBonusConfig}
-          >
-            <Save size={16} />
-            Guardar predeterminado
-          </IconTextButton>
-        </div>
-      </section>
-
       <Table
         data={filteredAccounts}
         columns={columns}
@@ -778,6 +716,109 @@ export default function RetornablesBonusesPage() {
         compact={true}
         emptyMessage="Aún no hay rutas liquidadas con unidades elegibles para bonificación."
       />
+
+      <Modal
+        isOpen={settingsModalOpen}
+        onClose={closeSettingsModal}
+        title="Configurar bonificación"
+        size="md"
+        className="retornables-bonuses-config-modal"
+        closeOnOverlayClick={!savingSettings}
+        closeOnEscape={!savingSettings}
+        footer={(
+          <div className="retornables-bonuses-modal__footer">
+            <IconTextButton
+              variant=""
+              size="sm"
+              icon={<X size={14} />}
+              onClick={closeSettingsModal}
+              disabled={savingSettings}
+            >
+              Cancelar
+            </IconTextButton>
+            <IconTextButton
+              variant="primary"
+              size="sm"
+              icon={<Save size={14} />}
+              onClick={saveDefaultProduct}
+              loading={savingSettings}
+              disabled={savingSettings || !canSaveBonusConfig}
+            >
+              Guardar predeterminado
+            </IconTextButton>
+          </div>
+        )}
+      >
+        <div className="retornables-bonuses-config-modal__content">
+          <p>Define cuánto acumula cada distribuidor y qué productos recibe.</p>
+          <div className="retornables-bonuses-config">
+            <label className="retornables-bonuses-config__threshold">
+              <span>Unidades acumuladas</span>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                value={thresholdUnits}
+                onChange={event => setThresholdUnits(event.target.value)}
+                aria-label="Unidades acumuladas para otorgar una bonificación"
+              />
+            </label>
+            <div className="retornables-bonuses-rewards">
+              <span className="retornables-bonuses-rewards__label">Productos que se entregan</span>
+              {rewardItems.map((item, index) => (
+                <div className="retornables-bonuses-reward-row" key={`${index}-${item.productId}`}>
+                  <CustomCombobox forceDropup={false}
+                    options={productOptions}
+                    value={item.productId}
+                    onChange={value => setRewardItems(current => current.map((reward, rewardIndex) =>
+                      rewardIndex === index ? { ...reward, productId: value } : reward
+                    ))}
+                    placeholder="Producto"
+                    filterable
+                    size="sm"
+                    className="retornables-bonuses-reward-product"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    step="1"
+                    value={item.quantity}
+                    onChange={event => setRewardItems(current => current.map((reward, rewardIndex) =>
+                      rewardIndex === index ? { ...reward, quantity: event.target.value } : reward
+                    ))}
+                    aria-label="Cantidad del producto"
+                    className="retornables-bonuses-reward-quantity"
+                  />
+                  {rewardItems.length > 1 && (
+                    <IconTextButton
+                      variant="danger"
+                      size="sm"
+                      icon={<Trash2 size={14} />}
+                      onClick={() => setRewardItems(current =>
+                        current.filter((_, rewardIndex) => rewardIndex !== index)
+                      )}
+                      title="Eliminar producto"
+                    >
+                      Quitar
+                    </IconTextButton>
+                  )}
+                </div>
+              ))}
+              <IconTextButton
+                variant=""
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={() => setRewardItems(current => [
+                  ...current,
+                  { productId: '', quantity: '1' }
+                ])}
+              >
+                Agregar producto
+              </IconTextButton>
+            </div>
+          </div>
+        </div>
+      </Modal>
 
       <RetornablesDateRangeModal
         isOpen={Boolean(customDateTarget)}

@@ -12,6 +12,9 @@ export default function TreasuryPaymentSourceSelector({
   disabled = false,
   onChange,
   onValidityChange,
+  onBalanceChange,
+  validatePaymentBalance = false,
+  className = '',
 }) {
   const scope = value.scope || 'business';
   const branchId = value.branchId == null ? '' : String(value.branchId);
@@ -32,12 +35,16 @@ export default function TreasuryPaymentSourceSelector({
     balance?.byMethod?.[paymentMethod]?.balance
   );
   const normalizedAmount = Number(amount) || 0;
-  const insufficient = scope === 'branch' &&
+  const shouldValidateBalance = validatePaymentBalance || scope === 'branch';
+  const insufficient = shouldValidateBalance &&
+    Boolean(selectedBox) &&
     Number.isFinite(methodBalance) &&
     normalizedAmount > methodBalance + 1e-8;
   const selectedBoxIsActive = boxes.some(box => String(box.id) === boxId);
   const valid = scope === 'business'
-    ? !loadingBoxes && !error && (boxes.length === 0 || selectedBoxIsActive)
+    ? !loadingBoxes && !error &&
+      (boxes.length === 0 || selectedBoxIsActive) &&
+      !insufficient
     : Boolean(
       branchId &&
       selectedBoxIsActive &&
@@ -95,6 +102,10 @@ export default function TreasuryPaymentSourceSelector({
     onValidityChange?.(valid);
   }, [onValidityChange, valid]);
 
+  useEffect(() => {
+    onBalanceChange?.(Number.isFinite(methodBalance) ? methodBalance : null);
+  }, [methodBalance, onBalanceChange]);
+
   const changeScope = nextScope => {
     onChange({
       scope: nextScope,
@@ -116,7 +127,7 @@ export default function TreasuryPaymentSourceSelector({
   };
 
   return (
-    <div className="treasury-payment-source-selector">
+    <div className={`treasury-payment-source-selector ${className}`.trim()}>
       <div className="treasury-payment-source-fields-row">
         <TreasuryFormField label="Origen del pago">
           <CustomCombobox
@@ -215,7 +226,7 @@ export default function TreasuryPaymentSourceSelector({
           role={insufficient ? 'alert' : 'status'}
         >
           Saldo disponible ({paymentMethod}): {formatTreasuryMoney(methodBalance)}
-          {scope === 'branch' && insufficient &&
+          {insufficient &&
             ` — insuficiente para ${formatTreasuryMoney(normalizedAmount)}.`}
         </div>
       )}

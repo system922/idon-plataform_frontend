@@ -15,6 +15,19 @@ function getSessionUserId(user) {
   return user?.id ?? user?.userId ?? null;
 }
 
+export function usePermissionChangeRefresh(setPermissionRefreshKey) {
+  useEffect(() => {
+    const handlePermissionChange = () => {
+      clearBusinessNavigationCache();
+      setPermissionRefreshKey(value => value + 1);
+    };
+    window.addEventListener('permissions:changed', handlePermissionChange);
+    return () => {
+      window.removeEventListener('permissions:changed', handlePermissionChange);
+    };
+  }, [setPermissionRefreshKey]);
+}
+
 function getNavigationRequest(requestKey, businessId, isOwner) {
   if (pendingNavigationRequests.has(requestKey)) {
     return pendingNavigationRequests.get(requestKey);
@@ -51,6 +64,8 @@ export function useBusinessNavigation({ enabled = true } = {}) {
       .some(role => typeof role === 'string' && role.toLowerCase() === 'owner');
   const isPlatformAdmin = user?.userType === 'admin_idon';
   const businessId = selectedBusiness?.id || user?.businessId || '';
+  const [permissionRefreshKey, setPermissionRefreshKey] = useState(0);
+  usePermissionChangeRefresh(setPermissionRefreshKey);
   const requestKey = JSON.stringify([
     userId,
     businessId || '',
@@ -58,6 +73,7 @@ export function useBusinessNavigation({ enabled = true } = {}) {
     activeEmissionPointId || '',
     user?.roleCode || user?.role || user?.userType || '',
     isOwner,
+    permissionRefreshKey,
   ]);
   const cachedNavigation = navigationCache.get(requestKey);
   const [navigationState, setNavigationState] = useState(() => ({
@@ -197,6 +213,16 @@ export function useBusinessNavigation({ enabled = true } = {}) {
     };
   }, [navData]);
 
+  const getSpecialActions = useCallback((moduleCode, pageCode) => {
+    const aliasPageCodes = pageCode === 'inventory.composite_products'
+      ? ['inventory.composite_products', 'inventory.recipes']
+      : [pageCode];
+    const page = navData?.modules
+      ?.find(module => module.code === moduleCode)
+      ?.pages?.find(candidate => aliasPageCodes.includes(candidate.code));
+    return Array.isArray(page?.specialActions) ? page.specialActions : [];
+  }, [navData]);
+
   const hasAccess = useCallback((moduleCode, pageCode, action = 'read') => {
     const module = navData?.modules?.find(candidate => candidate.code === moduleCode);
     if (!module) return false;
@@ -211,6 +237,13 @@ export function useBusinessNavigation({ enabled = true } = {}) {
     if (action === 'delete') return permissions.canDelete === true;
     return false;
   }, [getPagePermissions, navData]);
+
+  const canPerformSpecialAction = useCallback((moduleCode, pageCode, actionName) => {
+    const action = getSpecialActions(moduleCode, pageCode)
+      .find(item => item.name === actionName);
+    if (!action) return true;
+    return hasAccess(moduleCode, pageCode, action.operation);
+  }, [getSpecialActions, hasAccess]);
 
   // Obtener los módulos a los que tiene acceso
   const accessibleModules = useMemo(() => {
@@ -237,6 +270,8 @@ export function useBusinessNavigation({ enabled = true } = {}) {
   return {
     hasAccess,
     getPagePermissions,
+    getSpecialActions,
+    canPerformSpecialAction,
     accessibleModules,
     accessiblePages,
     navData,

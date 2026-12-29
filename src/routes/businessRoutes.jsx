@@ -836,7 +836,7 @@ export const businessRoutes = (
       path="employees/:feature"
       element={
         <RouteGuard moduleCode="employees">
-          <GenericFeaturePage moduleName="Empleados" />
+          <GenericFeaturePage moduleName="Colaboradores/as" />
         </RouteGuard>
       }
     />

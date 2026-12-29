@@ -424,15 +424,15 @@ export default function CashRegisterAuditPage() {
     setClosingSessionId(sessionId);
     setError('');
     try {
-      const today = ecuadorDateKey();
+      const sessionDate = ecuadorDateKey(session.opened_at) || ecuadorDateKey();
       const [summaryRes, openingRes] = await Promise.all([
-        fetchWithAuth(`/pos/cash-register/summary?date=${today}&session_id=${encodeURIComponent(sessionId)}`),
-        fetchWithAuth(`/pos/cash-register/opening?date=${today}&session_id=${encodeURIComponent(sessionId)}`)
+        fetchWithAuth(`/pos/cash-register/summary?date=${sessionDate}&session_id=${encodeURIComponent(sessionId)}`),
+        fetchWithAuth(`/pos/cash-register/opening?date=${sessionDate}&session_id=${encodeURIComponent(sessionId)}`)
       ]);
       const summary = summaryRes.ok ? await summaryRes.json() : {};
       const opening = openingRes.ok ? await openingRes.json() : {};
       const incomesRes = await fetchWithAuth(
-        `/pos/cash-register/income-extra?date=${today}&session_id=${encodeURIComponent(sessionId)}`
+        `/pos/cash-register/income-extra?date=${sessionDate}&session_id=${encodeURIComponent(sessionId)}`
       );
       const incomes = incomesRes.ok ? await incomesRes.json() : [];
       setDatosCierre({
@@ -445,7 +445,8 @@ export default function CashRegisterAuditPage() {
           emission_point_id: session.emission_point_id,
           emission_point_code: session.emission_point_code,
           emission_point_description: session.emission_point_description,
-          opened_by: session.opened_by
+          opened_by: session.opened_by,
+          opened_at: session.opened_at
         },
         adminClose: true
       });

@@ -52,21 +52,6 @@ export function RetornablesSkeletonTable({ columns = 5, rows = 6, toolbar = true
   );
 }
 
-export function RetornablesSkeletonSettingsCard() {
-  return (
-    <section className="retornables-bonuses-settings retornables-skeleton__settings" aria-hidden="true">
-      <div>
-        <RetornablesSkeletonLine className="retornables-skeleton__line--title" />
-        <RetornablesSkeletonLine className="retornables-skeleton__line--description" />
-      </div>
-      <div className="retornables-skeleton__settings-controls">
-        <RetornablesSkeletonLine className="retornables-skeleton__line--control" />
-        <RetornablesSkeletonLine className="retornables-skeleton__line--button" />
-      </div>
-    </section>
-  );
-}
-
 export function RetornablesSkeletonRouteForm() {
   return (
     <section className="retornables-card retornables-skeleton__route-form" aria-hidden="true">
