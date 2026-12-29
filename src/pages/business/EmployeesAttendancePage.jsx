@@ -580,7 +580,7 @@ export default function AttendancePage() {
   const [search, setSearch] = useState('');
   const [branchFilter, setBranchFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
-  const [dateRange, setDateRange] = useState('all');
+  const [dateRange, setDateRange] = useState('day');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
   const [itemsPerPage, setItemsPerPage] = useState(10);

@@ -403,27 +403,39 @@ export default function PosGeneralPage() {
     } else { setCouponDiscountAmount(0); setAppliedCouponDiscount(null); }
 
     const descuentoTotal = Math.min(subtotalSinIVA, redondear(manualAmt + couponAmt));
-    if (descuentoTotal === 0) {
-      setTotalConDescuento(totalBruto); setSubtotalConDescuento(subtotalSinIVA); setIvaConDescuento(ivaTotal);
-      return;
-    }
-    const subtotalOriginal = cartItems.reduce((s, i) => s + i.selling_price * i.quantity, 0);
-    if (subtotalOriginal === 0) { setTotalConDescuento(0); setSubtotalConDescuento(0); setIvaConDescuento(0); return; }
-
+    const subtotalOriginal = subtotalSinIVA;
     let nuevoSub = 0, nuevoIva = 0;
-    cartItems.forEach(item => {
-      const subItem = item.selling_price * item.quantity;
-      const descItem = redondear(descuentoTotal * (subItem / subtotalOriginal));
+    let remainingDiscount = descuentoTotal;
+    const lastDiscountableIndex = cartItems.reduce(
+      (lastIndex, item, index) =>
+        redondear(item.selling_price * item.quantity) > 0 ? index : lastIndex,
+      -1
+    );
+    cartItems.forEach((item, index) => {
+      const subItem = redondear(item.selling_price * item.quantity);
+      const descItem = subItem <= 0
+        ? 0
+        : index === lastDiscountableIndex
+          ? remainingDiscount
+          : Math.min(
+            remainingDiscount,
+            subtotalOriginal > 0
+              ? redondear(descuentoTotal * (subItem / subtotalOriginal))
+              : 0
+          );
+      remainingDiscount = redondear(remainingDiscount - descItem);
       const nuevoSubItem = redondear(Math.max(0, subItem - descItem));
       nuevoSub += nuevoSubItem;
       nuevoIva += subItem > 0
         ? redondear(item.iva_amount * (nuevoSubItem / subItem))
         : 0;
     });
+    nuevoSub = redondear(nuevoSub);
+    nuevoIva = redondear(nuevoIva);
     setTotalConDescuento(redondear(nuevoSub + nuevoIva));
     setSubtotalConDescuento(nuevoSub);
     setIvaConDescuento(nuevoIva);
-  }, [cart, subtotalSinIVA, ivaTotal, totalBruto, ivaRateGlobal, calculateDiscountAmount, couponVersion]);
+  }, [cart, subtotalSinIVA, ivaRateGlobal, calculateDiscountAmount, couponVersion]);
 
   // ── Carga inicial ──
   useEffect(() => {
@@ -826,28 +838,65 @@ export default function PosGeneralPage() {
   const emitirFactura = async (orderObj, cedula, nombre, method, email = null) => {
     const isCF = cedula === '9999999999' || cedula === '9999999999999';
     const tipoId = isCF ? '07' : (cedula.length === 13 ? '04' : '05');
-    let subtotalOrig = 0, ivaSumado = 0;
+    let subtotalOrig = 0;
     const itemsPayload = (orderObj.items || []).map(item => {
       const qty = Number(item.quantity) || 1;
       const precio = Number(item.unit_price) || Number(item.selling_price) || 0;
       const ivaMonto = Number(item.iva_amount) || 0;
       const sub = redondear(precio * qty);
-      subtotalOrig += sub; ivaSumado += ivaMonto;
+      subtotalOrig += precio * qty;
       return { code: item.code || 'PROD', description: item.product_name, qty, unit_price: precio,
         subtotal: sub, iva_amount: ivaMonto, iva_rate_pct: Number(item.tax_rate) || 0 };
     });
     if (!itemsPayload.length) return null;
+    subtotalOrig = redondear(subtotalOrig);
     const descTotal = orderObj.discount_amount !== undefined
       ? Number(orderObj.discount_amount) || 0
       : redondear((discountAmount || 0) + (couponDiscountAmount || 0));
-    const nuevaBase2 = redondear(Math.max(0, subtotalOrig - descTotal));
-    const r = subtotalOrig > 0 ? nuevaBase2 / subtotalOrig : 1;
-    const ivaFact = redondear(ivaSumado * r);
-    const totalFact = redondear(nuevaBase2 + ivaFact);
+    let nuevaBase2 = 0;
+    let ivaFact = 0;
+    let remainingDiscount = descTotal;
+    const lastDiscountableIndex = itemsPayload.reduce(
+      (lastIndex, item, index) => item.subtotal > 0 ? index : lastIndex,
+      -1
+    );
+    const itemsConDescuento = itemsPayload.map((item, index) => {
+      const itemSubtotal = redondear(item.subtotal);
+      const itemDiscount = itemSubtotal <= 0
+        ? 0
+        : index === lastDiscountableIndex
+          ? remainingDiscount
+          : Math.min(
+            remainingDiscount,
+            subtotalOrig > 0
+              ? redondear(descTotal * (itemSubtotal / subtotalOrig))
+              : 0
+          );
+      remainingDiscount = redondear(remainingDiscount - itemDiscount);
+      const discountedSubtotal = redondear(Math.max(0, itemSubtotal - itemDiscount));
+      const discountedTax = itemSubtotal > 0
+        ? redondear(item.iva_amount * (discountedSubtotal / itemSubtotal))
+        : 0;
+      nuevaBase2 += discountedSubtotal;
+      ivaFact += discountedTax;
+      return {
+        ...item,
+        discount_amount: itemDiscount.toFixed(2),
+      };
+    });
+    nuevaBase2 = Number.isFinite(Number(orderObj.subtotal))
+      ? Number(orderObj.subtotal)
+      : redondear(nuevaBase2);
+    ivaFact = Number.isFinite(Number(orderObj.tax_amount))
+      ? Number(orderObj.tax_amount)
+      : redondear(ivaFact);
+    const totalFact = Number.isFinite(Number(orderObj.total))
+      ? Number(orderObj.total)
+      : redondear(nuevaBase2 + ivaFact);
     const payload = {
       order_id: orderObj.id,
       customer: { name: isCF ? 'CONSUMIDOR FINAL' : nombre, ruc: isCF ? '9999999999' : cedula, email: email || null, tipo_identificacion: tipoId, phone: null },
-      items: itemsPayload.map(i => ({ ...i, subtotal: redondear(i.subtotal * r).toFixed(2), iva_amount: redondear(i.iva_amount * r).toFixed(2) })),
+      items: itemsConDescuento,
       subtotal: nuevaBase2.toFixed(2), iva_amount: ivaFact.toFixed(2), total: totalFact.toFixed(2),
       forma_pago: FORMA_PAGO_MAP[method] || '01', descuento: descTotal.toFixed(2), iva_rate: ivaRateGlobal,
     };
@@ -1145,9 +1194,9 @@ export default function PosGeneralPage() {
     if (metodoPago === 'mixto') {
       const pagosMixtos = (parseFloat(amountPaid) || 0) + (parseFloat(cardPaid) || 0) + (parseFloat(transferPaid) || 0);
       const faltante = redondear(Math.max(0, totalParaCobrar - pagosMixtos));
-      if (faltante > 0.01) { setError(`Falta ${fmt(faltante)} por cubrir en el pago mixto`); return; }
+      if (faltante > 0.005) { setError(`Falta ${fmt(faltante)} por cubrir en el pago mixto`); return; }
       const pagosNoEfectivo = (parseFloat(cardPaid) || 0) + (parseFloat(transferPaid) || 0);
-      if (pagosNoEfectivo > totalParaCobrar + 0.01) {
+      if (pagosNoEfectivo > totalParaCobrar + 0.005) {
         setError('Los pagos con tarjeta y transferencia no pueden superar el total de la venta.');
         return;
       }
