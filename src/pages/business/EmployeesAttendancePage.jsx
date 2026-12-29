@@ -2,18 +2,21 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSession } from '../../context/SessionContext'; // ✅ AGREGADO
 import PageTemplate from '../../components/PageTemplate';
 import {
-  FiUser, FiCheckCircle, FiXCircle, FiClock,
-  FiRefreshCw, FiPlus, FiAlertCircle, FiSearch,
-  FiArrowRight, FiLogOut, FiLogIn
+  FiCheckCircle, FiXCircle,
+  FiRefreshCw, FiPlus, FiAlertCircle,
+  FiArrowRight, FiLogOut, FiLogIn, FiEdit2
 } from 'react-icons/fi';
-import { fetchWithAuth } from '../../config/api'; // ✅ CORREGIDO
+import { fetchWithAuth } from '../../config/api';
 import { useAlert } from '../../components/ConfirmContext';
 import Modal from '../../components/General/Modal';
 import { IconTextButton, ButtonGroup } from '../../components/General/Button';
 import Input from '../../components/General/Input';
 import SearchInput from '../../components/General/SearchInput';
 import TableSkeleton from '../../components/General/TableSkeleton';
+import Table from '../../components/General/Table';
+import CustomCombobox from '../../components/General/CustomCombobox';
 import { useBusinessNavigation } from '../../hooks/useBusinessNavigation';
+import '../../styles/General/Components/FilterToolbarLabels.css';
 
 // ─── Helper para formatear hora ─────────────────────────────────────────────
 const formatTime = (val) => {
@@ -21,6 +24,13 @@ const formatTime = (val) => {
   const date = new Date(val);
   if (isNaN(date.getTime())) return '';
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+};
+
+const formatTimeInput = (val) => {
+  if (!val) return '';
+  const date = new Date(val);
+  if (isNaN(date.getTime())) return '';
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`;
 };
 
 // ─── Helper para obtener estado ─────────────────────────────────────────────
@@ -31,17 +41,64 @@ const getStatus = (attendance) => {
   return 'Sin registro';
 };
 
+const DATE_OPTIONS = [
+  { value: 'all', label: 'Todas las fechas' },
+  { value: 'day', label: 'Hoy' },
+  { value: 'week', label: 'Esta semana' },
+  { value: 'month', label: 'Este mes' },
+  { value: 'quarter', label: 'Este trimestre' },
+  { value: 'year', label: 'Este año' },
+  { value: 'custom', label: 'Personalizado' },
+];
+
+const HISTORY_STATUS_OPTIONS = [
+  { value: 'all', label: 'Todos los estados' },
+  { value: 'complete', label: 'Completo' },
+  { value: 'progress', label: 'En progreso' },
+  { value: 'none', label: 'Sin registro' },
+];
+
+function toDateKey(date) {
+  return [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
+function getDateRange(period, customStart, customEnd) {
+  if (period === 'custom') return { from: customStart || null, to: customEnd || null };
+  if (period === 'all') return { from: null, to: null };
+
+  const today = new Date();
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  const to = new Date(from);
+  if (period === 'day') return { from: toDateKey(from), to: toDateKey(to) };
+  if (period === 'week') {
+    from.setDate(from.getDate() - ((from.getDay() + 6) % 7));
+    to.setTime(from.getTime());
+    to.setDate(from.getDate() + 6);
+  } else if (period === 'month') {
+    from.setDate(1);
+    to.setMonth(to.getMonth() + 1, 0);
+  } else if (period === 'quarter') {
+    from.setMonth(Math.floor(from.getMonth() / 3) * 3, 1);
+    to.setMonth(from.getMonth() + 3, 0);
+  } else if (period === 'year') {
+    from.setMonth(0, 1);
+    to.setMonth(11, 31);
+  }
+  return { from: toDateKey(from), to: toDateKey(to) };
+}
+
+function formatAttendanceDate(value) {
+  if (!value) return '—';
+  const [year, month, day] = String(value).slice(0, 10).split('-');
+  return year && month && day ? `${day}/${month}/${year}` : '—';
+}
+
 // ─── Componente de reloj digital ───────────────────────────────────────────
-function ClockDisplay() {
-  const [time, setTime] = useState(new Date());
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setTime(new Date());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
+function ClockDisplay({ time }) {
   const formatClockTime = (date) => {
     const hours = String(date.getHours()).padStart(2, '0');
     const minutes = String(date.getMinutes()).padStart(2, '0');
@@ -70,6 +127,35 @@ function ClockDisplay() {
   );
 }
 
+function getScheduleDeviation(type, shifts, currentTime) {
+  if (!['check_in', 'check_out'].includes(type) || shifts.length === 0) return null;
+
+  const field = type === 'check_in' ? 'shift_start' : 'shift_end';
+  const plannedTimes = shifts
+    .map(shift => String(shift[field] || '').slice(0, 5))
+    .filter(time => /^\d{2}:\d{2}$/.test(time))
+    .sort();
+  if (plannedTimes.length === 0) return null;
+
+  const actualSeconds = currentTime.getHours() * 3600 +
+    currentTime.getMinutes() * 60 + currentTime.getSeconds();
+  const planned = type === 'check_out'
+    ? plannedTimes[plannedTimes.length - 1]
+    : plannedTimes[0];
+  const plannedSeconds = Number(planned.slice(0, 2)) * 3600 +
+    Number(planned.slice(3, 5)) * 60;
+  const differenceSeconds = actualSeconds - plannedSeconds;
+  const differenceMinutes = Math.round(Math.abs(differenceSeconds) / 60);
+  if (differenceMinutes <= 10) return null;
+
+  const label = type === 'check_in' ? 'Entrada' : 'Salida';
+  const duration = differenceMinutes >= 60
+    ? `${Math.floor(differenceMinutes / 60)}:${String(differenceMinutes % 60).padStart(2, '0')}`
+    : `${differenceMinutes} min`;
+  const direction = differenceSeconds > 0 ? 'de retraso' : 'de anticipación';
+  return `Novedad: ${label} con ${duration} ${direction} respecto al horario programado (${planned}).`;
+}
+
 // ─── Modal de Registro de Asistencia por Cédula ──────────────────────────────
 function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, canCreate }) {
   const [cedula, setCedula] = useState('');
@@ -78,10 +164,22 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
   const [availableTypes, setAvailableTypes] = useState([]);
   const [error, setError] = useState('');
   const [loadingEmployee, setLoadingEmployee] = useState(false);
+  const [currentTime, setCurrentTime] = useState(new Date());
+
+  useEffect(() => {
+    const interval = setInterval(() => setCurrentTime(new Date()), 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const employeeAttendance = attendanceData.find(record => record.id === employee?.id);
+  const scheduledShifts = Array.isArray(employeeAttendance?.scheduledShifts)
+    ? employeeAttendance.scheduledShifts
+    : [];
+  const scheduleDeviation = getScheduleDeviation(type, scheduledShifts, currentTime);
 
   // Buscar colaborador/a por cédula y determinar marcación disponible
   useEffect(() => {
-    if (!cedula || cedula.length < 7) {
+    if (cedula.length !== 10) {
       setEmployee(null);
       setAvailableTypes([]);
       setType('');
@@ -208,6 +306,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
       onClose={onClose}
       title="Registrar Asistencia"
       size="sm"
+      className="att-register-modal"
       footer={
         <>
           {error && (
@@ -219,7 +318,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           <ButtonGroup>
             <IconTextButton
               variant=""
-              size="md"
+              size="sm"
               icon={<FiXCircle size={14} />}
               onClick={onClose}
               disabled={saving}
@@ -228,7 +327,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
             </IconTextButton>
             <IconTextButton
               variant="success"
-              size="md"
+              size="sm"
               icon={<FiPlus size={14} />}
               onClick={handleSubmit}
               disabled={!canCreate || !employee || availableTypes.length === 0 || saving || loadingEmployee}
@@ -241,19 +340,32 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
       }
     >
       <div className="att-modal-body">
-        {/* Cédula */}
-        <div className="att-form-group">
-          <label className="att-form-label">Número de Cédula *</label>
-          <Input
-            type="text"
-            value={cedula}
-            onChange={handleCedulaChange}
-            placeholder="Ej: 1234567890"
-            size="md"
-            autoFocus
-            maxLength={10}
-            required
-          />
+        <div className={`att-register-identity-row${employee && !loadingEmployee ? ' has-employee' : ''}`}>
+          <div className="att-form-group">
+            <label className="att-form-label">Número de Cédula *</label>
+            <Input
+              type="text"
+              value={cedula}
+              onChange={handleCedulaChange}
+              placeholder="Ej: 1234567890"
+              size="sm"
+              autoFocus
+              maxLength={10}
+              required
+            />
+          </div>
+
+          {employee && !loadingEmployee && (
+            <div className="att-employee-info">
+              <div className="att-employee-avatar">
+                {employee.full_name?.charAt(0) || '?'}
+              </div>
+              <div className="att-employee-info-copy">
+                <div className="att-employee-name">{employee.full_name}</div>
+                <div className="att-employee-detail">{employee.position || 'Sin cargo'}</div>
+              </div>
+            </div>
+          )}
         </div>
 
         {/* Loading */}
@@ -264,22 +376,7 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           </div>
         )}
 
-        {/* Información del colaborador/a */}
-        {employee && !loadingEmployee && (
-          <div className="att-employee-info">
-            <div className="att-employee-avatar">
-              {employee.full_name?.charAt(0) || '?'}
-            </div>
-            <div>
-              <div className="att-employee-name">{employee.full_name}</div>
-              <div className="att-employee-detail">
-                {employee.position || 'Sin cargo'} • Cédula: {employee.document_number}
-              </div>
-            </div>
-          </div>
-        )}
-
-        <ClockDisplay />
+        <ClockDisplay time={currentTime} />
 
         {/* Selección de tipo de marcación */}
         {employee && !loadingEmployee && availableTypes.length > 0 && (
@@ -301,6 +398,20 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
           </div>
         )}
 
+        {employee && !loadingEmployee && scheduleDeviation && (
+          <div className="att-schedule-novelty" role="status" aria-live="polite">
+            <FiAlertCircle size={15} />
+            <span>{scheduleDeviation}</span>
+          </div>
+        )}
+        {employee && !loadingEmployee &&
+          ['check_in', 'check_out'].includes(type) &&
+          scheduledShifts.length === 0 && (
+            <div className="att-schedule-info" role="status">
+              No hay un horario programado para comparar esta marcación.
+            </div>
+          )}
+
         {/* Mensaje de jornada completa */}
         {employee && !loadingEmployee && availableTypes.length === 0 && (
           <div className="att-complete-message">
@@ -312,7 +423,8 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
         {/* Resumen de la marcación */}
         {employee && !loadingEmployee && type && (
           <div className="att-summary">
-            <strong>Resumen:</strong> {employee.full_name} • {getTypeLabel(type)}
+            <strong>Resumen:</strong>
+            <span>{employee.full_name} • {getTypeLabel(type)}</span>
           </div>
         )}
       </div>
@@ -320,56 +432,170 @@ function AttendanceModal({ employees, attendanceData, onClose, onSave, saving, c
   );
 }
 
-// ─── Componente de tarjeta de asistencia ──────────────────────────────────
-function AttendanceCard({ data }) {
+const ATTENDANCE_TIME_FIELDS = [
+  { key: 'horaEntradaInput', type: 'check_in', label: 'Entrada' },
+  { key: 'horaSalidaAlmuerzoInput', type: 'lunch_out', label: 'Salida a almuerzo' },
+  { key: 'horaEntradaAlmuerzoInput', type: 'lunch_in', label: 'Regreso de almuerzo' },
+  { key: 'horaSalidaInput', type: 'check_out', label: 'Salida' },
+];
+
+function EditAttendanceModal({ attendance, onClose, onSave, saving }) {
+  const [times, setTimes] = useState(() => Object.fromEntries(
+    ATTENDANCE_TIME_FIELDS
+      .filter(field => attendance[field.key])
+      .map(field => [field.type, attendance[field.key]])
+  ));
+  const [error, setError] = useState('');
+
+  const handleSubmit = async event => {
+    event.preventDefault();
+    if (!Object.values(times).some(Boolean)) {
+      setError('Debe quedar al menos una marcación registrada.');
+      return;
+    }
+
+    try {
+      setError('');
+      await onSave(attendance.id, times);
+    } catch (saveError) {
+      setError(saveError.message || 'No se pudieron actualizar las horas.');
+    }
+  };
+
   return (
-    <div className="att-card">
-      <div className="att-header">
-        <div className="att-avatar"><FiUser size={18} /></div>
-        <div>
-          <h4>{data.name}</h4>
-          <p>{data.position}</p>
-        </div>
+    <Modal
+      isOpen
+      onClose={onClose}
+      closeOnOverlayClick={!saving}
+      closeOnEscape={!saving}
+      title={`Editar asistencia · ${attendance.name}`}
+      size="sm"
+      footer={(
+        <ButtonGroup>
+          <IconTextButton variant="" size="sm" onClick={onClose} disabled={saving}>
+            Cancelar
+          </IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            type="submit"
+            form="attendance-edit-form"
+            disabled={saving}
+            loading={saving}
+          >
+            Guardar horas
+          </IconTextButton>
+        </ButtonGroup>
+      )}
+    >
+      <form id="attendance-edit-form" className="att-edit-form" onSubmit={handleSubmit}>
+        {ATTENDANCE_TIME_FIELDS.filter(field => field.type in times).map(field => (
+          <div className="att-form-group" key={field.type}>
+            <label className="att-form-label" htmlFor={`attendance-${field.type}`}>
+              {field.label}
+            </label>
+            <Input
+              id={`attendance-${field.type}`}
+              type="time"
+              value={times[field.type]}
+              onChange={value => setTimes(current => ({
+                ...current,
+                [field.type]: value
+              }))}
+              size="sm"
+              required
+              disabled={saving}
+            />
+          </div>
+        ))}
+        {error && <div className="att-modal-error error" role="alert">{error}</div>}
+      </form>
+    </Modal>
+  );
+}
+
+function AttendanceDateRangeModal({ startDate, endDate, onApply, onClose }) {
+  const [localStart, setLocalStart] = useState(startDate || '');
+  const [localEnd, setLocalEnd] = useState(endDate || '');
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      closeOnOverlayClick={false}
+      title="Seleccionar período"
+      size="sm"
+      footer={(
+        <ButtonGroup>
+          <IconTextButton variant="" size="sm" onClick={onClose}>Cancelar</IconTextButton>
+          <IconTextButton
+            variant="success"
+            size="sm"
+            disabled={!localStart || !localEnd || localStart > localEnd}
+            onClick={() => onApply(localStart, localEnd)}
+          >
+            Aplicar
+          </IconTextButton>
+        </ButtonGroup>
+      )}
+    >
+      <div className="att-date-range">
+        <Input
+          label="Desde"
+          type="date"
+          value={localStart}
+          onChange={setLocalStart}
+          required
+        />
+        <Input
+          label="Hasta"
+          type="date"
+          value={localEnd}
+          onChange={setLocalEnd}
+          required
+          min={localStart || undefined}
+        />
       </div>
-      <div className="att-cedula">
-        Cédula: <b>{data.cedula}</b>
-      </div>
-      <div className="att-times">
-        {data.horaEntrada && (
-          <>
-            <div><FiLogIn size={12} /> Entrada: {data.horaEntrada}</div>
-            {data.horaSalidaAlmuerzo && (
-              <div><FiArrowRight size={12} /> Salida almuerzo: {data.horaSalidaAlmuerzo}</div>
-            )}
-            {data.horaEntradaAlmuerzo && (
-              <div><FiLogIn size={12} /> Entrada almuerzo: {data.horaEntradaAlmuerzo}</div>
-            )}
-            {data.horaSalida && (
-              <div><FiLogOut size={12} /> Salida: {data.horaSalida}</div>
-            )}
-          </>
-        )}
-      </div>
-      <div className={`att-status status-${data.status === 'Completo' ? 'complete' : data.status === 'En progreso' ? 'progress' : 'none'}`}>
-        <FiClock size={12} /> {data.status}
-      </div>
-    </div>
+    </Modal>
   );
 }
 
 // ─── Página principal ────────────────────────────────────────────────────────
 export default function AttendancePage() {
-  const { user } = useSession(); // ✅ AGREGADO
+  const { branches = [] } = useSession();
   const { getPagePermissions } = useBusinessNavigation();
   const permissions = getPagePermissions('employees', 'employees.attendance');
   const [attendance, setAttendance] = useState([]);
+  const [historyRows, setHistoryRows] = useState([]);
+  const [historyError, setHistoryError] = useState('');
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [historyLoading, setHistoryLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [showModal, setShowModal] = useState(false);
+  const [showDateRangeModal, setShowDateRangeModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [editingAttendance, setEditingAttendance] = useState(null);
+  const [savingAttendanceEdit, setSavingAttendanceEdit] = useState(false);
   const [search, setSearch] = useState('');
+  const [branchFilter, setBranchFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [dateRange, setDateRange] = useState('all');
+  const [customStartDate, setCustomStartDate] = useState('');
+  const [customEndDate, setCustomEndDate] = useState('');
+  const [itemsPerPage, setItemsPerPage] = useState(10);
   const alert = useAlert();
+  const resolvedDateRange = useMemo(
+    () => getDateRange(dateRange, customStartDate, customEndDate),
+    [dateRange, customStartDate, customEndDate]
+  );
+  const branchOptions = useMemo(() => [
+    { value: 'all', label: 'Todas las sucursales' },
+    ...branches.map(branch => ({
+      value: String(branch.id),
+      label: `${branch.code ? `${branch.code} · ` : ''}${branch.name}`,
+    })),
+  ], [branches]);
 
   // ─── Cargar colaboradores/as ─────────────────────────────────────────────
   const fetchEmployees = useCallback(async () => {
@@ -397,10 +623,16 @@ export default function AttendancePage() {
         name: e.full_name,
         position: e.position,
         cedula: e.document_number || e.cedula,
+        scheduledShifts: Array.isArray(e.scheduled_shifts) ? e.scheduled_shifts : [],
+        novelty: e.notes || '',
         horaEntrada: formatTime(e.entrada),
+        horaEntradaInput: formatTimeInput(e.entrada),
         horaSalidaAlmuerzo: formatTime(e.salida_almuerzo),
+        horaSalidaAlmuerzoInput: formatTimeInput(e.salida_almuerzo),
         horaEntradaAlmuerzo: formatTime(e.entrada_almuerzo),
+        horaEntradaAlmuerzoInput: formatTimeInput(e.entrada_almuerzo),
         horaSalida: formatTime(e.salida),
+        horaSalidaInput: formatTimeInput(e.salida),
         status: getStatus(e)
       }));
       
@@ -413,32 +645,89 @@ export default function AttendancePage() {
     }
   }, []);
 
-  // ─── Cargar datos iniciales ───────────────────────────────────────────────
-  const fetchAll = useCallback(async () => {
-    await Promise.all([fetchAttendance(), fetchEmployees()]);
+  const fetchHistory = useCallback(async () => {
+    if (dateRange === 'custom' && (!resolvedDateRange.from || !resolvedDateRange.to)) {
+      setHistoryRows([]);
+      setHistoryError('');
+      setHistoryLoading(false);
+      return;
+    }
+
+    try {
+      setHistoryLoading(true);
+      setHistoryError('');
+      const params = new URLSearchParams({ branch_id: branchFilter });
+      if (resolvedDateRange.from) params.set('from', resolvedDateRange.from);
+      if (resolvedDateRange.to) params.set('to', resolvedDateRange.to);
+      const response = await fetchWithAuth(`/attendance/history?${params.toString()}`);
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || 'No se pudo cargar el historial de asistencia.');
+      if (!Array.isArray(data)) throw new Error('El historial de asistencia recibido no es válido.');
+
+      setHistoryRows(data.map(row => {
+        const status = getStatus({
+          entrada: row.entrada,
+          salida: row.salida,
+        });
+        return {
+          ...row,
+          id: row.employee_id,
+          date: String(row.attendance_date || '').slice(0, 10),
+          name: row.full_name,
+          novelty: row.notes || '',
+          horaEntrada: formatTime(row.entrada),
+          horaEntradaInput: formatTimeInput(row.entrada),
+          horaSalidaAlmuerzo: formatTime(row.salida_almuerzo),
+          horaSalidaAlmuerzoInput: formatTimeInput(row.salida_almuerzo),
+          horaEntradaAlmuerzo: formatTime(row.entrada_almuerzo),
+          horaEntradaAlmuerzoInput: formatTimeInput(row.entrada_almuerzo),
+          horaSalida: formatTime(row.salida),
+          horaSalidaInput: formatTimeInput(row.salida),
+          status,
+          statusKey: status === 'Completo' ? 'complete' : status === 'En progreso' ? 'progress' : 'none',
+        };
+      }));
+    } catch (err) {
+      console.error('Error cargando historial de asistencia:', err);
+      setHistoryRows([]);
+      setHistoryError(err.message || 'No se pudo cargar el historial de asistencia.');
+    } finally {
+      setHistoryLoading(false);
+    }
+  }, [branchFilter, dateRange, resolvedDateRange]);
+
+  useEffect(() => {
+    fetchAttendance();
+    fetchEmployees();
   }, [fetchAttendance, fetchEmployees]);
 
   useEffect(() => {
-    fetchAll();
-  }, [fetchAll]);
+    fetchHistory();
+  }, [fetchHistory]);
 
-  // ─── Filtrar por búsqueda ────────────────────────────────────────────────
   const filteredAttendance = useMemo(() => {
-    if (!search) return attendance;
-    const term = search.toLowerCase();
-    return attendance.filter(a =>
-      a.name?.toLowerCase().includes(term) ||
-      a.position?.toLowerCase().includes(term) ||
-      a.cedula?.includes(term)
-    );
-  }, [attendance, search]);
+    const term = search.trim().toLowerCase();
+    return historyRows.filter(row => {
+      const matchesSearch = !term || [
+        row.name,
+        row.position,
+        row.cedula,
+        row.novelty,
+      ].some(value => String(value || '').toLowerCase().includes(term));
+      const matchesStatus = statusFilter === 'all' || row.statusKey === statusFilter;
+      return matchesSearch && matchesStatus;
+    });
+  }, [historyRows, search, statusFilter]);
 
   // ─── Handlers ──────────────────────────────────────────────────────────────
   const handleRefresh = async () => {
     if (refreshing) return;
     setRefreshing(true);
-    await fetchAll();
-    setRefreshing(false);
+    try {
+      await Promise.all([fetchAttendance(), fetchEmployees(), fetchHistory()]);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   const handleSave = async (data) => {
@@ -463,7 +752,7 @@ export default function AttendancePage() {
       }
 
       setShowModal(false);
-      await fetchAttendance();
+      await Promise.all([fetchAttendance(), fetchHistory()]);
       setSaving(false);
       await alert.success(
         `${data.employee_name} Su asistencia fue registrada correctamente`,
@@ -477,103 +766,233 @@ export default function AttendancePage() {
     }
   };
 
-  // ─── Estadísticas ──────────────────────────────────────────────────────────
-  const stats = useMemo(() => {
-    const total = filteredAttendance.length;
-    const complete = filteredAttendance.filter(a => a.status === 'Completo').length;
-    const inProgress = filteredAttendance.filter(a => a.status === 'En progreso').length;
-    const noRegister = filteredAttendance.filter(a => a.status === 'Sin registro').length;
-    return { total, complete, inProgress, noRegister };
-  }, [filteredAttendance]);
+  const handleSaveAttendanceEdit = async (employeeId, times) => {
+    if (savingAttendanceEdit || !permissions.canEdit) return;
+    setSavingAttendanceEdit(true);
+    try {
+      const response = await fetchWithAuth(`/attendance/${employeeId}/times`, {
+        method: 'PATCH',
+        body: JSON.stringify({ times }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'No se pudieron actualizar las horas');
+      }
+
+      setEditingAttendance(null);
+      await Promise.all([fetchAttendance(), fetchHistory()]);
+      await alert.success('Las horas de asistencia fueron actualizadas.');
+    } finally {
+      setSavingAttendanceEdit(false);
+    }
+  };
+
+  const todayKey = toDateKey(new Date());
+  const columns = [
+    {
+      accessor: 'name',
+      label: 'COLABORADOR/A',
+      render: row => (
+        <div className="att-history-employee">
+          <strong>{row.name || '—'}</strong>
+          <span>{row.position || 'Sin cargo'}{row.cedula ? ` · ${row.cedula}` : ''}</span>
+        </div>
+      ),
+    },
+    { accessor: 'date', label: 'FECHA', render: row => formatAttendanceDate(row.date) },
+    { accessor: 'horaEntrada', label: 'ENTRADA', render: row => row.horaEntrada || '—' },
+    { accessor: 'horaSalidaAlmuerzo', label: 'SAL. ALMUERZO', render: row => row.horaSalidaAlmuerzo || '—' },
+    { accessor: 'horaEntradaAlmuerzo', label: 'REGRESO', render: row => row.horaEntradaAlmuerzo || '—' },
+    { accessor: 'horaSalida', label: 'SALIDA', render: row => row.horaSalida || '—' },
+    {
+      accessor: 'statusKey',
+      label: 'ESTADO',
+      render: row => {
+        const colors = {
+          complete: ['#047857', 'rgba(16, 185, 129, 0.12)'],
+          progress: ['#b45309', 'rgba(245, 158, 11, 0.12)'],
+          none: ['#64748b', 'var(--bg-tertiary)'],
+        };
+        const [color, background] = colors[row.statusKey];
+        return (
+          <span className="att-history-status" style={{ color, background }}>
+            {row.status}
+          </span>
+        );
+      },
+    },
+    {
+      accessor: 'novelty',
+      label: 'NOVEDADES',
+      render: row => row.novelty || '—',
+    },
+  ];
+
+  const renderHistoryRow = row => (
+    <tr key={`${row.employee_id}-${row.date}`} className="table-row">
+      {columns.map(column => (
+        <td key={column.accessor} className="table-cell" data-label={column.label}>
+          {column.render(row)}
+        </td>
+      ))}
+      <td className="table-cell table-actions-cell">
+        {permissions.canEdit && row.date === todayKey && row.statusKey !== 'none' && (
+          <IconTextButton
+            variant="blue"
+            size="sm"
+            inline
+            icon={<FiEdit2 size={12} />}
+            onClick={() => setEditingAttendance(row)}
+          >
+            Editar horas
+          </IconTextButton>
+        )}
+      </td>
+    </tr>
+  );
+
+  const handlePeriodChange = value => {
+    if (value === 'custom') {
+      setShowDateRangeModal(true);
+      return;
+    }
+    setDateRange(value);
+  };
+
+  const handleCustomRangeClose = () => {
+    setShowDateRangeModal(false);
+  };
 
   // ─── Toolbar ──────────────────────────────────────────────────────────────
   const toolbar = (
-    <div className="att-toolbar">
-      <div className="att-toolbar-left">
+    <div className="compact-page-toolbar employees-attendance-toolbar">
+      <div className="filter-toolbar-control compact-page-search-control">
+        <span className="filter-toolbar-control-label">Buscar asistencia</span>
         <SearchInput
           value={search}
           onChange={setSearch}
-          placeholder="Buscar Colaborador/a..."
-          size="md"
+          placeholder="Buscar colaborador o cédula..."
+          size="sm"
           variant="bordered"
-          className="att-search-input"
+          className="compact-page-search"
           onClear={() => setSearch('')}
-          autoFocus={false}
         />
       </div>
-      <div className="att-toolbar-right">
+      <span className="filter-toolbar-intro">Filtrar por:</span>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Sucursal</span>
+        <CustomCombobox
+          options={branchOptions}
+          value={branchFilter}
+          onChange={setBranchFilter}
+          placeholder="Todas las sucursales"
+          filterable={branches.length > 5}
+          size="sm"
+          className="compact-page-filter"
+          ariaLabel="Sucursal"
+        />
+      </div>
+      <div className="filter-toolbar-control reports-products-style-filter-control">
+        <span className="filter-toolbar-control-label">Estado</span>
+        <CustomCombobox
+          options={HISTORY_STATUS_OPTIONS}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          placeholder="Todos los estados"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+          ariaLabel="Estado"
+        />
+      </div>
+      <div className="filter-toolbar-control compact-page-period">
+        <span className="filter-toolbar-control-label">Período</span>
+        <CustomCombobox
+          options={DATE_OPTIONS}
+          value={dateRange}
+          onChange={handlePeriodChange}
+          placeholder="Todas las fechas"
+          filterable={false}
+          size="sm"
+          className="compact-page-filter"
+          ariaLabel="Período"
+        />
+      </div>
+      <div className="employees-attendance-toolbar-actions">
         <ButtonGroup>
-          {/* Botón de actualizar personalizado */}
-          {permissions.canCreate && <IconTextButton
+          {permissions.canCreate && (
+            <IconTextButton
             variant="success"
-            size="md"
-            icon={<FiPlus size={14} />}
+            size="sm"
+            icon={<FiPlus size={13} />}
             onClick={() => setShowModal(true)}
-          >
-            Registrar
-          </IconTextButton>}
-          <button
-            onClick={handleRefresh}
-            className="dashboard-refresh-btn-header"
-            disabled={refreshing}
-            title="Actualizar datos"
-          >
-            <FiRefreshCw size={18} className={refreshing ? 'spinning' : ''} />
-            <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
-          </button>
+            >
+              Registrar asistencia
+            </IconTextButton>
+          )}
         </ButtonGroup>
       </div>
     </div>
+  );
+
+  const headerAction = (
+    <button
+      onClick={handleRefresh}
+      className="dashboard-refresh-btn-header"
+      disabled={refreshing}
+      title="Actualizar historial"
+    >
+      <FiRefreshCw size={18} className={refreshing ? 'spinning' : ''} />
+      <span>{refreshing ? 'Actualizando...' : 'Actualizar'}</span>
+    </button>
   );
 
   // ─── Render ──────────────────────────────────────────────────────────────
   return (
     <PageTemplate
       title="Control de asistencia"
-      subtitle="Registro de entrada y salida"
+      subtitle="Consulta y administra las marcaciones del personal"
       theme="business"
       loading={loading}
       loadingContent={
         <TableSkeleton
           rows={5}
-          columns={5}
-          title="Registro de asistencia"
-          subtitle="Cargando asistencia..."
-          toolbarWidth={150}
-          columnWidths={['1.5fr', '1.2fr', '1fr', '1fr', '1fr']}
+          columns={9}
+          title="Historial de asistencia"
+          subtitle="Cargando registros..."
+          toolbarWidth={180}
+          columnWidths={['1.5fr', '1fr', '0.8fr', '1fr', '0.8fr', '0.8fr', '1fr', '1.5fr', '1fr']}
         />
       }
-      headerAction={toolbar}
+      className="compact-page-template"
+      headerAction={headerAction}
     >
-      {/* Tarjetas de resumen */}
-      <section className="rd-kpi-strip att-summary-kpis" aria-label="Resumen de asistencia">
-        <div className="rd-kpi">
-          <div className="rd-kpi-label">Total colaboradores/as</div>
-          <div className="rd-kpi-value">{stats.total}</div>
-        </div>
-        <div className="rd-kpi">
-          <div className="rd-kpi-label">Completos</div>
-          <div className="rd-kpi-value">{stats.complete}</div>
-        </div>
-        <div className="rd-kpi">
-          <div className="rd-kpi-label">En progreso</div>
-          <div className="rd-kpi-value">{stats.inProgress}</div>
-        </div>
-        <div className="rd-kpi">
-          <div className="rd-kpi-label">Sin registro</div>
-          <div className="rd-kpi-value">{stats.noRegister}</div>
-        </div>
-      </section>
-
-      {/* Grid de tarjetas */}
-      <div className="att-grid">
-        {filteredAttendance.length === 0 && !loading && (
-          <div className="att-empty">No hay datos de asistencia para hoy</div>
-        )}
-        {filteredAttendance.map(a => (
-          <AttendanceCard key={a.id} data={a} />
-        ))}
-      </div>
+      <Table
+        data={filteredAttendance}
+        columns={columns}
+        keyField="employee_id"
+        renderRow={renderHistoryRow}
+        actionsHeaderLabel="ACCIONES"
+        title="Historial de asistencia"
+        subtitle={`${filteredAttendance.length} ${filteredAttendance.length === 1 ? 'registro' : 'registros'}`}
+        toolbar={toolbar}
+        searchable={false}
+        className="compact-page-table att-history-table"
+        loading={historyLoading}
+        error={historyError}
+        onRetry={fetchHistory}
+        pagination
+        itemsPerPage={itemsPerPage}
+        itemsPerPageOptions={[10, 15, 25, 50]}
+        onItemsPerPageChange={setItemsPerPage}
+        emptyMessage={search || statusFilter !== 'all'
+          ? 'No hay registros para los filtros seleccionados.'
+          : 'No hay marcaciones registradas para este período.'}
+        striped
+        hoverable
+        bordered={false}
+        compact
+      />
 
       {/* Modal de registro */}
       {showModal && (
@@ -584,6 +1003,29 @@ export default function AttendancePage() {
           onSave={handleSave}
           saving={saving}
           canCreate={permissions.canCreate}
+        />
+      )}
+      {editingAttendance && (
+        <EditAttendanceModal
+          attendance={editingAttendance}
+          onClose={() => {
+            if (!savingAttendanceEdit) setEditingAttendance(null);
+          }}
+          onSave={handleSaveAttendanceEdit}
+          saving={savingAttendanceEdit}
+        />
+      )}
+      {showDateRangeModal && (
+        <AttendanceDateRangeModal
+          startDate={customStartDate}
+          endDate={customEndDate}
+          onClose={handleCustomRangeClose}
+          onApply={(start, end) => {
+            setCustomStartDate(start);
+            setCustomEndDate(end);
+            setDateRange('custom');
+            setShowDateRangeModal(false);
+          }}
         />
       )}
     </PageTemplate>

@@ -28,6 +28,77 @@
   max-width: 400px;
 }
 
+.employees-attendance-toolbar {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+}
+
+.employees-attendance-toolbar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  margin-left: auto;
+  white-space: nowrap;
+}
+
+.att-history-table .table-scroll {
+  overflow-x: auto;
+}
+
+.att-history-table .table {
+  min-width: 1050px;
+}
+
+.att-history-employee {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 170px;
+}
+
+.att-history-employee strong {
+  color: var(--text-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
+.att-history-employee span {
+  color: var(--text-muted);
+  font-size: var(--font-size-xs);
+}
+
+.att-history-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.att-date-range {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+@media (max-width: 768px) {
+  .employees-attendance-toolbar {
+    align-items: stretch;
+  }
+
+  .employees-attendance-toolbar-actions {
+    margin-left: 0;
+  }
+
+  .att-date-range {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ─── Summary KPIs ──────────────────────────────────────────── */
 .att-summary-kpis {
   margin-bottom: 0;
@@ -136,6 +207,18 @@
 
 .att-status.status-none {
   color: var(--danger);
+}
+
+.att-card-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: var(--space-2);
+}
+
+.att-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
 }
 
 /* ─── Empty state ───────────────────────────────────────────── */
@@ -343,6 +426,195 @@
   border-left: 4px solid var(--info);
   font-size: var(--font-size-sm);
   color: var(--text-secondary);
+}
+
+.att-register-modal {
+  width: min(100%, 560px) !important;
+  max-width: 560px !important;
+  height: auto !important;
+  max-height: 88vh !important;
+  margin: auto !important;
+  border-radius: 12px !important;
+}
+
+.att-register-modal .modal-header {
+  padding: 10px 16px !important;
+}
+
+.att-register-modal .modal-header h2 {
+  font-size: 16px !important;
+}
+
+.att-register-modal .modal-body {
+  padding: 12px 16px !important;
+}
+
+.att-register-modal .modal-footer {
+  padding: 10px 16px !important;
+}
+
+.att-register-modal .att-modal-body {
+  gap: 10px;
+  padding: 0;
+}
+
+.att-register-modal .att-register-identity-row {
+  display: grid;
+  grid-template-columns: minmax(0, .9fr) minmax(0, 1.3fr);
+  align-items: end;
+  gap: 10px;
+}
+
+.att-register-modal .att-register-identity-row > * {
+  min-width: 0;
+}
+
+.att-register-modal .att-register-identity-row:not(.has-employee) > .att-form-group {
+  grid-column: 1 / -1;
+}
+
+.att-register-modal .att-form-group {
+  gap: 4px;
+}
+
+.att-register-modal .att-form-label {
+  font-size: 12px;
+}
+
+.att-register-modal .att-employee-info {
+  box-sizing: border-box;
+  min-height: 56px;
+  gap: 10px;
+  padding: 7px 9px;
+}
+
+.att-register-modal .att-employee-info-copy {
+  min-width: 0;
+}
+
+.att-register-modal .att-employee-avatar {
+  width: 36px;
+  height: 36px;
+  font-size: 18px;
+}
+
+.att-register-modal .att-employee-name {
+  font-size: 14px;
+}
+
+.att-register-modal .att-employee-detail {
+  font-size: 12px;
+}
+
+.att-register-modal .att-clock-container {
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px;
+}
+
+.att-register-modal .att-clock-time {
+  font-size: 22px;
+  letter-spacing: 1px;
+}
+
+.att-register-modal .att-clock-date {
+  font-size: 11px;
+  text-align: right;
+  text-transform: none;
+}
+
+.att-register-modal .att-type-options {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.att-register-modal .att-type-option {
+  flex: 1 1 130px;
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+  justify-content: center;
+}
+
+.att-register-modal .att-complete-message,
+.att-register-modal .att-summary {
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.att-register-modal .att-summary {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.att-register-modal .att-schedule-novelty,
+.att-register-modal .att-schedule-info {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.att-register-modal .att-schedule-novelty {
+  border: 1px solid #f4d28a;
+  background: #fff8e6;
+  color: #875b00;
+}
+
+.att-register-modal .att-schedule-info {
+  border: 1px solid var(--border-color);
+  background: var(--bg-tertiary);
+  color: var(--text-muted);
+}
+
+.att-register-modal .att-schedule-novelty svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.att-card-novelty {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: var(--space-2);
+  padding: 7px 9px;
+  border: 1px solid #f4d28a;
+  border-radius: var(--radius-sm);
+  background: #fff8e6;
+  color: #875b00;
+  font-size: var(--font-size-xs);
+  line-height: 1.4;
+}
+
+.att-card-novelty svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+@media (max-width: 520px) {
+  .att-register-modal .att-register-identity-row {
+    grid-template-columns: 1fr;
+  }
+
+  .att-register-modal .att-clock-container {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  .att-register-modal .att-clock-date {
+    text-align: right;
+  }
+
+  .att-register-modal .att-clock-time {
+    font-size: 18px;
+  }
 }
 
 /* ============================================================

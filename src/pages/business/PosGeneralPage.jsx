@@ -98,7 +98,7 @@ export default function PosGeneralPage() {
 
   // Descuentos
   const [availableDiscounts, setAvailableDiscounts] = useState([]);
-  const [appliedDiscount, setAppliedDiscount] = useState(null);
+  const [appliedDiscounts, setAppliedDiscounts] = useState([]);
   const [discountAmount, setDiscountAmount] = useState(0);
   const [totalConDescuento, setTotalConDescuento] = useState(0);
   const [subtotalConDescuento, setSubtotalConDescuento] = useState(0);
@@ -123,6 +123,25 @@ export default function PosGeneralPage() {
   // UI
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [discountSelectionError, setDiscountSelectionError] = useState('');
+
+  const getAppliedDiscountsPayload = () => [
+    ...(Array.isArray(manualDiscountRef.current) ? manualDiscountRef.current : []).map(entry => ({
+      discount_id: entry.discount.id,
+      name: entry.discount.name,
+      type: entry.discount.type,
+      value: Number(entry.discount.value) || 0,
+      amount: entry.amount,
+    })),
+    ...(appliedCouponRef.current ? [{
+      discount_id: appliedCouponRef.current.discount.id,
+      name: appliedCouponRef.current.discount.name,
+      type: appliedCouponRef.current.discount.type,
+      value: Number(appliedCouponRef.current.discount.value) || 0,
+      amount: couponDiscountAmount,
+      coupon_code: appliedCouponRef.current.discount.code || couponCodeInput.trim() || null,
+    }] : []),
+  ].filter(entry => entry.discount_id && entry.amount > 0);
   const [printLoading, setPrintLoading] = useState(false);
   const [processingCliente, setProcessingCliente] = useState(false);
 
@@ -167,9 +186,9 @@ export default function PosGeneralPage() {
     setSelectedCollaboratorId('');
     setShowProductPickerModal(false);
     setCart([]);
-    manualDiscountRef.current = null;
+    manualDiscountRef.current = [];
     appliedCouponRef.current = null;
-    setAppliedDiscount(null);
+    setAppliedDiscounts([]);
     setDiscountAmount(0);
     setSubtotalConDescuento(0);
     setIvaConDescuento(0);
@@ -339,17 +358,35 @@ export default function PosGeneralPage() {
     const cartItems = cart.map(i => ({ ...i }));
     if (cartItems.length === 0) {
       setTotalConDescuento(0); setSubtotalConDescuento(0); setIvaConDescuento(0);
-      setAppliedDiscount(null); setDiscountAmount(0);
+      manualDiscountRef.current = [];
+      appliedCouponRef.current = null;
+      setAppliedDiscounts([]); setDiscountAmount(0);
       setCouponDiscountAmount(0); setAppliedCouponDiscount(null);
       return;
     }
 
-    let manualAmt = 0;
-    if (manualDiscountRef.current) {
-      const newAmt = calculateDiscountAmount(manualDiscountRef.current.discount, subtotalSinIVA, cartItems);
-      if (newAmt > 0) { manualAmt = newAmt; setAppliedDiscount(manualDiscountRef.current.discount); setDiscountAmount(newAmt); }
-      else { manualDiscountRef.current = null; setAppliedDiscount(null); setDiscountAmount(0); }
-    } else { setAppliedDiscount(null); setDiscountAmount(0); }
+    const rawManualDiscounts = (Array.isArray(manualDiscountRef.current) ? manualDiscountRef.current : [])
+      .map(entry => ({
+        discount: entry.discount,
+        amount: calculateDiscountAmount(entry.discount, subtotalSinIVA, cartItems),
+      }))
+      .filter(entry => entry.amount > 0);
+    const rawManualTotal = redondear(rawManualDiscounts.reduce((sum, entry) => sum + entry.amount, 0));
+    let remainingManualAmount = Math.min(rawManualTotal, subtotalSinIVA);
+    const manualDiscounts = rawManualDiscounts.map((entry, index) => {
+      const amount = index === rawManualDiscounts.length - 1
+        ? remainingManualAmount
+        : Math.min(
+          remainingManualAmount,
+          redondear(entry.amount * (rawManualTotal > subtotalSinIVA ? subtotalSinIVA / rawManualTotal : 1))
+        );
+      remainingManualAmount = redondear(remainingManualAmount - amount);
+      return { ...entry, amount };
+    }).filter(entry => entry.amount > 0);
+    manualDiscountRef.current = manualDiscounts;
+    const manualAmt = redondear(manualDiscounts.reduce((sum, entry) => sum + entry.amount, 0));
+    setAppliedDiscounts(manualDiscounts.map(entry => entry.discount));
+    setDiscountAmount(manualAmt);
 
     let couponAmt = 0;
     if (appliedCouponRef.current) {
@@ -357,11 +394,15 @@ export default function PosGeneralPage() {
       couponAmt = coupon.applies_to === 'category'
         ? appliedCouponRef.current.amount
         : calculateDiscountAmount(coupon, subtotalSinIVA, cartItems);
-      couponAmt = redondear(Math.max(0, couponAmt));
+      couponAmt = redondear(Math.min(
+        Math.max(0, couponAmt),
+        Math.max(0, subtotalSinIVA - manualAmt)
+      ));
+      appliedCouponRef.current.amount = couponAmt;
       setCouponDiscountAmount(couponAmt); setAppliedCouponDiscount(coupon);
     } else { setCouponDiscountAmount(0); setAppliedCouponDiscount(null); }
 
-    const descuentoTotal = redondear(manualAmt + couponAmt);
+    const descuentoTotal = Math.min(subtotalSinIVA, redondear(manualAmt + couponAmt));
     if (descuentoTotal === 0) {
       setTotalConDescuento(totalBruto); setSubtotalConDescuento(subtotalSinIVA); setIvaConDescuento(ivaTotal);
       return;
@@ -586,7 +627,8 @@ export default function PosGeneralPage() {
     setTransferPaid(''); setTransferPaidRaw(''); setRefCard(''); setRefTransfer('');
     setMixtoManual(new Set()); setMixtoActive(new Set());
     setError(''); setSuccess('');
-    appliedCouponRef.current = null; manualDiscountRef.current = null;
+    setDiscountSelectionError('');
+    appliedCouponRef.current = null; manualDiscountRef.current = [];
     setCouponCodeInput(''); setCouponError(''); setCouponPendingSelect(false);
     setPendingCoupon(null); setCouponSelectedItemIds([]); setCouponDiscountAmount(0);
     setAppliedCouponDiscount(null); setTotalConDescuento(0);
@@ -611,7 +653,10 @@ export default function PosGeneralPage() {
     }
     const newAmount = calculateDiscountAmount(coupon, subtotalSinIVA, cartItems);
     if (newAmount <= 0) { setCouponError('El cupón no aplica a este carrito'); return; }
-    manualDiscountRef.current = null;
+    manualDiscountRef.current = [];
+    setAppliedDiscounts([]);
+    setDiscountAmount(0);
+    setDiscountSelectionError('');
     appliedCouponRef.current = { discount: coupon, amount: newAmount };
     setCouponVersion(v => v + 1);
     setSuccess(`Cupón "${coupon.name}" aplicado: -${fmt(newAmount)}`);
@@ -625,7 +670,10 @@ export default function PosGeneralPage() {
     const selectedTotal = cart.filter(i => couponSelectedItemIds.includes(i.product_id)).reduce((s, i) => s + i.selling_price * i.quantity, 0);
     const newAmount = redondear(selectedTotal * pct);
     if (newAmount <= 0) { setCouponError('El descuento resultó en 0'); return; }
-    manualDiscountRef.current = null;
+    manualDiscountRef.current = [];
+    setAppliedDiscounts([]);
+    setDiscountAmount(0);
+    setDiscountSelectionError('');
     appliedCouponRef.current = { discount: coupon, amount: newAmount };
     setCouponVersion(v => v + 1); setCouponPendingSelect(false); setPendingCoupon(null);
     setCouponSelectedItemIds([]); setCouponError('');
@@ -862,7 +910,9 @@ export default function PosGeneralPage() {
       const discountsPrint = [];
       if (receivableOrder && totalDesc > 0) discountsPrint.push({ name: 'Descuento de orden', amount: totalDesc });
       else {
-        if (discountAmount > 0 && appliedDiscount) discountsPrint.push({ name: appliedDiscount.name, amount: discountAmount });
+        (Array.isArray(manualDiscountRef.current) ? manualDiscountRef.current : []).forEach(entry => {
+          if (entry.amount > 0) discountsPrint.push({ name: entry.discount.name, amount: entry.amount });
+        });
         if (couponDiscountAmount > 0 && appliedCouponDiscount) discountsPrint.push({ name: `Cupón: ${appliedCouponDiscount.name}`, amount: couponDiscountAmount });
       }
       const baseData = {
@@ -995,8 +1045,9 @@ export default function PosGeneralPage() {
           subtotal: subtotalSinIVA,
           iva_amount: ivaConDescuento,
           total: totalConDescuento,
-          discount_id: appliedDiscount?.id || appliedCouponDiscount?.id || null,
+          discount_id: appliedDiscounts[0]?.id || appliedCouponDiscount?.id || null,
           discount_amount: redondear(discountAmount + couponDiscountAmount),
+          discounts_applied: getAppliedDiscountsPayload(),
           payment_method: 'credit',
           payments: paidAmount > 0
             ? [
@@ -1240,8 +1291,9 @@ export default function PosGeneralPage() {
           customer_name: nombre,
           customer_id: customerId,
           customer_email: clienteEmail?.trim() || null,
-          discount_id: appliedDiscount?.id || appliedCouponDiscount?.id || null,
+          discount_id: appliedDiscounts[0]?.id || appliedCouponDiscount?.id || null,
           discount_amount: redondear(discountAmount + couponDiscountAmount),
+          discounts_applied: getAppliedDiscountsPayload(),
           payment_method: paymentMethod,
           payments,
           amount_paid: totalParaCobrar,
@@ -1398,12 +1450,12 @@ export default function PosGeneralPage() {
               <div className={`pos-general-discounts${receivableToCollect ? ' pos-general-hidden' : ''}`}>
                 <div className={`pos-general-discounts-toggle${showDiscounts ? ' expanded' : ''}`} onClick={() => setShowDiscounts(p => !p)}>
                   <FiPercent size={14} /> DESCUENTOS Y CUPONES
-                  {(appliedDiscount || appliedCouponRef.current) && (
+                  {(appliedDiscounts.length > 0 || appliedCouponRef.current) && (
                     <span style={{ marginLeft: 'auto', color: 'var(--success, #10b981)', fontWeight: 700, fontSize: 11 }}>
                       -{fmt((discountAmount || 0) + (couponDiscountAmount || 0))}
                     </span>
                   )}
-                  <span style={{ marginLeft: (appliedDiscount || appliedCouponRef.current) ? 0 : 'auto', color: '#94a3b8', fontSize: 12 }}>
+                  <span style={{ marginLeft: (appliedDiscounts.length > 0 || appliedCouponRef.current) ? 0 : 'auto', color: '#94a3b8', fontSize: 12 }}>
                     {showDiscounts ? '▲' : '▼'}
                   </span>
                 </div>
@@ -1413,19 +1465,41 @@ export default function PosGeneralPage() {
                     {availableDiscounts.filter(d => d.is_active && d.type !== 'coupon' && isDiscountApplicable(d, totalBruto, cart)).length > 0 && (
                       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', marginBottom: '10px' }}>
                         {availableDiscounts.filter(d => d.is_active && d.type !== 'coupon' && isDiscountApplicable(d, totalBruto, cart)).map(discount => {
-                          const isSel = appliedDiscount?.id === discount.id;
+                          const currentManualDiscounts = Array.isArray(manualDiscountRef.current)
+                            ? manualDiscountRef.current
+                            : [];
+                          const isSel = currentManualDiscounts.some(entry => entry.discount.id === discount.id);
                           const label = discount.type === 'percentage' ? `${discount.value}% DESC` :
                             discount.type === 'fixed' ? `$${parseFloat(discount.value).toFixed(2)} DESC` :
                             discount.type === 'buy_x_get_y' ? `COMPRA X LLEVA Y` :
                             discount.type === 'bulk' ? `${discount.value}% MAYOREO` : `DESC`;
                           return (
                             <button key={discount.id} onClick={() => {
-                              if (isSel) { manualDiscountRef.current = null; setAppliedDiscount(null); setDiscountAmount(0); }
-                              else {
-                                const newAmount = calculateDiscountAmount(discount, subtotalSinIVA, cart);
-                                manualDiscountRef.current = { discount, amount: newAmount };
-                                setAppliedDiscount(discount); setDiscountAmount(newAmount);
+                              setDiscountSelectionError('');
+                              const selected = Array.isArray(manualDiscountRef.current)
+                                ? manualDiscountRef.current
+                                : [];
+                              let next;
+                              if (selected.some(entry => entry.discount.id === discount.id)) {
+                                next = selected.filter(entry => entry.discount.id !== discount.id);
+                              } else {
+                                const others = [
+                                  ...selected.map(entry => entry.discount),
+                                  ...(appliedCouponRef.current ? [appliedCouponRef.current.discount] : []),
+                                ];
+                                if (others.length > 0 &&
+                                    (!discount.stackable || others.some(entry => !entry.stackable))) {
+                                  setDiscountSelectionError('Solo puedes acumular descuentos configurados como acumulables.');
+                                  return;
+                                }
+                                next = [
+                                  ...selected,
+                                  { discount, amount: calculateDiscountAmount(discount, subtotalSinIVA, cart) },
+                                ];
                               }
+                              manualDiscountRef.current = next;
+                              setAppliedDiscounts(next.map(entry => entry.discount));
+                              setDiscountAmount(redondear(next.reduce((sum, entry) => sum + entry.amount, 0)));
                               setCouponVersion(v => v + 1);
                             }} style={{
                               padding: '8px 10px', borderRadius: 'var(--radius-standard)', textAlign: 'center', cursor: 'pointer',
@@ -1436,9 +1510,17 @@ export default function PosGeneralPage() {
                             }}>
                               <div>{label}</div>
                               <div style={{ fontSize: 11, opacity: 0.8, marginTop: 2 }}>{discount.name}</div>
+                              {discount.stackable && (
+                                <div style={{ fontSize: 10, opacity: 0.72, marginTop: 2 }}>Acumulable</div>
+                              )}
                             </button>
                           );
                         })}
+                      </div>
+                    )}
+                    {discountSelectionError && (
+                      <div role="alert" style={{ color: 'var(--danger, #ef4444)', fontSize: 12, marginBottom: 8 }}>
+                        {discountSelectionError}
                       </div>
                     )}
 
@@ -1543,9 +1625,13 @@ export default function PosGeneralPage() {
               {cart.length > 0 && (
               <div className={`rcp-totals${receivableToCollect ? ' pos-general-receivable-totals' : ''}`}>
                   <div className="rcp-total-row"><span>Subtotal</span><span>{fmt(subtotalSinIVA)}</span></div>
-                  {!receivableToCollect && appliedDiscount && discountAmount > 0 && (
-                    <div className="rcp-total-row rcp-discount"><span><FiTag size={11} /> {appliedDiscount.name}</span><span>-{fmt(discountAmount)}</span></div>
-                  )}
+                  {!receivableToCollect && (Array.isArray(manualDiscountRef.current) ? manualDiscountRef.current : [])
+                    .map(entry => entry.amount > 0 && (
+                    <div key={entry.discount.id} className="rcp-total-row rcp-discount">
+                      <span><FiTag size={11} /> {entry.discount.name}</span>
+                      <span>-{fmt(entry.amount)}</span>
+                    </div>
+                  ))}
                   {!receivableToCollect && appliedCouponDiscount && couponDiscountAmount > 0 && (
                     <div className="rcp-total-row rcp-discount"><span><FiTag size={11} /> Cupón: {appliedCouponDiscount.name}</span><span>-{fmt(couponDiscountAmount)}</span></div>
                   )}
